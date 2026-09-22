@@ -39,6 +39,7 @@ class BillingController extends Controller
                 'net' => round((float) $plan->price - (float) $plan->commission, 2),
                 'max_professionals' => $plan->max_professionals,
                 'max_locations' => $plan->max_locations,
+                'sort_order' => $plan->sort_order,
                 'active' => $plan->active,
                 'subscribers' => $plan->subscriptions()->count(),
             ]),

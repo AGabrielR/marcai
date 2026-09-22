@@ -4,6 +4,11 @@ import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import MetricCard from '@/Components/MetricCard.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import InputLabel from '@/Components/InputLabel.vue'
+import InputError from '@/Components/InputError.vue'
+import MoneyInput from '@/Components/MoneyInput.vue'
+import NumberInput from '@/Components/NumberInput.vue'
+import StatusToggle from '@/Components/StatusToggle.vue'
 
 const props = defineProps({
     summary: { type: Object, required: true },
@@ -29,15 +34,49 @@ function money(value) {
 }
 
 const planForm = useForm({
-    name: '', description: '', price: 0, commission: 0,
+    name: '', description: '', price: null, commission: null,
     max_professionals: null, max_locations: null, active: true, sort_order: 0,
 })
+
+const editingPlan = ref(null)
+
+function editPlan(plan) {
+    editingPlan.value = plan.id
+    planForm.clearErrors()
+    planForm.name = plan.name
+    planForm.description = plan.description || ''
+    planForm.price = plan.price
+    planForm.commission = plan.commission
+    planForm.max_professionals = plan.max_professionals
+    planForm.max_locations = plan.max_locations
+    planForm.active = plan.active
+    planForm.sort_order = plan.sort_order ?? 0
+}
+
+function cancelPlan() {
+    editingPlan.value = null
+    planForm.reset()
+    planForm.clearErrors()
+}
 
 const partnerForm = useForm({ name: '', email: '', phone: '', document: '', active: true })
 const costForm = useForm({ name: '', category: '', amount: 0, recurrence: 1, active: true, notes: '' })
 
 function submitPlan() {
-    planForm.post('/admin/financeiro/planos', { preserveScroll: true, onSuccess: () => planForm.reset() })
+    if (editingPlan.value) {
+        planForm.put(`/admin/financeiro/planos/${editingPlan.value}`, {
+            preserveScroll: true,
+            onSuccess: () => cancelPlan(),
+        })
+
+        return
+    }
+
+    planForm.post('/admin/financeiro/planos', { preserveScroll: true, onSuccess: () => cancelPlan() })
+}
+
+function limitLabel(value) {
+    return value === null || value === undefined ? 'ilimitado' : value
 }
 
 function submitPartner() {
@@ -191,15 +230,68 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
         <section v-show="tab === 'plans'" class="space-y-6">
             <form @submit.prevent="submitPlan" class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-5">Novo plano</h2>
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <input v-model="planForm.name" placeholder="Nome" :class="inputClass" />
-                    <input v-model.number="planForm.price" type="number" step="0.01" placeholder="Preço" :class="inputClass" />
-                    <input v-model.number="planForm.commission" type="number" step="0.01" placeholder="Comissão" :class="inputClass" />
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">
+                    {{ editingPlan ? 'Editar plano' : 'Novo plano' }}
+                </h2>
+                <p class="text-xs text-zinc-500 mb-5">
+                    Os limites valem para o que o cliente pode cadastrar. Em branco = ilimitado.
+                </p>
+
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                    <div>
+                        <InputLabel value="Nome do plano" required />
+                        <input v-model="planForm.name" placeholder="Essencial" :class="inputClass" />
+                        <InputError :message="planForm.errors.name" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Preço mensal" required />
+                        <MoneyInput v-model="planForm.price" placeholder="99,90" />
+                        <InputError :message="planForm.errors.price" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Comissão do parceiro" required />
+                        <MoneyInput v-model="planForm.commission" placeholder="19,90" />
+                        <InputError :message="planForm.errors.commission" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Limite de profissionais" />
+                        <NumberInput v-model="planForm.max_professionals" placeholder="Ilimitado" suffix="pessoas" :max-digits="3" />
+                        <InputError :message="planForm.errors.max_professionals" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Limite de unidades" />
+                        <NumberInput v-model="planForm.max_locations" placeholder="Ilimitado" suffix="unidades" :max-digits="3" />
+                        <InputError :message="planForm.errors.max_locations" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Ordem de exibição" />
+                        <NumberInput v-model="planForm.sort_order" placeholder="0" :max-digits="3" />
+                        <InputError :message="planForm.errors.sort_order" />
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <InputLabel value="Descrição" />
+                        <input v-model="planForm.description" placeholder="O que esse plano entrega" :class="inputClass" />
+                        <InputError :message="planForm.errors.description" />
+                    </div>
+
+                    <div class="sm:col-span-2 lg:col-span-3">
+                        <StatusToggle v-model="planForm.active" />
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3 mt-6">
                     <button type="submit" :disabled="planForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
-                        Criar plano
+                        {{ planForm.processing ? 'Salvando...' : (editingPlan ? 'Salvar alterações' : 'Criar plano') }}
                     </button>
-                    <input v-model="planForm.description" placeholder="Descrição" :class="[inputClass, 'sm:col-span-2 lg:col-span-4']" />
+                    <button v-if="editingPlan" type="button" @click="cancelPlan" class="px-5 py-2.5 bg-white text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 hover:bg-zinc-50 transition-colors">
+                        Cancelar
+                    </button>
                 </div>
             </form>
 
@@ -210,15 +302,28 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <p class="font-bold text-zinc-800">{{ plan.name }}</p>
                             <p class="text-xs text-zinc-400 mt-0.5">{{ plan.subscribers }} assinante(s)</p>
                         </div>
-                        <button
-                            type="button"
-                            @click="destroy(`/admin/financeiro/planos/${plan.id}`, `Remover o plano ${plan.name}?`)"
-                            class="p-1.5 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
-                            </svg>
-                        </button>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button
+                                type="button"
+                                title="Editar plano"
+                                @click="editPlan(plan)"
+                                class="p-1.5 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2 2 0 0 1 2.8 2.8L7.5 18.6l-3.8 1 1-3.8L16.9 3.6Z" />
+                                </svg>
+                            </button>
+                            <button
+                                type="button"
+                                title="Remover plano"
+                                @click="destroy(`/admin/financeiro/planos/${plan.id}`, `Remover o plano ${plan.name}?`)"
+                                class="p-1.5 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
 
                     <p class="text-2xl font-bold text-zinc-900 mt-3">{{ money(plan.price) }}<span class="text-xs font-semibold text-zinc-400">/mês</span></p>
@@ -233,6 +338,15 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <p class="text-sm font-bold text-green-600">{{ money(plan.net) }}</p>
                             <p class="text-[11px] text-zinc-400">fica com você</p>
                         </div>
+                    </div>
+
+                    <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap gap-x-4 gap-y-1">
+                        <p class="text-[11px] text-zinc-500">
+                            Profissionais: <span class="font-semibold text-zinc-700">{{ limitLabel(plan.max_professionals) }}</span>
+                        </p>
+                        <p class="text-[11px] text-zinc-500">
+                            Unidades: <span class="font-semibold text-zinc-700">{{ limitLabel(plan.max_locations) }}</span>
+                        </p>
                     </div>
                 </div>
             </div>
