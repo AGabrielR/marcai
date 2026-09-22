@@ -57,10 +57,29 @@ main() {
     echo "[$(date -Is)] no ar: $(git log --oneline -1)"
 }
 
+stash_local_changes() {
+    if [ -z "$(git status --porcelain)" ]; then
+        return 0
+    fi
+
+    local label
+    label="deploy automatico $(date -Is)"
+
+    echo "[$(date -Is)] ATENCAO: havia alteracao local no servidor. Guardando no stash."
+    git --no-pager status --short
+    git stash push --include-untracked --message "$label" || return 1
+    echo "[$(date -Is)] recupere com: git stash list / git stash show -p stash@{0}"
+}
+
 deploy() {
     local branch="$1" compose="$2"
 
+    stash_local_changes || return 1
     git merge --ff-only "origin/$branch" || return 1
+
+    echo "[$(date -Is)] rodando a suite de testes"
+    docker build --target test -f docker/php/Dockerfile.prod . || return 1
+
     $compose build app || return 1
     $compose up -d || return 1
     $compose restart queue scheduler reverb || return 1

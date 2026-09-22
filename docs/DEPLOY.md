@@ -239,10 +239,51 @@ sudo systemctl stop marcai-deploy.timer       # volta com "start"
 
 | Situação | O que acontece |
 |---|---|
+| **Algum teste falha** | para antes de construir a imagem; a versão anterior continua servindo |
 | Build quebra | `up -d` **não** roda; a versão anterior continua servindo |
 | `/login` não responde 200 em 60 s | o deploy é marcado como falho e fica registrado no journal |
 | Commit já falhou | não é tentado de novo até vir commit novo — senão o servidor rebuildaria a cada 2 min |
 | Dois deploys ao mesmo tempo | `flock` deixa só um passar |
+| Alguém editou arquivo no servidor | vai para o `git stash` e o deploy segue (veja abaixo) |
+
+### A suíte roda antes de subir
+
+O `Dockerfile.prod` tem um estágio `test` que instala as dependências de desenvolvimento e roda
+`php artisan test`. O build normal **não** passa por ele; o deploy chama de propósito:
+
+```bash
+docker build --target test -f docker/php/Dockerfile.prod .
+```
+
+Se um teste falhar, o `docker build` devolve erro, o script para ali e **nada é publicado**. Como
+o estágio deriva da imagem final, ele reaproveita as camadas já construídas — o custo é instalar o
+`vendor` de desenvolvimento e rodar a suíte, alguns segundos.
+
+> **Isso funciona porque `pdo_sqlite` está na imagem de produção**, e o `phpunit.xml` usa SQLite em
+> memória. Se um dia a suíte passar a exigir MySQL, esse estágio precisa de um banco ao lado e
+> deixa de ser barato.
+
+> **`docker-compose.prod.yml` precisa de `target: app`.** Sem isso o compose constrói o **último**
+> estágio do arquivo, que passou a ser o `test` — e a imagem de produção iria para o ar com as
+> dependências de desenvolvimento, a pasta `tests` e rodando como `root`, porque o estágio de
+> teste faz `USER root` e nunca volta. Estágio novo depois do `app` exige conferir essa linha.
+
+### Alteração feita na mão no servidor
+
+`git merge --ff-only` recusa avançar com a árvore suja. Sem tratamento, o deploy falharia, o commit
+entraria na lista de falhos e **todo deploy seguinte ficaria travado** até alguém perceber.
+
+O script resolve antes de tentar o merge: se houver mudança local, ele guarda tudo no `git stash`
+(incluindo arquivo novo), grava um aviso no journal e segue. Nada é perdido:
+
+```bash
+git -C ~/app stash list
+git -C ~/app stash show -p 'stash@{0}'
+git -C ~/app stash pop
+```
+
+O repositório é a fonte da verdade: correção feita direto no servidor **vai ser revertida** no
+próximo deploy. Se o conserto importa, ele precisa virar commit.
 
 O controle fica em `.git/marcai-deployed` e `.git/marcai-failed` — dentro do `.git`, então não
 sujam o `git status`. O SHA implantado é gravado **depois** do sucesso, de propósito: se o build
@@ -269,6 +310,44 @@ docker compose -f docker-compose.prod.yml restart queue scheduler reverb
 > **O build roda na mesma máquina que serve o site**, que tem 2 GB. O Vite é a parte pesada.
 > Se um dia o build começar a morrer sem explicação, é memória — a saída é buildar em outro
 > lugar e publicar a imagem num registry, não aumentar o servidor.
+
+## Desligar o servidor fora do horário
+
+Faz sentido enquanto o sistema ainda é demonstração, mas tem armadilha. O que **não** é problema:
+
+| Peça | Ao ligar de novo |
+|---|---|
+| Containers | voltam sozinhos — todos têm `restart: unless-stopped` |
+| Banco | os dados ficam no volume `mysql_data`, no disco |
+| Certificados | ficam no volume `caddy_data`; não são reemitidos |
+| Deploy automático | o timer tem `OnBootSec=3min` e busca o que perdeu |
+| Fotos e logos | volume `storage_data` |
+
+E o que **é** problema:
+
+1. **Confira se o IP continua seu.** O `203.0.113.10` é um IP flutuante: a máquina enxerga só o
+   endereço privado `10.0.0.5`. Em boa parte dos provedores o IP flutuante é um recurso à parte,
+   que continua reservado com a máquina desligada — mas isso precisa ser **confirmado no painel da
+   Magalu antes do primeiro desligamento**. Se o IP for devolvido, ele volta diferente, e aí o DNS
+   aponta para o nada até você editar o registro no Cloudflare.
+2. **Desligue pelo sistema, não pelo painel.** `sudo shutdown -h now` fecha o MySQL direito. Corte
+   abrupto em banco com escrita aberta é a forma clássica de corromper tabela.
+3. **O agendador não recupera o que perdeu.** `payments:alert` roda às 19h; com a máquina desligada
+   naquele minuto, o alerta daquele dia simplesmente não sai — o Laravel não executa tarefa
+   atrasada. O lembrete de atendimento tem o mesmo comportamento.
+4. **Cliente que tentar agendar de madrugada vê o site fora do ar.** Enquanto é só demonstração,
+   tudo bem. A partir do primeiro cliente de verdade, não: quem marca horário costuma fazer isso à
+   noite, depois do expediente.
+
+Sobre economia: **desligar não zera a conta.** O disco continua alocado e cobrado, e o IP
+flutuante costuma ser cobrado à parte — em alguns provedores ele custa *mais* solto do que
+anexado. Confirme as duas linhas no painel antes de contar com a economia.
+
+```bash
+sudo shutdown -h now
+```
+
+---
 
 ## 7. Backup
 

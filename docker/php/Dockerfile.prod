@@ -20,8 +20,18 @@ RUN composer install \
         --prefer-dist \
         --optimize-autoloader
 
-# ---------- 3. imagem final ----------
-FROM php:8.4-fpm-alpine
+# ---------- 3. dependências PHP com as de desenvolvimento (só para testar) ----------
+FROM composer:2 AS vendor-dev
+
+WORKDIR /app
+COPY composer.json composer.lock ./
+RUN composer install \
+        --no-scripts \
+        --no-interaction \
+        --prefer-dist
+
+# ---------- 4. imagem final ----------
+FROM php:8.4-fpm-alpine AS app
 
 RUN apk add --no-cache \
         bash \
@@ -71,3 +81,16 @@ USER app
 
 ENTRYPOINT ["entrypoint"]
 CMD ["php-fpm"]
+
+# ---------- 5. suíte de testes ----------
+# Estágio separado: o build normal não passa por aqui. O deploy chama
+# "--target test" de propósito, e o build falha se algum teste falhar.
+FROM app AS test
+
+USER root
+
+COPY --from=vendor-dev /app/vendor ./vendor
+COPY tests ./tests
+COPY phpunit.xml ./
+
+RUN touch .env && php artisan test

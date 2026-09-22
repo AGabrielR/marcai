@@ -35,6 +35,7 @@ services:
     build:
       context: .
       dockerfile: docker/php/Dockerfile.prod
+      target: app
     container_name: marcai_app
     restart: unless-stopped
     env_file: .env
