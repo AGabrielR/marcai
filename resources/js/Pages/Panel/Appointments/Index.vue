@@ -6,6 +6,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import { formatDate } from '@/format'
 
 const props = defineProps({
     appointments: { type: Array, default: () => [] },
@@ -39,10 +40,6 @@ watch([search, status, from, to], () => {
     }, 300)
 })
 
-function formatDate(value) {
-    const [year, month, day] = value.split('-')
-    return `${day}/${month}/${year}`
-}
 
 function formatPrice(value) {
     if (value === null || value === undefined) {

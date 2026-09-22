@@ -7,6 +7,7 @@ import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
+import { formatDate } from '@/format'
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -62,10 +63,6 @@ function durationLabel(minutes) {
     return hours ? `${hours}h` : `${rest} min`
 }
 
-function formatDate(value) {
-    const [year, month, day] = value.split('-')
-    return `${day}/${month}/${year}`
-}
 
 async function loadSlots() {
     if (!form.service_id || !form.scheduled_date) {

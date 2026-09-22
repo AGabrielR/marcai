@@ -32,7 +32,7 @@ function money(value) {
             <section v-for="period in report.periods" :key="period.key">
                 <div class="flex items-baseline justify-between gap-3 mb-3">
                     <h2 class="text-sm font-bold text-zinc-700">{{ period.label }}</h2>
-                    <p class="text-xs text-zinc-400">{{ period.from }} → {{ period.to }}</p>
+                    <p class="text-xs text-zinc-400">{{ period.from_label }} → {{ period.to_label }}</p>
                 </div>
 
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

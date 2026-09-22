@@ -20,7 +20,7 @@ const max = computed(() => Math.max(1, ...props.series.map((item) => Number(item
                         backgroundColor: 'var(--brand)',
                         opacity: (Number(item[metric]) || 0) === 0 ? 0.15 : 1,
                     }"
-                    :title="`${item.label}: ${item[metric]}`"
+                    :title="`${item.label_full || item.label}: ${item[metric]}`"
                 />
             </div>
             <span class="text-[9px] sm:text-[10px] text-zinc-400 truncate w-full text-center">{{ item.label }}</span>

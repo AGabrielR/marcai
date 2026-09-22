@@ -2,17 +2,13 @@
 import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
+import { formatDate } from '@/format'
 
 defineProps({
     blocks: { type: Array, default: () => [] },
     summary: { type: Object, default: () => ({}) },
 })
 
-function formatDate(value) {
-    const [year, month, day] = value.split('-')
-
-    return `${day}/${month}/${year}`
-}
 
 function period(block) {
     if (block.starts_on === block.ends_on) {

@@ -4,6 +4,7 @@ import { Head, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
+import { formatDate } from '@/format'
 
 const props = defineProps({
     pending: { type: Array, default: () => [] },
@@ -22,11 +23,6 @@ function money(value) {
     return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 }
 
-function formatDate(value) {
-    const [year, month, day] = value.split('-')
-
-    return `${day}/${month}/${year}`
-}
 
 function open(appointment) {
     confirming.value = appointment

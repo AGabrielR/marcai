@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import RescheduleDialog from '@/Components/RescheduleDialog.vue'
+import { formatDate } from '@/format'
 
 const props = defineProps({
     block: { type: Object, required: true },
@@ -12,11 +13,6 @@ const props = defineProps({
 
 const target = ref(null)
 
-function formatDate(value) {
-    const [year, month, day] = value.split('-')
-
-    return `${day}/${month}/${year}`
-}
 
 const period = computed(() =>
     props.block.starts_on === props.block.ends_on

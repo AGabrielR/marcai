@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import { formatDate } from '@/format'
 
 defineProps({
     metrics: { type: Object, default: () => ({}) },
@@ -16,10 +17,6 @@ const cards = [
     { key: 'appointments_today', label: 'Agendamentos hoje', icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z' },
 ]
 
-function formatDate(value) {
-    const [year, month, day] = value.split('-')
-    return `${day}/${month}/${year}`
-}
 </script>
 
 <template>

@@ -1028,6 +1028,11 @@ Componente `EmptyState.vue`, com slot `action` para o botão de criar o primeiro
   e `::dateTime()` em vez de espalhar `->format('d/m/Y')` pelo código — quando o padrão mudar, muda
   num lugar só. Campo que guarda `datetime` (`paid_at`, `charged_at`, `created_at`) mostra a hora;
   campo que guarda `date` (`scheduled_date`, `started_on`) não inventa `00:00:00`.
+  No front, o mesmo papel é de `resources/js/format.js` (`formatDate`) — **não** reescreva o
+  `split('-')` na tela; já esteve copiado em seis arquivos.
+  **Valor que vai para consulta continua `Y-m-d`.** Em `ReportService` o `from`/`to` alimenta o
+  `whereDate` e o `from_label`/`to_label` é o que a tela mostra. Formatar o campo que a query usa
+  quebra o relatório sem erro nenhum — só devolve zero.
 - **Nunca adicionar comentários inline no código** (`// comentário` ou `/* */`)
 - **Tudo que a pessoa lê é PT-BR**: labels, placeholders, botões, títulos, flash messages,
   mensagens de validação e os `reason` de horário indisponível. Quem usa é brasileiro.

@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
 use App\Models\Tenant;
+use App\Support\BrazilianDate;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -21,18 +22,24 @@ class ReportService
                 'label' => 'Hoje',
                 'from' => $today->toDateString(),
                 'to' => $today->toDateString(),
+                'from_label' => BrazilianDate::date($today),
+                'to_label' => BrazilianDate::date($today),
             ],
             'weekly' => [
                 'key' => 'weekly',
                 'label' => 'Últimos 7 dias',
                 'from' => $today->subDays(6)->toDateString(),
                 'to' => $today->toDateString(),
+                'from_label' => BrazilianDate::date($today->subDays(6)),
+                'to_label' => BrazilianDate::date($today),
             ],
             'monthly' => [
                 'key' => 'monthly',
                 'label' => 'Mês atual',
                 'from' => $today->startOfMonth()->toDateString(),
                 'to' => $today->endOfMonth()->toDateString(),
+                'from_label' => BrazilianDate::date($today->startOfMonth()),
+                'to_label' => BrazilianDate::date($today->endOfMonth()),
             ],
         ];
     }
@@ -145,6 +152,7 @@ class ReportService
             $series[] = [
                 'date' => $day->toDateString(),
                 'label' => $day->format('d/m'),
+                'label_full' => BrazilianDate::date($day),
                 'appointments' => $items->count() - $cancelled->count(),
                 'cancellations' => $cancelled->count(),
                 'revenue' => round((float) $concluded->sum('price'), 2),
