@@ -435,6 +435,20 @@ Para gerar os assets de produção em vez do Vite em modo dev:
 docker compose exec node npm run build
 ```
 
+### Publicar em produção
+
+O deploy é automático: um timer do systemd no servidor olha o `origin/main` a cada 2 minutos e,
+quando aparece commit novo, roda `scripts/deploy.sh` — `git pull`, `build`, `up -d`, restart do
+`queue`/`scheduler`/`reverb` e um health check. Build quebrado não sobe: a versão anterior
+continua servindo. `git push` é o deploy.
+
+```bash
+journalctl -u marcai-deploy -f          # acompanhar no servidor
+cd ~/app && ./scripts/deploy.sh --force # forçar sem esperar o timer
+```
+
+Detalhes e instalação em [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ---
 
 ## Testes
