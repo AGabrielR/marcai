@@ -47,6 +47,16 @@ Route::get('/tls-check', function (\Illuminate\Http\Request $request) {
     return response('ok');
 })->name('tls-check');
 
+Route::get('/debug-https', function () {
+    return [
+        'url' => url('/'),
+        'secure' => request()->secure(),
+        'scheme' => request()->getScheme(),
+        'x_forwarded_proto' => request()->header('X-Forwarded-Proto'),
+        'x_forwarded_proto_list' => request()->header('X-Forwarded-Proto'),
+    ];
+});
+
 Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
 Route::get('/app-icon-{size}.png', [AppManifestController::class, 'icon'])
     ->whereNumber('size')
