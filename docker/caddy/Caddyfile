@@ -3,8 +3,6 @@
 
 	on_demand_tls {
 		ask http://nginx/tls-check
-		interval 2m
-		burst 5
 	}
 }
 

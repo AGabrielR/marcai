@@ -136,6 +136,20 @@ docker compose -f docker-compose.prod.yml exec app php artisan tinker --execute=
 
 ---
 
+### Dois erros que só aparecem na primeira subida
+
+Os dois foram corrigidos no repositório, mas ficam registrados porque o sintoma não aponta a causa.
+
+1. **`on_demand_tls` não aceita mais `interval`/`burst`.** O Caddy atual recusa o arquivo inteiro e
+   o container entra em laço de reinício, com `Error: adapting config using caddyfile`. O bloco hoje
+   tem só o `ask`.
+2. **Entrypoint multilinha em YAML quebra o shell.** Com `entrypoint: >`, a linha do `| gzip`, por
+   estar mais indentada, preserva a quebra e vira um comando começando com `|` — o contêiner de
+   backup morre com `syntax error near unexpected token '|'`. A forma segura é lista
+   (`["sh","-c","<comando em uma linha>"]`).
+
+---
+
 ## 5. Como o HTTPS funciona aqui
 
 Certificado curinga exige acesso à API do DNS. Para evitar isso, o Caddy usa **on-demand TLS**:
