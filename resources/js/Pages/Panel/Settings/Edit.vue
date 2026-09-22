@@ -6,6 +6,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import NumberInput from '@/Components/NumberInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 
 const props = defineProps({
@@ -361,13 +362,13 @@ function submitAppearance() {
 
                     <div>
                         <InputLabel value="Antecedência mínima (minutos)" required />
-                        <TextInput v-model.number="settingsForm.min_notice_minutes" type="number" />
+                        <NumberInput v-model="settingsForm.min_notice_minutes" placeholder="30" suffix="minutos" />
                         <InputError :message="settingsForm.errors.min_notice_minutes" />
                     </div>
 
                     <div>
                         <InputLabel value="Agendar com até (dias)" required />
-                        <TextInput v-model.number="settingsForm.max_advance_days" type="number" />
+                        <NumberInput v-model="settingsForm.max_advance_days" placeholder="60" suffix="dias" />
                         <InputError :message="settingsForm.errors.max_advance_days" />
                     </div>
 

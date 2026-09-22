@@ -3,6 +3,8 @@ import { computed, watch } from 'vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import NumberInput from '@/Components/NumberInput.vue'
+import MoneyInput from '@/Components/MoneyInput.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
@@ -140,7 +142,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                         <div v-if="form.delivery_enabled">
                             <InputLabel value="Taxa de entrega (R$)" />
-                            <TextInput v-model="form.delivery_fee" type="number" />
+                            <MoneyInput v-model="form.delivery_fee" />
                             <InputError :message="form.errors.delivery_fee" />
                         </div>
                     </template>
@@ -199,19 +201,19 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                     <div>
                         <InputLabel value="Antecedência mínima (minutos)" required />
-                        <TextInput v-model.number="form.min_notice_minutes" type="number" />
+                        <NumberInput v-model="form.min_notice_minutes" placeholder="30" suffix="minutos" />
                         <InputError :message="form.errors.min_notice_minutes" />
                     </div>
 
                     <div>
                         <InputLabel value="Agendar com até (dias)" required />
-                        <TextInput v-model.number="form.max_advance_days" type="number" />
+                        <NumberInput v-model="form.max_advance_days" placeholder="60" suffix="dias" />
                         <InputError :message="form.errors.max_advance_days" />
                     </div>
 
                     <div>
                         <InputLabel value="Avisar antes do atendimento (minutos)" />
-                        <TextInput v-model.number="form.reminder_minutes_before" type="number" />
+                        <NumberInput v-model="form.reminder_minutes_before" placeholder="20" suffix="minutos" />
                         <InputError :message="form.errors.reminder_minutes_before" />
                     </div>
                 </div>
@@ -272,7 +274,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                     <div>
                         <InputLabel value="Mensalidade cobrada (R$)" />
-                        <TextInput v-model.number="form.subscription_price" type="number" />
+                        <MoneyInput v-model="form.subscription_price" />
                         <p v-if="selectedPlan && form.subscription_price < selectedPlan.price" class="text-xs text-amber-600 mt-1.5">
                             Abaixo da tabela ({{ money(selectedPlan.price) }}). Só faça isso em venda direta.
                         </p>
@@ -281,7 +283,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                     <div>
                         <InputLabel value="Comissão (R$)" />
-                        <TextInput v-model.number="form.subscription_commission" type="number" />
+                        <MoneyInput v-model="form.subscription_commission" />
                         <InputError :message="form.errors.subscription_commission" />
                     </div>
 

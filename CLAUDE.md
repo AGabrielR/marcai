@@ -984,6 +984,23 @@ negócio só descobre na hora de avisar o cliente.
 - Formulários compartilhados entre criar e editar ficam em `Pages/<Módulo>/Partials/<X>Form.vue`
   recebendo o `form` como prop
 
+### Nunca use `type="number"`
+
+A setinha de subir e descer é feia, muda o valor com a roda do mouse sem querer, e o
+comportamento varia entre navegadores. **Todo campo numérico é `type="text"` com máscara.**
+
+| Componente | Para que serve |
+|---|---|
+| `MoneyInput.vue` | dinheiro — prefixo `R$`, agrupa milhar, duas casas, emite número |
+| `NumberInput.vue` | inteiro — só dígitos, `suffix` opcional ("minutos", "dias"), `max-digits` |
+
+Os dois montam o valor a partir dos **dígitos**: o `MoneyInput` trata os dois últimos como
+centavos, então digitar `1250` mostra `12,50` e emite `12.5`. Como o que sai é número, as regras
+`numeric`/`integer` do Form Request continuam valendo sem mudança.
+
+**Todo campo tem `placeholder`.** Formulário com campo vazio e sem exemplo obriga a pessoa a
+adivinhar a unidade — minutos ou horas? reais ou centavos?
+
 ### Upload de Imagem
 
 `Storage::disk('public')` em `storage/app/public/<modulo>/`, servido em `/storage/<caminho>`.

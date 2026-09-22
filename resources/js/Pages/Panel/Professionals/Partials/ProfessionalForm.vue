@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import NumberInput from '@/Components/NumberInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 
@@ -163,7 +164,7 @@ function selectAllServices() {
 
                     <div>
                         <InputLabel value="Ordem de exibição" />
-                        <TextInput v-model.number="form.sort_order" type="number" />
+                        <NumberInput v-model="form.sort_order" placeholder="0" />
                         <InputError :message="form.errors.sort_order" />
                     </div>
                 </div>

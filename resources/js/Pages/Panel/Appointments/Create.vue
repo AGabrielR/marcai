@@ -6,6 +6,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import NumberInput from '@/Components/NumberInput.vue'
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -304,7 +305,7 @@ function submit() {
                             {{ option === 1 ? 'Uma vez' : `${option}x` }}
                         </button>
                     </div>
-                    <TextInput v-model.number="form.occurrences" type="number" />
+                    <NumberInput v-model="form.occurrences" placeholder="1" suffix="vezes" :max-digits="2" />
                     <InputError :message="form.errors.occurrences" />
 
                     <div v-if="isRecurring" class="mt-5 pt-5 border-t border-zinc-100">
