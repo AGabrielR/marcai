@@ -1,0 +1,12 @@
+#cloud-config
+ssh_authorized_keys:
+  - ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKyJ9rzBXKiGtl0BDSsW5U1VTR+Vx1z7oRT8H6pVLq/2 marcai-oracle
+package_update: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+runcmd:
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 80 -j ACCEPT
+  - iptables -I INPUT 6 -m state --state NEW -p tcp --dport 443 -j ACCEPT
+  - netfilter-persistent save

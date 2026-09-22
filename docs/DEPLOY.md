@@ -24,6 +24,48 @@ criar a instância (é comum), vá de Hetzner e não perca mais tempo com isso.
 Custo fixo total com Hetzner, já incluindo backup e domínio: **~R$ 32/mês**, para qualquer
 número de clientes até ~40.
 
+### Oracle Cloud Always Free: o que descobrimos na prática
+
+Tentamos e vale registrar, porque economiza tempo de quem repetir o caminho.
+
+**A micro não serve.** A `VM.Standard.E2.1.Micro` do free tier tem **1 GB de RAM**. Só MySQL,
+PHP-FPM, Reverb, fila, agendador, Valkey, Caddy e nginx já passam disso antes do primeiro cliente —
+o kernel mata o MySQL. A máquina que serve é a **`VM.Standard.A1.Flex` (ARM Ampere)**, também
+Always Free, com até 4 OCPU e 24 GB.
+
+**A A1 vive esgotada.** Em São Paulo a resposta da API é:
+
+```
+"code": "InternalError"
+"message": "Out of host capacity."
+```
+
+E não adianta trocar de região: **Always Free só vale na região de origem** da conta. São Paulo
+também tem um único domínio de disponibilidade, então "tente outro AD" não se aplica.
+
+**A saída é insistir por script.** `~/marcai-oracle/tentar-a1.sh` chama `compute instance launch`
+em laço até a capacidade liberar, avisa no macOS e grava o IP em `ip-publico.txt`:
+
+```bash
+cd ~/marcai-oracle && nohup ./tentar-a1.sh 180 > saida.log 2>&1 &
+tail -f ~/marcai-oracle/tentativas.log
+```
+
+Ele só para em dois casos: sucesso, ou cinco erros seguidos que **não** sejam de capacidade (para
+não girar em falso com credencial vencida). Precisa de Docker rodando e do `~/.oci/config` com a
+chave de API.
+
+Duas armadilhas que custaram tempo:
+
+1. **O contêiner da CLI usa `/oracle` como HOME.** Montar em `/root/.oci` não funciona. Monte o
+   diretório no **mesmo caminho absoluto** do host e aponte `OCI_CLI_CONFIG_FILE`.
+2. **O assistente novo do console não tem campo de chave SSH.** Sem chave, a instância sobe
+   inacessível. A saída é injetar por cloud-init (`ssh_authorized_keys`), e ignorar o aviso
+   "No SSH access" que aparece antes de criar — ele olha só o campo do formulário.
+
+**Enquanto a A1 não libera, não fique parado.** Um servidor pago de R$ 28 no ar vale mais que uma
+máquina grátis que talvez venha semana que vem.
+
 ---
 
 ## 2. Domínio e DNS
