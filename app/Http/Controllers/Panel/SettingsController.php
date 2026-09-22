@@ -38,6 +38,8 @@ class SettingsController extends Controller
                 'payment_alerts_enabled' => $tenant->payment_alerts_enabled,
                 'payment_alert_hours' => $tenant->payment_alert_hours,
                 'orders_per_window' => $tenant->orders_per_window,
+                'delivery_enabled' => $tenant->delivery_enabled,
+                'delivery_fee' => $tenant->delivery_fee === null ? null : (float) $tenant->delivery_fee,
                 'sells_products' => $tenant->sellsProducts(),
                 'whatsapp_template' => WhatsAppMessage::templateFor($tenant),
                 'timezone' => $tenant->timezone,
