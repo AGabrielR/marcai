@@ -64,6 +64,41 @@ class OrderTest extends TenantTestCase
                     ->firstWhere('time', '10:00')['appointments'][0]['customer_name'] === 'Juliana Prado'));
     }
 
+    public function test_delivery_order_without_location_still_shows_on_dashboard(): void
+    {
+        $tenant = $this->productTenant(['locations_enabled' => true]);
+        $location = \App\Models\Location::factory()->create(['tenant_id' => $tenant->id, 'active' => true]);
+        $cookie = $this->makeService($tenant, 1, ['name' => 'Cookie', 'price' => 12]);
+        $date = $this->nextWeekday();
+
+        Appointment::query()->withoutGlobalScope('tenant')->create([
+            'tenant_id' => $tenant->id,
+            'service_id' => $cookie->id,
+            'location_id' => null,
+            'code' => 'DELIVERY1',
+            'customer_name' => 'Marina Alves',
+            'customer_phone' => '(11) 98811-2233',
+            'scheduled_date' => $date,
+            'start_time' => '10:00:00',
+            'end_time' => '10:30:00',
+            'slots' => 1,
+            'price' => 12.00,
+            'status' => \App\Enums\AppointmentStatus::Pendente,
+            'fulfillment' => FulfillmentType::Entrega,
+            'delivery_address' => 'Rua das Flores, 10',
+        ]);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->get($this->tenantUrl($tenant, "/painel/dashboard?date={$date}&location={$location->id}"))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Panel/Dashboard')
+                ->where('agenda.is_orders', true)
+                ->where('agenda.total', 1)
+                ->where('agenda.rows', fn ($rows) => collect($rows)
+                    ->firstWhere('time', '10:00')['appointments'][0]['customer_name'] === 'Marina Alves'));
+    }
+
     public function test_service_tenant_still_renders_the_booking_page(): void
     {
         $tenant = $this->makeTenant();

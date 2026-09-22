@@ -243,7 +243,12 @@ class AppointmentService
             ->withoutGlobalScope('tenant')
             ->where('tenant_id', $tenant->id)
             ->onDate($date)
-            ->when($location, fn ($query) => $query->where('location_id', $location->id))
+            ->when($location, function ($query) use ($location) {
+                $query->where(function ($inner) use ($location) {
+                    $inner->where('location_id', $location->id)
+                        ->orWhereNull('location_id');
+                });
+            })
             ->when($professional, fn ($query) => $query->where('professional_id', $professional->id))
             ->with(['service', 'location', 'professional', 'items'])
             ->orderBy('start_time')
