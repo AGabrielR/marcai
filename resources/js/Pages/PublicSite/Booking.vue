@@ -347,15 +347,15 @@ function submit() {
                     </span>
 
                     <span class="min-w-0 flex-1">
-                        <span class="block font-semibold text-[15px] truncate" :class="professionalId === person.id ? 'text-white' : 'text-zinc-900'">
+                        <span class="block font-semibold text-[15px] truncate" :class="professionalId === person.id ? '' : 'text-zinc-900'">
                             {{ person.name }}
                         </span>
-                        <span v-if="person.role" class="block text-xs truncate" :class="professionalId === person.id ? 'text-white/70' : 'text-zinc-400'">
+                        <span v-if="person.role" class="block text-xs truncate" :class="professionalId === person.id ? 'opacity-70' : 'text-zinc-400'">
                             {{ person.role }}
                         </span>
                     </span>
 
-                    <svg class="w-5 h-5 shrink-0" :class="professionalId === person.id ? 'text-white/60' : 'text-zinc-300'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <svg class="w-5 h-5 shrink-0" :class="professionalId === person.id ? 'opacity-60' : 'text-zinc-300'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
                     </svg>
                 </button>
@@ -413,7 +413,7 @@ function submit() {
                 >
                     <svg
                         class="w-6 h-6 shrink-0 mt-0.5"
-                        :class="locationId === item.id ? 'text-white/80' : 'text-zinc-300'"
+                        :class="locationId === item.id ? 'opacity-80' : 'text-zinc-300'"
                         fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
                     >
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
@@ -421,13 +421,13 @@ function submit() {
                     </svg>
 
                     <span class="min-w-0 flex-1">
-                        <span class="block font-semibold text-[15px]" :class="locationId === item.id ? 'text-white' : 'text-zinc-900'">
+                        <span class="block font-semibold text-[15px]" :class="locationId === item.id ? '' : 'text-zinc-900'">
                             {{ item.name }}
                         </span>
-                        <span v-if="item.address" class="block text-xs" :class="locationId === item.id ? 'text-white/70' : 'text-zinc-400'">
+                        <span v-if="item.address" class="block text-xs" :class="locationId === item.id ? 'opacity-70' : 'text-zinc-400'">
                             {{ item.address }}
                         </span>
-                        <span v-if="item.reference" class="block text-xs mt-0.5" :class="locationId === item.id ? 'text-white/60' : 'text-zinc-400'">
+                        <span v-if="item.reference" class="block text-xs mt-0.5" :class="locationId === item.id ? 'opacity-60' : 'text-zinc-400'">
                             {{ item.reference }}
                         </span>
                     </span>
@@ -497,20 +497,23 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'details'" class="pt-5">
-                <div class="rounded-3xl px-5 py-4 mb-6" :style="{ backgroundColor: 'var(--brand-dark)' }">
-                    <p class="text-white font-semibold text-[15px]">{{ service?.name }}</p>
-                    <p class="text-white/60 text-xs mt-0.5">
+                <div
+                    class="rounded-3xl px-5 py-4 mb-6"
+                    :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-contrast)' }"
+                >
+                    <p class="font-semibold text-[15px]">{{ service?.name }}</p>
+                    <p class="opacity-60 text-xs mt-0.5">
                         {{ longDate(date) }} · {{ form.start_time }} · {{ durationLabel(service?.duration || 0) }}
                     </p>
-                    <p v-if="professional" class="text-white/60 text-xs mt-1">Com {{ professional.name }}</p>
-                    <p v-if="location" class="text-white/60 text-xs mt-1 flex items-start gap-1.5">
+                    <p v-if="professional" class="opacity-60 text-xs mt-1">Com {{ professional.name }}</p>
+                    <p v-if="location" class="opacity-60 text-xs mt-1 flex items-start gap-1.5">
                         <svg class="w-3.5 h-3.5 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
                             <circle cx="12" cy="10" r="2.5" />
                         </svg>
                         <span>{{ location.name }}<span v-if="location.address"> · {{ location.address }}</span></span>
                     </p>
-                    <p class="text-white text-lg font-bold mt-2">{{ formatPrice(service?.price) }}</p>
+                    <p class="text-lg font-bold mt-2">{{ formatPrice(service?.price) }}</p>
                 </div>
 
                 <form id="booking-form" @submit.prevent="submit" class="space-y-4">

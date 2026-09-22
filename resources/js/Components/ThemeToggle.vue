@@ -15,7 +15,7 @@ const { theme, toggleTheme } = useTheme()
         :aria-label="theme === 'dark' ? 'Voltar para o tema claro' : 'Usar o tema escuro'"
         class="p-2 rounded-xl transition-colors shrink-0"
         :class="variant === 'dock'
-            ? 'text-white/70 hover:text-white hover:bg-white/10'
+            ? 'opacity-70 hover:opacity-100 dock-item'
             : 'text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100'"
         @click="toggleTheme"
     >

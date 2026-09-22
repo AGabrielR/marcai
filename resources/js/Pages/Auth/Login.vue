@@ -33,7 +33,10 @@ function submit() {
 <template>
     <Head title="Entrar" />
 
-    <div class="min-h-screen flex items-center justify-center px-5 py-12" :style="{ backgroundColor: brandDark }">
+    <div
+        class="min-h-screen flex items-center justify-center px-5 py-12"
+        :style="{ backgroundColor: brandDark, color: readableOn(brandDark) }"
+    >
         <div class="w-full max-w-md">
             <div class="text-center mb-8">
                 <img
@@ -51,8 +54,8 @@ function submit() {
                 </div>
                 <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-16 h-16 rounded-2xl object-cover mx-auto mb-4" />
 
-                <h1 class="text-2xl font-bold text-white">{{ tenant ? tenant.name : 'Marcaí' }}</h1>
-                <p class="text-sm text-white/60 mt-1">
+                <h1 class="text-2xl font-bold">{{ tenant ? tenant.name : 'Marcaí' }}</h1>
+                <p class="text-sm opacity-60 mt-1">
                     {{ isCentral ? 'Acesso do administrador' : 'Acesso do painel do cliente' }}
                 </p>
             </div>
@@ -85,7 +88,7 @@ function submit() {
                 </button>
             </form>
 
-            <p v-if="!isCentral" class="text-center text-xs text-white/50 mt-6">
+            <p v-if="!isCentral" class="text-center text-xs opacity-50 mt-6">
                 Cliente? Acesse pelo endereço da sua agenda.
             </p>
         </div>
