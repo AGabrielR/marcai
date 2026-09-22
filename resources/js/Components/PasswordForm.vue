@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import PasswordInput from '@/Components/PasswordInput.vue'
 
 const props = defineProps({
     action: { type: String, required: true },
@@ -56,13 +57,13 @@ function submit() {
 
             <div>
                 <InputLabel value="Senha atual" required />
-                <TextInput v-model="form.current_password" type="password" autocomplete="current-password" />
+                <PasswordInput v-model="form.current_password" autocomplete="current-password" />
                 <InputError :message="form.errors.current_password" />
             </div>
 
             <div>
                 <InputLabel value="Nova senha" required />
-                <TextInput v-model="form.password" type="password" autocomplete="new-password" />
+                <PasswordInput v-model="form.password" autocomplete="new-password" />
 
                 <div v-if="strength" class="mt-2">
                     <div class="h-1.5 rounded-full bg-zinc-200 overflow-hidden">
@@ -77,7 +78,7 @@ function submit() {
 
             <div>
                 <InputLabel value="Repita a nova senha" required />
-                <TextInput v-model="form.password_confirmation" type="password" autocomplete="new-password" />
+                <PasswordInput v-model="form.password_confirmation" autocomplete="new-password" />
                 <InputError :message="form.errors.password_confirmation" />
             </div>
 

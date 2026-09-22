@@ -4,6 +4,7 @@ import { Head, useForm, usePage } from '@inertiajs/vue3'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import PasswordInput from '@/Components/PasswordInput.vue'
 
 defineProps({
     isCentral: { type: Boolean, default: true },
@@ -64,7 +65,7 @@ function submit() {
 
                 <div>
                     <InputLabel value="Senha" required />
-                    <TextInput v-model="form.password" type="password" autocomplete="current-password" />
+                    <PasswordInput v-model="form.password" autocomplete="current-password" />
                     <InputError :message="form.errors.password" />
                 </div>
 

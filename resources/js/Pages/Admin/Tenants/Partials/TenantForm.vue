@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import PasswordInput from '@/Components/PasswordInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
@@ -334,7 +335,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                     <div class="sm:col-span-2">
                         <InputLabel value="Senha" :required="!isEdit" />
-                        <TextInput v-model="form.owner_password" type="password" />
+                        <PasswordInput v-model="form.owner_password" autocomplete="new-password" />
                         <InputError :message="form.errors.owner_password" />
                     </div>
                 </div>

@@ -955,6 +955,11 @@ offline. **Nunca coloque resposta de Inertia em cache** — agenda vencida é pi
 `PasswordForm.vue` é o mesmo componente nos dois lados: aba **Senha** em
 `/painel/configuracoes` e página `/admin/minha-conta`. Só muda a rota passada em `action`.
 
+**Todo campo de senha é o `PasswordInput.vue`**, que traz o olho de mostrar/ocultar. Nunca
+`type="password"` cru — quem digita uma senha forte no celular precisa conferir o que escreveu.
+O botão é `tabindex="-1"` de propósito: ele não pode entrar no caminho do Tab entre o campo e o
+botão de enviar.
+
 **Trocar senha não usa e-mail.** O usuário está logado e informa a senha atual (regra
 `current_password` do Laravel). O que dependeria de SMTP é *recuperar* senha esquecida, que **não
 existe** no sistema — sem SMTP configurado, quem esquecer a senha precisa de você no servidor.
