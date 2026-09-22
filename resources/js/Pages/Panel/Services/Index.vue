@@ -4,6 +4,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import { formatPrice } from '@/format'
 
 const page = usePage()
 const labels = computed(() => page.props.tenant?.labels || {})
@@ -26,13 +27,6 @@ function durationLabel(slots) {
     return hours ? `${hours}h` : `${minutes} min`
 }
 
-function formatPrice(value) {
-    if (value === null || value === undefined || value === '') {
-        return 'Sob consulta'
-    }
-
-    return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 function toggle(service) {
     router.patch(`/painel/servicos/${service.id}/toggle`, {}, { preserveScroll: true })

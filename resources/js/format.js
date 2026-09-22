@@ -27,3 +27,18 @@ export function formatDateTime(value) {
 
     return `${formatted} ${time.slice(0, 8)}`
 }
+
+export function formatMoney(value) {
+    return Number(value || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+    })
+}
+
+export function formatPrice(value) {
+    if (value === null || value === undefined || value === '') {
+        return 'Sob consulta'
+    }
+
+    return formatMoney(value)
+}

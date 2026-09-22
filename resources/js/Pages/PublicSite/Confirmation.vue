@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
+import { formatPrice } from '@/format'
 
 const props = defineProps({
     appointment: { type: Object, required: true },
@@ -27,13 +28,6 @@ const longDate = computed(() => {
     return label.charAt(0).toUpperCase() + label.slice(1)
 })
 
-function formatPrice(value) {
-    if (value === null || value === undefined || value === '') {
-        return 'Sob consulta'
-    }
-
-    return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 </script>
 
 <template>

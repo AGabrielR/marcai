@@ -5,6 +5,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import MetricCard from '@/Components/MetricCard.vue'
 import EnpsCard from '@/Components/EnpsCard.vue'
 import BarChart from '@/Components/BarChart.vue'
+import { formatMoney as money } from '@/format'
 
 defineProps({
     report: { type: Object, required: true },
@@ -19,9 +20,6 @@ const metrics = [
     { key: 'revenue', label: 'Faturamento' },
 ]
 
-function money(value) {
-    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 </script>
 
 <template>

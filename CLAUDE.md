@@ -1028,8 +1028,18 @@ Componente `EmptyState.vue`, com slot `action` para o botão de criar o primeiro
   e `::dateTime()` em vez de espalhar `->format('d/m/Y')` pelo código — quando o padrão mudar, muda
   num lugar só. Campo que guarda `datetime` (`paid_at`, `charged_at`, `created_at`) mostra a hora;
   campo que guarda `date` (`scheduled_date`, `started_on`) não inventa `00:00:00`.
-  No front, o mesmo papel é de `resources/js/format.js` (`formatDate`) — **não** reescreva o
-  `split('-')` na tela; já esteve copiado em seis arquivos.
+  No front, o mesmo papel é de `resources/js/format.js` — **não** reescreva o formatador na tela:
+  `formatDate` já esteve copiado em seis arquivos e `formatMoney` em onze.
+
+| Helper | Devolve |
+|---|---|
+| `formatDate` | `22/09/2026`, tolerando nulo e data com hora junto |
+| `formatDateTime` | `22/09/2026 14:30:00` |
+| `formatMoney` | `R$ 89,00`, com nulo virando `R$ 0,00` |
+| `formatPrice` | igual ao anterior, mas nulo vira **`Sob consulta`** |
+
+  `formatMoney` e `formatPrice` existem separados de propósito: no catálogo, serviço sem preço
+  mostra "Sob consulta"; num total de relatório, o certo é `R$ 0,00`.
   **Valor que vai para consulta continua `Y-m-d`.** Em `ReportService` o `from`/`to` alimenta o
   `whereDate` e o `from_label`/`to_label` é o que a tela mostra. Formatar o campo que a query usa
   quebra o relatório sem erro nenhum — só devolve zero.

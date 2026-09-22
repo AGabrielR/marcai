@@ -4,7 +4,7 @@ import { Head, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
-import { formatDate } from '@/format'
+import { formatDate, formatMoney as money } from '@/format'
 
 const props = defineProps({
     pending: { type: Array, default: () => [] },
@@ -19,9 +19,6 @@ const labels = computed(() => page.props.tenant?.labels || {})
 const confirming = ref(null)
 const method = ref(null)
 
-function money(value) {
-    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 
 function open(appointment) {

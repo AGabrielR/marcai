@@ -6,7 +6,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
-import { formatDate } from '@/format'
+import { formatDate, formatMoney } from '@/format'
 
 const props = defineProps({
     appointments: { type: Array, default: () => [] },
@@ -46,7 +46,7 @@ function formatPrice(value) {
         return null
     }
 
-    return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    return formatMoney(value)
 }
 
 function updateStatus(appointment, newStatus) {

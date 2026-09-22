@@ -3,6 +3,7 @@ import PhoneInput from '@/Components/PhoneInput.vue'
 import { computed, ref, watch } from 'vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
+import { formatMoney as money } from '@/format'
 
 const props = defineProps({
     products: { type: Array, default: () => [] },
@@ -129,9 +130,6 @@ function monthLabel(key) {
     return `${monthNames[Number(month) - 1]} de ${year}`
 }
 
-function money(value) {
-    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 function longDate(value) {
     if (!value) {

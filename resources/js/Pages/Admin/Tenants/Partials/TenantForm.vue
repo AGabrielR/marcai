@@ -9,6 +9,7 @@ import MoneyInput from '@/Components/MoneyInput.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
+import { formatMoney as money } from '@/format'
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -50,9 +51,6 @@ function limitLabel(value) {
     return value === null || value === undefined ? 'ilimitado' : value
 }
 
-function money(value) {
-    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 function slugify(value) {
     return (value || '')

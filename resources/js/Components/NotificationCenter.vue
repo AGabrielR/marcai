@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { createEcho } from '@/echo'
 import { playChime, showNotification } from '@/notifications'
+import { formatMoney } from '@/format'
 
 const page = usePage()
 const tenant = computed(() => page.props.tenant)
@@ -101,7 +102,7 @@ function onCreated(payload) {
 }
 
 function onPaymentPending(payload) {
-    const total = Number(payload.total || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+    const total = formatMoney(payload.total)
     const names = (payload.samples || []).map((item) => item.customer_name).join(', ')
 
     push({

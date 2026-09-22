@@ -10,6 +10,7 @@ import MoneyInput from '@/Components/MoneyInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
+import { formatMoney as money } from '@/format'
 
 const props = defineProps({
     summary: { type: Object, required: true },
@@ -30,9 +31,6 @@ const tabs = [
     { key: 'costs', label: 'Custos' },
 ]
 
-function money(value) {
-    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 const planForm = useForm({
     name: '', description: '', price: null, commission: null,

@@ -3,6 +3,7 @@ import PhoneInput from '@/Components/PhoneInput.vue'
 import { computed, ref, watch } from 'vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
+import { formatPrice } from '@/format'
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -146,13 +147,6 @@ function durationLabel(minutes) {
     return hours ? `${hours}h` : `${rest} min`
 }
 
-function formatPrice(value) {
-    if (value === null || value === undefined || value === '') {
-        return 'Sob consulta'
-    }
-
-    return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
-}
 
 function longDate(value) {
     if (!value) {
