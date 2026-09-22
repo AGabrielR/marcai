@@ -706,6 +706,28 @@ mantendo o horário falharia sem explicação.
 
 ---
 
+## Acesso do dono do negócio
+
+Quem cria o usuário do cliente é `TenantService::syncOwner()`, chamado por `store()` e `update()`
+do `Admin\TenantController`. Os campos vivem no mesmo formulário do cliente, em
+`/admin/clientes/{id}/editar`: **nome, e-mail e senha do acesso são editáveis depois**, o que
+resolve o caso real de ter cadastrado um e-mail temporário para demonstrar e precisar trocar pelo
+do cliente.
+
+| Campo | No cadastro | Na edição |
+|---|---|---|
+| `owner_name` | obrigatório | opcional; em branco mantém o atual |
+| `owner_email` | obrigatório e único | opcional; **único ignorando o próprio dono** |
+| `owner_password` | obrigatória | opcional; em branco mantém a senha |
+
+> **O `unique` do `owner_email` no `Update` precisa do `ignore($ownerId)`.** Sem ele, salvar a tela
+> sem mexer no e-mail acusa conflito do usuário consigo mesmo. E sem `unique` nenhum — como estava —
+> um e-mail repetido passa pela validação e estoura na constraint do banco: o dono do negócio vê um
+> erro 500 em vez da mensagem no campo.
+
+`syncOwner()` também cria o usuário quando o cliente ainda não tem nenhum, desde que o e-mail venha
+preenchido. Cliente cadastrado sem acesso não é erro: é o caso de quem ainda está em negociação.
+
 ## Landing page e modo do cliente
 
 `/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e

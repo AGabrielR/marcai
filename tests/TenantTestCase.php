@@ -37,9 +37,9 @@ abstract class TenantTestCase extends TestCase
         ], $attributes));
     }
 
-    protected function makeOwner(Tenant $tenant): User
+    protected function makeOwner(Tenant $tenant, array $attributes = []): User
     {
-        return User::factory()->ofTenant($tenant)->create();
+        return User::factory()->ofTenant($tenant)->create($attributes);
     }
 
     protected function tenantUrl(Tenant $tenant, string $path = '/'): string

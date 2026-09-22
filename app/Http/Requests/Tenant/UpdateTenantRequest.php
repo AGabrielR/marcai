@@ -16,6 +16,11 @@ class UpdateTenantRequest extends FormRequest
     public function rules(): array
     {
         $tenantId = $this->route('tenant')->id ?? null;
+        $ownerId = $this->route('tenant')
+            ?->users()
+            ->where('role', \App\Enums\UserRole::Cliente->value)
+            ->orderBy('id')
+            ->value('id');
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -43,7 +48,12 @@ class UpdateTenantRequest extends FormRequest
             'started_on' => ['nullable', 'date_format:Y-m-d'],
 
             'owner_name' => ['nullable', 'string', 'max:255'],
-            'owner_email' => ['nullable', 'email', 'max:255'],
+            'owner_email' => [
+                'nullable',
+                'email',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($ownerId)->withoutTrashed(),
+            ],
             'owner_password' => ['nullable', 'string', 'min:8'],
         ];
     }
@@ -69,6 +79,8 @@ class UpdateTenantRequest extends FormRequest
             'slot_interval_minutes.required' => 'Informe o intervalo entre agendamentos.',
             'min_notice_minutes.required' => 'Informe a antecedência mínima.',
             'max_advance_days.required' => 'Informe com quantos dias de antecedência é possível agendar.',
+            'owner_email.unique' => 'Este e-mail já está em uso por outro acesso.',
+            'owner_email.email' => 'Informe um e-mail válido.',
             'owner_password.min' => 'A senha deve ter no mínimo 8 caracteres.',
         ];
     }
