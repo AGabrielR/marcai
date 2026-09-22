@@ -1092,6 +1092,11 @@ SQLite em memória e cache `array`.
 docker compose exec app php artisan test
 ```
 
+> **`phpunit.xml` fixa o `APP_KEY`.** Sem isso a suíte só passa em máquina que já tem `.env`
+> com chave — e quebra inteira (`MissingAppKeyException` em 152 dos 202 testes) em clone novo ou
+> dentro do build de produção, que ignora o `.env`. A chave ali é descartável e de teste, não tem
+> nada a ver com a de produção.
+
 `tests/TenantTestCase.php` traz os helpers: `makeTenant()`, `makeService()`, `makeOwner()`,
 `tenantUrl()` e `nextWeekday()`. Para simular subdomínio basta usar a URL absoluta:
 
