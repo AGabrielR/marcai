@@ -1,0 +1,386 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AppointmentStatus;
+use App\Events\AppointmentCreated;
+use App\Models\Appointment;
+use App\Models\Location;
+use App\Models\Professional;
+use App\Models\Service;
+use App\Models\Tenant;
+use App\Support\WhatsAppMessage;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class AppointmentService
+{
+    public function __construct(protected AvailabilityService $availability) {}
+
+    public function getAll(array $filters = []): Collection
+    {
+        return Appointment::query()
+            ->with(['service', 'location', 'professional', 'items'])
+            ->when($filters['date'] ?? null, fn ($query, $date) => $query->onDate($date))
+            ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('scheduled_date', '>=', $from))
+            ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('scheduled_date', '<=', $to))
+            ->when(isset($filters['status']) && $filters['status'] !== null && $filters['status'] !== '', function ($query) use ($filters) {
+                $query->where('status', (int) $filters['status']);
+            })
+            ->when($filters['search'] ?? null, function ($query, $search) {
+                $query->where(function ($inner) use ($search) {
+                    $inner->where('customer_name', 'like', "%{$search}%")
+                        ->orWhere('customer_phone', 'like', "%{$search}%")
+                        ->orWhere('code', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('scheduled_date')
+            ->orderBy('start_time')
+            ->get();
+    }
+
+    public function findOrFail(int $id): Appointment
+    {
+        return Appointment::with(['service', 'location', 'professional'])->findOrFail($id);
+    }
+
+    public function findByCode(string $code): ?Appointment
+    {
+        return Appointment::with(['service', 'location', 'professional', 'items'])->where('code', $code)->first();
+    }
+
+    public function create(array $data): Appointment
+    {
+        $tenant = app(\App\Support\TenantContext::class)->currentOrFail();
+
+        return $this->book($tenant, $data);
+    }
+
+    public function book(Tenant $tenant, array $data): Appointment
+    {
+        $service = Service::query()
+            ->where('tenant_id', $tenant->id)
+            ->active()
+            ->findOrFail($data['service_id']);
+
+        $location = null;
+
+        if ($tenant->usesLocations() && ! empty($data['location_id'])) {
+            $location = Location::query()
+                ->where('tenant_id', $tenant->id)
+                ->active()
+                ->findOrFail($data['location_id']);
+        }
+
+        $professional = null;
+
+        if ($tenant->usesProfessionals() && ! empty($data['professional_id'])) {
+            $professional = Professional::query()
+                ->withoutGlobalScope('tenant')
+                ->where('tenant_id', $tenant->id)
+                ->active()
+                ->findOrFail($data['professional_id']);
+        }
+
+        $date = $data['scheduled_date'];
+        $time = substr($data['start_time'], 0, 5);
+
+        $lock = Cache::lock("tenant:{$tenant->id}:booking:{$date}", 10);
+
+        if (! $lock->get()) {
+            throw ValidationException::withMessages([
+                'start_time' => 'Não foi possível reservar agora. Tente novamente em instantes.',
+            ]);
+        }
+
+        try {
+            $this->availability->forgetDate($tenant, $date);
+
+            if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional)) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'Este horário não está mais disponível. Escolha outro.',
+                ]);
+            }
+
+            $appointment = Appointment::create([
+                'tenant_id' => $tenant->id,
+                'service_id' => $service->id,
+                'location_id' => $location?->id,
+                'professional_id' => $professional?->id,
+                'code' => $this->generateCode(),
+                'customer_name' => $data['customer_name'],
+                'customer_phone' => $data['customer_phone'],
+                'customer_email' => $data['customer_email'] ?? null,
+                'scheduled_date' => $date,
+                'start_time' => $time.':00',
+                'end_time' => $this->availability->endTimeFor($tenant, $service, $time),
+                'slots' => $service->slots,
+                'price' => $service->price,
+                'status' => AppointmentStatus::Pendente,
+                'notes' => $data['notes'] ?? null,
+            ]);
+
+            $this->availability->forgetDate($tenant, $date);
+
+            $appointment->load(['service', 'location', 'professional', 'items', 'tenant']);
+
+            AppointmentCreated::dispatch($appointment);
+
+            return $appointment;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public function reschedule(Appointment $appointment, array $data): Appointment
+    {
+        $tenant = $appointment->tenant;
+        $service = $appointment->service;
+
+        $date = $data['scheduled_date'];
+        $time = substr($data['start_time'], 0, 5);
+        $previousDate = $appointment->scheduled_date->toDateString();
+
+        $location = $appointment->location;
+        $professional = $appointment->professional;
+
+        if (array_key_exists('professional_id', $data) && $tenant->usesProfessionals()) {
+            $professional = $data['professional_id']
+                ? Professional::query()
+                    ->withoutGlobalScope('tenant')
+                    ->where('tenant_id', $tenant->id)
+                    ->active()
+                    ->findOrFail($data['professional_id'])
+                : null;
+        }
+
+        if (array_key_exists('location_id', $data) && $tenant->usesLocations()) {
+            $location = $data['location_id']
+                ? Location::query()
+                    ->withoutGlobalScope('tenant')
+                    ->where('tenant_id', $tenant->id)
+                    ->active()
+                    ->findOrFail($data['location_id'])
+                : null;
+        }
+
+        $lock = Cache::lock("tenant:{$tenant->id}:booking:{$date}", 10);
+
+        if (! $lock->get()) {
+            throw ValidationException::withMessages([
+                'start_time' => 'Não foi possível reagendar agora. Tente novamente em instantes.',
+            ]);
+        }
+
+        try {
+            $this->availability->forgetDate($tenant, $date);
+
+            $free = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional)
+                || $this->isSameSlot($appointment, $date, $time, $location?->id, $professional?->id);
+
+            if (! $free) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'Este horário não está disponível. Escolha outro.',
+                ]);
+            }
+
+            $appointment->update([
+                'scheduled_date' => $date,
+                'start_time' => $time.':00',
+                'end_time' => $this->availability->endTimeFor($tenant, $service, $time),
+                'location_id' => $location?->id,
+                'professional_id' => $professional?->id,
+                'status' => AppointmentStatus::Pendente,
+            ]);
+
+            $this->availability->forgetDate($tenant, $date);
+            $this->availability->forgetDate($tenant, $previousDate);
+
+            return $appointment->refresh()->load(['service', 'location', 'professional', 'items', 'tenant']);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    protected function isSameSlot(Appointment $appointment, string $date, string $time, ?int $locationId, ?int $professionalId): bool
+    {
+        return $appointment->scheduled_date->toDateString() === $date
+            && substr($appointment->start_time, 0, 5) === $time
+            && $appointment->location_id === $locationId
+            && $appointment->professional_id === $professionalId;
+    }
+
+    public function update(Appointment $appointment, array $data): Appointment
+    {
+        $appointment->update($data);
+        $this->availability->forgetDate($appointment->tenant, $appointment->scheduled_date->toDateString());
+
+        return $appointment->refresh();
+    }
+
+    public function updateStatus(Appointment $appointment, AppointmentStatus $status): Appointment
+    {
+        return $this->update($appointment, ['status' => $status]);
+    }
+
+    public function delete(Appointment $appointment): void
+    {
+        $tenant = $appointment->tenant;
+        $date = $appointment->scheduled_date->toDateString();
+
+        $appointment->delete();
+        $this->availability->forgetDate($tenant, $date);
+    }
+
+    public function agendaForDate(Tenant $tenant, string $date, ?Location $location = null, ?Professional $professional = null): array
+    {
+        $grid = $this->availability->dayGrid($tenant, $date);
+
+        $appointments = Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->onDate($date)
+            ->when($location, fn ($query) => $query->where('location_id', $location->id))
+            ->when($professional, fn ($query) => $query->where('professional_id', $professional->id))
+            ->with(['service', 'location', 'professional', 'items'])
+            ->orderBy('start_time')
+            ->get()
+            ->groupBy(fn (Appointment $appointment) => substr($appointment->start_time, 0, 5));
+
+        $capacity = $tenant->windowCapacity();
+        $rows = [];
+        $covered = [];
+
+        foreach ($grid['blocks'] as $block) {
+            foreach ($block['slots'] as $time) {
+                if (isset($covered[$time])) {
+                    continue;
+                }
+
+                $atSlot = $appointments->get($time, new Collection());
+
+                if (! $tenant->sellsProducts()) {
+                    foreach ($atSlot as $appointment) {
+                        $day = CarbonImmutable::parse($date, $tenant->timezone);
+                        $cursor = $day->setTimeFromTimeString($appointment->start_time);
+                        $end = $day->setTimeFromTimeString($appointment->end_time);
+
+                        while ($cursor->lessThan($end)) {
+                            $covered[$cursor->format('H:i')] = true;
+                            $cursor = $cursor->addMinutes($grid['interval']);
+                        }
+                    }
+                }
+
+                $rows[] = [
+                    'time' => $time,
+                    'appointments' => $atSlot->map(fn (Appointment $appointment) => $this->format($appointment))->values()->all(),
+                    'capacity' => $capacity ?: null,
+                    'remaining' => $capacity ? max(0, $capacity - $atSlot->count()) : null,
+                ];
+            }
+        }
+
+        return [
+            'date' => $date,
+            'interval' => $grid['interval'],
+            'closed' => $grid['blocks'] === [],
+            'rows' => $rows,
+            'total' => $appointments->flatten()->count(),
+            'location_id' => $location?->id,
+            'professional_id' => $professional?->id,
+            'is_orders' => $tenant->sellsProducts(),
+        ];
+    }
+
+    public function metrics(Tenant $tenant): array
+    {
+        $today = now($tenant->timezone)->toDateString();
+
+        return [
+            'today' => Appointment::where('tenant_id', $tenant->id)->onDate($today)->blocking()->count(),
+            'pending' => Appointment::where('tenant_id', $tenant->id)->upcoming()->where('status', AppointmentStatus::Pendente->value)->count(),
+            'upcoming' => Appointment::where('tenant_id', $tenant->id)->upcoming()->blocking()->count(),
+            'services' => Service::where('tenant_id', $tenant->id)->active()->count(),
+        ];
+    }
+
+    public function format(Appointment $appointment): array
+    {
+        return [
+            'id' => $appointment->id,
+            'code' => $appointment->code,
+            'customer_name' => $appointment->customer_name,
+            'customer_phone' => $appointment->customer_phone,
+            'customer_email' => $appointment->customer_email,
+            'scheduled_date' => $appointment->scheduled_date->toDateString(),
+            'start_time' => substr($appointment->start_time, 0, 5),
+            'end_time' => substr($appointment->end_time, 0, 5),
+            'slots' => $appointment->slots,
+            'price' => $appointment->price,
+            'notes' => $appointment->notes,
+            'status' => [
+                'value' => $appointment->status->value,
+                'label' => $appointment->status->label(),
+                'color' => $appointment->status->color(),
+            ],
+            'service' => $appointment->service ? [
+                'id' => $appointment->service->id,
+                'name' => $appointment->service->name,
+                'color' => $appointment->service->color,
+                'slots' => $appointment->service->slots,
+            ] : null,
+            'whatsapp_url' => WhatsAppMessage::linkFor($appointment),
+            'paid_at' => $appointment->paid_at?->format('d/m/Y'),
+            'payment_method' => $appointment->payment_method ? [
+                'value' => $appointment->payment_method->value,
+                'label' => $appointment->payment_method->label(),
+            ] : null,
+            'series_id' => $appointment->series_id,
+            'fulfillment' => $appointment->fulfillment ? [
+                'value' => $appointment->fulfillment->value,
+                'label' => $appointment->fulfillment->label(),
+            ] : null,
+            'delivery_address' => $appointment->delivery_address,
+            'delivery_fee' => $appointment->delivery_fee,
+            'items' => $appointment->relationLoaded('items')
+                ? $appointment->items->map(fn ($item) => [
+                    'id' => $item->id,
+                    'name' => $item->name,
+                    'quantity' => $item->quantity,
+                    'unit_price' => $item->unit_price,
+                    'total' => $item->total,
+                ])->values()
+                : [],
+            'location' => $appointment->location ? [
+                'id' => $appointment->location->id,
+                'name' => $appointment->location->name,
+                'address' => $appointment->location->address,
+                'reference' => $appointment->location->reference,
+            ] : null,
+            'professional' => $appointment->professional ? [
+                'id' => $appointment->professional->id,
+                'name' => $appointment->professional->name,
+                'role' => $appointment->professional->role,
+                'color' => $appointment->professional->color,
+            ] : null,
+        ];
+    }
+
+    public function formatCollection(Collection $appointments): array
+    {
+        return $appointments->map(fn (Appointment $appointment) => $this->format($appointment))->all();
+    }
+
+    protected function generateCode(): string
+    {
+        do {
+            $code = strtoupper(Str::random(8));
+        } while (Appointment::withoutGlobalScope('tenant')->where('code', $code)->withTrashed()->exists());
+
+        return $code;
+    }
+}

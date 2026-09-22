@@ -1,0 +1,127 @@
+<script setup>
+import ThemeToggle from '@/Components/ThemeToggle.vue'
+import { computed, ref, watch } from 'vue'
+import { Link, router, usePage } from '@inertiajs/vue3'
+import FlashMessage from '@/Components/FlashMessage.vue'
+
+defineProps({
+    title: { type: String, default: '' },
+    subtitle: { type: String, default: '' },
+})
+
+const page = usePage()
+const sidebarOpen = ref(false)
+
+const user = computed(() => page.props.auth?.user)
+const currentPath = computed(() => page.props.currentPath || '')
+
+const navigation = [
+    {
+        label: 'Visão geral',
+        href: '/admin/dashboard',
+        icon: 'M3 12l9-9 9 9M5 10v10h14V10',
+    },
+    {
+        label: 'Clientes',
+        href: '/admin/tenants',
+        icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+    },
+    {
+        label: 'Financeiro',
+        href: '/admin/financeiro',
+        icon: 'M12 2v20m5-16H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
+    },
+    {
+        label: 'Relatórios',
+        href: '/admin/relatorios',
+        icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
+    },
+]
+
+function isActive(href) {
+    return currentPath.value === href || currentPath.value.startsWith(href + '/')
+}
+
+function logout() {
+    router.post('/logout')
+}
+
+watch(currentPath, () => {
+    sidebarOpen.value = false
+})
+</script>
+
+<template>
+    <div>
+        <div
+            v-if="sidebarOpen"
+            class="fixed inset-0 z-30 bg-black/50 lg:hidden"
+            @click="sidebarOpen = false"
+        />
+
+        <aside
+            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] text-zinc-300 transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
+            :style="{ '--brand-dark': '#18181B' }"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+        >
+            <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+                <img src="/brand/marcai-mark.svg" alt="Marcaí" class="w-9 h-9 rounded-xl shrink-0" />
+                <div>
+                    <p class="text-sm font-bold text-white leading-tight">Marcaí</p>
+                    <p class="text-xs text-zinc-400">Administração</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5">
+                <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Gestão</p>
+                <Link
+                    v-for="item in navigation"
+                    :key="item.href"
+                    :href="item.href"
+                    class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
+                    :class="isActive(item.href) ? 'bg-white/10 text-white shadow-inner' : 'hover:bg-white/5 hover:text-white'"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />
+                    </svg>
+                    {{ item.label }}
+                </Link>
+            </nav>
+
+            <div class="px-4 pb-4 pt-3">
+                <p class="text-sm font-semibold text-white">{{ user?.name }}</p>
+                <p class="text-xs text-zinc-400 mb-3">{{ user?.email }}</p>
+                <button
+                    type="button"
+                    @click="logout"
+                    class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"
+                >
+                    Sair
+                </button>
+            </div>
+        </aside>
+
+        <div class="lg:pl-[272px]">
+            <header class="sticky top-0 z-20 flex items-center gap-3 sm:gap-4 min-h-[72px] py-4 px-4 sm:px-6 lg:px-9 glass">
+                <button type="button" class="lg:hidden text-zinc-600 shrink-0 -ml-1 p-1" @click="sidebarOpen = !sidebarOpen">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-lg sm:text-2xl font-bold text-zinc-900 truncate tracking-tight">{{ title }}</h1>
+                    <p v-if="subtitle" class="text-xs text-zinc-500 truncate">{{ subtitle }}</p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <ThemeToggle />
+                    <slot name="actions" />
+                </div>
+            </header>
+
+            <main class="px-4 sm:px-6 lg:px-9 pb-10 pt-1">
+                <FlashMessage />
+                <slot />
+            </main>
+        </div>
+    </div>
+</template>

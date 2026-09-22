@@ -1,0 +1,121 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\AppointmentStatus;
+use App\Enums\FulfillmentType;
+use App\Enums\PaymentMethod;
+use App\Models\Concerns\BelongsToTenant;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Appointment extends Model
+{
+    use BelongsToTenant, HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'tenant_id',
+        'service_id',
+        'location_id',
+        'professional_id',
+        'series_id',
+        'fulfillment',
+        'delivery_address',
+        'delivery_fee',
+        'code',
+        'customer_name',
+        'customer_phone',
+        'customer_email',
+        'scheduled_date',
+        'start_time',
+        'end_time',
+        'slots',
+        'price',
+        'status',
+        'paid_at',
+        'payment_method',
+        'charged_at',
+        'notes',
+        'reminded_at',
+    ];
+
+    protected $casts = [
+        'scheduled_date' => 'date',
+        'slots' => 'integer',
+        'price' => 'decimal:2',
+        'status' => AppointmentStatus::class,
+        'paid_at' => 'datetime',
+        'payment_method' => PaymentMethod::class,
+        'charged_at' => 'datetime',
+        'reminded_at' => 'datetime',
+        'fulfillment' => FulfillmentType::class,
+        'delivery_fee' => 'decimal:2',
+    ];
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class)->withTrashed();
+    }
+
+    public function location(): BelongsTo
+    {
+        return $this->belongsTo(Location::class)->withTrashed();
+    }
+
+    public function professional(): BelongsTo
+    {
+        return $this->belongsTo(Professional::class)->withTrashed();
+    }
+
+    public function items(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(AppointmentItem::class);
+    }
+
+    public function series(): BelongsTo
+    {
+        return $this->belongsTo(AppointmentSeries::class, 'series_id');
+    }
+
+    public function review(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Review::class)->fromCustomers();
+    }
+
+    public function scopeOnDate($query, string $date)
+    {
+        return $query->whereDate('scheduled_date', $date);
+    }
+
+    public function scopeBlocking($query)
+    {
+        return $query->where('status', '!=', AppointmentStatus::Cancelado->value);
+    }
+
+    public function scopeConcluded($query)
+    {
+        return $query->where('status', \App\Enums\AppointmentStatus::Concluido->value);
+    }
+
+    public function scopeCancelled($query)
+    {
+        return $query->where('status', \App\Enums\AppointmentStatus::Cancelado->value);
+    }
+
+    public function scopeBetweenDates($query, string $from, string $to)
+    {
+        return $query->whereDate('scheduled_date', '>=', $from)->whereDate('scheduled_date', '<=', $to);
+    }
+
+    public function scopeNotReminded($query)
+    {
+        return $query->whereNull('reminded_at');
+    }
+
+    public function scopeUpcoming($query)
+    {
+        return $query->whereDate('scheduled_date', '>=', now()->toDateString());
+    }
+}

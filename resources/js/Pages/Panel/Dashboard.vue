@@ -1,0 +1,275 @@
+<script setup>
+import RefreshButton from '@/Components/RefreshButton.vue'
+import { computed } from 'vue'
+import { Head, router, usePage } from '@inertiajs/vue3'
+import PanelLayout from '@/Layouts/PanelLayout.vue'
+import StatusBadge from '@/Components/StatusBadge.vue'
+
+const props = defineProps({
+    agenda: { type: Object, required: true },
+    metrics: { type: Object, default: () => ({}) },
+    navigation: { type: Object, required: true },
+    week: { type: Array, default: () => [] },
+    locations: { type: Array, default: () => [] },
+    selectedLocation: { type: Number, default: null },
+    professionals: { type: Array, default: () => [] },
+    selectedProfessional: { type: Number, default: null },
+})
+
+const page = usePage()
+const labels = computed(() => page.props.tenant?.labels || {})
+const isOrders = computed(() => page.props.tenant?.sells_products === true)
+
+const weekdayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+
+const cards = computed(() => [
+    { label: isOrders.value ? 'Pedidos hoje' : 'Agendamentos hoje', value: props.metrics.today ?? 0 },
+    { label: 'Aguardando confirmação', value: props.metrics.pending ?? 0 },
+    { label: isOrders.value ? 'Próximos pedidos' : 'Próximos agendamentos', value: props.metrics.upcoming ?? 0 },
+    { label: isOrders.value ? 'Produtos ativos' : 'Serviços ativos', value: props.metrics.services ?? 0 },
+])
+
+const formattedDate = computed(() => {
+    const [year, month, day] = props.agenda.date.split('-')
+    return `${day}/${month}/${year}`
+})
+
+function navigate(params) {
+    router.get(
+        '/painel/dashboard',
+        {
+            date: params.date ?? props.agenda.date,
+            location: params.location ?? props.selectedLocation ?? undefined,
+            professional: params.professional ?? props.selectedProfessional ?? undefined,
+        },
+        { preserveState: false }
+    )
+}
+
+function goToDate(date) {
+    navigate({ date })
+}
+
+function goToLocation(locationId) {
+    navigate({ location: locationId, professional: null })
+}
+
+function goToProfessional(professionalId) {
+    navigate({ professional: professionalId })
+}
+
+function updateStatus(appointment, status) {
+    router.patch(`/painel/agendamentos/${appointment.id}`, { status, notes: appointment.notes }, { preserveScroll: true })
+}
+</script>
+
+<template>
+    <Head :title="labels.agenda || 'Agenda do dia'" />
+
+    <PanelLayout :title="labels.agenda || 'Agenda do dia'" :subtitle="formattedDate">
+        <template #actions>
+            <div class="flex items-center gap-1.5">
+                <RefreshButton :only="['agenda', 'metrics']" />
+                <button
+                    type="button"
+                    @click="goToDate(navigation.previous)"
+                    class="p-2 rounded-lg border border-zinc-300 text-zinc-500 brand-hover transition-colors"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m15 19-7-7 7-7" />
+                    </svg>
+                </button>
+                <button
+                    type="button"
+                    @click="goToDate(navigation.today)"
+                    class="px-4 py-2 rounded-lg border border-zinc-300 text-sm font-semibold text-zinc-600 brand-hover transition-colors"
+                >
+                    Hoje
+                </button>
+                <button
+                    type="button"
+                    @click="goToDate(navigation.next)"
+                    class="p-2 rounded-lg border border-zinc-300 text-zinc-500 brand-hover transition-colors"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
+                    </svg>
+                </button>
+            </div>
+        </template>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+            <div v-for="card in cards" :key="card.label" class="surface-row px-4 sm:px-5 py-4">
+                <p class="text-xl sm:text-2xl font-bold text-zinc-800">{{ card.value }}</p>
+                <p class="text-xs text-zinc-500 mt-0.5">{{ card.label }}</p>
+            </div>
+        </div>
+
+        <div v-if="professionals.length" class="flex gap-2 mb-4 overflow-x-auto pb-1">
+            <button
+                v-for="person in professionals"
+                :key="person.id"
+                type="button"
+                @click="goToProfessional(person.id)"
+                class="flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-semibold transition-all whitespace-nowrap shrink-0"
+                :class="selectedProfessional === person.id
+                    ? 'border-transparent text-white'
+                    : 'bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300'"
+                :style="selectedProfessional === person.id ? { backgroundColor: person.color } : {}"
+            >
+                <span
+                    class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"
+                    :style="{ backgroundColor: selectedProfessional === person.id ? 'rgba(255,255,255,0.25)' : person.color }"
+                >
+                    {{ person.name.charAt(0).toUpperCase() }}
+                </span>
+                {{ person.name }}
+            </button>
+        </div>
+
+        <div v-if="locations.length" class="flex gap-1 mb-5 surface-quiet p-1 rounded-full w-fit max-w-full overflow-x-auto">
+            <button
+                v-for="item in locations"
+                :key="item.id"
+                type="button"
+                @click="goToLocation(item.id)"
+                class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap"
+                :class="selectedLocation === item.id ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
+            >
+                {{ item.name }}
+            </button>
+        </div>
+
+        <div class="flex gap-2 overflow-x-auto pb-2 mb-6">
+            <button
+                v-for="day in week"
+                :key="day.date"
+                type="button"
+                @click="goToDate(day.date)"
+                class="flex flex-col items-center gap-0.5 min-w-16 px-4 py-3 rounded-2xl border transition-all"
+                :class="day.date === agenda.date
+                    ? 'text-white border-transparent'
+                    : 'bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300'"
+                :style="day.date === agenda.date ? { backgroundColor: 'var(--brand)' } : {}"
+            >
+                <span class="text-xs font-semibold opacity-80">{{ weekdayNames[day.weekday] }}</span>
+                <span class="text-lg font-bold leading-none">{{ day.day }}</span>
+            </button>
+        </div>
+
+        <div v-if="agenda.closed" class="text-center py-20 surface">
+            <div class="w-16 h-16 brand-soft rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8 brand-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                </svg>
+            </div>
+            <p class="text-lg font-semibold text-zinc-700">Fechado neste dia</p>
+            <p class="text-sm text-zinc-500 mt-1">Configure os horários de funcionamento em Configurações.</p>
+        </div>
+
+        <div v-else class="space-y-2">
+            <div
+                v-for="row in agenda.rows"
+                :key="row.time"
+                class="surface-row px-4 sm:px-5 py-4"
+                :class="row.appointments.length ? 'border-zinc-200 hover:shadow-sm' : 'border-dashed border-zinc-200'"
+            >
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="w-14 sm:w-16 shrink-0">
+                        <p class="text-sm font-bold text-zinc-700">{{ row.time }}</p>
+                    </div>
+
+                    <p v-if="!row.appointments.length" class="text-sm text-zinc-400">
+                        {{ agenda.is_orders ? 'Janela livre' : 'Livre' }}
+                    </p>
+
+                    <p v-else-if="agenda.is_orders" class="text-sm font-semibold text-zinc-700">
+                        {{ row.appointments.length }} {{ row.appointments.length === 1 ? 'pedido' : 'pedidos' }}
+                    </p>
+
+                    <span
+                        v-if="agenda.is_orders && row.capacity"
+                        class="ml-auto text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0"
+                        :class="row.remaining === 0 ? 'bg-amber-100 text-amber-700' : 'brand-soft'"
+                    >
+                        {{ row.remaining === 0 ? 'Lotada' : `${row.remaining} ${row.remaining === 1 ? 'vaga' : 'vagas'}` }}
+                    </span>
+                </div>
+
+                <div
+                    v-for="appointment in row.appointments"
+                    :key="appointment.id"
+                    class="mt-3 pt-3 border-t border-zinc-100 sm:pl-[4.5rem]"
+                >
+                    <div class="flex items-start gap-3">
+                        <div class="w-1.5 self-stretch min-h-10 rounded-full shrink-0" :style="{ backgroundColor: appointment.service?.color || '#a1a1aa' }" />
+
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <p class="font-semibold text-zinc-800 truncate">{{ appointment.customer_name }}</p>
+                                <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
+                                <span v-if="appointment.fulfillment" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
+                                    {{ appointment.fulfillment.label }}
+                                </span>
+                            </div>
+
+                            <p v-if="appointment.items.length" class="text-xs text-zinc-500 mt-0.5">
+                                <span v-for="item in appointment.items" :key="item.id">{{ item.quantity }}x {{ item.name }} </span>
+                            </p>
+                            <p v-else class="text-xs text-zinc-500 mt-0.5">
+                                {{ appointment.service?.name }} · {{ appointment.start_time }} às {{ appointment.end_time }}
+                            </p>
+
+                            <p class="text-xs text-zinc-400 mt-0.5">
+                                {{ appointment.customer_phone }}
+                                <span v-if="appointment.professional"> · {{ appointment.professional.name }}</span>
+                                <span v-if="appointment.delivery_address"> · {{ appointment.delivery_address }}</span>
+                                <span v-else-if="appointment.location"> · {{ appointment.location.name }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-1.5 mt-3 sm:justify-end">
+                        <a
+                            v-if="appointment.whatsapp_url"
+                            :href="appointment.whatsapp_url"
+                            target="_blank"
+                            rel="noopener"
+                            title="Avisar no WhatsApp"
+                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
+                        >
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.1-.2.2-.3.3-.5 0-.2 0-.4-.1-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.5.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.6-.3ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3a8.2 8.2 0 1 1 7.2 3.9Z" />
+                            </svg>
+                            WhatsApp
+                        </a>
+                        <button
+                            v-if="appointment.status.value === 1"
+                            type="button"
+                            @click="updateStatus(appointment, 2)"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
+                        >
+                            Confirmar
+                        </button>
+                        <button
+                            v-if="[1, 2].includes(appointment.status.value)"
+                            type="button"
+                            @click="updateStatus(appointment, 3)"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-600 hover:bg-green-100 transition-colors"
+                        >
+                            Concluir
+                        </button>
+                        <button
+                            v-if="appointment.status.value !== 4"
+                            type="button"
+                            @click="updateStatus(appointment, 4)"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
+                        >
+                            Cancelar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </PanelLayout>
+</template>

@@ -1,0 +1,190 @@
+<script setup>
+import { computed, ref, watch } from 'vue'
+import { Link, router, usePage } from '@inertiajs/vue3'
+import FlashMessage from '@/Components/FlashMessage.vue'
+import NotificationCenter from '@/Components/NotificationCenter.vue'
+import NotificationBell from '@/Components/NotificationBell.vue'
+import ThemeToggle from '@/Components/ThemeToggle.vue'
+import InstallAppButton from '@/Components/InstallAppButton.vue'
+
+defineProps({
+    title: { type: String, default: '' },
+    subtitle: { type: String, default: '' },
+})
+
+const page = usePage()
+const sidebarOpen = ref(false)
+
+const user = computed(() => page.props.auth?.user)
+const tenant = computed(() => page.props.tenant)
+const currentPath = computed(() => page.props.currentPath || '')
+
+const labels = computed(() => tenant.value?.labels || {})
+
+const navigation = computed(() => [
+    {
+        label: labels.value.agenda || 'Agenda do dia',
+        href: '/painel/dashboard',
+        icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
+    },
+    {
+        label: labels.value.booking || 'Agendamentos',
+        href: '/painel/agendamentos',
+        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a2 2 0 0 1 1.4.6l4.4 4.4a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2Z',
+    },
+    {
+        label: labels.value.catalog || 'Serviços',
+        href: '/painel/servicos',
+        icon: 'M11 4h2m-1 0v16m-7-8h14M7 8l10 8M17 8 7 16',
+    },
+    {
+        label: 'Profissionais',
+        href: '/painel/profissionais',
+        icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+    },
+    {
+        label: 'Locais',
+        href: '/painel/locais',
+        icon: 'M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+    },
+    {
+        label: 'A receber',
+        href: '/painel/cobrancas',
+        icon: 'M3 10h18M7 15h4m-6 5h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
+    },
+    {
+        label: 'Férias e bloqueios',
+        href: '/painel/bloqueios',
+        icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Zm4.5-6.5 5 5m0-5-5 5',
+    },
+    {
+        label: 'Relatórios',
+        href: '/painel/relatorios',
+        icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
+    },
+    {
+        label: 'Avaliações',
+        href: '/painel/avaliacoes',
+        icon: 'm12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z',
+    },
+    {
+        label: 'Configurações',
+        href: '/painel/configuracoes',
+        icon: 'M10.3 4.3a1 1 0 0 1 1-.8h1.4a1 1 0 0 1 1 .8l.2 1.3a7 7 0 0 1 1.6.9l1.2-.5a1 1 0 0 1 1.2.4l.7 1.2a1 1 0 0 1-.2 1.3l-1 .8a7 7 0 0 1 0 1.8l1 .8a1 1 0 0 1 .2 1.3l-.7 1.2a1 1 0 0 1-1.2.4l-1.2-.5a7 7 0 0 1-1.6.9l-.2 1.3a1 1 0 0 1-1 .8h-1.4a1 1 0 0 1-1-.8l-.2-1.3a7 7 0 0 1-1.6-.9l-1.2.5a1 1 0 0 1-1.2-.4l-.7-1.2a1 1 0 0 1 .2-1.3l1-.8a7 7 0 0 1 0-1.8l-1-.8a1 1 0 0 1-.2-1.3l.7-1.2a1 1 0 0 1 1.2-.4l1.2.5a7 7 0 0 1 1.6-.9l.2-1.3ZM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+    },
+].filter((item) => !(tenant.value?.sells_products && item.href === '/painel/profissionais')))
+
+const brandStyle = computed(() => ({
+    '--brand': tenant.value?.primary_color || '#0D9488',
+    '--brand-dark': tenant.value?.secondary_color || '#18181B',
+}))
+
+function isActive(href) {
+    return currentPath.value === href || currentPath.value.startsWith(href + '/')
+}
+
+function logout() {
+    router.post('/logout')
+}
+
+watch(currentPath, () => {
+    sidebarOpen.value = false
+})
+</script>
+
+<template>
+    <div class="min-h-screen" :style="brandStyle">
+        <div
+            v-if="sidebarOpen"
+            class="fixed inset-0 z-30 bg-black/50 lg:hidden"
+            @click="sidebarOpen = false"
+        />
+
+        <aside
+            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] text-zinc-300 transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+            :style="{ backgroundColor: 'var(--brand-dark)' }"
+        >
+            <div class="flex items-center gap-3 px-5 pt-5 pb-4">
+                <div
+                    v-if="!tenant?.logo_url"
+                    class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
+                    :style="{ backgroundColor: 'var(--brand)' }"
+                >
+                    {{ tenant?.name?.charAt(0)?.toUpperCase() }}
+                </div>
+                <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-9 h-9 rounded-xl object-cover shrink-0" />
+                <div class="min-w-0">
+                    <p class="text-sm font-bold text-white leading-tight truncate">{{ tenant?.name }}</p>
+                    <p class="text-xs text-zinc-400">Painel do cliente</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5">
+                <Link
+                    v-for="item in navigation"
+                    :key="item.href"
+                    :href="item.href"
+                    class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
+                    :class="isActive(item.href) ? 'text-white' : 'hover:bg-white/5 hover:text-white'"
+                    :style="isActive(item.href) ? { backgroundColor: 'var(--brand)' } : {}"
+                >
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />
+                    </svg>
+                    {{ item.label }}
+                </Link>
+
+                <a
+                    :href="'/'"
+                    target="_blank"
+                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10 hover:text-white transition-colors"
+                >
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6m0 0v6m0-6L10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
+                    </svg>
+                    Página pública
+                </a>
+            </nav>
+
+            <div class="px-4 pb-4 pt-3">
+                <p class="text-sm font-semibold text-white truncate">{{ user?.name }}</p>
+                <p class="text-xs text-zinc-400 mb-3 truncate">{{ user?.email }}</p>
+                <button
+                    type="button"
+                    @click="logout"
+                    class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"
+                >
+                    Sair
+                </button>
+            </div>
+        </aside>
+
+        <div class="lg:pl-[272px]">
+            <header class="sticky top-0 z-20 flex items-center gap-3 sm:gap-4 min-h-[72px] py-4 px-4 sm:px-6 lg:px-9 glass">
+                <button type="button" class="lg:hidden text-zinc-600 shrink-0 -ml-1 p-1" @click="sidebarOpen = !sidebarOpen">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
+                    </svg>
+                </button>
+                <div class="min-w-0 flex-1">
+                    <h1 class="text-lg sm:text-2xl font-bold text-zinc-900 truncate tracking-tight">{{ title }}</h1>
+                    <p v-if="subtitle" class="text-xs text-zinc-500 truncate">{{ subtitle }}</p>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <InstallAppButton />
+                    <ThemeToggle />
+                    <NotificationBell />
+                    <slot name="actions" />
+                </div>
+            </header>
+
+            <main class="px-4 sm:px-6 lg:px-9 pb-10 pt-1">
+                <FlashMessage />
+                <slot />
+            </main>
+        </div>
+
+        <NotificationCenter />
+    </div>
+</template>

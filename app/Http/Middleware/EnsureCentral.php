@@ -1,0 +1,20 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use App\Support\TenantContext;
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class EnsureCentral
+{
+    public function __construct(protected TenantContext $context) {}
+
+    public function handle(Request $request, Closure $next): Response
+    {
+        abort_if($this->context->has(), 404);
+
+        return $next($request);
+    }
+}

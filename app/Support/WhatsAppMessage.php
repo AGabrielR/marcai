@@ -1,0 +1,169 @@
+<?php
+
+namespace App\Support;
+
+use App\Models\Appointment;
+use App\Models\Tenant;
+
+class WhatsAppMessage
+{
+    public const PLACEHOLDERS = [
+        '{cliente}' => 'Nome de quem agendou',
+        '{negocio}' => 'Nome do seu negócio',
+        '{servico}' => 'Serviço agendado',
+        '{data}' => 'Data no formato 23/09/2026',
+        '{hora}' => 'Horário de início',
+        '{local}' => 'Nome da unidade (vazio se não houver)',
+        '{codigo}' => 'Código do agendamento',
+    ];
+
+    public static function defaultTemplate(bool $withLocation = false): string
+    {
+        if ($withLocation) {
+            return 'Olá {cliente}! Passando para lembrar do seu horário na {negocio}: {servico}, dia {data} às {hora}, na unidade {local}. Código {codigo}. Até logo!';
+        }
+
+        return 'Olá {cliente}! Passando para lembrar do seu horário na {negocio}: {servico}, dia {data} às {hora}. Código {codigo}. Até logo!';
+    }
+
+    public static function templateFor(Tenant $tenant): string
+    {
+        return $tenant->whatsapp_template ?: self::defaultTemplate($tenant->usesLocations());
+    }
+
+    public static function render(string $template, array $values): string
+    {
+        $message = strtr($template, $values);
+        $message = preg_replace('/[ \t]{2,}/', ' ', $message);
+
+        return trim($message);
+    }
+
+    public static function forAppointment(Appointment $appointment): string
+    {
+        $tenant = $appointment->relationLoaded('tenant')
+            ? $appointment->tenant
+            : (app(TenantContext::class)->current() ?: $appointment->tenant);
+
+        if (! $tenant) {
+            return '';
+        }
+
+        return self::render(self::templateFor($tenant), [
+            '{cliente}' => $appointment->customer_name,
+            '{negocio}' => $tenant->name,
+            '{servico}' => $appointment->service?->name ?? '',
+            '{data}' => $appointment->scheduled_date->format('d/m/Y'),
+            '{hora}' => substr($appointment->start_time, 0, 5),
+            '{local}' => $appointment->location?->name ?? '',
+            '{codigo}' => $appointment->code,
+        ]);
+    }
+
+    public static function preview(Tenant $tenant, string $template): string
+    {
+        return self::render($template, [
+            '{cliente}' => 'Marina Alves',
+            '{negocio}' => $tenant->name,
+            '{servico}' => 'Corte Masculino',
+            '{data}' => '23/09/2026',
+            '{hora}' => '14:00',
+            '{local}' => 'Unidade Centro',
+            '{codigo}' => 'IA80VEKL',
+        ]);
+    }
+
+    public static function normalizePhone(?string $phone): ?string
+    {
+        if (! $phone) {
+            return null;
+        }
+
+        $digits = preg_replace('/\D+/', '', $phone);
+
+        if (strlen($digits) < 10) {
+            return null;
+        }
+
+        if (strlen($digits) <= 11) {
+            $digits = '55'.$digits;
+        }
+
+        return $digits;
+    }
+
+    public static function linkFor(Appointment $appointment): ?string
+    {
+        $phone = self::normalizePhone($appointment->customer_phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::forAppointment($appointment));
+    }
+
+    public static function cancellationMessage(Appointment $appointment, ?string $reason = null): string
+    {
+        $tenant = $appointment->tenant;
+        $motivo = $reason ? " ({$reason})" : '';
+
+        return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
+            ."Infelizmente vamos estar fechados no dia {$appointment->scheduled_date->format('d/m/Y')}{$motivo}, "
+            ."e o seu horário das ".substr($appointment->start_time, 0, 5)." precisa ser remarcado. "
+            .'Qual outro dia fica bom para você?';
+    }
+
+    public static function cancellationLink(Appointment $appointment, ?string $reason = null): ?string
+    {
+        $phone = self::normalizePhone($appointment->customer_phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::cancellationMessage($appointment, $reason));
+    }
+
+    public static function rescheduledMessage(Appointment $appointment): string
+    {
+        $tenant = $appointment->tenant;
+
+        return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
+            ."Seu horário foi remarcado para {$appointment->scheduled_date->format('d/m/Y')} às "
+            .substr($appointment->start_time, 0, 5).'. Qualquer coisa é só avisar por aqui.';
+    }
+
+    public static function chargeMessage(Appointment $appointment): string
+    {
+        $tenant = $appointment->tenant;
+        $valor = number_format((float) $appointment->price, 2, ',', '.');
+        $data = $appointment->scheduled_date->format('d/m/Y');
+
+        return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
+            ."Passando para lembrar do pagamento de R$ {$valor} referente ao pedido do dia {$data}. "
+            .'Consegue acertar por aqui? Qualquer dúvida é só chamar.';
+    }
+
+    public static function chargeLink(Appointment $appointment): ?string
+    {
+        $phone = self::normalizePhone($appointment->customer_phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::chargeMessage($appointment));
+    }
+
+    public static function rescheduledLink(Appointment $appointment): ?string
+    {
+        $phone = self::normalizePhone($appointment->customer_phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::rescheduledMessage($appointment));
+    }
+}

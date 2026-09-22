@@ -1,0 +1,166 @@
+services:
+  caddy:
+    image: caddy:2-alpine
+    container_name: marcai_caddy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - nginx
+    networks:
+      - marcai
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: marcai_nginx
+    restart: unless-stopped
+    volumes:
+      - ./docker/nginx/prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - app_public:/var/www/html/public:ro
+      - storage_data:/var/www/html/storage
+    depends_on:
+      - app
+    networks:
+      - marcai
+
+  app:
+    image: ${APP_IMAGE:-marcai:latest}
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile.prod
+    container_name: marcai_app
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: app
+    volumes:
+      - app_public:/var/www/html/public
+      - storage_data:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - marcai
+
+  queue:
+    image: ${APP_IMAGE:-marcai:latest}
+    container_name: marcai_queue
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: queue
+    volumes:
+      - storage_data:/var/www/html/storage
+    command: php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600
+    depends_on:
+      - app
+    networks:
+      - marcai
+
+  scheduler:
+    image: ${APP_IMAGE:-marcai:latest}
+    container_name: marcai_scheduler
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: scheduler
+    volumes:
+      - storage_data:/var/www/html/storage
+    command: php artisan schedule:work
+    depends_on:
+      - app
+    networks:
+      - marcai
+
+  reverb:
+    image: ${APP_IMAGE:-marcai:latest}
+    container_name: marcai_reverb
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: reverb
+    volumes:
+      - storage_data:/var/www/html/storage
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    depends_on:
+      - app
+    networks:
+      - marcai
+
+  mysql:
+    image: mysql:8.0
+    container_name: marcai_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_DATABASE}
+      MYSQL_USER: ${DB_USERNAME}
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    command: --default-authentication-plugin=caching_sha2_password --innodb-buffer-pool-size=256M
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DB_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+    networks:
+      - marcai
+
+  redis:
+    image: valkey/valkey:8-alpine
+    container_name: marcai_redis
+    restart: unless-stopped
+    command: valkey-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 20
+    networks:
+      - marcai
+
+  backup:
+    image: mysql:8.0
+    container_name: marcai_backup
+    restart: unless-stopped
+    environment:
+      DB_DATABASE: ${DB_DATABASE}
+      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+    volumes:
+      - ./backups:/backups
+    entrypoint: >
+      sh -c 'while true; do
+        mysqldump -h mysql -u root -p"$$DB_ROOT_PASSWORD" --single-transaction "$$DB_DATABASE"
+          | gzip > /backups/marcai-$$(date +%Y%m%d-%H%M).sql.gz;
+        find /backups -name "marcai-*.sql.gz" -mtime +14 -delete;
+        sleep 86400;
+      done'
+    depends_on:
+      mysql:
+        condition: service_healthy
+    networks:
+      - marcai
+
+volumes:
+  mysql_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+  app_public:
+  storage_data:
+
+networks:
+  marcai:
+    driver: bridge

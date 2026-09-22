@@ -1,0 +1,582 @@
+<script setup>
+import PhoneInput from '@/Components/PhoneInput.vue'
+import { computed, ref, watch } from 'vue'
+import { Head, useForm } from '@inertiajs/vue3'
+import PublicLayout from '@/Layouts/PublicLayout.vue'
+
+const props = defineProps({
+    services: { type: Array, default: () => [] },
+    locations: { type: Array, default: () => [] },
+    locationsEnabled: { type: Boolean, default: false },
+    professionals: { type: Array, default: () => [] },
+    professionalsEnabled: { type: Boolean, default: false },
+    calendar: { type: Array, default: () => [] },
+    slots: { type: Array, default: () => [] },
+    selectedService: { type: Number, default: null },
+    selectedDate: { type: String, default: '' },
+    schedule: { type: Object, default: () => ({}) },
+})
+
+const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const weekdayNames = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+const monthNames = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+]
+
+const stepLabels = {
+    service: 'Serviço',
+    location: 'Local',
+    date: 'Data',
+    time: 'Horário',
+    details: 'Seus dados',
+}
+
+const step = ref(1)
+const serviceId = ref(null)
+const locationId = ref(props.locationsEnabled && props.locations.length === 1 ? props.locations[0].id : null)
+const professionalId = ref(props.professionalsEnabled && props.professionals.length === 1 ? props.professionals[0].id : null)
+const date = ref('')
+const calendar = ref(props.calendar)
+const slots = ref(props.slots)
+const loading = ref(false)
+
+const form = useForm({
+    service_id: null,
+    location_id: props.locationsEnabled && props.locations.length === 1 ? props.locations[0].id : null,
+    professional_id: props.professionalsEnabled && props.professionals.length === 1 ? props.professionals[0].id : null,
+    scheduled_date: '',
+    start_time: '',
+    customer_name: '',
+    customer_phone: '',
+    customer_email: '',
+    notes: '',
+})
+
+const team = computed(() => {
+    if (!props.professionalsEnabled) {
+        return []
+    }
+
+    if (!locationId.value) {
+        return props.professionals
+    }
+
+    return props.professionals.filter((item) => !item.location_id || item.location_id === locationId.value)
+})
+
+const flow = computed(() => {
+    const steps = []
+
+    if (props.locationsEnabled && props.locations.length > 1) {
+        steps.push('location')
+    }
+
+    if (props.professionalsEnabled && team.value.length > 1) {
+        steps.push('professional')
+    }
+
+    return [...steps, 'service', 'date', 'time', 'details']
+})
+
+const stepKey = computed(() => flow.value[step.value - 1])
+const stepLabel = computed(() => stepLabels[stepKey.value])
+
+const service = computed(() => props.services.find((item) => item.id === serviceId.value) || null)
+const location = computed(() => props.locations.find((item) => item.id === locationId.value) || null)
+const professional = computed(() => props.professionals.find((item) => item.id === professionalId.value) || null)
+const availableSlots = computed(() => slots.value.filter((slot) => slot.available))
+
+const months = computed(() => {
+    const groups = []
+
+    for (const day of calendar.value) {
+        const key = day.date.slice(0, 7)
+        let group = groups.find((item) => item.key === key)
+
+        if (!group) {
+            group = { key, label: monthLabel(key), lead: day.weekday, days: [] }
+            groups.push(group)
+        }
+
+        group.days.push(day)
+    }
+
+    return groups
+})
+
+const canContinue = computed(() => {
+    if (stepKey.value === 'date') {
+        return date.value !== ''
+    }
+
+    if (stepKey.value === 'time') {
+        return form.start_time !== ''
+    }
+
+    return false
+})
+
+function monthLabel(key) {
+    const [year, month] = key.split('-')
+
+    return `${monthNames[Number(month) - 1]} de ${year}`
+}
+
+function durationLabel(minutes) {
+    const hours = Math.floor(minutes / 60)
+    const rest = minutes % 60
+
+    if (hours && rest) {
+        return `${hours}h${String(rest).padStart(2, '0')}`
+    }
+
+    return hours ? `${hours}h` : `${rest} min`
+}
+
+function formatPrice(value) {
+    if (value === null || value === undefined || value === '') {
+        return 'Sob consulta'
+    }
+
+    return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+function longDate(value) {
+    if (!value) {
+        return ''
+    }
+
+    const day = calendar.value.find((item) => item.date === value)
+    const [, month, dayNumber] = value.split('-')
+    const label = `${weekdayNames[day ? day.weekday : 0]}, ${dayNumber} de ${monthNames[Number(month) - 1].toLowerCase()}`
+
+    return label.charAt(0).toUpperCase() + label.slice(1)
+}
+
+function availabilityUrl(serviceValue, dateValue) {
+    const params = new URLSearchParams({ service: serviceValue, date: dateValue })
+
+    if (locationId.value) {
+        params.set('location', locationId.value)
+    }
+
+    if (professionalId.value) {
+        params.set('professional', professionalId.value)
+    }
+
+    return `/disponibilidade?${params.toString()}`
+}
+
+async function loadCalendar(id) {
+    loading.value = true
+
+    try {
+        const response = await fetch(availabilityUrl(id, props.selectedDate), {
+            headers: { Accept: 'application/json' },
+        })
+        const data = await response.json()
+
+        calendar.value = data.calendar || calendar.value
+    } finally {
+        loading.value = false
+    }
+}
+
+async function refresh() {
+    if (!serviceId.value || !date.value) {
+        return
+    }
+
+    loading.value = true
+
+    try {
+        const response = await fetch(availabilityUrl(serviceId.value, date.value), {
+            headers: { Accept: 'application/json' },
+        })
+        const data = await response.json()
+
+        slots.value = data.slots || []
+        calendar.value = data.calendar || calendar.value
+    } finally {
+        loading.value = false
+    }
+}
+
+async function chooseService(item) {
+    serviceId.value = item.id
+    form.service_id = item.id
+    form.start_time = ''
+    date.value = ''
+    form.scheduled_date = ''
+    slots.value = []
+
+    await loadCalendar(item.id)
+
+    step.value += 1
+}
+
+function resetSelection() {
+    serviceId.value = null
+    form.service_id = null
+    date.value = ''
+    form.scheduled_date = ''
+    form.start_time = ''
+    slots.value = []
+}
+
+async function chooseLocation(item) {
+    locationId.value = item.id
+    form.location_id = item.id
+
+    const available = team.value
+
+    if (available.length === 1) {
+        professionalId.value = available[0].id
+        form.professional_id = available[0].id
+    } else if (!available.some((person) => person.id === professionalId.value)) {
+        professionalId.value = null
+        form.professional_id = null
+    }
+
+    resetSelection()
+
+    step.value += 1
+}
+
+function chooseProfessional(item) {
+    professionalId.value = item.id
+    form.professional_id = item.id
+    resetSelection()
+
+    step.value += 1
+}
+
+async function chooseDate(day) {
+    if (day.available_count === 0) {
+        return
+    }
+
+    date.value = day.date
+    form.scheduled_date = day.date
+    form.start_time = ''
+
+    await refresh()
+}
+
+function chooseSlot(slot) {
+    if (!slot.available) {
+        return
+    }
+
+    form.start_time = slot.time
+}
+
+function goBack() {
+    if (step.value > 1) {
+        step.value -= 1
+    }
+}
+
+function goNext() {
+    if (canContinue.value) {
+        step.value += 1
+    }
+}
+
+watch(date, (value) => {
+    if (value && stepKey.value === 'date') {
+        step.value += 1
+    }
+})
+
+function submit() {
+    form.post('/agendar', { preserveScroll: true })
+}
+</script>
+
+<template>
+    <Head title="Agendar horário" />
+
+    <PublicLayout :show-back="step > 1" @back="goBack">
+        <template #progress>
+            <div class="mt-4">
+                <div class="flex items-center justify-between mb-2">
+                    <p class="text-lg font-bold text-zinc-900">{{ stepLabel }}</p>
+                    <p class="text-xs font-semibold text-zinc-400">{{ step }} de {{ flow.length }}</p>
+                </div>
+                <div class="h-1 rounded-full bg-zinc-100 overflow-hidden">
+                    <div
+                        class="h-full rounded-full transition-all duration-300"
+                        :style="{ width: `${(step / flow.length) * 100}%`, backgroundColor: 'var(--brand)' }"
+                    />
+                </div>
+            </div>
+        </template>
+
+        <div v-if="!services.length" class="pt-20 text-center">
+            <p class="text-base font-semibold text-zinc-700">Nenhum serviço disponível</p>
+            <p class="text-sm text-zinc-400 mt-1">Esta agenda ainda não publicou serviços.</p>
+        </div>
+
+        <template v-else>
+            <section v-if="stepKey === 'professional'" class="pt-5 space-y-2.5">
+                <p class="text-sm text-zinc-400 pb-1">Com quem você quer ser atendido?</p>
+
+                <button
+                    v-for="person in team"
+                    :key="person.id"
+                    type="button"
+                    @click="chooseProfessional(person)"
+                    class="w-full flex items-center gap-4 rounded-3xl px-5 py-4 text-left active:scale-[0.98] transition-transform"
+                    :class="professionalId === person.id ? 'text-white' : 'bg-zinc-50'"
+                    :style="professionalId === person.id ? { backgroundColor: 'var(--brand)' } : {}"
+                >
+                    <span
+                        class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold shrink-0"
+                        :style="{ backgroundColor: person.color }"
+                    >
+                        {{ person.name.charAt(0).toUpperCase() }}
+                    </span>
+
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold text-[15px] truncate" :class="professionalId === person.id ? 'text-white' : 'text-zinc-900'">
+                            {{ person.name }}
+                        </span>
+                        <span v-if="person.role" class="block text-xs truncate" :class="professionalId === person.id ? 'text-white/70' : 'text-zinc-400'">
+                            {{ person.role }}
+                        </span>
+                    </span>
+
+                    <svg class="w-5 h-5 shrink-0" :class="professionalId === person.id ? 'text-white/60' : 'text-zinc-300'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
+                    </svg>
+                </button>
+            </section>
+
+            <section v-if="stepKey === 'service'" class="pt-5 space-y-2.5">
+                <button
+                    v-for="item in services"
+                    :key="item.id"
+                    type="button"
+                    @click="chooseService(item)"
+                    class="w-full flex items-center gap-4 rounded-3xl bg-zinc-50 px-5 py-4 text-left active:scale-[0.98] transition-transform"
+                >
+                    <img
+                        v-if="item.image_url"
+                        :src="item.image_url"
+                        :alt="item.name"
+                        loading="lazy"
+                        class="w-14 h-14 rounded-2xl object-cover shrink-0"
+                    />
+                    <span
+                        v-else
+                        class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold shrink-0"
+                        :style="{ backgroundColor: item.color }"
+                    >
+                        {{ item.name.charAt(0).toUpperCase() }}
+                    </span>
+
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold text-zinc-900 text-[15px] truncate">{{ item.name }}</span>
+                        <span class="block text-xs text-zinc-400 truncate">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                    </span>
+
+                    <svg class="w-5 h-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
+                    </svg>
+                </button>
+            </section>
+
+            <section v-if="stepKey === 'location'" class="pt-5 space-y-2.5">
+                <p class="text-sm text-zinc-400 pb-1">Em qual unidade você quer ser atendido?</p>
+
+                <button
+                    v-for="item in locations"
+                    :key="item.id"
+                    type="button"
+                    @click="chooseLocation(item)"
+                    class="w-full flex items-start gap-4 rounded-3xl px-5 py-4 text-left active:scale-[0.98] transition-transform"
+                    :class="locationId === item.id ? 'text-white' : 'bg-zinc-50'"
+                    :style="locationId === item.id ? { backgroundColor: 'var(--brand)' } : {}"
+                >
+                    <svg
+                        class="w-6 h-6 shrink-0 mt-0.5"
+                        :class="locationId === item.id ? 'text-white/80' : 'text-zinc-300'"
+                        fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"
+                    >
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
+                        <circle cx="12" cy="10" r="2.5" />
+                    </svg>
+
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold text-[15px]" :class="locationId === item.id ? 'text-white' : 'text-zinc-900'">
+                            {{ item.name }}
+                        </span>
+                        <span v-if="item.address" class="block text-xs" :class="locationId === item.id ? 'text-white/70' : 'text-zinc-400'">
+                            {{ item.address }}
+                        </span>
+                        <span v-if="item.reference" class="block text-xs mt-0.5" :class="locationId === item.id ? 'text-white/60' : 'text-zinc-400'">
+                            {{ item.reference }}
+                        </span>
+                    </span>
+                </button>
+
+                <p v-if="form.errors.location_id" class="text-sm text-red-600 pt-1">{{ form.errors.location_id }}</p>
+            </section>
+
+            <section v-if="stepKey === 'date'" class="pt-5">
+                <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando dias...</p>
+
+                <div v-else class="space-y-7">
+                    <div v-for="month in months" :key="month.key">
+                        <p class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">{{ month.label }}</p>
+
+                        <div class="grid grid-cols-7 gap-y-2 text-center">
+                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-300 pb-1">
+                                {{ initial }}
+                            </span>
+
+                            <span v-for="blank in month.lead" :key="`blank-${blank}`" />
+
+                            <button
+                                v-for="day in month.days"
+                                :key="day.date"
+                                type="button"
+                                @click="chooseDate(day)"
+                                :disabled="day.available_count === 0"
+                                class="mx-auto w-10 h-10 rounded-full text-sm font-semibold transition-colors disabled:text-zinc-300"
+                                :class="day.date === date ? 'text-white' : 'text-zinc-700 enabled:active:bg-zinc-100'"
+                                :style="day.date === date ? { backgroundColor: 'var(--brand)' } : {}"
+                            >
+                                {{ day.day }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section v-if="stepKey === 'time'" class="pt-5">
+                <p class="text-sm text-zinc-400 mb-4">{{ longDate(date) }}</p>
+
+                <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando horários...</p>
+
+                <div v-else-if="availableSlots.length" class="grid grid-cols-3 gap-2.5">
+                    <button
+                        v-for="slot in slots"
+                        :key="slot.time"
+                        type="button"
+                        @click="chooseSlot(slot)"
+                        :disabled="!slot.available"
+                        :title="slot.reason || ''"
+                        class="py-3 rounded-2xl text-sm font-semibold transition-colors disabled:bg-transparent disabled:text-zinc-300"
+                        :class="form.start_time === slot.time ? 'text-white' : 'bg-zinc-50 text-zinc-700'"
+                        :style="form.start_time === slot.time ? { backgroundColor: 'var(--brand)' } : {}"
+                    >
+                        {{ slot.time }}
+                    </button>
+                </div>
+
+                <div v-else class="pt-16 text-center">
+                    <p class="text-base font-semibold text-zinc-700">Sem horários livres</p>
+                    <p class="text-sm text-zinc-400 mt-1">Toque em voltar e escolha outro dia.</p>
+                </div>
+
+                <p v-if="form.errors.start_time" class="text-sm text-red-600 mt-4">{{ form.errors.start_time }}</p>
+            </section>
+
+            <section v-if="stepKey === 'details'" class="pt-5">
+                <div class="rounded-3xl px-5 py-4 mb-6" :style="{ backgroundColor: 'var(--brand-dark)' }">
+                    <p class="text-white font-semibold text-[15px]">{{ service?.name }}</p>
+                    <p class="text-white/60 text-xs mt-0.5">
+                        {{ longDate(date) }} · {{ form.start_time }} · {{ durationLabel(service?.duration || 0) }}
+                    </p>
+                    <p v-if="professional" class="text-white/60 text-xs mt-1">Com {{ professional.name }}</p>
+                    <p v-if="location" class="text-white/60 text-xs mt-1 flex items-start gap-1.5">
+                        <svg class="w-3.5 h-3.5 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
+                            <circle cx="12" cy="10" r="2.5" />
+                        </svg>
+                        <span>{{ location.name }}<span v-if="location.address"> · {{ location.address }}</span></span>
+                    </p>
+                    <p class="text-white text-lg font-bold mt-2">{{ formatPrice(service?.price) }}</p>
+                </div>
+
+                <form id="booking-form" @submit.prevent="submit" class="space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Nome completo</label>
+                        <input
+                            v-model="form.customer_name"
+                            type="text"
+                            autocomplete="name"
+                            class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition"
+                            placeholder="Como podemos te chamar?"
+                        />
+                        <p v-if="form.errors.customer_name" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_name }}</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Telefone / WhatsApp</label>
+                        <PhoneInput v-model="form.customer_phone" variant="public" />
+                        <p v-if="form.errors.customer_phone" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_phone }}</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="text-zinc-300">(opcional)</span></label>
+                        <input
+                            v-model="form.customer_email"
+                            type="email"
+                            autocomplete="email"
+                            class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition"
+                            placeholder="voce@email.com"
+                        />
+                        <p v-if="form.errors.customer_email" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_email }}</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="text-zinc-300">(opcional)</span></label>
+                        <textarea
+                            v-model="form.notes"
+                            rows="3"
+                            class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition resize-none"
+                            placeholder="Algo que a gente precise saber?"
+                        />
+                        <p v-if="form.errors.notes" class="text-sm text-red-600 mt-1.5">{{ form.errors.notes }}</p>
+                    </div>
+
+                    <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
+                    <p v-if="form.errors.location_id" class="text-sm text-red-600">{{ form.errors.location_id }}</p>
+                </form>
+            </section>
+        </template>
+
+        <template #footer>
+            <div
+                v-if="services.length && step > 1"
+                class="sticky bottom-0 glass px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
+            >
+                <button
+                    v-if="stepKey !== 'details'"
+                    type="button"
+                    @click="goNext"
+                    :disabled="!canContinue"
+                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-30"
+                    :style="{ backgroundColor: 'var(--brand)' }"
+                >
+                    Continuar
+                </button>
+
+                <button
+                    v-else
+                    type="submit"
+                    form="booking-form"
+                    :disabled="form.processing"
+                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
+                    :style="{ backgroundColor: 'var(--brand)' }"
+                >
+                    {{ form.processing ? 'Confirmando...' : 'Confirmar agendamento' }}
+                </button>
+            </div>
+        </template>
+    </PublicLayout>
+</template>

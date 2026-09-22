@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\SubscriptionStatus;
+use App\Models\Partner;
+use App\Models\Plan;
+use App\Models\PlatformCost;
+use App\Models\Subscription;
+use App\Models\Tenant;
+use Illuminate\Support\Collection;
+
+class BillingService
+{
+    public function getAll(): Collection
+    {
+        return Subscription::query()
+            ->with(['tenant', 'plan', 'partner'])
+            ->orderByDesc('started_on')
+            ->get();
+    }
+
+    public function findOrFail(int $id): Subscription
+    {
+        return Subscription::with(['tenant', 'plan', 'partner'])->findOrFail($id);
+    }
+
+    public function create(array $data): Subscription
+    {
+        return Subscription::create($this->fill($data));
+    }
+
+    public function update(Subscription $subscription, array $data): Subscription
+    {
+        $subscription->update($this->fill($data, $subscription));
+
+        return $subscription->refresh();
+    }
+
+    public function delete(Subscription $subscription): void
+    {
+        $subscription->delete();
+    }
+
+    protected function fill(array $data, ?Subscription $current = null): array
+    {
+        $plan = ! empty($data['plan_id']) ? Plan::find($data['plan_id']) : null;
+
+        $data['price'] = $data['price'] ?? $plan?->price ?? $current?->price ?? 0;
+        $data['commission'] = $data['commission'] ?? $plan?->commission ?? $current?->commission ?? 0;
+        $data['started_on'] = $data['started_on'] ?? $current?->started_on ?? now()->toDateString();
+
+        return $data;
+    }
+
+    public function summary(): array
+    {
+        $subscriptions = Subscription::query()
+            ->with(['tenant', 'plan', 'partner'])
+            ->get();
+
+        $billable = $subscriptions->filter(fn (Subscription $item) => $item->status->billable());
+        $trial = $subscriptions->where('status', SubscriptionStatus::Teste);
+        $cancelled = $subscriptions->where('status', SubscriptionStatus::Cancelada);
+
+        $mrr = round((float) $billable->sum('price'), 2);
+        $commissions = round((float) $billable->sum('commission'), 2);
+        $costs = $this->monthlyCosts();
+
+        $taxRate = 0.09;
+        $gatewayRate = 0.035;
+
+        $taxes = round($mrr * $taxRate, 2);
+        $gateway = round($mrr * $gatewayRate, 2);
+        $profit = round($mrr - $commissions - $costs - $taxes - $gateway, 2);
+
+        return [
+            'mrr' => $mrr,
+            'arr' => round($mrr * 12, 2),
+            'active' => $billable->count(),
+            'trial' => $trial->count(),
+            'cancelled' => $cancelled->count(),
+            'commissions' => $commissions,
+            'costs' => $costs,
+            'taxes' => $taxes,
+            'gateway' => $gateway,
+            'profit' => $profit,
+            'margin' => $mrr > 0 ? (int) round(($profit / $mrr) * 100) : 0,
+            'average_ticket' => $billable->count() > 0 ? round($mrr / $billable->count(), 2) : 0,
+            'cost_per_tenant' => $billable->count() > 0 ? round($costs / $billable->count(), 2) : 0,
+        ];
+    }
+
+    public function monthlyCosts(): float
+    {
+        return round(
+            PlatformCost::active()->get()->sum(fn (PlatformCost $cost) => $cost->monthlyAmount()),
+            2
+        );
+    }
+
+    public function byTenant(): array
+    {
+        return Tenant::query()
+            ->with(['subscription.plan', 'subscription.partner'])
+            ->orderBy('name')
+            ->get()
+            ->map(function (Tenant $tenant) {
+                $subscription = $tenant->subscription;
+
+                return [
+                    'id' => $tenant->id,
+                    'name' => $tenant->name,
+                    'slug' => $tenant->slug,
+                    'active' => $tenant->active,
+                    'mode' => $tenant->mode->label(),
+                    'primary_color' => $tenant->primary_color,
+                    'logo_url' => $tenant->logo_url,
+                    'url' => $tenant->url,
+                    'subscription' => $subscription ? [
+                        'id' => $subscription->id,
+                        'plan' => $subscription->plan?->name,
+                        'partner' => $subscription->partner?->name,
+                        'price' => (float) $subscription->price,
+                        'commission' => (float) $subscription->commission,
+                        'net' => round((float) $subscription->price - (float) $subscription->commission, 2),
+                        'status' => [
+                            'value' => $subscription->status->value,
+                            'label' => $subscription->status->label(),
+                            'color' => $subscription->status->color(),
+                        ],
+                        'started_on' => $subscription->started_on?->format('d/m/Y'),
+                    ] : null,
+                ];
+            })
+            ->all();
+    }
+
+    public function byPartner(): array
+    {
+        return Partner::query()
+            ->with('subscriptions')
+            ->orderBy('name')
+            ->get()
+            ->map(function (Partner $partner) {
+                $billable = $partner->subscriptions->filter(fn (Subscription $item) => $item->status->billable());
+
+                return [
+                    'id' => $partner->id,
+                    'name' => $partner->name,
+                    'email' => $partner->email,
+                    'phone' => $partner->phone,
+                    'active' => $partner->active,
+                    'clients' => $billable->count(),
+                    'mrr' => round((float) $billable->sum('price'), 2),
+                    'commission' => round((float) $billable->sum('commission'), 2),
+                ];
+            })
+            ->all();
+    }
+}

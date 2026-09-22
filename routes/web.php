@@ -1,0 +1,159 @@
+<?php
+
+use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\BillingController;
+use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\AppManifestController;
+use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Panel\AppointmentController;
+use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
+use App\Http\Controllers\Panel\LocationController;
+use App\Http\Controllers\Panel\ProfessionalController;
+use App\Http\Controllers\Panel\PaymentController;
+use App\Http\Controllers\Panel\PushSubscriptionController;
+use App\Http\Controllers\Panel\ScheduleBlockController;
+use App\Http\Controllers\Panel\ReportController as PanelReportController;
+use App\Http\Controllers\Panel\ReviewController as PanelReviewController;
+use App\Http\Controllers\Panel\ServiceController;
+use App\Http\Controllers\Panel\SettingsController;
+use App\Http\Controllers\PublicSite\BookingController;
+use App\Http\Controllers\PublicSite\ReviewController as PublicReviewController;
+use Illuminate\Support\Facades\Route;
+
+Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::get('/tls-check', function (\Illuminate\Http\Request $request) {
+    $domain = strtolower((string) $request->query('domain'));
+    $central = strtolower((string) config('app.central_domain'));
+
+    if ($domain === $central || $domain === 'www.'.$central) {
+        return response('ok');
+    }
+
+    if (! str_ends_with($domain, '.'.$central)) {
+        abort(404);
+    }
+
+    $slug = substr($domain, 0, -strlen('.'.$central));
+
+    abort_unless(
+        \App\Models\Tenant::where('slug', $slug)->where('active', true)->exists(),
+        404
+    );
+
+    return response('ok');
+})->name('tls-check');
+
+Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
+Route::get('/app-icon-{size}.png', [AppManifestController::class, 'icon'])
+    ->whereNumber('size')
+    ->name('app-icon');
+
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+});
+
+Route::post('/logout', [LoginController::class, 'destroy'])
+    ->middleware('auth')
+    ->name('logout');
+
+Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/', fn () => redirect()->route('admin.dashboard'));
+    Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+
+    Route::get('/relatorios', [AdminReportController::class, 'index'])->name('reports');
+
+    Route::get('/financeiro', [BillingController::class, 'index'])->name('billing');
+    Route::post('/financeiro/planos', [BillingController::class, 'storePlan'])->name('billing.plans.store');
+    Route::put('/financeiro/planos/{plan}', [BillingController::class, 'updatePlan'])->name('billing.plans.update');
+    Route::delete('/financeiro/planos/{plan}', [BillingController::class, 'destroyPlan'])->name('billing.plans.destroy');
+    Route::post('/financeiro/parceiros', [BillingController::class, 'storePartner'])->name('billing.partners.store');
+    Route::delete('/financeiro/parceiros/{partner}', [BillingController::class, 'destroyPartner'])->name('billing.partners.destroy');
+    Route::post('/financeiro/custos', [BillingController::class, 'storeCost'])->name('billing.costs.store');
+    Route::delete('/financeiro/custos/{cost}', [BillingController::class, 'destroyCost'])->name('billing.costs.destroy');
+    Route::post('/financeiro/assinaturas', [BillingController::class, 'storeSubscription'])->name('billing.subscriptions.store');
+    Route::put('/financeiro/assinaturas/{subscription}', [BillingController::class, 'updateSubscription'])->name('billing.subscriptions.update');
+    Route::delete('/financeiro/assinaturas/{subscription}', [BillingController::class, 'destroySubscription'])->name('billing.subscriptions.destroy');
+
+    Route::resource('tenants', TenantController::class)->except(['show'])->parameters(['tenants' => 'tenant']);
+    Route::patch('tenants/{tenant}/toggle', [TenantController::class, 'toggle'])->name('tenants.toggle');
+});
+
+Route::middleware('tenant')->group(function () {
+    Route::get('/disponibilidade', [BookingController::class, 'availability'])->name('booking.availability');
+    Route::post('/agendar', [BookingController::class, 'store'])->name('booking.store');
+    Route::post('/pedido', [BookingController::class, 'storeOrder'])->name('order.store');
+    Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->name('booking.confirmation');
+    Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->name('review.create');
+    Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->name('review.store');
+});
+
+Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('panel.')->group(function () {
+    Route::get('/', fn () => redirect()->route('panel.dashboard'));
+    Route::get('/dashboard', [PanelDashboardController::class, 'index'])->name('dashboard');
+
+    Route::post('/push/inscrever', [PushSubscriptionController::class, 'store'])->name('push.store');
+    Route::delete('/push/cancelar', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');
+
+    Route::get('/agendamentos', [AppointmentController::class, 'index'])->name('appointments.index');
+    Route::get('/agendamentos/novo', [AppointmentController::class, 'create'])->name('appointments.create');
+    Route::post('/agendamentos', [AppointmentController::class, 'store'])->name('appointments.store');
+    Route::get('/agendamentos/disponibilidade', [AppointmentController::class, 'availability'])->name('appointments.availability');
+    Route::post('/agendamentos/previsao', [AppointmentController::class, 'preview'])->name('appointments.preview');
+    Route::delete('/recorrencias/{series}', [AppointmentController::class, 'destroySeries'])->name('appointments.series.destroy');
+    Route::patch('/agendamentos/{appointment}/reagendar', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+    Route::patch('/agendamentos/{appointment}', [AppointmentController::class, 'update'])->name('appointments.update');
+    Route::delete('/agendamentos/{appointment}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
+
+    Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
+    Route::patch('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'confirm'])->name('payments.confirm');
+    Route::delete('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'undo'])->name('payments.undo');
+    Route::patch('/agendamentos/{appointment}/cobrado', [PaymentController::class, 'charged'])->name('payments.charged');
+
+    Route::get('/bloqueios', [ScheduleBlockController::class, 'index'])->name('blocks.index');
+    Route::get('/bloqueios/novo', [ScheduleBlockController::class, 'create'])->name('blocks.create');
+    Route::post('/bloqueios/previsao', [ScheduleBlockController::class, 'preview'])->name('blocks.preview');
+    Route::post('/bloqueios', [ScheduleBlockController::class, 'store'])->name('blocks.store');
+    Route::get('/bloqueios/{block}', [ScheduleBlockController::class, 'show'])->name('blocks.show');
+    Route::get('/bloqueios/{block}/editar', [ScheduleBlockController::class, 'edit'])->name('blocks.edit');
+    Route::put('/bloqueios/{block}', [ScheduleBlockController::class, 'update'])->name('blocks.update');
+    Route::delete('/bloqueios/{block}', [ScheduleBlockController::class, 'destroy'])->name('blocks.destroy');
+
+    Route::get('/servicos', [ServiceController::class, 'index'])->name('services.index');
+    Route::get('/servicos/novo', [ServiceController::class, 'create'])->name('services.create');
+    Route::post('/servicos', [ServiceController::class, 'store'])->name('services.store');
+    Route::get('/servicos/{service}/editar', [ServiceController::class, 'edit'])->name('services.edit');
+    Route::put('/servicos/{service}', [ServiceController::class, 'update'])->name('services.update');
+    Route::patch('/servicos/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
+    Route::delete('/servicos/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+
+    Route::get('/locais', [LocationController::class, 'index'])->name('locations.index');
+    Route::get('/locais/novo', [LocationController::class, 'create'])->name('locations.create');
+    Route::post('/locais', [LocationController::class, 'store'])->name('locations.store');
+    Route::get('/locais/{location}/editar', [LocationController::class, 'edit'])->name('locations.edit');
+    Route::put('/locais/{location}', [LocationController::class, 'update'])->name('locations.update');
+    Route::patch('/locais/{location}/toggle', [LocationController::class, 'toggle'])->name('locations.toggle');
+    Route::delete('/locais/{location}', [LocationController::class, 'destroy'])->name('locations.destroy');
+
+    Route::get('/profissionais', [ProfessionalController::class, 'index'])->name('professionals.index');
+    Route::get('/profissionais/novo', [ProfessionalController::class, 'create'])->name('professionals.create');
+    Route::post('/profissionais', [ProfessionalController::class, 'store'])->name('professionals.store');
+    Route::get('/profissionais/{professional}/editar', [ProfessionalController::class, 'edit'])->name('professionals.edit');
+    Route::put('/profissionais/{professional}', [ProfessionalController::class, 'update'])->name('professionals.update');
+    Route::patch('/profissionais/{professional}/toggle', [ProfessionalController::class, 'toggle'])->name('professionals.toggle');
+    Route::delete('/profissionais/{professional}', [ProfessionalController::class, 'destroy'])->name('professionals.destroy');
+
+    Route::get('/relatorios', [PanelReportController::class, 'index'])->name('reports');
+
+    Route::get('/avaliacoes', [PanelReviewController::class, 'index'])->name('reviews.index');
+    Route::post('/avaliacoes', [PanelReviewController::class, 'store'])->name('reviews.store');
+    Route::delete('/avaliacoes/{review}', [PanelReviewController::class, 'destroy'])->name('reviews.destroy');
+
+    Route::get('/configuracoes', [SettingsController::class, 'edit'])->name('settings.edit');
+    Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
+    Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
+    Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+});

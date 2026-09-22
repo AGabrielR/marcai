@@ -1,0 +1,1037 @@
+# Agenda Multi — Guia de Desenvolvimento
+
+Plataforma de agendamentos multi-cliente. Cada cliente (barbearia, manicure, personal trainer, etc)
+tem seu próprio subdomínio, sua identidade visual, seus serviços e sua agenda. O visitante agenda
+sem criar conta.
+
+## Stack
+
+- **Backend:** Laravel 12, PHP 8.4
+- **Frontend:** Vue 3 (Composition API, `<script setup>`), Inertia.js, Tailwind CSS 4, Vite 7
+- **Banco:** MySQL 8
+- **Cache / sessão / fila:** Valkey 8 (fork BSD do Redis; o `phpredis` fala com ele sem mudança)
+- **Ambiente:** Docker Compose (`app`, `nginx`, `mysql`, `redis`, `queue`, `node`)
+
+Tudo roda em container. Nunca rode `php`/`composer`/`npm` direto no host:
+
+```bash
+docker compose exec app php artisan test
+```
+
+---
+
+## Multi-tenancy — as regras que não podem ser quebradas
+
+### 1. `ResolveTenant` é o PRIMEIRO middleware do grupo `web`
+
+Em `bootstrap/app.php` ele é registrado com `prepend:`, nunca com `append:`.
+
+```php
+$middleware->web(
+    prepend: [ResolveTenant::class],
+    append: [HandleInertiaRequests::class, AddLinkHeadersForPreloadedAssets::class],
+);
+```
+
+O motivo é concreto: `SubstituteBindings` faz parte do grupo `web`. Se o tenant for resolvido depois
+dele, o *route model binding* acontece **sem** o global scope e um cliente consegue abrir o registro
+de outro pela URL. Já aconteceu; o teste `PanelTest::test_owner_cannot_edit_service_from_another_tenant`
+existe exatamente para travar isso.
+
+### 2. Todo model com `tenant_id` usa o trait `BelongsToTenant`
+
+`App\Models\Concerns\BelongsToTenant` aplica um global scope chamado `tenant` e preenche o `tenant_id`
+na criação. Hoje usam o trait: `Service`, `BusinessHour`, `Appointment`.
+
+Consequência prática: dentro do contexto de um cliente, `Service::all()` já vem filtrado. **Nunca**
+adicione `where('tenant_id', ...)` manualmente em código de painel — é redundante e esconde bugs de escopo.
+
+Para consultas administrativas que precisam cruzar clientes, use explicitamente:
+
+```php
+Appointment::withoutGlobalScope('tenant')->where(...)
+```
+
+### 3. O tenant vem do `TenantContext`, nunca do request
+
+```php
+$tenant = app(TenantContext::class)->currentOrFail();
+```
+
+`currentOrFail()` aborta com 404 se não houver cliente no contexto. Nunca aceite `tenant_id` vindo
+do formulário.
+
+### 4. Separação de contexto nas rotas
+
+| Middleware | Efeito |
+|---|---|
+| `central` | 404 se houver tenant no contexto (área do administrador) |
+| `tenant` | 404 se NÃO houver tenant (página pública e painel) |
+| `admin` | exige usuário autenticado com `UserRole::Admin` e ativo |
+| `tenant.user` | exige usuário autenticado, ativo e pertencente ao tenant atual |
+
+`GET /` é a única rota compartilhada: `HomeController` decide entre a landing central e a página
+pública de agendamento.
+
+---
+
+## Padrões de Backend
+
+### Arquitetura
+
+Sempre **Route → Controller (fino) → Service (lógica) → Model**.
+
+- Controllers recebem a request, delegam ao Service e retornam a resposta. Sem regra de negócio.
+- Services concentram tudo: buscar, criar, atualizar, deletar, sincronizar, calcular.
+- Respostas SEMPRE via `Inertia::render()` — nunca `view()`. A única exceção é
+  `BookingController::availability()`, consumida por AJAX na página pública.
+
+### Estrutura dos Services
+
+Todo Service implementa ao menos:
+
+```php
+public function getAll(): Collection
+public function findOrFail(int $id): Model
+public function create(array $data): Model
+public function update(Model $m, array $data): Model
+public function delete(Model $m): void
+```
+
+### Models
+
+- Sempre `SoftDeletes` + `HasFactory`
+- Enums direto no `$casts`
+- Slugs gerados no Service via `Str::slug()`, com desambiguação por sufixo numérico. Nunca exponha
+  campo de slug editável para o usuário final — só o administrador escolhe o subdomínio do cliente.
+
+### Enums
+
+Backed com `int`, com `label()` e `values()`:
+
+```php
+enum ExampleType: int
+{
+    case OptionA = 1;
+    case OptionB = 2;
+
+    public function label(): string
+    {
+        return match ($this) {
+            self::OptionA => 'Opção A',
+            self::OptionB => 'Opção B',
+        };
+    }
+
+    public static function values(): array
+    {
+        return array_column(self::cases(), 'value');
+    }
+}
+```
+
+Enums existentes: `UserRole` (Admin=1, Cliente=2), `AppointmentStatus` (Pendente=1, Confirmado=2,
+Concluido=3, Cancelado=4), `Weekday` (Domingo=0 … Sabado=6, casando com `Carbon::dayOfWeek`).
+
+`AppointmentStatus` tem ainda `color()` (nome de cor consumido pelo `StatusBadge.vue`) e
+`blocksSlot()` — só `Cancelado` libera o horário de volta.
+
+### Form Requests
+
+- **Em inglês**: nomes de regras, `messages()` e qualquer texto de validação. O que o usuário final
+  lê na interface (labels, botões, flash) continua em **PT-BR**.
+- Requests separados para `Store` e `Update`
+- `unique` no `Update` sempre ignorando o próprio registro
+- Validação cruzada vai em `withValidator()` (ver `SyncBusinessHoursRequest`, que garante
+  fechamento depois da abertura e pelo menos um período em dia aberto)
+
+### Migrations
+
+`id()`, `timestamps()`, `softDeletes()`, e estrangeiras com `constrained()->cascadeOnDelete()`.
+
+### Rotas
+
+Rotas em português (`/painel/servicos`, `/configuracoes/horarios`), *names* em inglês
+(`panel.services.index`). Rotas extras ficam logo abaixo do CRUD correspondente.
+
+---
+
+## Motor de disponibilidade
+
+`AvailabilityService` é o coração do sistema. Ao mexer nele, respeite:
+
+1. Um dia pode ter **vários períodos** (`business_hours` com mais de um registro por `weekday`)
+2. Os blocos são fatiados de `opens_at` até `closes_at` de `slot_interval_minutes` em
+   `slot_interval_minutes`, descartando o que não couber antes do fechamento
+3. Um serviço de N blocos só é oferecido se os N blocos seguintes estiverem livres **dentro do mesmo
+   período** — um combo nunca pode atravessar o intervalo de almoço
+4. Agendamentos cancelados não bloqueiam horário
+5. Quando o cliente usa unidades, a ocupação é contada **por unidade** (ver *Unidades*)
+
+### Contrato de invalidação de cache
+
+A grade do dia fica no Valkey sob `tenant:{id}:v{versão}:day:{data}`. **Sempre que criar um método
+que altere horários, serviços ou configurações de um cliente, invalide o cache** — senão a página
+pública continua oferecendo horário errado por até 5 minutos:
+
+| Mudou | Chame |
+|---|---|
+| Horário de funcionamento, serviço, intervalo, fuso, antecedência | `AvailabilityService::bumpVersion($tenant)` |
+| Um agendamento específico | `AvailabilityService::forgetDate($tenant, $date)` |
+
+`bumpVersion()` derruba o cache inteiro do cliente; `forgetDate()` derruba só um dia.
+
+### Concorrência
+
+`AppointmentService::book()` roda dentro de `Cache::lock("tenant:{id}:booking:{data}")` e
+**reconfere a disponibilidade dentro do lock**. Qualquer caminho novo de criação de agendamento
+precisa passar por esse método — não crie `Appointment` direto.
+
+---
+
+## Tempo real (Reverb) e lembretes
+
+O painel recebe um aviso em tempo real alguns minutos antes de cada atendimento, com quem agendou,
+o serviço e o local.
+
+### Peças
+
+| Peça | Papel |
+|---|---|
+| `ReminderService` | encontra os agendamentos dentro da janela e dispara o evento |
+| `SendAppointmentReminders` (`appointments:remind`) | comando chamado pelo agendador a cada minuto |
+| `AppointmentReminder` | evento `ShouldBroadcast`, vai para a fila e depois para o Reverb |
+| `routes/channels.php` | autoriza `tenant.{id}.appointments` só para usuário daquele cliente |
+| `ReminderToast.vue` | assina o canal no `PanelLayout` e mostra o toast |
+| container `reverb` | servidor WebSocket |
+| container `scheduler` | `php artisan schedule:work` |
+
+### Regras
+
+- O canal é **sempre** privado e prefixado pelo tenant: `private-tenant.{id}.appointments`.
+  Nunca crie canal público com dado de agendamento.
+- A autorização em `channels.php` confere **duas** coisas: que o tenant do contexto é o do canal e
+  que o usuário pertence a ele. Só checar o `tenant_id` do usuário deixaria um cliente ouvir o canal
+  de outro trocando o host.
+- `reminded_at` no agendamento garante envio único. Ao mexer no `ReminderService`, mantenha o
+  `notReminded()` na consulta.
+- A janela vem de `tenant.reminder_minutes_before` (padrão 20 min), configurável no painel.
+- Nunca compare coluna de data com `where`/`whereIn` e string: use `whereDate()`. Em MySQL a coluna
+  `DATE` trunca, mas no SQLite dos testes ela guarda `00:00:00` e a comparação exata falha.
+
+### O detalhe que quebra em Docker
+
+O navegador e o PHP falam com o Reverb por endereços diferentes:
+
+| Quem | Variáveis | Valor |
+|---|---|---|
+| Navegador (Echo) | `VITE_REVERB_HOST` / `VITE_REVERB_PORT` | `localhost` / porta publicada |
+| PHP publicando o evento | `REVERB_API_HOST` / `REVERB_API_PORT` | `reverb` / `8080` (rede interna) |
+
+Se o PHP usar `REVERB_HOST`, ele tenta publicar em `localhost` **dentro do próprio container**, o
+job passa como concluído e nada chega no navegador. `config/broadcasting.php` já lê `REVERB_API_*`
+com fallback para `REVERB_*`.
+
+---
+
+## Unidades (locais de atendimento)
+
+`Location` é onde o atendimento acontece — unidade, parque, domicílio. O recurso é **opcional por
+cliente**, ligado em `tenants.locations_enabled`.
+
+### Estados possíveis
+
+| `locations_enabled` | Locais ativos | Comportamento |
+|---|---|---|
+| `false` | qualquer | nada de unidade: `locations` vai vazio para o front e `location_id` é ignorado |
+| `true` | 0 | igual ao desligado; a tela de Configurações avisa para cadastrar um local |
+| `true` | 1 | unidade pré-selecionada, sem passo no wizard |
+| `true` | 2+ | **unidade é o passo 1** do wizard, antes do serviço, e `location_id` fica obrigatório |
+
+A obrigatoriedade é validada em `StoreAppointmentRequest::withValidator()`, que só age quando
+`tenant->usesLocations()`. `AppointmentService::book()` recarrega o local filtrando por `tenant_id`,
+então unidade de outro cliente nunca entra.
+
+### Cada unidade tem a própria agenda
+
+Reservar 14:00 na Unidade Centro **não** ocupa 14:00 na Unidade Pinheiros. Isso vive no
+`AvailabilityService`: `buildDayGrid()` devolve dois mapas de ocupação e quem consulta escolhe:
+
+| Chave | Quando é usada |
+|---|---|
+| `taken_all` | sem unidade no contexto (cliente com o recurso desligado) |
+| `taken_by_location[id]` | quando uma unidade é passada |
+
+**Mantenha os dois.** Se você trocar por um mapa só, ou as unidades voltam a se bloquear, ou um
+cliente sem unidades para de ver conflito nenhum. O cache continua sendo **uma entrada por
+tenant+dia** — a separação está no conteúdo, não na chave, então `forgetDate()` segue valendo.
+
+No painel, a agenda do dia sempre mostra **uma unidade por vez** (seletor no topo). Sem o filtro,
+dois agendamentos de 14:00 em unidades diferentes colidiriam na mesma linha da grade e um sumiria.
+
+### O que ainda é compartilhado entre unidades
+
+Horário de funcionamento (`business_hours`) e serviços são do cliente, não da unidade. Para
+unidades com expediente ou catálogo próprios, as duas tabelas precisariam de `location_id`.
+
+Se o cliente também usa profissionais, quem manda na disponibilidade é o profissional — ver
+*Profissionais (agenda por pessoa)*.
+
+---
+
+## Mensagem de WhatsApp (wa.me)
+
+Não há integração com a API do WhatsApp. O sistema monta um link `wa.me` com a mensagem pronta e
+quem envia é o dono do negócio, com um toque. Zero custo, zero aprovação de template.
+
+`App\Support\WhatsAppMessage` concentra tudo:
+
+| Método | Papel |
+|---|---|
+| `templateFor($tenant)` | template do cliente, ou o padrão (que muda se ele usa unidades) |
+| `forAppointment($appointment)` | troca os placeholders pelos dados reais |
+| `normalizePhone($phone)` | só dígitos, prefixa `55` quando tem 10–11, `null` se for curto demais |
+| `linkFor($appointment)` | `https://wa.me/<telefone>?text=<mensagem>` ou `null` |
+
+Placeholders aceitos: `{cliente}`, `{negocio}`, `{servico}`, `{data}`, `{hora}`, `{local}`,
+`{codigo}`. Ao adicionar um novo, atualize **três** lugares: a constante `PLACEHOLDERS`, o
+`forAppointment()` e o `whatsappPreview` de `Settings/Edit.vue` — a pré-visualização é calculada no
+front e precisa bater com o back.
+
+O link entra em `AppointmentService::format()` (`whatsapp_url`) e no payload do
+`AppointmentReminder`, então aparece na lista, na agenda e no toast de lembrete.
+
+---
+
+## Profissionais (agenda por pessoa)
+
+Opcional por cliente, em `tenants.professionals_enabled`. Uma barbearia com cinco barbeiros liga
+isso e cada um passa a ter a própria agenda.
+
+### A regra do grão mais fino
+
+`AvailabilityService` guarda **três** mapas de ocupação no mesmo cache de dia:
+
+| Mapa | Usado quando |
+|---|---|
+| `taken_by_professional[id]` | há profissional no contexto — vence sobre os outros |
+| `taken_by_location[id]` | há unidade e não há profissional |
+| `taken_all` | nem um nem outro |
+
+Ou seja: **o grão mais fino habilitado ganha**. Profissional é mais fino que unidade porque uma
+pessoa só atende uma pessoa por vez, mesmo que a unidade tenha várias cadeiras.
+
+Continua sendo **uma entrada de cache por tenant+dia** — os três mapas viajam juntos, então
+`forgetDate()` não muda.
+
+### Ordem do wizard público
+
+Unidade → Profissional → Serviço → Data → Horário → Dados. Cada passo só aparece se estiver
+habilitado **e** houver mais de uma opção; com exatamente uma, ela é pré-selecionada e o passo some.
+
+Profissional atende em **N unidades**, pelo pivot `location_professional`. A regra é uma só:
+**lista vazia = atende em todas**. O scope `atLocation()` resolve isso — numa unidade aparecem os
+profissionais ligados a ela mais os que não têm nenhuma ligação.
+
+Não existe mais `professionals.location_id`; quem grava é `ProfessionalService`, via
+`locations()->sync()`, e ele filtra os ids por `Location::query()` (com o escopo de tenant) antes de
+sincronizar. O formulário manda `location_ids`, e o Form Request valida cada id com
+`Rule::exists('locations')->where('tenant_id', ...)` — sem isso dá para ligar um profissional a uma
+unidade de outro cliente pelo payload.
+
+### Armadilhas
+
+`location_ids` sai de `$data` **antes** do `create()`/`update()` (`pullLocationIds()`), senão o
+Eloquent tenta gravar um array numa coluna que não existe. E no `update()`, `sync()` só roda quando
+a chave veio na request — assim um update parcial não apaga as unidades sem querer.
+
+`professional_id` e `location_id` **precisam estar em `rules()`** do `StoreAppointmentRequest`.
+Se ficarem só no `withValidator()`, o `validated()` descarta e todo mundo cai na mesma agenda — o
+teste `ProfessionalTest::test_each_professional_keeps_its_own_agenda` existe por causa disso.
+
+---
+
+## Recorrência
+
+O painel agenda manualmente e, opcionalmente, repete: semanal, quinzenal, mensal ou diária.
+É o caso do pacote de manicure ("toda quinta") e do cliente fixo da barbearia.
+
+`RecurrenceService` concentra tudo:
+
+| Método | Papel |
+|---|---|
+| `dates($frequency, $startsOn, $occurrences)` | gera as datas, sem tocar no banco |
+| `preview($tenant, $data)` | mesma lista, já dizendo quais estão livres |
+| `create($tenant, $data)` | grava a série e os agendamentos |
+| `delete($series)` | cancela a série e os agendamentos **futuros** |
+
+Regras:
+
+- `occurrences > 1` cria um `AppointmentSeries` e liga os agendamentos por `series_id`.
+  Com uma ocorrência só, **não** cria série — não faz sentido ter série de um.
+- Datas ocupadas são **puladas, não abortam**. Quem agenda um pacote de 8 semanas não quer perder
+  tudo porque a quinta feriado já estava cheia. O retorno traz `created` e `skipped`, e o flash
+  avisa quantas foram puladas.
+- Só aborta (com `ValidationException`) se **nenhuma** data estiver livre.
+- Mensal usa `addMonthsNoOverflow()`: 31/01 vira 28/02, não 03/03.
+
+---
+
+## Relatórios
+
+`ReportService` responde a três janelas fixas — hoje, últimos 7 dias e mês atual — mais uma série
+de 14 dias para o gráfico.
+
+| Métrica | O que conta |
+|---|---|
+| `appointments` | tudo que não foi cancelado |
+| `cancellations` | só cancelados |
+| `revenue` | soma do preço dos **concluídos** — dinheiro que entrou |
+| `expected` | soma do preço dos não cancelados — dinheiro previsto |
+
+`forTenant()` para o painel e `forPlatform()` para o admin, que ainda devolve `by_tenant` com as
+três janelas por cliente. Toda consulta usa `withoutGlobalScope('tenant')` com `where('tenant_id')`
+explícito — o relatório do admin cruza clientes de propósito, então não pode depender do scope.
+
+---
+
+## Avaliações (eNPS)
+
+Duas fontes, mesma tabela, separadas por `reviews.author`:
+
+- `ReviewAuthor::Cliente` — quem agendou, convidado na tela de confirmação (`/avaliacao/{code}`),
+  sempre opcional e no máximo uma por agendamento
+- `ReviewAuthor::Tenant` — o dono do negócio avaliando o sistema, pelo próprio painel
+
+Cada resposta tem a nota eNPS (0–10) e três notas opcionais: praticidade, sistema e funcionalidades.
+
+eNPS = `%promotores (9–10) − %detratores (0–6)`. A conta vive em `ReviewService::summary()` e é
+replicada no front só para a pré-visualização; **a fonte de verdade é o back**.
+
+O convite some se o cliente desligar `reviews_enabled`.
+
+---
+
+## Modo do cliente: serviços ou produtos
+
+`tenants.mode` (`TenantMode`) decide o vocabulário e o fluxo do cliente. **Só o administrador muda**
+— não é configuração do dono do negócio, porque troca a interface inteira.
+
+| | `Servicos` | `Produtos` |
+|---|---|---|
+| Catálogo | serviços com duração em blocos | produtos com preço unitário |
+| Fluxo público | escolhe **um** serviço | monta carrinho com quantidades |
+| Recebimento | — | retirada ou entrega (`delivery_enabled` + `delivery_fee`) |
+| Bloco de tempo | horário do atendimento | janela de retirada/entrega |
+| Rota de criação | `POST /agendar` | `POST /pedido` |
+
+### Um pedido é um agendamento com itens
+
+**Não existe tabela `orders`.** Um pedido é uma linha em `appointments` com `fulfillment`,
+`delivery_address`, `delivery_fee` e N linhas em `appointment_items`.
+
+Isso não é economia de tabela, é economia de retrabalho: relatórios, lembretes em tempo real,
+mensagem de WhatsApp, avaliações e recorrência continuam funcionando sem um `if` sequer, porque
+todos leem `appointments`.
+
+Consequências a respeitar:
+
+- `appointments.service_id` aponta para o **primeiro item** do pedido. Serve como referência para a
+  checagem de disponibilidade e para telas antigas não quebrarem — **nunca** use esse campo como
+  "o que foi pedido". Para isso existe `items`.
+- `appointments.price` é o **total** do pedido (itens + taxa de entrega), não o preço unitário.
+- Produto sempre ocupa **um** bloco. `ServiceService::normalizeSlots()` força `slots = 1` em modo
+  produtos; a janela de entrega não deve variar com o tamanho do pedido.
+
+### As duas rotas se recusam mutuamente
+
+`POST /agendar` aborta com 404 em modo produtos e `POST /pedido` aborta em modo serviços. Sem isso
+dá para burlar o fluxo e gravar um pedido sem itens ou um agendamento com preço errado.
+
+### Vocabulário
+
+`TenantMode::labels()` devolve o dicionário ("Agenda do dia" vs "Pedidos do dia", "Serviços" vs
+"Produtos") e ele é compartilhado via Inertia em `tenant.labels`. Use `tenant.labels.*` no front —
+**não** espalhe `v-if="sells_products"` para trocar texto.
+
+---
+
+## Notificações no navegador
+
+O aviso de tempo real tem **três camadas**, e cada uma degrada sozinha:
+
+| Camada | O que é | Quando falha |
+|---|---|---|
+| Toast na tela | `NotificationCenter.vue` | nunca — é o piso |
+| Som | Web Audio API, tom gerado em código | sem `AudioContext` ou mudo pelo usuário |
+| Notificação do SO | `Notification` API | permissão negada ou navegador sem suporte |
+
+Regras:
+
+- O som **precisa de um gesto do usuário** para destravar o `AudioContext`. Por isso `unlockAudio()`
+  roda no clique do sino, não no `onMounted`.
+- Tudo em `notifications.js` tem `try/catch`: `localStorage` pode lançar em aba anônima e
+  `new Notification()` lança em navegadores que exigem service worker. Falhar aí **não pode**
+  derrubar o toast.
+- **Também existe o botão manual.** `RefreshButton` (agenda do dia e lista de agendamentos) faz o
+  mesmo `router.reload({ only })`, para quando o WebSocket cair ou a pessoa só quiser conferir.
+- **O evento também recarrega a tela.** `NotificationCenter` chama `refreshCurrentPage()`, que faz
+  `router.reload({ only: [...] })` nas telas do mapa `refreshable` (agenda do dia, lista de
+  agendamentos, relatórios), com 600 ms de folga para agrupar pedidos em rajada. Sem isso o toast
+  aparecia mas a agenda só mostrava o pedido depois de um F5. Tela nova que precise disso entra
+  no mapa com **os nomes exatos das props** do controller — nome errado recarrega a página inteira.
+- `AppointmentCreated` é disparado em `AppointmentService::book()` e `OrderService::place()` — os
+  dois caminhos vindos do cliente final. **Não** dispare em criação pelo painel: o dono não precisa
+  ser notificado do que ele mesmo acabou de digitar.
+- Canal e autorização são os mesmos do lembrete (`private-tenant.{id}.appointments`).
+
+### Web Push (com o navegador fechado)
+
+O toast e o `Notification` acima precisam da aba aberta. O Web Push não: o aviso chega pelo
+service worker, com o navegador fechado.
+
+| Peça | Papel |
+|---|---|
+| `php artisan marcai:vapid` | gera o par de chaves; sem elas `config('webpush.enabled')` é falso e **nada quebra** |
+| `push_subscriptions` | um registro por navegador, com `endpoint` único |
+| `WebPushService` | envia em lote e **apaga sozinho** a inscrição que o provedor reportar como expirada |
+| `SendAppointmentPush` | listener `ShouldQueue` de `AppointmentCreated` e `AppointmentReminder` |
+| `public/sw.js` | eventos `push` e `notificationclick` |
+
+Quatro coisas que economizam tempo:
+
+1. **Trocar o par VAPID invalida todas as inscrições.** Os navegadores guardam a chave pública na
+   assinatura; gerar um par novo em produção obriga todo mundo a reativar na mão.
+2. **A inscrição só funciona em `https:`** (localhost é exceção do navegador, mas o registro do
+   worker aqui exige https de propósito, para o dev não depender de um estado que produção não tem).
+3. **Sem chave configurada o sistema segue funcionando.** `enabled()` é falso, o listener sai cedo
+   e a interface esconde o toggle. Push é melhoria, não dependência.
+4. **No iOS só funciona depois de instalar na tela de início.** Safari não entrega push para site
+   aberto na aba — é limitação da Apple, não do código.
+
+O `queue` precisa estar rodando: o listener é `ShouldQueue`, então push não sai com a fila parada.
+
+> **Mexeu em model ou evento? Reinicie o worker.** `queue:work` mantém as classes em memória: um
+> `AppointmentCreated` falhou com "undefined relationship [items]" só porque o worker subira antes
+> da relação existir. Em produção, `php artisan queue:restart` no deploy.
+
+---
+
+## Financeiro (painel do administrador)
+
+`/admin/financeiro` reúne o **catálogo** de planos, os parceiros e os custos da plataforma, mais o
+resumo do resultado. É o único lugar do sistema com dado financeiro — o painel do cliente **nunca**
+vê preço de plano, comissão ou custo.
+
+> **Qual plano um cliente tem se define no cadastro do cliente**, em `/admin/clientes/{id}/editar`,
+> e não no Financeiro. O Financeiro é onde os planos *existem*; a tela do cliente é onde um plano é
+> *contratado*. `TenantController::store()`/`update()` chamam `syncSubscription()`, que delega ao
+> `BillingService`. Plano novo no catálogo aparece sozinho na tela do cliente via `planOptions()`.
+
+| Tabela | Papel |
+|---|---|
+| `plans` | preço de tabela e comissão do plano |
+| `partners` | quem vende por você |
+| `subscriptions` | liga tenant ↔ plano ↔ parceiro, com preço e comissão **congelados** |
+| `platform_costs` | infraestrutura e ferramentas, com recorrência |
+
+### Por que preço e comissão ficam na assinatura
+
+`subscriptions.price` e `subscriptions.commission` são copiados do plano no momento da contratação,
+não lidos dele. Reajustar um plano **não** pode mexer no que já foi combinado com quem assinou antes.
+`BillingService::fill()` faz essa cópia; não troque por um `join` no plano.
+
+### A conta
+
+`BillingService::summary()` devolve MRR, comissões, impostos, gateway, custos e lucro. As alíquotas
+de imposto (9%) e gateway (3,5%) são **constantes no serviço** e estão marcadas como estimativa na
+tela. Ao trocar por valores reais, troque nos dois lugares — serviço e texto da interface.
+
+`CostRecurrence::monthlyFactor()` normaliza tudo para mensal: anual divide por 12, único conta zero
+(já foi pago, não é custo recorrente).
+
+### Limites de plano
+
+O plano não é só preço: `plans.max_professionals` e `plans.max_locations` limitam o que o cliente
+pode cadastrar (`null` = ilimitado). Quem decide é o `PlanLimitService`:
+
+```php
+$limits->canAddProfessional($tenant);   // respeita o limite do plano vigente
+$limits->quota($tenant);                // used / limit / remaining, para exibir na tela
+```
+
+Três regras que já custaram bug:
+
+1. **A validação mora no Form Request**, em `withValidator()` de `StoreProfessionalRequest` e
+   `StoreLocationRequest` — não no controller nem no service. Assim a mensagem cai no campo `name`
+   e aparece como erro normal de formulário.
+2. **`Update*Request` passa o próprio id** (`$ignoreId`), senão editar um registro existente conta
+   como se fosse mais um e trava no limite.
+3. **Cliente sem assinatura ativa não tem limite.** É o caso do piloto e da migração; bloquear ali
+   quebraria a base antiga. Se isso mudar, mude em `PlanLimitService`, em um lugar só.
+
+---
+
+## Pagamento e cobrança
+
+Confirmar pagamento é **manual e independente do status**. `appointments` ganhou três colunas:
+
+| Coluna | Papel |
+|---|---|
+| `paid_at` | nulo = em aberto. É o campo que define "pago", não o status |
+| `payment_method` | `PaymentMethod` (Pix, Dinheiro, Cartão, Transferência, Outro) |
+| `charged_at` | quando a cobrança foi **enviada**, não quando foi paga |
+
+`charged_at` e `paid_at` são coisas diferentes de propósito: mandar a cobrança não liquida o pedido.
+Misturar os dois faria o pedido sumir da lista antes de o dinheiro entrar.
+
+### O que conta como "a receber"
+
+`PaymentService::pending()` filtra `status = Concluido` **e** `paid_at` nulo. Pedido pendente ou
+cancelado não entra: só se cobra o que já foi entregue.
+
+### O alerta periódico
+
+`payments:alert` roda uma vez por dia (19h) e, por tenant, dispara `PaymentPending` quando existe
+pedido concluído há mais de `tenants.payment_alert_hours` sem pagamento. O evento vai para o canal
+privado do tenant (toast + recarga da tela) e para o `SendPaymentAlertPush` (push com o app fechado).
+
+Três detalhes:
+
+1. **A contagem usa `updated_at`**, não `scheduled_date`. O relógio começa quando o pedido foi
+   marcado como concluído, que é quando a cobrança passa a fazer sentido.
+2. **`payment_alerts_enabled` desliga por tenant.** Quem recebe tudo à vista não precisa disso.
+3. **O aviso é para o dono, nunca para o cliente.** A cobrança sai pelo `wa.me`, com o dedo dele —
+   mesma regra do lembrete e do cancelamento.
+
+---
+
+## Foto de produto
+
+`services.image_path` guarda a foto, gravada em `storage/app/public/services/` pelo
+`ServiceService`. O accessor `image_url` monta `/storage/...` e vai no payload do painel e da
+página pública.
+
+Regras que evitam lixo no disco:
+
+- trocar a foto **apaga a anterior**; remover (`remove_image`) apaga também; excluir o produto apaga
+- o formulário manda `multipart`: `forceFormData: true` no create e `_method: 'PUT'` + `post()` na
+  edição — `put()` puro não carrega arquivo
+- `image` e `remove_image` saem do array **antes** do `create()`/`update()`, senão o Eloquent tenta
+  gravar um `UploadedFile` numa coluna
+
+Sem foto, o card cai no quadrado colorido com a inicial. Os dois caminhos precisam continuar
+funcionando: a maioria dos serviços não tem foto, e todo produto deveria ter.
+
+---
+
+## Férias e bloqueios de agenda
+
+`ScheduleBlock` fecha um período: férias, feriado, consulta médica ou só o dia em que o negócio vai
+fechar mais cedo. É a única coisa além de agendamento que tira horário da grade.
+
+| Campo | Papel |
+|---|---|
+| `starts_on` / `ends_on` | intervalo de dias, inclusive nas duas pontas |
+| `starts_at` / `ends_at` | **nulos = dia inteiro**; preenchidos = só aquela faixa (é o "fechar mais cedo") |
+| `location_id` | nulo = todas as unidades |
+| `professional_id` | nulo = todos os profissionais |
+
+### Como entra na disponibilidade
+
+O `dayGrid` ganhou a chave `closures`: a **lista dos bloqueios do dia**, não um mapa de slots. A
+decisão fica em `closedFor()`, que aplica um bloqueio quando `location_id`/`professional_id` são
+nulos **ou** batem com o contexto consultado.
+
+É o inverso da regra de ocupação: em `taken_*` o grão mais fino vence; aqui o grão mais **largo**
+alcança todo mundo. Um bloqueio sem profissional fecha a agenda dos cinco barbeiros; um bloqueio do
+Marcos não encosta na do Rodrigo.
+
+Guardar a lista em vez do mapa é de propósito: são poucos bloqueios por dia, e assim um bloqueio
+novo não precisa saber quais profissionais existem para montar as chaves.
+
+> **Criar, editar ou remover bloqueio chama `bumpVersion()`**, não `forgetDate()` — o período cobre
+> vários dias e derrubar um a um deixaria buraco no cache.
+
+### O que o bloqueio NÃO faz
+
+Ele **não cancela nem remarca nada sozinho**. Agendamento que já existia continua na agenda, e é
+por isso que existe a tela de conflitos (`/painel/bloqueios/{id}`):
+
+- `ScheduleBlockService::conflicts()` lista o que caiu dentro do período e ainda ocupa horário
+  (`blocking()`, então cancelado não aparece)
+- o formulário consulta `POST /painel/bloqueios/previsao` **enquanto a pessoa preenche**, para o
+  estrago aparecer antes de salvar
+- cada conflito é resolvido à mão: remarcar (`AppointmentService::reschedule()`) ou cancelar
+
+Cancelar de verdade avisa o cliente? Não. `WhatsAppMessage::cancellationLink()` monta a mensagem
+pronta, mas **quem envia é o dono do negócio**. Automatizar isso exigiria a API oficial do WhatsApp.
+
+### `reschedule()` e a exceção do próprio horário
+
+`AppointmentService::reschedule()` roda dentro do mesmo lock de `book()` e revalida a
+disponibilidade. A pegadinha: o agendamento ocupa o próprio slot, então mover para "o mesmo lugar"
+seria recusado pelo próprio agendamento. Daí o `isSameSlot()` — sem ele, trocar só o profissional
+mantendo o horário falharia sem explicação.
+
+---
+
+## Landing page e modo do cliente
+
+`/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e
+`config('app.contact_phone')`. **Nunca coloque preço ali** — a conversa de valor é no WhatsApp.
+
+`TenantMode` decide o vocabulário e o fluxo (ver *Modo do cliente*). Três armadilhas já encontradas:
+
+1. **`TenantService::create()` tem lista explícita de campos.** Adicionar coluna no model e no seeder
+   não basta — se não entrar nessa lista, o valor some na criação. Já aconteceu com
+   `locations_enabled` e com `orders_per_window`.
+2. **Janela de produto não é exclusiva.** Em modo produtos a disponibilidade vem de
+   `windowsForOrders()`, que conta pedidos contra `orders_per_window`, e não de `slotsForService()`.
+   Confundir os dois faz um pedido bloquear a janela inteira.
+3. **Rótulo de tela vem de `tenant.labels`**, não de `if` espalhado. Se um texto novo precisa mudar
+   entre os modos, adicione a chave no enum.
+
+---
+
+## Padrões de Frontend
+
+### Regra absoluta: NUNCA usar `<table>`
+
+Listagens são sempre cards, e o card é o utilitário `surface-row` — não uma pilha de classes:
+
+```html
+<div class="surface-row px-5 py-4">
+```
+
+### Superfícies: sombra no lugar de borda
+
+A linguagem visual é **sem borda**. Profundidade vem de sombra suave e raio grande; borda cinza
+(`border border-zinc-200`) em card é considerado regressão. Os utilitários estão em
+`resources/css/app.css`:
+
+| Utilitário | Onde usar |
+|---|---|
+| `surface` | bloco de conteúdo — card de formulário, painel, caixa de relatório |
+| `surface-row` | item de listagem (o card que substitui a linha de tabela) |
+| `surface-quiet` | bloco secundário dentro de um `surface`, com traço interno em vez de sombra |
+| `surface-sunken` | fundo rebaixado, tingido com 5% da marca — área de destaque calma |
+| `dock` | a barra lateral flutuante, escura e arredondada |
+| `glass` | cabeçalho fixo translúcido com `backdrop-filter` |
+
+A sidebar não encosta na borda da tela: é `fixed inset-y-3 left-3 w-[248px] ... dock`, e o conteúdo
+compensa com `lg:pl-[272px]`. Ao criar tela nova, herde de `PanelLayout` ou `AdminLayout` — os dois
+já trazem dock, `glass` no cabeçalho e o respiro do `main`.
+
+### Tema claro e escuro
+
+O tema **não** é uma varredura de `dark:` pelos componentes — é uma troca de variáveis.
+O Tailwind 4 gera toda utilidade de cor como `var(--color-*)`, então redefinir a rampa dentro
+de `.dark` vira a interface inteira de uma vez. Isso vive em `resources/css/app.css`:
+
+| Camada | O que faz |
+|---|---|
+| `@custom-variant dark` | habilita `dark:` para os poucos casos que precisam de ajuste fino |
+| `.dark { --color-zinc-* ... }` | inverte a rampa neutra e clareia teal/verde/azul/vermelho de texto |
+| `.dark .bg-white` | único override de classe: `bg-white` vira `--surface-1` |
+| `.dark .theme-static` | **escape hatch**: restaura a rampa clara |
+
+Três regras:
+
+1. **`--color-white` continua branco de verdade.** `text-white` está em botão teal, no dock e em
+   avatar colorido — inverter quebraria os três. Quem muda é só `bg-white`, pela regra dedicada.
+2. **Elemento escuro por desenho usa `theme-static`.** O dock, a landing e as páginas de erro são
+   escuros nos dois temas; sem `theme-static` o `text-zinc-300` deles vira cinza-escuro sobre preto.
+   É por isso que `bg-zinc-900/50` de backdrop virou `bg-black/50` — preto não está na rampa.
+3. **Fundo translúcido não pode ser `bg-white/90`.** O modificador de opacidade lê `--color-white`,
+   que não inverte, então o cabeçalho público ficava branco no escuro. Use `glass`, que lê
+   `--glass-bg`.
+
+O tema é aplicado por um script inline no `app.blade.php` **antes** do CSS, senão a tela pisca
+branca a cada navegação. `resources/js/theme.js` guarda a escolha no `localStorage` (com
+`try/catch`: aba anônima lança) e, sem escolha salva, segue o `prefers-color-scheme` do sistema.
+
+### Cores do sistema — padrão obrigatório
+
+Paleta **teal + zinc**. Teal é a cor do produto; zinc é a escala neutra (texto, bordas, fundos).
+
+| Elemento | Área do administrador | Painel do cliente e página pública |
+|---|---|---|
+| Botão primário | `bg-teal-600 hover:bg-teal-700` | `brand-solid` |
+| Botão primário desabilitado | `disabled:opacity-60` | `disabled:opacity-60` |
+| Botão secundário | `bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50` | idem |
+| Focus ring de inputs | `focus:ring-2 focus:ring-teal-500` | idem |
+| Aba ativa (badge contador) | `bg-teal-100 text-teal-700` | `brand-soft` |
+| Opção selecionada (intervalo, nº de blocos) | `bg-teal-600 text-white border-teal-600` | `brand-solid` |
+| Hover em botão de ação (editar, ativar) | `hover:text-teal-600 hover:bg-teal-50` | `brand-hover` |
+| Hover em botão destrutivo | `hover:text-red-500 hover:bg-red-50` | idem |
+| Estado vazio (ícone) | `brand-soft` no fundo, `brand-text` no ícone | idem |
+| Sidebar | `bg-zinc-900` | `secondary_color` do cliente |
+| Texto / bordas / fundos | escala `zinc-*` | escala `zinc-*` |
+
+> **NUNCA use `orange`, `indigo`, `violet`, `purple` ou `slate` como cor de sistema.**
+> `blue` e `emerald`/`green` são permitidos apenas em badges de tipo e status.
+> Vermelho (`red`) só para ação destrutiva.
+
+Hex padrão: primária `#0D9488`, secundária `#18181B`, cinza de fallback `#a1a1aa`.
+
+### Cor do cliente vem de CSS variable, não de classe
+
+`--brand` e `--brand-dark` são definidas em `:root` (teal do sistema) e **sobrescritas** por
+`PanelLayout` e `PublicLayout` com as cores do cliente:
+
+```js
+const brandStyle = computed(() => ({
+    '--brand': tenant.value?.primary_color || '#0D9488',
+    '--brand-dark': tenant.value?.secondary_color || '#18181B',
+}))
+```
+
+Em cima disso, `resources/css/app.css` define utilitários que leem a variável:
+
+| Utilitário | Efeito |
+|---|---|
+| `brand-solid` | fundo e borda na cor da marca, texto branco, clareia no hover |
+| `brand-soft` | fundo com 14% da marca, texto escurecido — badges e fundos de ícone |
+| `brand-text` | cor do texto |
+| `brand-border` | cor da borda |
+| `brand-hover` | aplica cor e fundo da marca só no `:hover` |
+| `brand-ring` | anel de foco na cor da marca |
+
+`brand-solid`, `brand-soft`, `brand-text` e `brand-border` são declarados com `@utility`,
+então aceitam variantes (`hover:brand-text`, `hover:brand-border`). `brand-hover` e `brand-ring`
+são classes CSS comuns e **não** aceitam prefixo de variante.
+
+Regra prática:
+
+- Telas em `Pages/Panel` e `Pages/PublicSite` → use os utilitários `brand-*`. Nunca `bg-teal-600`
+  fixo em elemento de destaque, senão a marca do cliente é ignorada.
+- Telas em `Pages/Admin` e `Pages/Central` → use as classes teal fixas.
+- Componentes compartilhados (`EmptyState`, etc) → use `brand-*`. Como `--brand` cai no teal do
+  `:root` quando ninguém sobrescreve, eles ficam teal no admin e na cor do cliente no painel,
+  sem precisar de prop.
+
+### As telas do cliente final são um app, não um painel
+
+`Pages/PublicSite/*` e `PublicLayout` seguem uma linguagem visual **própria e deliberadamente
+diferente** do administrador e do painel. Não replique os padrões de painel aqui.
+
+| Painel / admin | Telas públicas |
+|---|---|
+| Card branco com `border border-zinc-200 rounded-2xl` | Superfície `bg-zinc-50 rounded-3xl`, **sem borda** |
+| Tudo visível na mesma página | Wizard de 4 passos, um por vez, com barra de progresso |
+| Botão no meio do formulário | CTA fixo no rodapé (`sticky bottom-0`) |
+| Seções numeradas com título | Título do passo no header + "2 de 4" |
+| Largura total | Coluna `max-w-md`; no desktop vira um painel flutuante com cantos de 32px |
+
+Outras regras das telas públicas:
+
+- O shell (header compacto, progresso, rodapé fixo) mora em `PublicLayout`, via slots
+  `progress` e `footer`. A página só preenche o conteúdo.
+- Navegação para trás é a seta do header (`:show-back` + `@back`), não um botão no corpo.
+- Alvos de toque grandes: linhas de 56px+, `rounded-2xl`/`rounded-3xl`, `active:scale` ou
+  `active:opacity` no lugar de `hover:`
+- Inputs sem borda: `rounded-2xl bg-zinc-50 px-4 py-3.5` + `brand-ring`
+- A data é escolhida em grade de mês de verdade (7 colunas), não em lista horizontal
+- Escolher o serviço já avança o passo; escolher a data e a unidade também. Horário e dados exigem o CTA.
+- Quando o cliente usa unidades, **a unidade é o primeiro passo**, antes do serviço — é ela que
+  define qual agenda será consultada.
+- O header tem um acesso discreto ao login (`Entrar`, ou `Meu painel` se já estiver logado). É o
+  único ponto de entrada do dono do negócio a partir do endereço público.
+
+### Seletor de Cor
+
+`ColorPicker.vue` — 10 presets + input color + label hex:
+
+```js
+const presetColors = [
+    '#0D9488', '#0EA5E9', '#6366F1', '#8B5CF6', '#EC4899',
+    '#F43F5E', '#EA580C', '#F59E0B', '#22C55E', '#52525B',
+]
+```
+
+### Bloco de Pré-visualização
+
+Todo formulário que define identidade visual (cliente, serviço, aparência) termina com:
+
+```html
+<div class="rounded-xl border border-dashed border-zinc-300 bg-zinc-50 p-4">
+  <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
+  <div class="flex items-center gap-3">
+    <div class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
+      :style="{ backgroundColor: form.color || '#a1a1aa' }">
+      <span v-if="form.name">{{ form.name.charAt(0).toUpperCase() }}</span>
+      <span v-else>?</span>
+    </div>
+    <div>
+      <p class="font-semibold text-zinc-800 text-sm">{{ form.name || 'Nome' }}</p>
+      <p class="text-xs text-zinc-500">{{ form.description || 'Sem descrição' }}</p>
+    </div>
+  </div>
+</div>
+```
+
+### Toggle de Status
+
+Componente `StatusToggle.vue` para qualquer campo booleano de ativação.
+
+### Responsividade do painel
+
+O painel é usado no celular, no balcão. Regras:
+
+- O layout tem sidebar fixa em `lg:` e gaveta com backdrop abaixo disso. A gaveta fecha sozinha ao
+  navegar (`watch(currentPath)`).
+- Linha de card: `flex flex-col sm:flex-row` quando há ações. **Nunca** esconda ação em
+  `hidden sm:flex` — no celular ela fica inalcançável. Empilhe com `border-t` no mobile.
+- Cartões de número: `grid-cols-2 lg:grid-cols-4`, nunca `sm:grid-cols-2` sozinho.
+- Abas e seletores horizontais: `overflow-x-auto` + `whitespace-nowrap` + `shrink-0`.
+- Botão do header: texto curto no mobile (`<span class="sm:hidden">Novo</span>`).
+- Padding: `p-4 sm:p-5 lg:p-8` no main, `px-4 sm:px-5` nos cards.
+
+> **Cuidado com busca e troca em massa de classe.** Um `sed` de `slate-` → `zinc-` já transformou
+> `translate-x-full` em `tranzinc-x-full` e quebrou a gaveta no mobile sem erro nenhum no console.
+> Depois de renomear cor, rode `grep -rnE "[a-z-]*zinc[a-z-]*" resources/ | sort -u` e confira se
+> só sobraram utilitários legítimos.
+
+### Abas
+
+```html
+<div class="flex gap-1 mb-6 bg-zinc-100 p-1 rounded-xl w-fit">
+  <button @click="activeTab = 'items'"
+    class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all"
+    :class="activeTab === 'items' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'">
+    Label
+    <span class="px-1.5 py-0.5 rounded-md text-xs font-bold"
+      :class="activeTab === 'items' ? 'bg-teal-100 text-teal-700' : 'bg-zinc-200 text-zinc-500'">
+      {{ count }}
+    </span>
+  </button>
+</div>
+```
+
+### Aplicativo instalável (PWA)
+
+`AppManifestController` serve `/manifest.webmanifest` **por tenant**: nome, cor, descrição e
+ícones saem do cliente resolvido pelo `TenantContext`. No domínio central, sai a marca do Marcaí.
+
+`/app-icon-{180,192,512}.png` é gerado com GD — o logotipo do cliente centralizado sobre a cor
+primária dele, com 16% de margem (exigência de ícone maskable). O resultado é gravado em
+`storage/app/public/app-icons/`, com o hash de `logo_path + cor + nome` na chave: trocar o logo
+gera um arquivo novo, sem precisar limpar cache.
+
+O service worker (`public/sw.js`) é deliberadamente burro: cache só de CSS/JS/fontes e uma página
+offline. **Nunca coloque resposta de Inertia em cache** — agenda vencida é pior que tela de erro.
+
+`resources/js/pwa.js` guarda o `beforeinstallprompt`; no iOS, que não tem esse evento, o
+`InstallAppButton` abre as instruções do Safari. Registro do worker só acontece em `https:`.
+
+### Telefone é sempre o `PhoneInput`
+
+Todo campo de telefone de cliente usa `Components/PhoneInput.vue` (`variant="public"` nas telas
+públicas, padrão no painel). Ele mascara enquanto digita, corta em 11 dígitos e emite o valor já
+formatado — `(67) 99999-0001`.
+
+No back, a regra é `App\Rules\BrazilianPhone`: 10 ou 11 dígitos, DDD a partir de 11, e o nono
+dígito precisa ser 9. Isso não é frescura de formato — `WhatsAppMessage::normalizePhone()` monta o
+link do `wa.me` a partir desses dígitos, então telefone torto vira link quebrado, e o dono do
+negócio só descobre na hora de avisar o cliente.
+
+### Formulários
+
+- Sempre `useForm` do Inertia — nunca `axios`. A exceção é a busca de disponibilidade na página
+  pública, que usa `fetch` contra `GET /disponibilidade`.
+- Upload: `forceFormData: true`; para `PUT` com arquivo, use `_method: 'PUT'` + `form.post()`
+  (é o que `Settings/Edit.vue` faz na aba Aparência, via `POST /painel/configuracoes/aparencia`)
+- Inputs: `rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition`
+- Erros: `form.errors.campo` com `text-sm text-red-600`
+- Formulários compartilhados entre criar e editar ficam em `Pages/<Módulo>/Partials/<X>Form.vue`
+  recebendo o `form` como prop
+
+### Upload de Imagem
+
+`Storage::disk('public')` em `storage/app/public/<modulo>/`, servido em `/storage/<caminho>`.
+Ao trocar o arquivo, apague o anterior. O accessor `logo_url` no model já monta a URL.
+
+### Estado Vazio
+
+Componente `EmptyState.vue`, com slot `action` para o botão de criar o primeiro registro.
+
+---
+
+## Regras Gerais
+
+- **Nunca adicionar comentários inline no código** (`// comentário` ou `/* */`)
+- **Tudo que a pessoa lê é PT-BR**: labels, placeholders, botões, títulos, flash messages,
+  mensagens de validação e os `reason` de horário indisponível. Quem usa é brasileiro.
+- **Só o código é em inglês**: nomes de classes, métodos, variáveis, colunas, rotas nomeadas e
+  chaves de regra de validação
+- Regras sem `messages()` caem em `lang/pt_BR/validation.php`. Ao criar um campo novo, adicione o
+  nome dele em `attributes` lá para a mensagem padrão sair legível
+- Nunca usar `view()` no backend — sempre `Inertia::render()`
+- Slugs são sempre gerados pelo backend
+
+---
+
+## Módulos Existentes
+
+| Módulo | Contexto | Rota | Controller | Service |
+|---|---|---|---|---|
+| Landing / roteamento | central+tenant | `/` | `HomeController` | — |
+| Login | ambos | `/login` | `Auth\LoginController` | — |
+| Visão geral (admin) | central | `/admin/dashboard` | `Admin\DashboardController` | `TenantService` |
+| Clientes | central | `/admin/tenants` | `Admin\TenantController` | `TenantService` |
+| Agenda do dia | tenant | `/painel/dashboard` | `Panel\DashboardController` | `AppointmentService` |
+| Agendamentos | tenant | `/painel/agendamentos` | `Panel\AppointmentController` | `AppointmentService`, `RecurrenceService` |
+| Serviços | tenant | `/painel/servicos` | `Panel\ServiceController` | `ServiceService` |
+| Profissionais | tenant | `/painel/profissionais` | `Panel\ProfessionalController` | `ProfessionalService` |
+| Relatórios (cliente) | tenant | `/painel/relatorios` | `Panel\ReportController` | `ReportService`, `ReviewService` |
+| Avaliações (cliente) | tenant | `/painel/avaliacoes` | `Panel\ReviewController` | `ReviewService` |
+| Relatórios (admin) | central | `/admin/relatorios` | `Admin\ReportController` | `ReportService`, `ReviewService` |
+| Financeiro (admin) | central | `/admin/financeiro` | `Admin\BillingController` | `BillingService` |
+| Landing comercial | central | `/` | `HomeController` | — |
+| Avaliação pública | tenant | `/avaliacao/{code}` | `PublicSite\ReviewController` | `ReviewService` |
+| Locais | tenant | `/painel/locais` | `Panel\LocationController` | `LocationService` |
+| Configurações | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
+| Agendamento público | tenant (serviços) | `/`, `/agendar` | `PublicSite\BookingController` | `AvailabilityService`, `AppointmentService` |
+| Pedido público | tenant (produtos) | `/`, `/pedido` | `PublicSite\BookingController` | `AvailabilityService`, `OrderService` |
+
+Ao criar um módulo novo no painel, adicione o link no array `navigation` de `PanelLayout.vue`
+(ou de `AdminLayout.vue`, se for do administrador).
+
+---
+
+## Testes
+
+Toda mudança em escopo de tenant, disponibilidade ou autenticação precisa de teste. A suíte usa
+SQLite em memória e cache `array`.
+
+```bash
+docker compose exec app php artisan test
+```
+
+`tests/TenantTestCase.php` traz os helpers: `makeTenant()`, `makeService()`, `makeOwner()`,
+`tenantUrl()` e `nextWeekday()`. Para simular subdomínio basta usar a URL absoluta:
+
+```php
+$this->get('http://barbearia.localhost/painel/servicos');
+```
+
+Asserções de página usam `assertInertia()` — `assertSee()` não funciona bem porque o Inertia
+serializa o nome do componente dentro do atributo `data-page`.
+
+---
+
+## Produção
+
+`docker-compose.prod.yml` sobe a mesma aplicação com Caddy na frente. O guia completo está em
+[docs/DEPLOY.md](docs/DEPLOY.md); o que precisa estar na cabeça de quem mexe no código:
+
+- **O certificado de cada subdomínio é emitido sob demanda.** O Caddy consulta `GET /tls-check?domain=`
+  antes de pedir o certificado ao Let's Encrypt, e a rota só responde 200 para o domínio central e
+  para cliente **cadastrado e ativo**. Sem esse freio, qualquer um apontando um domínio para o IP
+  queimaria a cota de emissão. Mexeu em ativação de cliente? Lembre que isso também mexe no HTTPS.
+- **A imagem de produção não monta o código por volume.** Assets e `vendor` entram no build, e
+  `opcache.validate_timestamps=0` faz o PHP nunca reler o disco — por isso todo deploy é
+  `build` + `up -d`, nunca só um `git pull`.
+- **`APP_TENANT_SCHEME=https` em produção.** `Tenant::getUrlAttribute()` monta os links do painel do
+  administrador a partir dele; sem isso o admin abre os clientes em `http://` e toma redirect.

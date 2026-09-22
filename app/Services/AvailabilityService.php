@@ -1,0 +1,397 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Appointment;
+use App\Models\BusinessHour;
+use App\Models\Location;
+use App\Models\Professional;
+use App\Models\ScheduleBlock;
+use App\Models\Service;
+use App\Models\Tenant;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
+
+class AvailabilityService
+{
+    public function versionKey(Tenant $tenant): string
+    {
+        return "tenant:{$tenant->id}:availability:version";
+    }
+
+    public function version(Tenant $tenant): int
+    {
+        return (int) Cache::rememberForever($this->versionKey($tenant), fn () => 1);
+    }
+
+    public function bumpVersion(Tenant $tenant): void
+    {
+        Cache::forever($this->versionKey($tenant), $this->version($tenant) + 1);
+    }
+
+    public function forgetDate(Tenant $tenant, string $date): void
+    {
+        Cache::forget($this->dayCacheKey($tenant, $date));
+    }
+
+    protected function dayCacheKey(Tenant $tenant, string $date): string
+    {
+        return "tenant:{$tenant->id}:v{$this->version($tenant)}:day:{$date}";
+    }
+
+    public function dayGrid(Tenant $tenant, string $date): array
+    {
+        return Cache::remember($this->dayCacheKey($tenant, $date), 300, function () use ($tenant, $date) {
+            return $this->buildDayGrid($tenant, $date);
+        });
+    }
+
+    protected function buildDayGrid(Tenant $tenant, string $date): array
+    {
+        $day = CarbonImmutable::parse($date, $tenant->timezone);
+        $interval = max(5, (int) $tenant->slot_interval_minutes);
+
+        $ranges = BusinessHour::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->active()
+            ->forWeekday($day->dayOfWeek)
+            ->orderBy('opens_at')
+            ->get();
+
+        $blocks = [];
+
+        foreach ($ranges as $index => $range) {
+            $opens = $day->setTimeFromTimeString($range->opens_at);
+            $closes = $day->setTimeFromTimeString($range->closes_at);
+
+            if ($closes->lessThanOrEqualTo($opens)) {
+                continue;
+            }
+
+            $slots = [];
+            $cursor = $opens;
+
+            while ($cursor->addMinutes($interval)->lessThanOrEqualTo($closes)) {
+                $slots[] = $cursor->format('H:i');
+                $cursor = $cursor->addMinutes($interval);
+            }
+
+            if ($slots !== []) {
+                $blocks[] = [
+                    'block' => $index,
+                    'opens_at' => $opens->format('H:i'),
+                    'closes_at' => $closes->format('H:i'),
+                    'slots' => $slots,
+                ];
+            }
+        }
+
+        [$takenAll, $takenByLocation, $takenByProfessional, $counts] = $this->takenSlots($tenant, $date, $interval);
+
+        return [
+            'date' => $date,
+            'weekday' => $day->dayOfWeek,
+            'interval' => $interval,
+            'blocks' => $blocks,
+            'taken_all' => $takenAll,
+            'taken_by_location' => $takenByLocation,
+            'taken_by_professional' => $takenByProfessional,
+            'counts_by_slot' => $counts,
+            'closures' => $this->closures($tenant, $date),
+        ];
+    }
+
+    protected function takenSlots(Tenant $tenant, string $date, int $interval): array
+    {
+        $appointments = Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->onDate($date)
+            ->blocking()
+            ->get(['start_time', 'end_time', 'location_id', 'professional_id']);
+
+        $all = [];
+        $byLocation = [];
+        $byProfessional = [];
+        $counts = [];
+        $day = CarbonImmutable::parse($date, $tenant->timezone);
+
+        foreach ($appointments as $appointment) {
+            $cursor = $day->setTimeFromTimeString($appointment->start_time);
+            $end = $day->setTimeFromTimeString($appointment->end_time);
+            $locationKey = $appointment->location_id ?: 0;
+            $professionalKey = $appointment->professional_id ?: 0;
+            $startSlot = substr($appointment->start_time, 0, 5);
+            $counts[$startSlot] = ($counts[$startSlot] ?? 0) + 1;
+
+            while ($cursor->lessThan($end)) {
+                $slot = $cursor->format('H:i');
+                $all[$slot] = true;
+                $byLocation[$locationKey][$slot] = true;
+                $byProfessional[$professionalKey][$slot] = true;
+                $cursor = $cursor->addMinutes($interval);
+            }
+        }
+
+        $flatten = fn (array $groups) => array_map(fn (array $slots) => array_keys($slots), $groups);
+
+        return [
+            array_keys($all),
+            $flatten($byLocation),
+            $flatten($byProfessional),
+            $counts,
+        ];
+    }
+
+    protected function closures(Tenant $tenant, string $date): array
+    {
+        return ScheduleBlock::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->coveringDate($date)
+            ->get()
+            ->map(fn (ScheduleBlock $block) => [
+                'location_id' => $block->location_id,
+                'professional_id' => $block->professional_id,
+                'from' => $block->windowStart(),
+                'to' => $block->windowEnd(),
+                'reason' => $block->reason ?: 'Fechado',
+                'all_day' => $block->isAllDay(),
+            ])
+            ->values()
+            ->all();
+    }
+
+    protected function closedFor(array $grid, ?Location $location, ?Professional $professional): array
+    {
+        $closures = array_filter(
+            $grid['closures'] ?? [],
+            fn (array $closure) => ($closure['location_id'] === null || $closure['location_id'] === $location?->id)
+                && ($closure['professional_id'] === null || $closure['professional_id'] === $professional?->id)
+        );
+
+        if ($closures === []) {
+            return [];
+        }
+
+        $closed = [];
+
+        foreach ($grid['blocks'] as $block) {
+            foreach ($block['slots'] as $time) {
+                foreach ($closures as $closure) {
+                    if ($time >= $closure['from'] && $time < $closure['to']) {
+                        $closed[$time] = $closure['reason'];
+                        break;
+                    }
+                }
+            }
+        }
+
+        return $closed;
+    }
+
+    public function closureReasons(Tenant $tenant, string $date, ?Location $location = null, ?Professional $professional = null): array
+    {
+        return array_values(array_unique($this->closedFor($this->dayGrid($tenant, $date), $location, $professional)));
+    }
+
+    protected function takenFor(array $grid, ?Location $location, ?Professional $professional): array
+    {
+        if ($professional) {
+            return array_flip($grid['taken_by_professional'][$professional->id] ?? []);
+        }
+
+        if ($location) {
+            return array_flip($grid['taken_by_location'][$location->id] ?? []);
+        }
+
+        return array_flip($grid['taken_all'] ?? []);
+    }
+
+    public function slotsForService(
+        Tenant $tenant,
+        string $date,
+        ?Service $service = null,
+        ?Location $location = null,
+        ?Professional $professional = null
+    ): array {
+        if ($tenant->sellsProducts()) {
+            return $this->windowsForOrders($tenant, $date);
+        }
+
+        $grid = $this->dayGrid($tenant, $date);
+        $needed = $service ? max(1, (int) $service->slots) : 1;
+        $taken = $this->takenFor($grid, $location, $professional);
+        $closed = $this->closedFor($grid, $location, $professional);
+        $interval = $grid['interval'];
+
+        $now = CarbonImmutable::now($tenant->timezone);
+        $minStart = $now->addMinutes((int) $tenant->min_notice_minutes);
+        $day = CarbonImmutable::parse($date, $tenant->timezone);
+
+        $result = [];
+
+        foreach ($grid['blocks'] as $block) {
+            $slots = $block['slots'];
+            $total = count($slots);
+
+            foreach ($slots as $position => $time) {
+                $startsAt = $day->setTimeFromTimeString($time);
+                $available = true;
+                $reason = null;
+
+                if ($position + $needed > $total) {
+                    $available = false;
+                    $reason = 'Sem tempo suficiente antes do fechamento';
+                }
+
+                if ($available) {
+                    for ($i = 0; $i < $needed; $i++) {
+                        $slot = $slots[$position + $i];
+
+                        if (isset($closed[$slot])) {
+                            $available = false;
+                            $reason = $closed[$slot];
+                            break;
+                        }
+
+                        if (isset($taken[$slot])) {
+                            $available = false;
+                            $reason = 'Horário já reservado';
+                            break;
+                        }
+                    }
+                }
+
+                if ($available && $startsAt->lessThan($minStart)) {
+                    $available = false;
+                    $reason = 'Fora da antecedência mínima';
+                }
+
+                $result[] = [
+                    'time' => $time,
+                    'end_time' => $startsAt->addMinutes($needed * $interval)->format('H:i'),
+                    'available' => $available,
+                    'reason' => $reason,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    public function calendar(
+        Tenant $tenant,
+        ?Service $service = null,
+        ?Location $location = null,
+        ?Professional $professional = null,
+        ?int $days = null
+    ): array {
+        $days = $days ?? (int) $tenant->max_advance_days;
+        $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
+        $calendar = [];
+
+        for ($i = 0; $i < $days; $i++) {
+            $day = $today->addDays($i);
+            $date = $day->format('Y-m-d');
+            $slots = $this->slotsForService($tenant, $date, $service, $location, $professional);
+
+            $calendar[] = [
+                'date' => $date,
+                'weekday' => $day->dayOfWeek,
+                'day' => $day->format('d'),
+                'month_label' => $this->monthLabel((int) $day->format('n')),
+                'available_count' => count(array_filter($slots, fn ($slot) => $slot['available'])),
+            ];
+        }
+
+        return $calendar;
+    }
+
+    public function windowsForOrders(Tenant $tenant, string $date): array
+    {
+        $grid = $this->dayGrid($tenant, $date);
+        $capacity = $tenant->windowCapacity();
+        $counts = $grid['counts_by_slot'] ?? [];
+        $closed = $this->closedFor($grid, null, null);
+        $interval = $grid['interval'];
+
+        $now = CarbonImmutable::now($tenant->timezone);
+        $minStart = $now->addMinutes((int) $tenant->min_notice_minutes);
+        $day = CarbonImmutable::parse($date, $tenant->timezone);
+
+        $result = [];
+
+        foreach ($grid['blocks'] as $block) {
+            foreach ($block['slots'] as $time) {
+                $startsAt = $day->setTimeFromTimeString($time);
+                $used = $counts[$time] ?? 0;
+                $unlimited = $capacity === null || $capacity === 0;
+                $remaining = $unlimited ? null : max(0, $capacity - $used);
+
+                $available = true;
+                $reason = null;
+
+                if (isset($closed[$time])) {
+                    $available = false;
+                    $reason = $closed[$time];
+                }
+
+                if ($available && ! $unlimited && $remaining === 0) {
+                    $available = false;
+                    $reason = 'Janela lotada';
+                }
+
+                if ($available && $startsAt->lessThan($minStart)) {
+                    $available = false;
+                    $reason = 'Fora da antecedência mínima';
+                }
+
+                $result[] = [
+                    'time' => $time,
+                    'end_time' => $startsAt->addMinutes($interval)->format('H:i'),
+                    'available' => $available,
+                    'reason' => $reason,
+                    'used' => $used,
+                    'remaining' => $remaining,
+                ];
+            }
+        }
+
+        return $result;
+    }
+
+    public function isSlotAvailable(
+        Tenant $tenant,
+        Service $service,
+        string $date,
+        string $time,
+        ?Location $location = null,
+        ?Professional $professional = null
+    ): bool {
+        $slots = $this->slotsForService($tenant, $date, $service, $location, $professional);
+
+        return (new Collection($slots))
+            ->first(fn ($slot) => $slot['time'] === substr($time, 0, 5) && $slot['available']) !== null;
+    }
+
+    public function endTimeFor(Tenant $tenant, Service $service, string $time): string
+    {
+        $interval = max(5, (int) $tenant->slot_interval_minutes);
+        $minutes = max(1, (int) $service->slots) * $interval;
+
+        return CarbonImmutable::createFromFormat('H:i', substr($time, 0, 5))
+            ->addMinutes($minutes)
+            ->format('H:i:s');
+    }
+
+    protected function monthLabel(int $month): string
+    {
+        return [
+            1 => 'Jan', 2 => 'Fev', 3 => 'Mar', 4 => 'Abr', 5 => 'Mai', 6 => 'Jun',
+            7 => 'Jul', 8 => 'Ago', 9 => 'Set', 10 => 'Out', 11 => 'Nov', 12 => 'Dez',
+        ][$month];
+    }
+}

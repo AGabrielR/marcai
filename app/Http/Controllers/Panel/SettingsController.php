@@ -1,0 +1,105 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Appearance\UpdateAppearanceRequest;
+use App\Http\Requests\BusinessHour\SyncBusinessHoursRequest;
+use App\Http\Requests\Settings\UpdateSettingsRequest;
+use App\Services\BusinessHourService;
+use App\Services\TenantService;
+use App\Support\WhatsAppMessage;
+use App\Support\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class SettingsController extends Controller
+{
+    public function __construct(
+        protected TenantContext $context,
+        protected TenantService $tenants,
+        protected BusinessHourService $businessHours,
+    ) {}
+
+    public function edit(): Response
+    {
+        $tenant = $this->context->currentOrFail();
+
+        return Inertia::render('Panel/Settings/Edit', [
+            'settings' => [
+                'slot_interval_minutes' => $tenant->slot_interval_minutes,
+                'min_notice_minutes' => $tenant->min_notice_minutes,
+                'max_advance_days' => $tenant->max_advance_days,
+                'reminder_minutes_before' => $tenant->reminder_minutes_before,
+                'locations_enabled' => $tenant->locations_enabled,
+                'professionals_enabled' => $tenant->professionals_enabled,
+                'reviews_enabled' => $tenant->reviews_enabled,
+                'payment_alerts_enabled' => $tenant->payment_alerts_enabled,
+                'payment_alert_hours' => $tenant->payment_alert_hours,
+                'orders_per_window' => $tenant->orders_per_window,
+                'sells_products' => $tenant->sellsProducts(),
+                'whatsapp_template' => WhatsAppMessage::templateFor($tenant),
+                'timezone' => $tenant->timezone,
+                'phone' => $tenant->phone,
+                'address' => $tenant->address,
+            ],
+            'appearance' => [
+                'primary_color' => $tenant->primary_color,
+                'secondary_color' => $tenant->secondary_color,
+                'logo_url' => $tenant->logo_url,
+            ],
+            'businessHours' => $this->businessHours->groupedByWeekday($tenant),
+            'whatsappPlaceholders' => collect(WhatsAppMessage::PLACEHOLDERS)
+                ->map(fn (string $label, string $token) => ['token' => $token, 'label' => $label])
+                ->values(),
+            'locationsCount' => $tenant->locations()->where('active', true)->count(),
+            'professionalsCount' => $tenant->professionals()->where('active', true)->count(),
+            'timezones' => [
+                'America/Sao_Paulo',
+                'America/Bahia',
+                'America/Fortaleza',
+                'America/Manaus',
+                'America/Cuiaba',
+                'America/Belem',
+                'America/Recife',
+                'America/Rio_Branco',
+            ],
+        ]);
+    }
+
+    public function updateSettings(UpdateSettingsRequest $request): RedirectResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        $this->tenants->update($tenant, $request->validated());
+
+        return back()->with('success', 'Configurações atualizadas com sucesso.');
+    }
+
+    public function updateHours(SyncBusinessHoursRequest $request): RedirectResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        $this->businessHours->sync($tenant, $request->validated()['days']);
+
+        return back()->with('success', 'Horários de funcionamento atualizados.');
+    }
+
+    public function updateAppearance(UpdateAppearanceRequest $request): RedirectResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        $this->tenants->updateAppearance(
+            $tenant,
+            [
+                'primary_color' => $request->input('primary_color'),
+                'secondary_color' => $request->input('secondary_color'),
+            ],
+            $request->file('logo'),
+            $request->boolean('remove_logo'),
+        );
+
+        return back()->with('success', 'Aparência atualizada com sucesso.');
+    }
+}

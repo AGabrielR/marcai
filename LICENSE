@@ -1,0 +1,31 @@
+Copyright (c) 2026 Antonio Gabriel. Todos os direitos reservados.
+
+Marcaí — sistema de agendamentos e pedidos multi-cliente.
+
+Este software é proprietário e confidencial. Não é software livre nem de
+código aberto.
+
+Nenhuma permissão é concedida para usar, copiar, modificar, mesclar,
+publicar, distribuir, sublicenciar, vender ou hospedar este software, no
+todo ou em parte, sem autorização prévia e por escrito do titular dos
+direitos autorais.
+
+O acesso a este repositório, quando concedido, é limitado à finalidade
+acordada por escrito com o titular e não transfere qualquer direito sobre
+o código. Assinar um plano do Marcaí concede acesso ao serviço hospedado,
+não ao código-fonte.
+
+O software é fornecido "no estado em que se encontra", sem garantia de
+qualquer natureza, expressa ou implícita.
+
+As dependências de terceiros incluídas neste projeto permanecem sob suas
+próprias licenças. Ver docs/LICENCAS-DE-TERCEIROS.md.
+
+---
+
+Copyright (c) 2026 Antonio Gabriel. All rights reserved.
+
+This software is proprietary and confidential. No permission is granted to
+use, copy, modify, distribute, sublicense, sell or host this software, in
+whole or in part, without prior written permission from the copyright
+holder. Third-party dependencies remain under their own licenses.

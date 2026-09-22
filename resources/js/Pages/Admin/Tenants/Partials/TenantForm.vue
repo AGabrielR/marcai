@@ -1,0 +1,381 @@
+<script setup>
+import { computed, watch } from 'vue'
+import InputLabel from '@/Components/InputLabel.vue'
+import InputError from '@/Components/InputError.vue'
+import TextInput from '@/Components/TextInput.vue'
+import ColorPicker from '@/Components/ColorPicker.vue'
+import StatusToggle from '@/Components/StatusToggle.vue'
+
+const props = defineProps({
+    form: { type: Object, required: true },
+    centralDomain: { type: String, default: 'localhost' },
+    tenantPort: { type: [String, Number], default: 8080 },
+    isEdit: { type: Boolean, default: false },
+    modes: { type: Array, default: () => [] },
+    timezones: {
+        type: Array,
+        default: () => [
+            'America/Sao_Paulo',
+            'America/Bahia',
+            'America/Fortaleza',
+            'America/Manaus',
+            'America/Cuiaba',
+            'America/Belem',
+            'America/Recife',
+            'America/Rio_Branco',
+        ],
+    },
+    billing: { type: Object, default: () => ({ plans: [], partners: [], statuses: [] }) },
+    quota: { type: Object, default: null },
+})
+
+const selectedPlan = computed(() => props.billing.plans.find((item) => item.id === props.form.plan_id) || null)
+
+function applyPlan(planId) {
+    props.form.plan_id = planId
+
+    const plan = props.billing.plans.find((item) => item.id === planId)
+
+    if (plan) {
+        props.form.subscription_price = plan.price
+        props.form.subscription_commission = plan.commission
+    }
+}
+
+function limitLabel(value) {
+    return value === null || value === undefined ? 'ilimitado' : value
+}
+
+function money(value) {
+    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+function slugify(value) {
+    return (value || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[̀-ͯ]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+}
+
+watch(
+    () => props.form.name,
+    (value) => {
+        if (!props.isEdit) {
+            props.form.slug = slugify(value)
+        }
+    }
+)
+
+const previewUrl = computed(() => {
+    const port = Number(props.tenantPort)
+    const suffix = port === 80 || port === 443 ? '' : `:${props.tenantPort}`
+
+    return `http://${props.form.slug || 'subdominio'}.${props.centralDomain}${suffix}`
+})
+
+const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
+</script>
+
+<template>
+    <div class="grid gap-6 lg:grid-cols-3">
+        <div class="lg:col-span-2 space-y-6">
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Dados do cliente</h2>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Nome do cliente" required />
+                        <TextInput v-model="form.name" />
+                        <InputError :message="form.errors.name" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Subdomínio" required />
+                        <TextInput v-model="form.slug" />
+                        <p class="text-xs text-zinc-500 mt-1.5">{{ previewUrl }}</p>
+                        <InputError :message="form.errors.slug" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="O que este cliente vende" required />
+                        <div class="grid gap-2.5 sm:grid-cols-2">
+                            <button
+                                v-for="option in modes"
+                                :key="option.value"
+                                type="button"
+                                @click="form.mode = option.value"
+                                class="text-left px-4 py-3 rounded-xl border transition-all"
+                                :class="form.mode === option.value
+                                    ? 'border-teal-600 bg-teal-50'
+                                    : 'bg-white border-zinc-300 hover:border-zinc-400'"
+                            >
+                                <span class="block text-sm font-semibold" :class="form.mode === option.value ? 'text-teal-700' : 'text-zinc-700'">
+                                    {{ option.label }}
+                                </span>
+                                <span class="block text-xs text-zinc-500 mt-0.5">{{ option.description }}</span>
+                            </button>
+                        </div>
+                        <InputError :message="form.errors.mode" />
+                    </div>
+
+                    <template v-if="form.mode === 2">
+                        <div>
+                            <InputLabel value="Faz entrega?" />
+                            <button
+                                type="button"
+                                @click="form.delivery_enabled = !form.delivery_enabled"
+                                class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                                :class="form.delivery_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                            >
+                                <div class="w-10 h-6 rounded-full transition-colors relative" :class="form.delivery_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                                    <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="form.delivery_enabled ? 'left-5' : 'left-1'" />
+                                </div>
+                                <span class="text-sm font-medium">{{ form.delivery_enabled ? 'Retirada e entrega' : 'Só retirada' }}</span>
+                            </button>
+                            <InputError :message="form.errors.delivery_enabled" />
+                        </div>
+
+                        <div v-if="form.delivery_enabled">
+                            <InputLabel value="Taxa de entrega (R$)" />
+                            <TextInput v-model="form.delivery_fee" type="number" />
+                            <InputError :message="form.errors.delivery_fee" />
+                        </div>
+                    </template>
+
+                    <div>
+                        <InputLabel value="Segmento" />
+                        <TextInput v-model="form.segment" />
+                        <InputError :message="form.errors.segment" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="E-mail de contato" />
+                        <TextInput v-model="form.email" type="email" />
+                        <InputError :message="form.errors.email" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Telefone" />
+                        <TextInput v-model="form.phone" />
+                        <InputError :message="form.errors.phone" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Endereço" />
+                        <TextInput v-model="form.address" />
+                        <InputError :message="form.errors.address" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Regras da agenda</h2>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <InputLabel value="Intervalo entre agendamentos" required />
+                        <select
+                            v-model.number="form.slot_interval_minutes"
+                            class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                        >
+                            <option v-for="option in intervalOptions" :key="option" :value="option">{{ option }} minutos</option>
+                        </select>
+                        <InputError :message="form.errors.slot_interval_minutes" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Fuso horário" required />
+                        <select
+                            v-model="form.timezone"
+                            class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                        >
+                            <option v-for="zone in timezones" :key="zone" :value="zone">{{ zone }}</option>
+                        </select>
+                        <InputError :message="form.errors.timezone" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Antecedência mínima (minutos)" required />
+                        <TextInput v-model.number="form.min_notice_minutes" type="number" />
+                        <InputError :message="form.errors.min_notice_minutes" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Agendar com até (dias)" required />
+                        <TextInput v-model.number="form.max_advance_days" type="number" />
+                        <InputError :message="form.errors.max_advance_days" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Avisar antes do atendimento (minutos)" />
+                        <TextInput v-model.number="form.reminder_minutes_before" type="number" />
+                        <InputError :message="form.errors.reminder_minutes_before" />
+                    </div>
+                </div>
+            </section>
+
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Plano contratado</h2>
+                <p class="text-xs text-zinc-500 mb-5">
+                    O plano define os limites de profissionais e unidades que este cliente pode cadastrar.
+                </p>
+
+                <div class="grid gap-2.5 sm:grid-cols-3 mb-5">
+                    <button
+                        v-for="plan in billing.plans"
+                        :key="plan.id"
+                        type="button"
+                        @click="applyPlan(plan.id)"
+                        class="text-left px-4 py-3 rounded-xl border transition-all"
+                        :class="form.plan_id === plan.id ? 'border-teal-600 bg-teal-50' : 'bg-white border-zinc-300 hover:border-zinc-400'"
+                    >
+                        <span class="block text-sm font-semibold" :class="form.plan_id === plan.id ? 'text-teal-700' : 'text-zinc-700'">
+                            {{ plan.name }}
+                        </span>
+                        <span class="block text-lg font-bold text-zinc-900 mt-0.5">{{ money(plan.price) }}</span>
+                        <span class="block text-[11px] text-zinc-500 mt-1">
+                            {{ limitLabel(plan.max_professionals) }} profissional(is) · {{ limitLabel(plan.max_locations) }} unidade(s)
+                        </span>
+                    </button>
+                </div>
+
+                <div v-if="form.plan_id" class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <InputLabel value="Situação da assinatura" />
+                        <select
+                            v-model.number="form.subscription_status"
+                            class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                        >
+                            <option v-for="status in billing.statuses" :key="status.value" :value="status.value">
+                                {{ status.label }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.subscription_status" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Vendido por" />
+                        <select
+                            v-model="form.partner_id"
+                            class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                        >
+                            <option :value="null">Venda direta (sem comissão)</option>
+                            <option v-for="partner in billing.partners" :key="partner.id" :value="partner.id">
+                                {{ partner.name }}
+                            </option>
+                        </select>
+                        <InputError :message="form.errors.partner_id" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Mensalidade cobrada (R$)" />
+                        <TextInput v-model.number="form.subscription_price" type="number" />
+                        <p v-if="selectedPlan && form.subscription_price < selectedPlan.price" class="text-xs text-amber-600 mt-1.5">
+                            Abaixo da tabela ({{ money(selectedPlan.price) }}). Só faça isso em venda direta.
+                        </p>
+                        <InputError :message="form.errors.subscription_price" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Comissão (R$)" />
+                        <TextInput v-model.number="form.subscription_commission" type="number" />
+                        <InputError :message="form.errors.subscription_commission" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Início da assinatura" />
+                        <TextInput v-model="form.started_on" type="date" />
+                        <InputError :message="form.errors.started_on" />
+                    </div>
+                </div>
+
+                <div v-if="quota" class="mt-5 surface-sunken border-0 p-4">
+                    <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Uso atual</p>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <p class="text-sm font-bold text-zinc-800">
+                                {{ quota.professionals.used }} / {{ limitLabel(quota.professionals.limit) }}
+                            </p>
+                            <p class="text-xs text-zinc-500">profissionais cadastrados</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-zinc-800">
+                                {{ quota.locations.used }} / {{ limitLabel(quota.locations.limit) }}
+                            </p>
+                            <p class="text-xs text-zinc-500">unidades cadastradas</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Acesso do responsável</h2>
+                <p class="text-xs text-zinc-500 mb-5">
+                    {{ isEdit ? 'Preencha a senha apenas se quiser alterá-la.' : 'Esse será o login do painel do cliente.' }}
+                </p>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <InputLabel value="Nome do responsável" :required="!isEdit" />
+                        <TextInput v-model="form.owner_name" />
+                        <InputError :message="form.errors.owner_name" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="E-mail de acesso" :required="!isEdit" />
+                        <TextInput v-model="form.owner_email" type="email" />
+                        <InputError :message="form.errors.owner_email" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Senha" :required="!isEdit" />
+                        <TextInput v-model="form.owner_password" type="password" />
+                        <InputError :message="form.errors.owner_password" />
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <div class="space-y-6">
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Situação</h2>
+                <StatusToggle v-model="form.active" />
+            </section>
+
+            <section class="surface p-5 sm:p-6 space-y-5">
+                <h2 class="text-sm font-bold text-zinc-800">Identidade visual</h2>
+
+                <div>
+                    <InputLabel value="Cor principal" required />
+                    <ColorPicker v-model="form.primary_color" />
+                    <InputError :message="form.errors.primary_color" />
+                </div>
+
+                <div>
+                    <InputLabel value="Cor secundária" required />
+                    <ColorPicker v-model="form.secondary_color" />
+                    <InputError :message="form.errors.secondary_color" />
+                </div>
+
+                <div class="surface-sunken border-0 p-4">
+                    <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
+                            :style="{ backgroundColor: form.primary_color || '#a1a1aa' }"
+                        >
+                            <span v-if="form.name">{{ form.name.charAt(0).toUpperCase() }}</span>
+                            <span v-else>?</span>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ form.name || 'Nome do cliente' }}</p>
+                            <p class="text-xs text-zinc-500 truncate">{{ form.segment || 'Sem segmento' }}</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</template>

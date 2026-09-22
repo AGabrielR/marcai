@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Http\Controllers\Auth;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Auth\LoginRequest;
+use App\Support\TenantContext;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\ValidationException;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class LoginController extends Controller
+{
+    public function __construct(protected TenantContext $context) {}
+
+    public function create(): Response
+    {
+        return Inertia::render('Auth/Login', [
+            'isCentral' => ! $this->context->has(),
+        ]);
+    }
+
+    public function store(LoginRequest $request): RedirectResponse
+    {
+        $credentials = $request->only('email', 'password');
+        $tenant = $this->context->current();
+
+        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            throw ValidationException::withMessages([
+                'email' => 'Estas credenciais não conferem com nossos registros.',
+            ]);
+        }
+
+        $user = Auth::user();
+
+        if (! $user->active) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Este acesso está inativo.',
+            ]);
+        }
+
+        if ($tenant && $user->tenant_id !== $tenant->id) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Este acesso não pertence a esta agenda.',
+            ]);
+        }
+
+        if (! $tenant && ! $user->isAdmin()) {
+            Auth::logout();
+
+            throw ValidationException::withMessages([
+                'email' => 'Use o endereço da sua agenda para acessar o painel.',
+            ]);
+        }
+
+        $request->session()->regenerate();
+
+        return redirect()->intended($tenant ? route('panel.dashboard') : route('admin.dashboard'));
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    }
+}

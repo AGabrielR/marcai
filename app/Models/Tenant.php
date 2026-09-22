@@ -1,0 +1,165 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\TenantMode;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
+
+class Tenant extends Model
+{
+    use HasFactory, SoftDeletes;
+
+    protected $fillable = [
+        'name',
+        'slug',
+        'segment',
+        'mode',
+        'email',
+        'phone',
+        'address',
+        'active',
+        'primary_color',
+        'secondary_color',
+        'logo_path',
+        'timezone',
+        'slot_interval_minutes',
+        'min_notice_minutes',
+        'max_advance_days',
+        'reminder_minutes_before',
+        'locations_enabled',
+        'professionals_enabled',
+        'reviews_enabled',
+        'payment_alerts_enabled',
+        'payment_alert_hours',
+        'delivery_enabled',
+        'delivery_fee',
+        'orders_per_window',
+        'whatsapp_template',
+    ];
+
+    protected $casts = [
+        'active' => 'boolean',
+        'slot_interval_minutes' => 'integer',
+        'min_notice_minutes' => 'integer',
+        'max_advance_days' => 'integer',
+        'reminder_minutes_before' => 'integer',
+        'locations_enabled' => 'boolean',
+        'professionals_enabled' => 'boolean',
+        'reviews_enabled' => 'boolean',
+        'payment_alerts_enabled' => 'boolean',
+        'payment_alert_hours' => 'integer',
+        'delivery_enabled' => 'boolean',
+        'delivery_fee' => 'decimal:2',
+        'orders_per_window' => 'integer',
+        'mode' => TenantMode::class,
+    ];
+
+    protected $appends = ['logo_url', 'url'];
+
+    public function users(): HasMany
+    {
+        return $this->hasMany(User::class);
+    }
+
+    public function services(): HasMany
+    {
+        return $this->hasMany(Service::class);
+    }
+
+    public function locations(): HasMany
+    {
+        return $this->hasMany(Location::class);
+    }
+
+    public function professionals(): HasMany
+    {
+        return $this->hasMany(Professional::class);
+    }
+
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    public function subscription(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(Subscription::class)->latestOfMany();
+    }
+
+    public function businessHours(): HasMany
+    {
+        return $this->hasMany(BusinessHour::class);
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    public function getLogoUrlAttribute(): ?string
+    {
+        if (! $this->logo_path) {
+            return null;
+        }
+
+        return str_starts_with($this->logo_path, 'http')
+            ? $this->logo_path
+            : '/storage/'.$this->logo_path;
+    }
+
+    public function getUrlAttribute(): string
+    {
+        $port = config('app.tenant_port');
+        $host = $this->slug.'.'.config('app.central_domain');
+        $scheme = config('app.tenant_scheme', 'http');
+
+        return $scheme.'://'.$host.($port && ! in_array((int) $port, [80, 443], true) ? ':'.$port : '');
+    }
+
+    public function scopeActive($query)
+    {
+        return $query->where('active', true);
+    }
+
+    public function usesLocations(): bool
+    {
+        return $this->locations_enabled;
+    }
+
+    public function usesProfessionals(): bool
+    {
+        return $this->professionals_enabled;
+    }
+
+    public function usesReviews(): bool
+    {
+        return $this->reviews_enabled;
+    }
+
+    public function sellsProducts(): bool
+    {
+        return $this->mode === TenantMode::Produtos;
+    }
+
+    public function usesDelivery(): bool
+    {
+        return $this->sellsProducts() && $this->delivery_enabled;
+    }
+
+    public function windowCapacity(): ?int
+    {
+        if (! $this->sellsProducts()) {
+            return null;
+        }
+
+        return max(0, (int) $this->orders_per_window);
+    }
+
+    public function labels(): array
+    {
+        return $this->mode->labels();
+    }
+}

@@ -1,0 +1,137 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\CostRecurrence;
+use App\Enums\SubscriptionStatus;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Billing\StoreCostRequest;
+use App\Http\Requests\Billing\StorePartnerRequest;
+use App\Http\Requests\Billing\StorePlanRequest;
+use App\Http\Requests\Billing\StoreSubscriptionRequest;
+use App\Models\Partner;
+use App\Models\Plan;
+use App\Models\PlatformCost;
+use App\Models\Subscription;
+use App\Models\Tenant;
+use App\Services\BillingService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class BillingController extends Controller
+{
+    public function __construct(protected BillingService $billing) {}
+
+    public function index(): Response
+    {
+        return Inertia::render('Admin/Billing', [
+            'summary' => $this->billing->summary(),
+            'tenants' => $this->billing->byTenant(),
+            'partners' => $this->billing->byPartner(),
+            'plans' => Plan::ordered()->get()->map(fn (Plan $plan) => [
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'description' => $plan->description,
+                'price' => (float) $plan->price,
+                'commission' => (float) $plan->commission,
+                'net' => round((float) $plan->price - (float) $plan->commission, 2),
+                'max_professionals' => $plan->max_professionals,
+                'max_locations' => $plan->max_locations,
+                'active' => $plan->active,
+                'subscribers' => $plan->subscriptions()->count(),
+            ]),
+            'costs' => PlatformCost::orderBy('name')->get()->map(fn (PlatformCost $cost) => [
+                'id' => $cost->id,
+                'name' => $cost->name,
+                'category' => $cost->category,
+                'amount' => (float) $cost->amount,
+                'monthly' => $cost->monthlyAmount(),
+                'recurrence' => ['value' => $cost->recurrence->value, 'label' => $cost->recurrence->label()],
+                'active' => $cost->active,
+                'notes' => $cost->notes,
+            ]),
+            'options' => [
+                'tenants' => Tenant::orderBy('name')->get(['id', 'name'])->map(fn ($t) => ['id' => $t->id, 'name' => $t->name]),
+                'plans' => Plan::active()->ordered()->get(['id', 'name', 'price', 'commission']),
+                'partners' => Partner::active()->orderBy('name')->get(['id', 'name']),
+                'statuses' => SubscriptionStatus::options(),
+                'recurrences' => CostRecurrence::options(),
+            ],
+        ]);
+    }
+
+    public function storePlan(StorePlanRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $data['slug'] = Str::slug($data['name']).'-'.Str::lower(Str::random(4));
+
+        Plan::create($data);
+
+        return back()->with('success', 'Plano criado com sucesso.');
+    }
+
+    public function updatePlan(StorePlanRequest $request, Plan $plan): RedirectResponse
+    {
+        $plan->update($request->validated());
+
+        return back()->with('success', 'Plano atualizado.');
+    }
+
+    public function destroyPlan(Plan $plan): RedirectResponse
+    {
+        $plan->delete();
+
+        return back()->with('success', 'Plano removido.');
+    }
+
+    public function storePartner(StorePartnerRequest $request): RedirectResponse
+    {
+        Partner::create($request->validated());
+
+        return back()->with('success', 'Parceiro criado com sucesso.');
+    }
+
+    public function destroyPartner(Partner $partner): RedirectResponse
+    {
+        $partner->delete();
+
+        return back()->with('success', 'Parceiro removido.');
+    }
+
+    public function storeCost(StoreCostRequest $request): RedirectResponse
+    {
+        PlatformCost::create($request->validated());
+
+        return back()->with('success', 'Custo registrado.');
+    }
+
+    public function destroyCost(PlatformCost $cost): RedirectResponse
+    {
+        $cost->delete();
+
+        return back()->with('success', 'Custo removido.');
+    }
+
+    public function storeSubscription(StoreSubscriptionRequest $request): RedirectResponse
+    {
+        $this->billing->create($request->validated());
+
+        return back()->with('success', 'Assinatura registrada.');
+    }
+
+    public function updateSubscription(StoreSubscriptionRequest $request, Subscription $subscription): RedirectResponse
+    {
+        $this->billing->update($subscription, $request->validated());
+
+        return back()->with('success', 'Assinatura atualizada.');
+    }
+
+    public function destroySubscription(Subscription $subscription): RedirectResponse
+    {
+        $this->billing->delete($subscription);
+
+        return back()->with('success', 'Assinatura removida.');
+    }
+}

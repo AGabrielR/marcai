@@ -1,0 +1,81 @@
+<?php
+
+namespace App\Http\Requests\Appointment;
+
+use App\Models\Location;
+use App\Models\Professional;
+use App\Support\TenantContext;
+use Illuminate\Contracts\Validation\Validator;
+use App\Rules\BrazilianPhone;
+use Illuminate\Foundation\Http\FormRequest;
+
+class StoreAppointmentRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    public function rules(): array
+    {
+        return [
+            'service_id' => ['required', 'integer', 'exists:services,id'],
+            'location_id' => ['nullable', 'integer'],
+            'professional_id' => ['nullable', 'integer'],
+            'scheduled_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'customer_name' => ['required', 'string', 'max:255'],
+            'customer_phone' => ['required', 'string', 'max:20', new BrazilianPhone],
+            'customer_email' => ['nullable', 'email', 'max:255'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'service_id.required' => 'Escolha um serviço.',
+            'service_id.exists' => 'Serviço indisponível.',
+            'location_id.required' => 'Escolha uma unidade.',
+            'professional_id.required' => 'Escolha um profissional.',
+            'scheduled_date.required' => 'Escolha uma data.',
+            'scheduled_date.date_format' => 'Data inválida.',
+            'scheduled_date.after_or_equal' => 'Não é possível agendar em datas passadas.',
+            'start_time.required' => 'Escolha um horário.',
+            'start_time.date_format' => 'Horário inválido.',
+            'customer_name.required' => 'Informe seu nome.',
+            'customer_phone.required' => 'Informe seu telefone.',
+            'customer_email.email' => 'Informe um e-mail válido.',
+            'notes.max' => 'A observação deve ter no máximo 500 caracteres.',
+        ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $tenant = app(TenantContext::class)->current();
+
+            if (! $tenant) {
+                return;
+            }
+
+            if ($tenant->usesLocations()) {
+                $locations = Location::active()->pluck('id');
+
+                if ($locations->isNotEmpty() && ! $locations->contains((int) $this->input('location_id'))) {
+                    $validator->errors()->add('location_id', 'Escolha uma unidade.');
+                }
+            }
+
+            if ($tenant->usesProfessionals()) {
+                $professionals = Professional::active()
+                    ->atLocation((int) $this->input('location_id') ?: null)
+                    ->pluck('id');
+
+                if ($professionals->isNotEmpty() && ! $professionals->contains((int) $this->input('professional_id'))) {
+                    $validator->errors()->add('professional_id', 'Escolha um profissional.');
+                }
+            }
+        });
+    }
+}

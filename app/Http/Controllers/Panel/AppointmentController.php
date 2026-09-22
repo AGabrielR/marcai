@@ -1,0 +1,206 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Enums\AppointmentStatus;
+use App\Enums\RecurrenceFrequency;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Appointment\StorePanelAppointmentRequest;
+use App\Http\Requests\Appointment\UpdateAppointmentRequest;
+use App\Models\Appointment;
+use App\Models\AppointmentSeries;
+use App\Models\Location;
+use App\Models\Professional;
+use App\Models\Service;
+use App\Services\AppointmentService;
+use App\Services\AvailabilityService;
+use App\Services\LocationService;
+use App\Services\ProfessionalService;
+use App\Services\RecurrenceService;
+use App\Services\ServiceService;
+use App\Support\TenantContext;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class AppointmentController extends Controller
+{
+    public function __construct(
+        protected AppointmentService $appointments,
+        protected TenantContext $context,
+        protected ServiceService $services,
+        protected LocationService $locations,
+        protected ProfessionalService $professionals,
+        protected RecurrenceService $recurrences,
+        protected AvailabilityService $availability,
+    ) {}
+
+    public function index(Request $request): Response
+    {
+        $filters = [
+            'from' => $request->string('from')->toString() ?: null,
+            'to' => $request->string('to')->toString() ?: null,
+            'status' => $request->string('status')->toString() ?: null,
+            'search' => $request->string('search')->toString() ?: null,
+        ];
+
+        return Inertia::render('Panel/Appointments/Index', [
+            'appointments' => $this->appointments->formatCollection($this->appointments->getAll($filters)),
+            'filters' => $filters,
+            'statuses' => AppointmentStatus::options(),
+        ]);
+    }
+
+    public function create(Request $request): Response
+    {
+        $tenant = $this->context->currentOrFail();
+
+        return Inertia::render('Panel/Appointments/Create', [
+            'services' => $this->services->getActive()->map(fn (Service $service) => [
+                'id' => $service->id,
+                'name' => $service->name,
+                'price' => $service->price,
+                'slots' => $service->slots,
+                'color' => $service->color,
+                'duration' => $service->slots * $tenant->slot_interval_minutes,
+            ])->values(),
+            'locations' => $tenant->usesLocations()
+                ? $this->locations->getActive()->map(fn (Location $location) => [
+                    'id' => $location->id,
+                    'name' => $location->name,
+                ])->values()
+                : [],
+            'professionals' => $tenant->usesProfessionals()
+                ? $this->professionals->getActive()->map(fn (Professional $professional) => [
+                    'id' => $professional->id,
+                    'name' => $professional->name,
+                    'role' => $professional->role,
+                    'color' => $professional->color,
+                    'location_id' => $professional->location_id,
+                ])->values()
+                : [],
+            'frequencies' => RecurrenceFrequency::options(),
+            'today' => now($tenant->timezone)->toDateString(),
+        ]);
+    }
+
+    public function store(StorePanelAppointmentRequest $request): RedirectResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        $result = $this->recurrences->create($tenant, $request->validated());
+
+        $created = count($result['created']);
+        $skipped = count($result['skipped']);
+
+        $message = $created === 1
+            ? 'Agendamento criado com sucesso.'
+            : "{$created} agendamentos criados com sucesso.";
+
+        if ($skipped > 0) {
+            $message .= " {$skipped} data(s) foram puladas por conflito de horário.";
+        }
+
+        return redirect()
+            ->route('panel.appointments.index')
+            ->with('success', $message);
+    }
+
+    public function availability(Request $request): JsonResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        $request->validate([
+            'service' => ['required', 'integer'],
+            'date' => ['required', 'date_format:Y-m-d'],
+            'location' => ['nullable', 'integer'],
+            'professional' => ['nullable', 'integer'],
+        ]);
+
+        $service = Service::active()->find($request->integer('service'));
+
+        if (! $service) {
+            return response()->json(['slots' => []]);
+        }
+
+        $location = $tenant->usesLocations() && $request->integer('location')
+            ? Location::active()->find($request->integer('location'))
+            : null;
+
+        $professional = $tenant->usesProfessionals() && $request->integer('professional')
+            ? Professional::active()->find($request->integer('professional'))
+            : null;
+
+        return response()->json([
+            'slots' => $this->availability->slotsForService(
+                $tenant,
+                $request->string('date')->toString(),
+                $service,
+                $location,
+                $professional
+            ),
+        ]);
+    }
+
+    public function preview(Request $request): JsonResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        $request->validate([
+            'service_id' => ['required', 'integer'],
+            'scheduled_date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'frequency' => ['required', 'integer'],
+            'occurrences' => ['required', 'integer', 'min:1', 'max:52'],
+            'location_id' => ['nullable', 'integer'],
+            'professional_id' => ['nullable', 'integer'],
+        ]);
+
+        return response()->json([
+            'dates' => $this->recurrences->preview($tenant, $request->all()),
+        ]);
+    }
+
+    public function destroySeries(AppointmentSeries $series): RedirectResponse
+    {
+        $removed = $this->recurrences->delete($series);
+
+        return back()->with('success', "Recorrência cancelada. {$removed} agendamento(s) futuros removidos.");
+    }
+
+    public function reschedule(Request $request, Appointment $appointment): RedirectResponse
+    {
+        $data = $request->validate([
+            'scheduled_date' => ['required', 'date_format:Y-m-d'],
+            'start_time' => ['required', 'date_format:H:i'],
+            'location_id' => ['nullable', 'integer'],
+            'professional_id' => ['nullable', 'integer'],
+        ], [
+            'scheduled_date.required' => 'Escolha a nova data.',
+            'start_time.required' => 'Escolha o novo horário.',
+        ]);
+
+        $this->appointments->reschedule($appointment, $data);
+
+        return back()->with('success', 'Agendamento remarcado. Avise o cliente pelo WhatsApp.');
+    }
+
+    public function update(UpdateAppointmentRequest $request, Appointment $appointment): RedirectResponse
+    {
+        $data = $request->validated();
+        $data['status'] = AppointmentStatus::from((int) $data['status']);
+
+        $this->appointments->update($appointment, $data);
+
+        return back()->with('success', 'Agendamento atualizado com sucesso.');
+    }
+
+    public function destroy(Appointment $appointment): RedirectResponse
+    {
+        $this->appointments->delete($appointment);
+
+        return back()->with('success', 'Agendamento removido com sucesso.');
+    }
+}

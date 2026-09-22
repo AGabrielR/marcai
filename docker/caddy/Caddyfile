@@ -1,0 +1,47 @@
+{
+	email {$LETSENCRYPT_EMAIL}
+
+	on_demand_tls {
+		ask http://nginx/tls-check
+		interval 2m
+		burst 5
+	}
+}
+
+# Domínio central + todos os subdomínios de cliente.
+# O certificado de cada subdomínio é emitido na primeira visita,
+# depois de o Laravel confirmar que aquele cliente existe e está ativo.
+https:// {
+	tls {
+		on_demand
+	}
+
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# WebSocket do Reverb
+	handle /app/* {
+		reverse_proxy reverb:8080
+	}
+
+	handle /apps/* {
+		reverse_proxy reverb:8080
+	}
+
+	handle {
+		reverse_proxy nginx:80 {
+			header_up X-Forwarded-Proto https
+		}
+	}
+}
+
+http:// {
+	redir https://{host}{uri} permanent
+}

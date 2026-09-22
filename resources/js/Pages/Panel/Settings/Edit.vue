@@ -1,0 +1,683 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { Head, useForm, usePage } from '@inertiajs/vue3'
+import PanelLayout from '@/Layouts/PanelLayout.vue'
+import InputLabel from '@/Components/InputLabel.vue'
+import InputError from '@/Components/InputError.vue'
+import TextInput from '@/Components/TextInput.vue'
+import ColorPicker from '@/Components/ColorPicker.vue'
+
+const props = defineProps({
+    settings: { type: Object, required: true },
+    appearance: { type: Object, required: true },
+    businessHours: { type: Array, default: () => [] },
+    timezones: { type: Array, default: () => [] },
+    whatsappPlaceholders: { type: Array, default: () => [] },
+    locationsCount: { type: Number, default: 0 },
+    professionalsCount: { type: Number, default: 0 },
+})
+
+const page = usePage()
+const businessName = computed(() => page.props.tenant?.name || 'seu negócio')
+
+const activeTab = ref('hours')
+
+const tabs = computed(() => [
+    { key: 'hours', label: 'Horários', count: props.businessHours.filter((day) => day.active).length },
+    { key: 'schedule', label: 'Agendamento', count: props.settings.slot_interval_minutes },
+    { key: 'whatsapp', label: 'WhatsApp', count: null },
+    { key: 'appearance', label: 'Aparência', count: null },
+])
+
+const whatsappPreview = computed(() => {
+    const values = {
+        '{cliente}': 'Marina Alves',
+        '{negocio}': businessName.value,
+        '{servico}': 'Corte Masculino',
+        '{data}': '23/09/2026',
+        '{hora}': '14:00',
+        '{local}': 'Unidade Centro',
+        '{codigo}': 'IA80VEKL',
+    }
+
+    return Object.entries(values)
+        .reduce((text, [token, value]) => text.split(token).join(value), settingsForm.whatsapp_template || '')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim()
+})
+
+function insertToken(token) {
+    settingsForm.whatsapp_template = `${settingsForm.whatsapp_template || ''} ${token}`.trim()
+}
+
+const hoursForm = useForm({
+    days: props.businessHours.map((day) => ({
+        weekday: day.weekday,
+        label: day.label,
+        short_label: day.short_label,
+        active: day.active,
+        ranges: day.ranges.length ? day.ranges.map((range) => ({ ...range })) : [{ opens_at: '09:00', closes_at: '18:00' }],
+    })),
+})
+
+const settingsForm = useForm({
+    slot_interval_minutes: props.settings.slot_interval_minutes,
+    min_notice_minutes: props.settings.min_notice_minutes,
+    max_advance_days: props.settings.max_advance_days,
+    reminder_minutes_before: props.settings.reminder_minutes_before,
+    locations_enabled: props.settings.locations_enabled,
+    orders_per_window: props.settings.orders_per_window,
+    professionals_enabled: props.settings.professionals_enabled,
+    reviews_enabled: props.settings.reviews_enabled,
+    payment_alerts_enabled: props.settings.payment_alerts_enabled,
+    payment_alert_hours: props.settings.payment_alert_hours,
+    whatsapp_template: props.settings.whatsapp_template,
+    timezone: props.settings.timezone,
+    phone: props.settings.phone || '',
+    address: props.settings.address || '',
+})
+
+const appearanceForm = useForm({
+    primary_color: props.appearance.primary_color,
+    secondary_color: props.appearance.secondary_color,
+    logo: null,
+    remove_logo: false,
+})
+
+const logoPreview = ref(props.appearance.logo_url)
+const replicateFor = ref(null)
+
+const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
+const reminderOptions = [5, 10, 15, 20, 30, 60]
+const windowOptions = [3, 5, 6, 8, 10, 15, 0]
+
+function addRange(day) {
+    day.ranges.push({ opens_at: '09:00', closes_at: '18:00' })
+}
+
+function removeRange(day, index) {
+    day.ranges.splice(index, 1)
+}
+
+function toggleDay(day) {
+    day.active = !day.active
+
+    if (day.active && day.ranges.length === 0) {
+        addRange(day)
+    }
+}
+
+function replicate(source, targetWeekday) {
+    const target = hoursForm.days.find((day) => day.weekday === targetWeekday)
+
+    if (!target || target.weekday === source.weekday) {
+        return
+    }
+
+    target.active = source.active
+    target.ranges = source.ranges.map((range) => ({ ...range }))
+}
+
+function replicateAll(source, onlyWeekdays) {
+    hoursForm.days.forEach((day) => {
+        if (day.weekday === source.weekday) {
+            return
+        }
+
+        if (onlyWeekdays && (day.weekday === 0 || day.weekday === 6)) {
+            return
+        }
+
+        day.active = source.active
+        day.ranges = source.ranges.map((range) => ({ ...range }))
+    })
+
+    replicateFor.value = null
+}
+
+function rangeError(dayIndex, rangeIndex, field) {
+    return hoursForm.errors[`days.${dayIndex}.ranges.${rangeIndex}.${field}`]
+}
+
+function dayError(dayIndex) {
+    return hoursForm.errors[`days.${dayIndex}.ranges`]
+}
+
+function submitHours() {
+    hoursForm
+        .transform((data) => ({
+            days: data.days.map((day) => ({
+                weekday: day.weekday,
+                active: day.active,
+                ranges: day.active ? day.ranges : [],
+            })),
+        }))
+        .put('/painel/configuracoes/horarios', { preserveScroll: true })
+}
+
+function submitSettings() {
+    settingsForm.put('/painel/configuracoes', { preserveScroll: true })
+}
+
+function onLogoChange(event) {
+    const file = event.target.files[0]
+
+    if (!file) {
+        return
+    }
+
+    appearanceForm.logo = file
+    appearanceForm.remove_logo = false
+    logoPreview.value = URL.createObjectURL(file)
+}
+
+function removeLogo() {
+    appearanceForm.logo = null
+    appearanceForm.remove_logo = true
+    logoPreview.value = null
+}
+
+function submitAppearance() {
+    appearanceForm.post('/painel/configuracoes/aparencia', {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => {
+            appearanceForm.logo = null
+            appearanceForm.remove_logo = false
+        },
+    })
+}
+</script>
+
+<template>
+    <Head title="Configurações" />
+
+    <PanelLayout title="Configurações" subtitle="Defina como sua agenda funciona e como ela aparece">
+        <div class="flex gap-1 mb-6 surface-quiet p-1 rounded-full w-full sm:w-fit overflow-x-auto">
+            <button
+                v-for="tab in tabs"
+                :key="tab.key"
+                type="button"
+                @click="activeTab = tab.key"
+                class="flex items-center gap-2 px-3 sm:px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
+                :class="activeTab === tab.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
+            >
+                {{ tab.label }}
+                <span
+                    v-if="tab.count !== null"
+                    class="px-1.5 py-0.5 rounded-md text-xs font-bold"
+                    :class="activeTab === tab.key ? 'brand-soft' : 'bg-zinc-200 text-zinc-500'"
+                >
+                    {{ tab.count }}
+                </span>
+            </button>
+        </div>
+
+        <form v-show="activeTab === 'hours'" @submit.prevent="submitHours">
+            <p class="text-sm text-zinc-500 mb-4">
+                Defina abertura e fechamento de cada dia. Use <span class="font-semibold text-zinc-700">Replicar</span>
+                para copiar o mesmo horário para outros dias.
+            </p>
+
+            <div class="space-y-2.5">
+                <div
+                    v-for="(day, dayIndex) in hoursForm.days"
+                    :key="day.weekday"
+                    class="surface-row px-4 sm:px-5 py-4"
+                >
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <button
+                            type="button"
+                            @click="toggleDay(day)"
+                            class="flex items-center gap-3 shrink-0"
+                        >
+                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="day.active ? 'bg-green-500' : 'bg-zinc-300'">
+                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="day.active ? 'left-5' : 'left-1'" />
+                            </div>
+                            <span class="text-sm font-semibold text-zinc-800 w-28 text-left">{{ day.label }}</span>
+                        </button>
+
+                        <span v-if="!day.active" class="text-sm text-zinc-400">Fechado</span>
+
+                        <div v-else class="flex flex-wrap items-center gap-2 flex-1">
+                            <div
+                                v-for="(range, rangeIndex) in day.ranges"
+                                :key="rangeIndex"
+                                class="flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2"
+                            >
+                                <input
+                                    v-model="range.opens_at"
+                                    type="time"
+                                    class="rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                                />
+                                <span class="text-xs text-zinc-400">até</span>
+                                <input
+                                    v-model="range.closes_at"
+                                    type="time"
+                                    class="rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                                />
+                                <button
+                                    type="button"
+                                    @click="removeRange(day, rangeIndex)"
+                                    class="p-1 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+                                    </svg>
+                                </button>
+                            </div>
+
+                            <button
+                                type="button"
+                                @click="addRange(day)"
+                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-500 border border-dashed border-zinc-300 hover:brand-text hover:brand-border transition-colors"
+                            >
+                                + Período
+                            </button>
+                        </div>
+
+                        <button
+                            type="button"
+                            @click="replicateFor = replicateFor === day.weekday ? null : day.weekday"
+                            class="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-500 brand-hover transition-colors shrink-0"
+                        >
+                            Replicar
+                        </button>
+                    </div>
+
+                    <div v-if="replicateFor === day.weekday" class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-2">
+                        <span class="text-xs font-semibold text-zinc-600 shrink-0">Copiar este horário para</span>
+                        <button
+                            v-for="target in hoursForm.days.filter((d) => d.weekday !== day.weekday)"
+                            :key="target.weekday"
+                            type="button"
+                            @click="replicate(day, target.weekday)"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold border bg-white text-zinc-500 border-zinc-300 hover:brand-text hover:brand-border transition-all"
+                        >
+                            {{ target.short_label }}
+                        </button>
+                        <button
+                            type="button"
+                            @click="replicateAll(day, true)"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold bg-teal-600 text-white border border-teal-600 transition-all"
+                        >
+                            Seg a Sex
+                        </button>
+                        <button
+                            type="button"
+                            @click="replicateAll(day, false)"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold bg-zinc-700 text-white border border-zinc-700 transition-all"
+                        >
+                            Todos os dias
+                        </button>
+                    </div>
+
+                    <p v-if="dayError(dayIndex)" class="text-sm text-red-600 mt-2">{{ dayError(dayIndex) }}</p>
+                    <template v-for="(range, rangeIndex) in day.ranges" :key="`error-${rangeIndex}`">
+                        <p v-if="rangeError(dayIndex, rangeIndex, 'closes_at')" class="text-sm text-red-600 mt-1">
+                            {{ day.label }}: {{ rangeError(dayIndex, rangeIndex, 'closes_at') }}
+                        </p>
+                    </template>
+                </div>
+            </div>
+
+            <button
+                type="submit"
+                :disabled="hoursForm.processing"
+                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+            >
+                {{ hoursForm.processing ? 'Salvando...' : 'Salvar horários' }}
+            </button>
+        </form>
+
+        <form v-show="activeTab === 'schedule'" @submit.prevent="submitSettings" class="max-w-3xl">
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Regras de agendamento</h2>
+
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Intervalo entre um agendamento e outro" required />
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="option in intervalOptions"
+                                :key="option"
+                                type="button"
+                                @click="settingsForm.slot_interval_minutes = option"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold border transition-all"
+                                :class="settingsForm.slot_interval_minutes === option
+                                    ? 'brand-solid'
+                                    : 'bg-white text-zinc-500 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                {{ option }} min
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Esse é o tamanho de cada bloco da sua agenda. Serviços mais longos ocupam vários blocos seguidos.
+                        </p>
+                        <InputError :message="settingsForm.errors.slot_interval_minutes" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Antecedência mínima (minutos)" required />
+                        <TextInput v-model.number="settingsForm.min_notice_minutes" type="number" />
+                        <InputError :message="settingsForm.errors.min_notice_minutes" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Agendar com até (dias)" required />
+                        <TextInput v-model.number="settingsForm.max_advance_days" type="number" />
+                        <InputError :message="settingsForm.errors.max_advance_days" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Avisar quantos minutos antes do atendimento" required />
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="option in reminderOptions"
+                                :key="option"
+                                type="button"
+                                @click="settingsForm.reminder_minutes_before = option"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold border transition-all"
+                                :class="settingsForm.reminder_minutes_before === option
+                                    ? 'brand-solid'
+                                    : 'bg-white text-zinc-500 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                {{ option }} min
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            O aviso aparece aqui no painel em tempo real, com o nome de quem agendou, o serviço e o local.
+                        </p>
+                        <InputError :message="settingsForm.errors.reminder_minutes_before" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Fuso horário" required />
+                        <select
+                            v-model="settingsForm.timezone"
+                            class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                        >
+                            <option v-for="zone in timezones" :key="zone" :value="zone">{{ zone }}</option>
+                        </select>
+                        <InputError :message="settingsForm.errors.timezone" />
+                    </div>
+
+                    <div v-if="!settings.sells_products" class="sm:col-span-2">
+                        <InputLabel value="Escolha de unidade no agendamento" />
+                        <button
+                            type="button"
+                            @click="settingsForm.locations_enabled = !settingsForm.locations_enabled"
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                            :class="settingsForm.locations_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                        >
+                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.locations_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.locations_enabled ? 'left-5' : 'left-1'" />
+                            </div>
+                            <span class="text-sm font-medium">
+                                {{ settingsForm.locations_enabled ? 'Cliente escolhe a unidade' : 'Sem escolha de unidade' }}
+                            </span>
+                        </button>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Com a opção ligada, cada unidade tem a própria agenda: reservar 14:00 numa não ocupa 14:00 na outra.
+                            <span v-if="settingsForm.locations_enabled && locationsCount === 0" class="text-red-600 font-semibold">
+                                Cadastre ao menos um local em Locais para a escolha aparecer.
+                            </span>
+                        </p>
+                        <InputError :message="settingsForm.errors.locations_enabled" />
+                    </div>
+
+                    <div v-if="settings.sells_products" class="sm:col-span-2">
+                        <InputLabel value="Pedidos por janela de entrega" required />
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="option in windowOptions"
+                                :key="option"
+                                type="button"
+                                @click="settingsForm.orders_per_window = option"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold border transition-all"
+                                :class="settingsForm.orders_per_window === option
+                                    ? 'brand-solid'
+                                    : 'bg-white text-zinc-500 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                {{ option === 0 ? 'Sem limite' : `${option} pedidos` }}
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            A janela não é exclusiva: várias entregas acontecem no mesmo período. Aqui você diz
+                            quantos pedidos consegue dar conta em cada janela.
+                        </p>
+                        <InputError :message="settingsForm.errors.orders_per_window" />
+                    </div>
+
+                    <div v-if="!settings.sells_products" class="sm:col-span-2">
+                        <InputLabel value="Agenda por profissional" />
+                        <button
+                            type="button"
+                            @click="settingsForm.professionals_enabled = !settingsForm.professionals_enabled"
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                            :class="settingsForm.professionals_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                        >
+                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.professionals_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.professionals_enabled ? 'left-5' : 'left-1'" />
+                            </div>
+                            <span class="text-sm font-medium text-left">
+                                {{ settingsForm.professionals_enabled ? 'Cada profissional tem sua agenda' : 'Agenda única do negócio' }}
+                            </span>
+                        </button>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Cinco barbeiros na mesma unidade? Ligue aqui e cada um recebe a própria agenda.
+                            <span v-if="settingsForm.professionals_enabled && professionalsCount === 0" class="text-red-600 font-semibold">
+                                Cadastre ao menos um profissional para a escolha aparecer.
+                            </span>
+                        </p>
+                        <InputError :message="settingsForm.errors.professionals_enabled" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Pedir avaliação depois do agendamento" />
+                        <button
+                            type="button"
+                            @click="settingsForm.reviews_enabled = !settingsForm.reviews_enabled"
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                            :class="settingsForm.reviews_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                        >
+                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.reviews_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.reviews_enabled ? 'left-5' : 'left-1'" />
+                            </div>
+                            <span class="text-sm font-medium text-left">
+                                {{ settingsForm.reviews_enabled ? 'Convite aparece na confirmação' : 'Sem convite de avaliação' }}
+                            </span>
+                        </button>
+                        <InputError :message="settingsForm.errors.reviews_enabled" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Avisar sobre pedidos entregues sem pagamento" />
+                        <button
+                            type="button"
+                            @click="settingsForm.payment_alerts_enabled = !settingsForm.payment_alerts_enabled"
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                            :class="settingsForm.payment_alerts_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                        >
+                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.payment_alerts_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.payment_alerts_enabled ? 'left-5' : 'left-1'" />
+                            </div>
+                            <span class="text-sm font-medium text-left">
+                                {{ settingsForm.payment_alerts_enabled ? 'Aviso diário do que está a receber' : 'Sem aviso de cobrança' }}
+                            </span>
+                        </button>
+                        <InputError :message="settingsForm.errors.payment_alerts_enabled" />
+                    </div>
+
+                    <div v-if="settingsForm.payment_alerts_enabled" class="sm:col-span-2">
+                        <InputLabel value="Esperar quanto tempo antes de avisar" />
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="option in [2, 6, 12, 24, 48, 72]"
+                                :key="option"
+                                type="button"
+                                @click="settingsForm.payment_alert_hours = option"
+                                class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all"
+                                :class="settingsForm.payment_alert_hours === option
+                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                {{ option }}h
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-1.5">
+                            Contado a partir do momento em que o pedido foi marcado como concluído.
+                        </p>
+                        <InputError :message="settingsForm.errors.payment_alert_hours" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Telefone de contato" />
+                        <TextInput v-model="settingsForm.phone" />
+                        <InputError :message="settingsForm.errors.phone" />
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <InputLabel value="Endereço" />
+                        <TextInput v-model="settingsForm.address" />
+                        <InputError :message="settingsForm.errors.address" />
+                    </div>
+                </div>
+            </section>
+
+            <button
+                type="submit"
+                :disabled="settingsForm.processing"
+                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+            >
+                {{ settingsForm.processing ? 'Salvando...' : 'Salvar configurações' }}
+            </button>
+        </form>
+
+        <form v-show="activeTab === 'whatsapp'" @submit.prevent="submitSettings" class="max-w-3xl">
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Mensagem do WhatsApp</h2>
+                <p class="text-xs text-zinc-500 mb-5">
+                    É o texto que abre no WhatsApp quando você toca em <span class="font-semibold">Avisar no WhatsApp</span>
+                    na agenda ou no aviso de horário. Você ainda revisa e envia manualmente.
+                </p>
+
+                <textarea
+                    v-model="settingsForm.whatsapp_template"
+                    rows="4"
+                    class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                />
+                <InputError :message="settingsForm.errors.whatsapp_template" />
+
+                <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mt-5 mb-2">Toque para inserir</p>
+                <div class="flex flex-wrap gap-2">
+                    <button
+                        v-for="placeholder in whatsappPlaceholders"
+                        :key="placeholder.token"
+                        type="button"
+                        @click="insertToken(placeholder.token)"
+                        :title="placeholder.label"
+                        class="px-3 py-1.5 rounded-lg text-xs font-semibold font-mono bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
+                    >
+                        {{ placeholder.token }}
+                    </button>
+                </div>
+
+                <div class="surface-sunken border-0 p-4 mt-5">
+                    <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
+                    <div class="rounded-2xl bg-green-50 px-4 py-3 max-w-sm">
+                        <p class="text-sm text-zinc-800 whitespace-pre-line">{{ whatsappPreview || 'Escreva a mensagem acima.' }}</p>
+                    </div>
+                </div>
+            </section>
+
+            <button
+                type="submit"
+                :disabled="settingsForm.processing"
+                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+            >
+                {{ settingsForm.processing ? 'Salvando...' : 'Salvar mensagem' }}
+            </button>
+        </form>
+
+        <form v-show="activeTab === 'appearance'" @submit.prevent="submitAppearance" class="max-w-3xl">
+            <div class="grid gap-6 lg:grid-cols-2">
+                <section class="surface p-5 sm:p-6 space-y-5">
+                    <h2 class="text-sm font-bold text-zinc-800">Cores do sistema</h2>
+
+                    <div>
+                        <InputLabel value="Cor principal" required />
+                        <ColorPicker v-model="appearanceForm.primary_color" />
+                        <InputError :message="appearanceForm.errors.primary_color" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Cor secundária" required />
+                        <ColorPicker v-model="appearanceForm.secondary_color" />
+                        <InputError :message="appearanceForm.errors.secondary_color" />
+                    </div>
+                </section>
+
+                <section class="surface p-5 sm:p-6 space-y-5">
+                    <h2 class="text-sm font-bold text-zinc-800">Logotipo</h2>
+
+                    <div class="flex items-center gap-4">
+                        <div
+                            v-if="!logoPreview"
+                            class="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-bold shrink-0"
+                            :style="{ backgroundColor: appearanceForm.primary_color }"
+                        >
+                            ?
+                        </div>
+                        <img v-else :src="logoPreview" alt="Logotipo" class="w-16 h-16 rounded-2xl object-cover shrink-0" />
+
+                        <div class="flex flex-col gap-2">
+                            <label class="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors">
+                                Escolher imagem
+                                <input type="file" accept="image/*" class="hidden" @change="onLogoChange" />
+                            </label>
+                            <button
+                                v-if="logoPreview"
+                                type="button"
+                                @click="removeLogo"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            >
+                                Remover logotipo
+                            </button>
+                        </div>
+                    </div>
+                    <InputError :message="appearanceForm.errors.logo" />
+
+                    <div class="surface-sunken border-0 p-4">
+                        <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
+                        <div
+                            class="flex items-center gap-3 rounded-xl px-4 py-3"
+                            :style="{ backgroundColor: appearanceForm.secondary_color }"
+                        >
+                            <div
+                                v-if="!logoPreview"
+                                class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
+                                :style="{ backgroundColor: appearanceForm.primary_color }"
+                            >
+                                A
+                            </div>
+                            <img v-else :src="logoPreview" alt="Logotipo" class="w-10 h-10 rounded-xl object-cover shrink-0" />
+                            <div>
+                                <p class="text-sm font-semibold text-white">Sua agenda</p>
+                                <p class="text-xs text-white/60">Página pública de agendamento</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <button
+                type="submit"
+                :disabled="appearanceForm.processing"
+                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+            >
+                {{ appearanceForm.processing ? 'Salvando...' : 'Salvar aparência' }}
+            </button>
+        </form>
+    </PanelLayout>
+</template>

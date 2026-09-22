@@ -1,0 +1,29 @@
+<script setup>
+import { computed } from 'vue'
+
+const props = defineProps({
+    series: { type: Array, default: () => [] },
+    metric: { type: String, default: 'appointments' },
+})
+
+const max = computed(() => Math.max(1, ...props.series.map((item) => Number(item[props.metric]) || 0)))
+</script>
+
+<template>
+    <div class="flex items-end gap-1 sm:gap-1.5 h-28">
+        <div v-for="item in series" :key="item.date" class="flex-1 flex flex-col items-center gap-1 min-w-0">
+            <div class="w-full flex items-end justify-center h-24">
+                <div
+                    class="w-full rounded-t-md transition-all"
+                    :style="{
+                        height: `${Math.max(3, ((Number(item[metric]) || 0) / max) * 100)}%`,
+                        backgroundColor: 'var(--brand)',
+                        opacity: (Number(item[metric]) || 0) === 0 ? 0.15 : 1,
+                    }"
+                    :title="`${item.label}: ${item[metric]}`"
+                />
+            </div>
+            <span class="text-[9px] sm:text-[10px] text-zinc-400 truncate w-full text-center">{{ item.label }}</span>
+        </div>
+    </div>
+</template>

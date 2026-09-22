@@ -1,0 +1,83 @@
+<script setup>
+import ThemeToggle from '@/Components/ThemeToggle.vue'
+import InstallAppButton from '@/Components/InstallAppButton.vue'
+import { computed } from 'vue'
+import { Link, usePage } from '@inertiajs/vue3'
+
+defineProps({
+    showBack: { type: Boolean, default: false },
+})
+
+defineEmits(['back'])
+
+const page = usePage()
+const tenant = computed(() => page.props.tenant)
+const user = computed(() => page.props.auth?.user)
+
+const brandStyle = computed(() => ({
+    '--brand': tenant.value?.primary_color || '#0D9488',
+    '--brand-dark': tenant.value?.secondary_color || '#18181B',
+}))
+</script>
+
+<template>
+    <div class="min-h-screen bg-zinc-100 sm:py-8" :style="brandStyle">
+        <div class="mx-auto w-full max-w-md bg-white min-h-screen sm:min-h-[44rem] sm:rounded-[32px] sm:shadow-xl sm:shadow-zinc-300/50 sm:overflow-hidden flex flex-col">
+            <header class="sticky top-0 z-20 glass px-5 pt-5 pb-3">
+                <div class="flex items-center gap-3">
+                    <button
+                        v-if="showBack"
+                        type="button"
+                        @click="$emit('back')"
+                        class="-ml-2 p-2 rounded-full text-zinc-500 active:bg-zinc-100 transition-colors"
+                        aria-label="Voltar"
+                    >
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m15 19-7-7 7-7" />
+                        </svg>
+                    </button>
+
+                    <div
+                        v-if="!tenant?.logo_url"
+                        class="w-10 h-10 rounded-2xl flex items-center justify-center text-white text-base font-bold shrink-0"
+                        :style="{ backgroundColor: 'var(--brand)' }"
+                    >
+                        {{ tenant?.name?.charAt(0)?.toUpperCase() }}
+                    </div>
+                    <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-10 h-10 rounded-2xl object-cover shrink-0" />
+
+                    <div class="min-w-0 flex-1">
+                        <p class="text-[15px] font-bold text-zinc-900 truncate leading-tight">{{ tenant?.name }}</p>
+                        <p v-if="tenant?.segment" class="text-xs text-zinc-400 truncate">{{ tenant.segment }}</p>
+                    </div>
+
+                    <InstallAppButton variant="public" />
+                    <ThemeToggle />
+
+                    <Link
+                        v-if="!user"
+                        href="/login"
+                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+                    >
+                        Entrar
+                    </Link>
+                    <Link
+                        v-else
+                        href="/painel/dashboard"
+                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold brand-text hover:bg-zinc-100 transition-colors"
+                    >
+                        Meu painel
+                    </Link>
+                </div>
+
+                <slot name="progress" />
+            </header>
+
+            <main class="flex-1 px-5 pb-8">
+                <slot />
+            </main>
+
+            <slot name="footer" />
+        </div>
+    </div>
+</template>

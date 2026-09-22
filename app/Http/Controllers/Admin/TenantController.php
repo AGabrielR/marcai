@@ -1,0 +1,202 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Enums\SubscriptionStatus;
+use App\Enums\TenantMode;
+use App\Enums\UserRole;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Tenant\StoreTenantRequest;
+use App\Http\Requests\Tenant\UpdateTenantRequest;
+use App\Models\Partner;
+use App\Models\Plan;
+use App\Models\Tenant;
+use App\Services\BillingService;
+use App\Services\TenantService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+use Inertia\Response;
+
+class TenantController extends Controller
+{
+    public function __construct(
+        protected TenantService $tenants,
+        protected BillingService $billing,
+    ) {}
+
+    protected function planOptions(): array
+    {
+        return [
+            'plans' => Plan::active()->ordered()->get()->map(fn (Plan $plan) => [
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'price' => (float) $plan->price,
+                'commission' => (float) $plan->commission,
+                'max_professionals' => $plan->max_professionals,
+                'max_locations' => $plan->max_locations,
+                'description' => $plan->description,
+            ])->values(),
+            'partners' => Partner::active()->orderBy('name')->get(['id', 'name'])
+                ->map(fn ($partner) => ['id' => $partner->id, 'name' => $partner->name])->values(),
+            'statuses' => SubscriptionStatus::options(),
+        ];
+    }
+
+    public function index(Request $request): Response
+    {
+        $search = $request->string('search')->toString() ?: null;
+        $status = $request->string('status')->toString() ?: null;
+
+        return Inertia::render('Admin/Tenants/Index', [
+            'tenants' => $this->tenants->getAll($search, $status)->map(fn (Tenant $tenant) => $this->format($tenant)),
+            'filters' => ['search' => $search, 'status' => $status],
+            'metrics' => $this->tenants->metrics(),
+        ]);
+    }
+
+    public function create(): Response
+    {
+        return Inertia::render('Admin/Tenants/Create', [
+            'centralDomain' => config('app.central_domain'),
+            'tenantPort' => config('app.tenant_port'),
+            'modes' => TenantMode::options(),
+            'billing' => $this->planOptions(),
+        ]);
+    }
+
+    public function store(StoreTenantRequest $request): RedirectResponse
+    {
+        $data = $request->validated();
+        $tenant = $this->tenants->create($data);
+        $this->syncSubscription($tenant, $data);
+
+        return redirect()
+            ->route('admin.tenants.edit', $tenant)
+            ->with('success', 'Cliente criado com sucesso.');
+    }
+
+    public function edit(Tenant $tenant): Response
+    {
+        $owner = $tenant->users()->where('role', UserRole::Cliente->value)->orderBy('id')->first();
+
+        return Inertia::render('Admin/Tenants/Edit', [
+            'tenant' => $this->format($tenant),
+            'owner' => $owner ? ['name' => $owner->name, 'email' => $owner->email] : null,
+            'centralDomain' => config('app.central_domain'),
+            'tenantPort' => config('app.tenant_port'),
+            'modes' => TenantMode::options(),
+            'billing' => $this->planOptions(),
+            'subscription' => $this->subscriptionPayload($tenant),
+            'quota' => app(\App\Services\PlanLimitService::class)->quota($tenant),
+        ]);
+    }
+
+    public function update(UpdateTenantRequest $request, Tenant $tenant): RedirectResponse
+    {
+        $data = $request->validated();
+
+        $this->tenants->update($tenant, collect($data)->except([
+            'owner_name', 'owner_email', 'owner_password',
+            'plan_id', 'partner_id', 'subscription_status', 'subscription_price',
+            'subscription_commission', 'started_on',
+        ])->all());
+        $this->tenants->syncOwner($tenant, $data);
+        $this->syncSubscription($tenant, $data);
+
+        return redirect()
+            ->route('admin.tenants.index')
+            ->with('success', 'Cliente atualizado com sucesso.');
+    }
+
+    public function toggle(Tenant $tenant): RedirectResponse
+    {
+        $tenant = $this->tenants->toggleActive($tenant);
+
+        return back()->with('success', $tenant->active ? 'Cliente ativado.' : 'Cliente inativado.');
+    }
+
+    public function destroy(Tenant $tenant): RedirectResponse
+    {
+        $this->tenants->delete($tenant);
+
+        return redirect()
+            ->route('admin.tenants.index')
+            ->with('success', 'Cliente removido com sucesso.');
+    }
+
+    protected function subscriptionPayload(Tenant $tenant): ?array
+    {
+        $subscription = $tenant->subscription;
+
+        if (! $subscription) {
+            return null;
+        }
+
+        return [
+            'id' => $subscription->id,
+            'plan_id' => $subscription->plan_id,
+            'partner_id' => $subscription->partner_id,
+            'status' => $subscription->status->value,
+            'price' => (float) $subscription->price,
+            'commission' => (float) $subscription->commission,
+            'started_on' => $subscription->started_on?->toDateString(),
+        ];
+    }
+
+    protected function syncSubscription(Tenant $tenant, array $data): void
+    {
+        if (empty($data['plan_id'])) {
+            return;
+        }
+
+        $payload = [
+            'tenant_id' => $tenant->id,
+            'plan_id' => $data['plan_id'],
+            'partner_id' => $data['partner_id'] ?? null,
+            'status' => $data['subscription_status'] ?? SubscriptionStatus::Teste->value,
+            'price' => $data['subscription_price'] ?? null,
+            'commission' => $data['subscription_commission'] ?? null,
+            'started_on' => $data['started_on'] ?? now()->toDateString(),
+        ];
+
+        $existing = $tenant->subscription;
+
+        if ($existing) {
+            $this->billing->update($existing, $payload);
+
+            return;
+        }
+
+        $this->billing->create($payload);
+    }
+
+    protected function format(Tenant $tenant): array
+    {
+        return [
+            'id' => $tenant->id,
+            'name' => $tenant->name,
+            'slug' => $tenant->slug,
+            'segment' => $tenant->segment,
+            'mode' => $tenant->mode->value,
+            'delivery_enabled' => $tenant->delivery_enabled,
+            'delivery_fee' => $tenant->delivery_fee,
+            'email' => $tenant->email,
+            'phone' => $tenant->phone,
+            'address' => $tenant->address,
+            'active' => $tenant->active,
+            'primary_color' => $tenant->primary_color,
+            'secondary_color' => $tenant->secondary_color,
+            'logo_url' => $tenant->logo_url,
+            'timezone' => $tenant->timezone,
+            'slot_interval_minutes' => $tenant->slot_interval_minutes,
+            'min_notice_minutes' => $tenant->min_notice_minutes,
+            'max_advance_days' => $tenant->max_advance_days,
+            'reminder_minutes_before' => $tenant->reminder_minutes_before,
+            'url' => $tenant->url,
+            'appointments_count' => $tenant->appointments_count ?? 0,
+            'services_count' => $tenant->services_count ?? 0,
+            'created_at' => $tenant->created_at?->format('d/m/Y'),
+        ];
+    }
+}

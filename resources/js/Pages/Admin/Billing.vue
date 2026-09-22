@@ -1,0 +1,331 @@
+<script setup>
+import { ref } from 'vue'
+import { Head, Link, router, useForm } from '@inertiajs/vue3'
+import AdminLayout from '@/Layouts/AdminLayout.vue'
+import MetricCard from '@/Components/MetricCard.vue'
+import StatusBadge from '@/Components/StatusBadge.vue'
+
+const props = defineProps({
+    summary: { type: Object, required: true },
+    tenants: { type: Array, default: () => [] },
+    partners: { type: Array, default: () => [] },
+    plans: { type: Array, default: () => [] },
+    costs: { type: Array, default: () => [] },
+    options: { type: Object, required: true },
+})
+
+const tab = ref('overview')
+
+const tabs = [
+    { key: 'overview', label: 'Visão geral' },
+    { key: 'subscriptions', label: 'Assinaturas' },
+    { key: 'plans', label: 'Planos' },
+    { key: 'partners', label: 'Parceiros' },
+    { key: 'costs', label: 'Custos' },
+]
+
+function money(value) {
+    return Number(value || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+
+const planForm = useForm({
+    name: '', description: '', price: 0, commission: 0,
+    max_professionals: null, max_locations: null, active: true, sort_order: 0,
+})
+
+const partnerForm = useForm({ name: '', email: '', phone: '', document: '', active: true })
+const costForm = useForm({ name: '', category: '', amount: 0, recurrence: 1, active: true, notes: '' })
+
+function submitPlan() {
+    planForm.post('/admin/financeiro/planos', { preserveScroll: true, onSuccess: () => planForm.reset() })
+}
+
+function submitPartner() {
+    partnerForm.post('/admin/financeiro/parceiros', { preserveScroll: true, onSuccess: () => partnerForm.reset() })
+}
+
+function submitCost() {
+    costForm.post('/admin/financeiro/custos', { preserveScroll: true, onSuccess: () => costForm.reset() })
+}
+
+function destroy(url, message) {
+    if (confirm(message)) {
+        router.delete(url, { preserveScroll: true })
+    }
+}
+
+const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition'
+</script>
+
+<template>
+    <Head title="Financeiro" />
+
+    <AdminLayout title="Financeiro" subtitle="Receita, comissões, custos e acessos">
+        <div class="flex gap-1 mb-6 surface-quiet p-1 rounded-full w-full sm:w-fit overflow-x-auto">
+            <button
+                v-for="item in tabs"
+                :key="item.key"
+                type="button"
+                @click="tab = item.key"
+                class="px-3 sm:px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
+                :class="tab === item.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
+            >
+                {{ item.label }}
+            </button>
+        </div>
+
+        <section v-show="tab === 'overview'" class="space-y-6">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <MetricCard label="Receita recorrente (MRR)" :value="money(summary.mrr)" tone="green" :hint="`${summary.active} assinatura(s) ativa(s)`" />
+                <MetricCard label="Projeção anual" :value="money(summary.arr)" />
+                <MetricCard label="Ticket médio" :value="money(summary.average_ticket)" />
+                <MetricCard label="Em teste" :value="summary.trial" hint="Ainda sem cobrança" />
+            </div>
+
+            <div class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Para onde vai a receita</h2>
+
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between gap-4 pb-3 border-b border-zinc-100">
+                        <span class="text-sm font-semibold text-zinc-700">Receita bruta</span>
+                        <span class="text-sm font-bold text-zinc-800">{{ money(summary.mrr) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-sm text-zinc-500">Comissões de parceiros</span>
+                        <span class="text-sm font-semibold text-red-500">− {{ money(summary.commissions) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-sm text-zinc-500">Impostos (estimativa 9%)</span>
+                        <span class="text-sm font-semibold text-red-500">− {{ money(summary.taxes) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4">
+                        <span class="text-sm text-zinc-500">Gateway de pagamento (3,5%)</span>
+                        <span class="text-sm font-semibold text-red-500">− {{ money(summary.gateway) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4 pb-3 border-b border-zinc-100">
+                        <span class="text-sm text-zinc-500">Infraestrutura e ferramentas</span>
+                        <span class="text-sm font-semibold text-red-500">− {{ money(summary.costs) }}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-4 pt-1">
+                        <span class="text-sm font-bold text-zinc-800">Lucro líquido</span>
+                        <span class="text-lg font-bold text-green-600">{{ money(summary.profit) }} <span class="text-xs font-semibold text-zinc-400">({{ summary.margin }}%)</span></span>
+                    </div>
+                </div>
+
+                <p class="text-xs text-zinc-400 mt-4">
+                    Custo de infraestrutura por cliente: {{ money(summary.cost_per_tenant) }}.
+                    Impostos e gateway são estimativas — ajuste com seu contador.
+                </p>
+            </div>
+        </section>
+
+        <section v-show="tab === 'subscriptions'" class="space-y-6">
+            <div class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Assinaturas</h2>
+                <p class="text-xs text-zinc-500">
+                    O plano de cada cliente é definido na própria tela do cliente, em
+                    <Link href="/admin/tenants" class="font-semibold text-teal-700 hover:underline">Clientes</Link>.
+                    Aqui você acompanha o resultado.
+                </p>
+            </div>
+
+            <div class="space-y-2.5">
+                <div
+                    v-for="tenant in tenants"
+                    :key="tenant.id"
+                    class="flex items-center gap-3 sm:gap-4 surface-row px-4 sm:px-5 py-4"
+                >
+                    <div
+                        class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
+                        :style="{ backgroundColor: tenant.primary_color }"
+                    >
+                        {{ tenant.name.charAt(0).toUpperCase() }}
+                    </div>
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ tenant.name }}</p>
+                            <StatusBadge
+                                v-if="tenant.subscription"
+                                :label="tenant.subscription.status.label"
+                                :color="tenant.subscription.status.color"
+                            />
+                            <span v-else class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Sem assinatura</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">{{ tenant.mode }}</span>
+                        </div>
+                        <p class="text-xs text-zinc-400 truncate">
+                            {{ tenant.subscription?.plan || 'Nenhum plano' }}
+                            <span v-if="tenant.subscription?.partner"> · vendido por {{ tenant.subscription.partner }}</span>
+                            <span v-if="tenant.subscription?.started_on"> · desde {{ tenant.subscription.started_on }}</span>
+                        </p>
+                    </div>
+
+                    <div v-if="tenant.subscription" class="hidden sm:flex gap-5 text-right shrink-0">
+                        <div>
+                            <p class="text-sm font-bold text-zinc-700">{{ money(tenant.subscription.price) }}</p>
+                            <p class="text-[11px] text-zinc-400">cobrado</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-amber-600">{{ money(tenant.subscription.commission) }}</p>
+                            <p class="text-[11px] text-zinc-400">comissão</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-green-600">{{ money(tenant.subscription.net) }}</p>
+                            <p class="text-[11px] text-zinc-400">líquido</p>
+                        </div>
+                    </div>
+
+                    <button
+                        v-if="tenant.subscription"
+                        type="button"
+                        @click="destroy(`/admin/financeiro/assinaturas/${tenant.subscription.id}`, 'Remover esta assinatura?')"
+                        class="p-2 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section v-show="tab === 'plans'" class="space-y-6">
+            <form @submit.prevent="submitPlan" class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Novo plano</h2>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <input v-model="planForm.name" placeholder="Nome" :class="inputClass" />
+                    <input v-model.number="planForm.price" type="number" step="0.01" placeholder="Preço" :class="inputClass" />
+                    <input v-model.number="planForm.commission" type="number" step="0.01" placeholder="Comissão" :class="inputClass" />
+                    <button type="submit" :disabled="planForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
+                        Criar plano
+                    </button>
+                    <input v-model="planForm.description" placeholder="Descrição" :class="[inputClass, 'sm:col-span-2 lg:col-span-4']" />
+                </div>
+            </form>
+
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div v-for="plan in plans" :key="plan.id" class="surface p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="font-bold text-zinc-800">{{ plan.name }}</p>
+                            <p class="text-xs text-zinc-400 mt-0.5">{{ plan.subscribers }} assinante(s)</p>
+                        </div>
+                        <button
+                            type="button"
+                            @click="destroy(`/admin/financeiro/planos/${plan.id}`, `Remover o plano ${plan.name}?`)"
+                            class="p-1.5 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <p class="text-2xl font-bold text-zinc-900 mt-3">{{ money(plan.price) }}<span class="text-xs font-semibold text-zinc-400">/mês</span></p>
+                    <p v-if="plan.description" class="text-xs text-zinc-500 mt-1">{{ plan.description }}</p>
+
+                    <div class="mt-4 pt-4 border-t border-zinc-100 grid grid-cols-2 gap-3">
+                        <div>
+                            <p class="text-sm font-bold text-amber-600">{{ money(plan.commission) }}</p>
+                            <p class="text-[11px] text-zinc-400">comissão</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-green-600">{{ money(plan.net) }}</p>
+                            <p class="text-[11px] text-zinc-400">fica com você</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section v-show="tab === 'partners'" class="space-y-6">
+            <form @submit.prevent="submitPartner" class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Novo parceiro</h2>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <input v-model="partnerForm.name" placeholder="Nome" :class="inputClass" />
+                    <input v-model="partnerForm.email" type="email" placeholder="E-mail" :class="inputClass" />
+                    <input v-model="partnerForm.phone" placeholder="Telefone" :class="inputClass" />
+                    <button type="submit" :disabled="partnerForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
+                        Cadastrar
+                    </button>
+                </div>
+            </form>
+
+            <div class="space-y-2.5">
+                <div v-for="partner in partners" :key="partner.id" class="flex items-center gap-4 surface-row px-4 sm:px-5 py-4">
+                    <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold shrink-0">
+                        {{ partner.name.charAt(0).toUpperCase() }}
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-zinc-800 text-sm truncate">{{ partner.name }}</p>
+                        <p class="text-xs text-zinc-400 truncate">{{ partner.email || 'Sem e-mail' }} · {{ partner.phone || 'Sem telefone' }}</p>
+                    </div>
+                    <div class="flex gap-5 text-right shrink-0">
+                        <div>
+                            <p class="text-sm font-bold text-zinc-700">{{ partner.clients }}</p>
+                            <p class="text-[11px] text-zinc-400">clientes</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-amber-600">{{ money(partner.commission) }}</p>
+                            <p class="text-[11px] text-zinc-400">comissão/mês</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="destroy(`/admin/financeiro/parceiros/${partner.id}`, `Remover ${partner.name}?`)"
+                        class="p-2 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <section v-show="tab === 'costs'" class="space-y-6">
+            <form @submit.prevent="submitCost" class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">Novo custo</h2>
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <input v-model="costForm.name" placeholder="Nome (ex: VM no Google Cloud)" :class="inputClass" />
+                    <input v-model="costForm.category" placeholder="Categoria" :class="inputClass" />
+                    <input v-model.number="costForm.amount" type="number" step="0.01" placeholder="Valor" :class="inputClass" />
+                    <select v-model.number="costForm.recurrence" :class="inputClass">
+                        <option v-for="r in options.recurrences" :key="r.value" :value="r.value">{{ r.label }}</option>
+                    </select>
+                    <button type="submit" :disabled="costForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
+                        Registrar custo
+                    </button>
+                </div>
+            </form>
+
+            <div class="space-y-2.5">
+                <div v-for="cost in costs" :key="cost.id" class="flex items-center gap-4 surface-row px-4 sm:px-5 py-4">
+                    <div class="min-w-0 flex-1">
+                        <p class="font-semibold text-zinc-800 text-sm truncate">{{ cost.name }}</p>
+                        <p class="text-xs text-zinc-400">{{ cost.category || 'Sem categoria' }} · {{ cost.recurrence.label }}</p>
+                    </div>
+                    <div class="flex gap-5 text-right shrink-0">
+                        <div>
+                            <p class="text-sm font-bold text-zinc-700">{{ money(cost.amount) }}</p>
+                            <p class="text-[11px] text-zinc-400">valor</p>
+                        </div>
+                        <div>
+                            <p class="text-sm font-bold text-red-500">{{ money(cost.monthly) }}</p>
+                            <p class="text-[11px] text-zinc-400">por mês</p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        @click="destroy(`/admin/financeiro/custos/${cost.id}`, `Remover ${cost.name}?`)"
+                        class="p-2 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </AdminLayout>
+</template>
