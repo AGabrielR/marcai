@@ -5,6 +5,7 @@ import ProfessionalForm from './Partials/ProfessionalForm.vue'
 
 defineProps({
     locations: { type: Array, default: () => [] },
+    services: { type: Array, default: () => [] },
 })
 
 const form = useForm({
@@ -13,6 +14,7 @@ const form = useForm({
     email: '',
     phone: '',
     location_ids: [],
+    service_ids: [],
     color: '#0D9488',
     active: true,
     sort_order: 0,
@@ -28,7 +30,7 @@ function submit() {
 
     <PanelLayout title="Novo profissional" subtitle="Cadastre quem atende na sua agenda">
         <form @submit.prevent="submit">
-            <ProfessionalForm :form="form" :locations="locations" />
+            <ProfessionalForm :form="form" :locations="locations" :services="services" />
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-6">
                 <button

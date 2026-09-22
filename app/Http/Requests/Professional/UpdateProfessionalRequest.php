@@ -23,6 +23,8 @@ class UpdateProfessionalRequest extends FormRequest
             'phone' => ['nullable', 'string', 'max:30'],
             'location_ids' => ['nullable', 'array'],
             'location_ids.*' => ['integer', $this->locationRule()],
+            'service_ids' => ['nullable', 'array'],
+            'service_ids.*' => ['integer', $this->serviceRule()],
             'color' => ['required', 'string', 'max:9'],
             'active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
@@ -36,6 +38,7 @@ class UpdateProfessionalRequest extends FormRequest
             'email.email' => 'Informe um e-mail válido.',
             'color.required' => 'Escolha uma cor para o profissional.',
             'location_ids.*.exists' => 'Selecione uma unidade válida.',
+            'service_ids.*.exists' => 'Selecione um serviço válido.',
         ];
     }
 
@@ -44,5 +47,12 @@ class UpdateProfessionalRequest extends FormRequest
         $tenant = app(TenantContext::class)->current();
 
         return Rule::exists('locations', 'id')->where('tenant_id', $tenant?->id);
+    }
+
+    protected function serviceRule(): Exists
+    {
+        $tenant = app(TenantContext::class)->current();
+
+        return Rule::exists('services', 'id')->where('tenant_id', $tenant?->id);
     }
 }

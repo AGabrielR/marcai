@@ -7,8 +7,10 @@ use App\Http\Requests\Professional\StoreProfessionalRequest;
 use App\Http\Requests\Professional\UpdateProfessionalRequest;
 use App\Models\Location;
 use App\Models\Professional;
+use App\Models\Service;
 use App\Services\LocationService;
 use App\Services\ProfessionalService;
+use App\Services\ServiceService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -19,6 +21,7 @@ class ProfessionalController extends Controller
     public function __construct(
         protected ProfessionalService $professionals,
         protected LocationService $locations,
+        protected ServiceService $services,
         protected TenantContext $context,
     ) {}
 
@@ -34,6 +37,7 @@ class ProfessionalController extends Controller
     {
         return Inertia::render('Panel/Professionals/Create', [
             'locations' => $this->locationOptions(),
+            'services' => $this->serviceOptions(),
         ]);
     }
 
@@ -51,6 +55,7 @@ class ProfessionalController extends Controller
         return Inertia::render('Panel/Professionals/Edit', [
             'professional' => $this->format($professional),
             'locations' => $this->locationOptions(),
+            'services' => $this->serviceOptions(),
         ]);
     }
 
@@ -93,6 +98,14 @@ class ProfessionalController extends Controller
             ->all();
     }
 
+    protected function serviceOptions(): array
+    {
+        return $this->services->getActive()
+            ->map(fn (Service $service) => ['id' => $service->id, 'name' => $service->name])
+            ->values()
+            ->all();
+    }
+
     protected function format(Professional $professional): array
     {
         return [
@@ -106,6 +119,8 @@ class ProfessionalController extends Controller
             'sort_order' => $professional->sort_order,
             'location_ids' => $professional->locations->pluck('id')->all(),
             'locations' => $professional->locations->pluck('name')->all(),
+            'service_ids' => $professional->services->pluck('id')->all(),
+            'services' => $professional->services->pluck('name')->all(),
             'appointments_count' => $professional->appointments_count ?? 0,
         ];
     }

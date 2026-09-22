@@ -453,7 +453,7 @@ Detalhes e instalação em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Testes
 
-176 testes de feature cobrindo resolução de subdomínio, isolamento entre clientes, autenticação por
+183 testes de feature cobrindo resolução de subdomínio, isolamento entre clientes, autenticação por
 contexto, agendamento público, unidades e profissionais (agendas separadas, toggles, filtros do
 painel), recorrência (geração de datas, conflitos pulados, cancelamento da série), relatórios
 (janelas, faturamento vs previsto, agregação por cliente), avaliações (eNPS, uma por agendamento,

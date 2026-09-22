@@ -6,6 +6,7 @@ import ProfessionalForm from './Partials/ProfessionalForm.vue'
 const props = defineProps({
     professional: { type: Object, required: true },
     locations: { type: Array, default: () => [] },
+    services: { type: Array, default: () => [] },
 })
 
 const form = useForm({
@@ -14,6 +15,7 @@ const form = useForm({
     email: props.professional.email || '',
     phone: props.professional.phone || '',
     location_ids: props.professional.location_ids || [],
+    service_ids: props.professional.service_ids || [],
     color: props.professional.color,
     active: props.professional.active,
     sort_order: props.professional.sort_order,
@@ -29,7 +31,7 @@ function submit() {
 
     <PanelLayout :title="professional.name" subtitle="Editar profissional">
         <form @submit.prevent="submit">
-            <ProfessionalForm :form="form" :locations="locations" />
+            <ProfessionalForm :form="form" :locations="locations" :services="services" />
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-6">
                 <button

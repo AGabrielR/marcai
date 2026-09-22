@@ -9,9 +9,11 @@ import StatusToggle from '@/Components/StatusToggle.vue'
 const props = defineProps({
     form: { type: Object, required: true },
     locations: { type: Array, default: () => [] },
+    services: { type: Array, default: () => [] },
 })
 
 const everywhere = computed(() => !props.form.location_ids?.length)
+const everyService = computed(() => !props.form.service_ids?.length)
 
 function toggle(id) {
     const current = props.form.location_ids || []
@@ -23,6 +25,18 @@ function toggle(id) {
 
 function selectAll() {
     props.form.location_ids = []
+}
+
+function toggleService(id) {
+    const current = props.form.service_ids || []
+
+    props.form.service_ids = current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id]
+}
+
+function selectAllServices() {
+    props.form.service_ids = []
 }
 </script>
 
@@ -101,6 +115,50 @@ function selectAll() {
                             </button>
                         </div>
                         <InputError :message="form.errors.location_ids" />
+                    </div>
+
+                    <div v-if="services.length" class="sm:col-span-2">
+                        <InputLabel value="Serviços que oferece" />
+                        <p class="text-xs text-zinc-500 mb-3">
+                            Marque quantos quiser. Sem nenhum marcado, ele oferece todos.
+                        </p>
+
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                @click="selectAllServices"
+                                class="px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all"
+                                :class="everyService
+                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                Todos os serviços
+                            </button>
+
+                            <button
+                                v-for="service in services"
+                                :key="service.id"
+                                type="button"
+                                @click="toggleService(service.id)"
+                                class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all"
+                                :class="form.service_ids?.includes(service.id)
+                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                <svg
+                                    v-if="form.service_ids?.includes(service.id)"
+                                    class="w-3.5 h-3.5"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="3"
+                                    viewBox="0 0 24 24"
+                                >
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                                </svg>
+                                {{ service.name }}
+                            </button>
+                        </div>
+                        <InputError :message="form.errors.service_ids" />
                     </div>
 
                     <div>

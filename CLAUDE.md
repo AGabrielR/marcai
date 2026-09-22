@@ -339,6 +339,31 @@ sincronizar. O formulário manda `location_ids`, e o Form Request valida cada id
 `Rule::exists('locations')->where('tenant_id', ...)` — sem isso dá para ligar um profissional a uma
 unidade de outro cliente pelo payload.
 
+### Serviço por profissional
+
+Além das unidades, o profissional tem um catálogo próprio pelo pivot `professional_service` —
+a manicure do salão não aparece como opção para corte masculino. **A convenção é a mesma das
+unidades: lista vazia = oferece tudo.** Quem não marcar nada continua oferecendo o catálogo
+inteiro, então cliente antigo não sente diferença.
+
+As duas perguntas **não** são simétricas, e é o erro fácil de cometer:
+
+| Pergunta | Scope | Regra |
+|---|---|---|
+| Quem faz o serviço X? | `Professional::forService($id)` | ligados a X **mais** os de lista vazia |
+| O que o profissional P faz? | `Service::forProfessional($id)` | se P tem lista, só ela; se não tem, **tudo** |
+
+O segundo **não** pode ser `whereHas(...)->orWhereDoesntHave('professionals')`: isso devolveria
+"os serviços de P mais os serviços que ninguém oferece", que é outra pergunta. Por isso ele
+primeiro checa se P tem alguma linha no pivot e só então filtra.
+
+No assistente público o filtro é **no front**, como já era o de unidades: `service_ids` viaja no
+payload de cada profissional e `visibleServices` corta a lista. A ordem continua
+Profissional → Serviço.
+
+`service_ids` sai de `$data` antes do `create()`/`update()` (`pullServiceIds()`), e no `update()`
+o `sync()` só roda quando a chave veio na request — mesma regra das unidades.
+
 ### Armadilhas
 
 `location_ids` sai de `$data` **antes** do `create()`/`update()` (`pullLocationIds()`), senão o

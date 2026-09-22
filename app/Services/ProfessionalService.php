@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Location;
 use App\Models\Professional;
+use App\Models\Service;
 use App\Models\Tenant;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -13,18 +14,19 @@ class ProfessionalService
     public function getAll(): Collection
     {
         return Professional::query()
-            ->with('locations')
+            ->with(['locations', 'services'])
             ->withCount(['appointments as appointments_count'])
             ->ordered()
             ->get();
     }
 
-    public function getActive(?int $locationId = null): Collection
+    public function getActive(?int $locationId = null, ?int $serviceId = null): Collection
     {
         return Professional::query()
             ->active()
             ->atLocation($locationId)
-            ->with('locations')
+            ->forService($serviceId)
+            ->with(['locations', 'services'])
             ->ordered()
             ->get();
     }
@@ -37,17 +39,20 @@ class ProfessionalService
     public function create(array $data): Professional
     {
         $locationIds = $this->pullLocationIds($data);
+        $serviceIds = $this->pullServiceIds($data);
         $data['slug'] = $this->uniqueSlug($data['name']);
 
         $professional = Professional::create($data);
         $professional->locations()->sync($this->allowedLocationIds($locationIds));
+        $professional->services()->sync($this->allowedServiceIds($serviceIds));
 
-        return $professional->load('locations');
+        return $professional->load(['locations', 'services']);
     }
 
     public function update(Professional $professional, array $data): Professional
     {
         $locationIds = $this->pullLocationIds($data);
+        $serviceIds = $this->pullServiceIds($data);
 
         if (isset($data['name'])) {
             $data['slug'] = $this->uniqueSlug($data['name'], $professional->id);
@@ -59,7 +64,11 @@ class ProfessionalService
             $professional->locations()->sync($this->allowedLocationIds($locationIds));
         }
 
-        return $professional->refresh()->load('locations');
+        if ($serviceIds !== null) {
+            $professional->services()->sync($this->allowedServiceIds($serviceIds));
+        }
+
+        return $professional->refresh()->load(['locations', 'services']);
     }
 
     public function delete(Professional $professional): void
@@ -88,6 +97,7 @@ class ProfessionalService
             ]);
 
             $created->locations()->sync(array_filter((array) ($professional['location_ids'] ?? [])));
+            $created->services()->sync(array_filter((array) ($professional['service_ids'] ?? [])));
         }
     }
 
@@ -101,6 +111,30 @@ class ProfessionalService
         unset($data['location_ids']);
 
         return array_values(array_filter(array_map('intval', (array) $ids)));
+    }
+
+    protected function pullServiceIds(array &$data): ?array
+    {
+        if (! array_key_exists('service_ids', $data)) {
+            return null;
+        }
+
+        $ids = $data['service_ids'];
+        unset($data['service_ids']);
+
+        return array_values(array_filter(array_map('intval', (array) $ids)));
+    }
+
+    protected function allowedServiceIds(?array $ids): array
+    {
+        if (blank($ids)) {
+            return [];
+        }
+
+        return Service::query()
+            ->whereIn('id', $ids)
+            ->pluck('id')
+            ->all();
     }
 
     protected function allowedLocationIds(?array $ids): array

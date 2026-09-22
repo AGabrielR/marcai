@@ -35,6 +35,11 @@ class Professional extends Model
         return $this->belongsToMany(Location::class);
     }
 
+    public function services(): BelongsToMany
+    {
+        return $this->belongsToMany(Service::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
@@ -48,6 +53,18 @@ class Professional extends Model
     public function scopeOrdered($query)
     {
         return $query->orderBy('sort_order')->orderBy('name');
+    }
+
+    public function scopeForService($query, ?int $serviceId)
+    {
+        if (! $serviceId) {
+            return $query;
+        }
+
+        return $query->where(function ($inner) use ($serviceId) {
+            $inner->whereHas('services', fn ($query) => $query->where('services.id', $serviceId))
+                ->orWhereDoesntHave('services');
+        });
     }
 
     public function scopeAtLocation($query, ?int $locationId)

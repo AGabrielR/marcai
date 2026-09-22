@@ -62,7 +62,19 @@ const team = computed(() => {
         return props.professionals
     }
 
-    return props.professionals.filter((item) => !item.location_id || item.location_id === locationId.value)
+    return props.professionals.filter(
+        (item) => !item.location_ids?.length || item.location_ids.includes(locationId.value),
+    )
+})
+
+const visibleServices = computed(() => {
+    const chosen = props.professionals.find((item) => item.id === professionalId.value)
+
+    if (!chosen || !chosen.service_ids?.length) {
+        return props.services
+    }
+
+    return props.services.filter((item) => chosen.service_ids.includes(item.id))
 })
 
 const flow = computed(() => {
@@ -355,8 +367,12 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'service'" class="pt-5 space-y-2.5">
+                <p v-if="!visibleServices.length" class="pt-12 text-center text-sm text-zinc-400">
+                    {{ professional?.name }} não tem serviços disponíveis no momento.
+                </p>
+
                 <button
-                    v-for="item in services"
+                    v-for="item in visibleServices"
                     :key="item.id"
                     type="button"
                     @click="chooseService(item)"
@@ -552,7 +568,7 @@ function submit() {
 
         <template #footer>
             <div
-                v-if="services.length && step > 1"
+                v-if="visibleServices.length && step > 1"
                 class="sticky bottom-0 glass px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
             >
                 <button
