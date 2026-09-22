@@ -5,6 +5,7 @@ import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import PasswordInput from '@/Components/PasswordInput.vue'
+import { readableOn } from '@/contrast'
 
 defineProps({
     isCentral: { type: Boolean, default: true },
@@ -43,8 +44,8 @@ function submit() {
                 />
                 <div
                     v-else-if="!tenant.logo_url"
-                    class="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-2xl font-bold mx-auto mb-4"
-                    :style="{ backgroundColor: brand }"
+                    class="w-16 h-16 rounded-2xl flex items-center justify-center text-2xl font-bold mx-auto mb-4"
+                    :style="{ backgroundColor: brand, color: readableOn(brand) }"
                 >
                     {{ tenant.name.charAt(0).toUpperCase() }}
                 </div>
@@ -77,8 +78,8 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="w-full px-5 py-2.5 text-white text-sm font-semibold rounded-xl transition-opacity hover:opacity-90 disabled:opacity-60"
-                    :style="{ backgroundColor: brand }"
+                    class="w-full px-5 py-2.5 text-sm font-semibold rounded-xl transition-opacity hover:opacity-90 disabled:opacity-60"
+                    :style="{ backgroundColor: brand, color: readableOn(brand) }"
                 >
                     {{ form.processing ? 'Entrando...' : 'Entrar' }}
                 </button>

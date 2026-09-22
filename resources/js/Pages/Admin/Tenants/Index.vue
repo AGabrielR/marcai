@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     tenants: { type: Array, default: () => [] },
@@ -95,8 +96,8 @@ function destroy(tenant) {
             >
                 <div
                     v-if="!tenant.logo_url"
-                    class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                    :style="{ backgroundColor: tenant.primary_color }"
+                    class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
+                    :style="{ backgroundColor: tenant.primary_color, color: readableOn(tenant.primary_color) }"
                 >
                     {{ tenant.name.charAt(0).toUpperCase() }}
                 </div>

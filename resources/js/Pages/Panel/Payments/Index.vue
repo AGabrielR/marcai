@@ -122,7 +122,7 @@ function markCharged(appointment) {
                         <button
                             type="button"
                             @click="open(appointment)"
-                            class="px-3.5 py-2 rounded-xl brand-solid text-white text-sm font-semibold transition-colors"
+                            class="px-3.5 py-2 rounded-xl brand-solid text-sm font-semibold transition-colors"
                         >
                             Confirmar pagamento
                         </button>
@@ -157,7 +157,7 @@ function markCharged(appointment) {
                             @click="method = option.value"
                             class="px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all"
                             :class="method === option.value
-                                ? 'bg-teal-600 text-white border-teal-600'
+                                ? 'brand-solid'
                                 : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                         >
                             {{ option.label }}
@@ -168,7 +168,7 @@ function markCharged(appointment) {
                         <button
                             type="button"
                             @click="confirm"
-                            class="flex-1 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-xl transition-colors"
+                            class="flex-1 px-5 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors"
                         >
                             Marcar como pago
                         </button>

@@ -37,9 +37,9 @@ const longDate = computed(() => {
         <div class="pt-12 pb-4 text-center">
             <div
                 class="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6"
-                :style="{ backgroundColor: 'var(--brand)' }"
+                :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
             >
-                <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
                 </svg>
             </div>
@@ -52,9 +52,12 @@ const longDate = computed(() => {
         </div>
 
         <div class="rounded-3xl bg-zinc-50 overflow-hidden mt-6">
-            <div class="px-6 py-5 text-center" :style="{ backgroundColor: 'var(--brand-dark)' }">
-                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-white/50">Código</p>
-                <p class="text-2xl font-bold text-white font-mono tracking-[0.2em] mt-1">{{ appointment.code }}</p>
+            <div
+                class="px-6 py-5 text-center"
+                :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-contrast)' }"
+            >
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-50">Código</p>
+                <p class="text-2xl font-bold font-mono tracking-[0.2em] mt-1">{{ appointment.code }}</p>
             </div>
 
             <dl class="px-6 py-5 space-y-4">
@@ -118,8 +121,8 @@ const longDate = computed(() => {
         <Link
             v-if="canReview"
             :href="`/avaliacao/${appointment.code}`"
-            class="block w-full text-center mt-6 py-4 rounded-2xl text-white text-[15px] font-bold active:opacity-80 transition-opacity"
-            :style="{ backgroundColor: 'var(--brand)' }"
+            class="block w-full text-center mt-6 py-4 rounded-2xl text-[15px] font-bold active:opacity-80 transition-opacity"
+            :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
         >
             Avaliar em 1 minuto
         </Link>

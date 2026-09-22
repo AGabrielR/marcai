@@ -8,6 +8,7 @@ import NumberInput from '@/Components/NumberInput.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -204,8 +205,8 @@ const durationLabel = computed(() => {
                         />
                         <div
                             v-else
-                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                            :style="{ backgroundColor: form.color || '#a1a1aa' }"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                            :style="{ backgroundColor: form.color || '#a1a1aa', color: readableOn(form.color || '#a1a1aa') }"
                         >
                             <span v-if="form.name">{{ form.name.charAt(0).toUpperCase() }}</span>
                             <span v-else>?</span>

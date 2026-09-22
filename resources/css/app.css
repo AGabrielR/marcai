@@ -9,6 +9,11 @@
 :root {
     --brand: #0d9488;
     --brand-dark: #18181b;
+    --brand-contrast: #ffffff;
+    --brand-ink: #0d9488;
+    --brand-ink-dark: #0d9488;
+    --brand-dark-contrast: #ffffff;
+    --brand-dark-muted: rgba(255, 255, 255, 0.72);
 
     --app-bg: #f4f4f6;
     --surface-1: #ffffff;
@@ -135,25 +140,46 @@ html {
 
 @utility brand-solid {
     background-color: var(--brand);
-    color: #fff;
+    color: var(--brand-contrast);
     border-color: var(--brand);
+}
+
+.dock-item:hover {
+    background-color: color-mix(in srgb, var(--brand-dark-contrast) 10%, transparent);
+    color: var(--brand-dark-contrast);
+}
+
+.dock-button {
+    background-color: color-mix(in srgb, var(--brand-dark-contrast) 12%, transparent);
+}
+
+.dock-button:hover {
+    background-color: color-mix(in srgb, var(--brand-dark-contrast) 22%, transparent);
 }
 
 @utility brand-soft {
     background-color: color-mix(in srgb, var(--brand) 14%, var(--soft-mix));
-    color: color-mix(in srgb, var(--brand) 78%, black);
+    color: var(--brand-ink);
 }
 
 .dark .brand-soft {
-    color: color-mix(in srgb, var(--brand) 55%, white);
+    color: var(--brand-ink-dark);
 }
 
 @utility brand-text {
-    color: var(--brand);
+    color: var(--brand-ink);
+}
+
+.dark .brand-text {
+    color: var(--brand-ink-dark);
 }
 
 @utility brand-border {
-    border-color: var(--brand);
+    border-color: var(--brand-ink);
+}
+
+.dark .brand-border {
+    border-color: var(--brand-ink-dark);
 }
 
 .brand-solid:hover:not(:disabled) {
@@ -161,17 +187,15 @@ html {
 }
 
 .brand-hover:hover {
-    color: var(--brand);
+    color: var(--brand-ink);
     background-color: color-mix(in srgb, var(--brand) 10%, var(--soft-mix));
 }
 
 .dark .brand-hover:hover {
-    color: color-mix(in srgb, var(--brand) 60%, white);
+    color: var(--brand-ink-dark);
 }
 
-.dark .brand-text {
-    color: color-mix(in srgb, var(--brand) 60%, white);
-}
+
 
 .brand-ring:focus {
     outline: none;

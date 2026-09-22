@@ -11,6 +11,7 @@ import NumberInput from '@/Components/NumberInput.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
 import { formatMoney as money } from '@/format'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     summary: { type: Object, required: true },
@@ -228,8 +229,8 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     class="flex items-center gap-3 sm:gap-4 surface-row px-4 sm:px-5 py-4"
                 >
                     <div
-                        class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                        :style="{ backgroundColor: tenant.primary_color }"
+                        class="w-11 h-11 rounded-xl flex items-center justify-center font-bold shrink-0"
+                        :style="{ backgroundColor: tenant.primary_color, color: readableOn(tenant.primary_color) }"
                     >
                         {{ tenant.name.charAt(0).toUpperCase() }}
                     </div>

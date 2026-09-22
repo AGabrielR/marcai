@@ -5,6 +5,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatPrice } from '@/format'
+import { readableOn } from '@/contrast'
 
 const page = usePage()
 const labels = computed(() => page.props.tenant?.labels || {})
@@ -51,7 +52,7 @@ function destroy(service) {
         <template #actions>
             <Link
                 href="/painel/servicos/novo"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Novo {{ (labels.catalog_singular || 'serviço').toLowerCase() }}</span>
                 <span class="sm:hidden">Novo</span>
@@ -73,8 +74,8 @@ function destroy(service) {
                 />
                 <div
                     v-else
-                    class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                    :style="{ backgroundColor: service.color }"
+                    class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
+                    :style="{ backgroundColor: service.color, color: readableOn(service.color) }"
                 >
                     {{ service.name.charAt(0).toUpperCase() }}
                 </div>
@@ -140,7 +141,7 @@ function destroy(service) {
             <template #action>
                 <Link
                     href="/painel/servicos/novo"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
                 >
                     Criar Primeiro Serviço
                 </Link>

@@ -8,8 +8,10 @@ import NumberInput from '@/Components/NumberInput.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
+import ColorSwap from '@/Components/ColorSwap.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 import { formatMoney as money } from '@/format'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -355,6 +357,11 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     <InputError :message="form.errors.primary_color" />
                 </div>
 
+                <ColorSwap
+                    v-model:primary="form.primary_color"
+                    v-model:secondary="form.secondary_color"
+                />
+
                 <div>
                     <InputLabel value="Cor secundária" required />
                     <ColorPicker v-model="form.secondary_color" />
@@ -365,8 +372,8 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
                     <div class="flex items-center gap-3">
                         <div
-                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                            :style="{ backgroundColor: form.primary_color || '#a1a1aa' }"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                            :style="{ backgroundColor: form.primary_color || '#a1a1aa', color: readableOn(form.primary_color || '#a1a1aa') }"
                         >
                             <span v-if="form.name">{{ form.name.charAt(0).toUpperCase() }}</span>
                             <span v-else>?</span>

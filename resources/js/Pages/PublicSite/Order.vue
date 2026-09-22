@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney as money } from '@/format'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     products: { type: Array, default: () => [] },
@@ -266,8 +267,8 @@ function submit() {
                     />
                     <span
                         v-else
-                        class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold shrink-0"
-                        :style="{ backgroundColor: product.color }"
+                        class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
+                        :style="{ backgroundColor: product.color, color: readableOn(product.color) }"
                     >
                         {{ product.name.charAt(0).toUpperCase() }}
                     </span>
@@ -292,8 +293,8 @@ function submit() {
                         <button
                             type="button"
                             @click="add(product)"
-                            class="w-9 h-9 rounded-full text-white font-bold text-lg leading-none active:scale-95 transition-transform"
-                            :style="{ backgroundColor: 'var(--brand)' }"
+                            class="w-9 h-9 rounded-full font-bold text-lg leading-none active:scale-95 transition-transform"
+                            :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                             aria-label="Adicionar um"
                         >
                             +
@@ -311,14 +312,14 @@ function submit() {
                     type="button"
                     @click="form.fulfillment = option.value"
                     class="w-full flex items-start gap-4 rounded-3xl px-5 py-4 text-left active:scale-[0.98] transition-transform"
-                    :class="form.fulfillment === option.value ? 'text-white' : 'bg-zinc-50'"
-                    :style="form.fulfillment === option.value ? { backgroundColor: 'var(--brand)' } : {}"
+                    :class="form.fulfillment === option.value ? '' : 'bg-zinc-50'"
+                    :style="form.fulfillment === option.value ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                 >
                     <span class="min-w-0 flex-1">
-                        <span class="block font-semibold text-[15px]" :class="form.fulfillment === option.value ? 'text-white' : 'text-zinc-900'">
+                        <span class="block font-semibold text-[15px]" :class="form.fulfillment === option.value ? '' : 'text-zinc-900'">
                             {{ option.label }}
                         </span>
-                        <span class="block text-xs" :class="form.fulfillment === option.value ? 'text-white/70' : 'text-zinc-400'">
+                        <span class="block text-xs" :class="form.fulfillment === option.value ? 'opacity-70' : 'text-zinc-400'">
                             {{ option.description }}
                             <template v-if="option.value === 2 && deliveryFee"> · {{ money(deliveryFee) }}</template>
                         </span>
@@ -345,8 +346,8 @@ function submit() {
                             type="button"
                             @click="locationId = place.id"
                             class="w-full text-left rounded-2xl px-4 py-3"
-                            :class="locationId === place.id ? 'text-white' : 'bg-zinc-50 text-zinc-700'"
-                            :style="locationId === place.id ? { backgroundColor: 'var(--brand)' } : {}"
+                            :class="locationId === place.id ? '' : 'bg-zinc-50 text-zinc-700'"
+                            :style="locationId === place.id ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                         >
                             <span class="block text-sm font-semibold">{{ place.name }}</span>
                             <span v-if="place.address" class="block text-xs opacity-70">{{ place.address }}</span>
@@ -376,8 +377,8 @@ function submit() {
                                 @click="chooseDate(day)"
                                 :disabled="day.available_count === 0"
                                 class="mx-auto w-10 h-10 rounded-full text-sm font-semibold transition-colors disabled:text-zinc-300"
-                                :class="day.date === date ? 'text-white' : 'text-zinc-700 enabled:active:bg-zinc-100'"
-                                :style="day.date === date ? { backgroundColor: 'var(--brand)' } : {}"
+                                :class="day.date === date ? '' : 'text-zinc-700 enabled:active:bg-zinc-100'"
+                                :style="day.date === date ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                             >
                                 {{ day.day }}
                             </button>
@@ -401,8 +402,8 @@ function submit() {
                         :disabled="!slot.available"
                         :title="slot.reason || ''"
                         class="py-3 rounded-2xl text-sm font-semibold transition-colors disabled:bg-transparent disabled:text-zinc-300 flex flex-col items-center leading-tight"
-                        :class="form.start_time === slot.time ? 'text-white' : 'bg-zinc-50 text-zinc-700'"
-                        :style="form.start_time === slot.time ? { backgroundColor: 'var(--brand)' } : {}"
+                        :class="form.start_time === slot.time ? '' : 'bg-zinc-50 text-zinc-700'"
+                        :style="form.start_time === slot.time ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                     >
                         <span>{{ slot.time }}</span>
                         <span
@@ -423,22 +424,22 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'details'" class="pt-5">
-                <div class="rounded-3xl px-5 py-4 mb-6" :style="{ backgroundColor: 'var(--brand-dark)' }">
-                    <p v-for="line in lines" :key="line.id" class="text-white text-sm flex justify-between gap-3">
+                <div class="rounded-3xl px-5 py-4 mb-6" :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-contrast)' }">
+                    <p v-for="line in lines" :key="line.id" class="text-sm flex justify-between gap-3">
                         <span>{{ line.quantity }}x {{ line.name }}</span>
-                        <span class="text-white/70">{{ money(line.total) }}</span>
+                        <span class="opacity-70">{{ money(line.total) }}</span>
                     </p>
 
-                    <p v-if="shipping" class="text-white/70 text-xs flex justify-between gap-3 mt-2">
+                    <p v-if="shipping" class="opacity-70 text-xs flex justify-between gap-3 mt-2">
                         <span>Entrega</span>
                         <span>{{ money(shipping) }}</span>
                     </p>
 
-                    <p class="text-white/60 text-xs mt-3">
+                    <p class="opacity-60 text-xs mt-3">
                         {{ longDate(date) }} · {{ form.start_time }} ·
                         {{ isDelivery ? 'Entrega' : 'Retirada' }}
                     </p>
-                    <p class="text-white text-lg font-bold mt-1">{{ money(total) }}</p>
+                    <p class="text-lg font-bold mt-1">{{ money(total) }}</p>
                 </div>
 
                 <form id="order-form" @submit.prevent="submit" class="space-y-4">
@@ -504,8 +505,8 @@ function submit() {
                     type="button"
                     @click="goNext"
                     :disabled="!canContinue"
-                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-30"
-                    :style="{ backgroundColor: 'var(--brand)' }"
+                    class="w-full py-4 rounded-2xl text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-30"
+                    :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
                     Continuar
                 </button>
@@ -515,8 +516,8 @@ function submit() {
                     type="submit"
                     form="order-form"
                     :disabled="form.processing"
-                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
-                    :style="{ backgroundColor: 'var(--brand)' }"
+                    class="w-full py-4 rounded-2xl text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
+                    :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
                     {{ form.processing ? 'Enviando...' : `Confirmar pedido · ${money(total)}` }}
                 </button>

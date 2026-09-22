@@ -3,6 +3,7 @@ import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
 import { computed } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
+import { readableOn, readableMuted, readableInk, readableInkDark } from '@/contrast'
 
 defineProps({
     showBack: { type: Boolean, default: false },
@@ -17,6 +18,11 @@ const user = computed(() => page.props.auth?.user)
 const brandStyle = computed(() => ({
     '--brand': tenant.value?.primary_color || '#0D9488',
     '--brand-dark': tenant.value?.secondary_color || '#18181B',
+    '--brand-contrast': readableOn(tenant.value?.primary_color || '#0D9488'),
+    '--brand-dark-contrast': readableOn(tenant.value?.secondary_color || '#18181B'),
+    '--brand-dark-muted': readableMuted(tenant.value?.secondary_color || '#18181B'),
+    '--brand-ink': readableInk(tenant.value?.primary_color || '#0D9488'),
+    '--brand-ink-dark': readableInkDark(tenant.value?.primary_color || '#0D9488'),
 }))
 </script>
 
@@ -39,8 +45,8 @@ const brandStyle = computed(() => ({
 
                     <div
                         v-if="!tenant?.logo_url"
-                        class="w-10 h-10 rounded-2xl flex items-center justify-center text-white text-base font-bold shrink-0"
-                        :style="{ backgroundColor: 'var(--brand)' }"
+                        class="w-10 h-10 rounded-2xl flex items-center justify-center text-base font-bold shrink-0"
+                        :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                     >
                         {{ tenant?.name?.charAt(0)?.toUpperCase() }}
                     </div>

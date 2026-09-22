@@ -82,7 +82,7 @@ function destroy(appointment) {
 
             <Link
                 href="/painel/agendamentos/novo"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Novo agendamento</span>
                 <span class="sm:hidden">Novo</span>

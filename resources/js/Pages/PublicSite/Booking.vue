@@ -4,6 +4,7 @@ import { computed, ref, watch } from 'vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatPrice } from '@/format'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -335,12 +336,12 @@ function submit() {
                     type="button"
                     @click="chooseProfessional(person)"
                     class="w-full flex items-center gap-4 rounded-3xl px-5 py-4 text-left active:scale-[0.98] transition-transform"
-                    :class="professionalId === person.id ? 'text-white' : 'bg-zinc-50'"
-                    :style="professionalId === person.id ? { backgroundColor: 'var(--brand)' } : {}"
+                    :class="professionalId === person.id ? '' : 'bg-zinc-50'"
+                    :style="professionalId === person.id ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                 >
                     <span
-                        class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold shrink-0"
-                        :style="{ backgroundColor: person.color }"
+                        class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
+                        :style="{ backgroundColor: person.color, color: readableOn(person.color) }"
                     >
                         {{ person.name.charAt(0).toUpperCase() }}
                     </span>
@@ -381,8 +382,8 @@ function submit() {
                     />
                     <span
                         v-else
-                        class="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold shrink-0"
-                        :style="{ backgroundColor: item.color }"
+                        class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
+                        :style="{ backgroundColor: item.color, color: readableOn(item.color) }"
                     >
                         {{ item.name.charAt(0).toUpperCase() }}
                     </span>
@@ -407,8 +408,8 @@ function submit() {
                     type="button"
                     @click="chooseLocation(item)"
                     class="w-full flex items-start gap-4 rounded-3xl px-5 py-4 text-left active:scale-[0.98] transition-transform"
-                    :class="locationId === item.id ? 'text-white' : 'bg-zinc-50'"
-                    :style="locationId === item.id ? { backgroundColor: 'var(--brand)' } : {}"
+                    :class="locationId === item.id ? '' : 'bg-zinc-50'"
+                    :style="locationId === item.id ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                 >
                     <svg
                         class="w-6 h-6 shrink-0 mt-0.5"
@@ -456,8 +457,8 @@ function submit() {
                                 @click="chooseDate(day)"
                                 :disabled="day.available_count === 0"
                                 class="mx-auto w-10 h-10 rounded-full text-sm font-semibold transition-colors disabled:text-zinc-300"
-                                :class="day.date === date ? 'text-white' : 'text-zinc-700 enabled:active:bg-zinc-100'"
-                                :style="day.date === date ? { backgroundColor: 'var(--brand)' } : {}"
+                                :class="day.date === date ? '' : 'text-zinc-700 enabled:active:bg-zinc-100'"
+                                :style="day.date === date ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                             >
                                 {{ day.day }}
                             </button>
@@ -480,8 +481,8 @@ function submit() {
                         :disabled="!slot.available"
                         :title="slot.reason || ''"
                         class="py-3 rounded-2xl text-sm font-semibold transition-colors disabled:bg-transparent disabled:text-zinc-300"
-                        :class="form.start_time === slot.time ? 'text-white' : 'bg-zinc-50 text-zinc-700'"
-                        :style="form.start_time === slot.time ? { backgroundColor: 'var(--brand)' } : {}"
+                        :class="form.start_time === slot.time ? '' : 'bg-zinc-50 text-zinc-700'"
+                        :style="form.start_time === slot.time ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                     >
                         {{ slot.time }}
                     </button>
@@ -570,8 +571,8 @@ function submit() {
                     type="button"
                     @click="goNext"
                     :disabled="!canContinue"
-                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-30"
-                    :style="{ backgroundColor: 'var(--brand)' }"
+                    class="w-full py-4 rounded-2xl text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-30"
+                    :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
                     Continuar
                 </button>
@@ -581,8 +582,8 @@ function submit() {
                     type="submit"
                     form="booking-form"
                     :disabled="form.processing"
-                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
-                    :style="{ backgroundColor: 'var(--brand)' }"
+                    class="w-full py-4 rounded-2xl text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
+                    :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
                     {{ form.processing ? 'Confirmando...' : 'Confirmar agendamento' }}
                 </button>

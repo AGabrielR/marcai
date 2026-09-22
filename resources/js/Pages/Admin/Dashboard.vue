@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatDate } from '@/format'
+import { readableOn } from '@/contrast'
 
 defineProps({
     metrics: { type: Object, default: () => ({}) },
@@ -86,8 +87,8 @@ const cards = [
                     >
                         <div
                             v-if="!tenant.logo_url"
-                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                            :style="{ backgroundColor: tenant.primary_color }"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                            :style="{ backgroundColor: tenant.primary_color, color: readableOn(tenant.primary_color) }"
                         >
                             {{ tenant.name.charAt(0).toUpperCase() }}
                         </div>

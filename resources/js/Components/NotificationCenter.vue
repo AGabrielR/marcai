@@ -168,23 +168,23 @@ onBeforeUnmount(() => {
                 :key="alert.key"
                 class="rounded-3xl bg-white shadow-xl shadow-zinc-900/10 ring-1 ring-zinc-900/5 overflow-hidden"
             >
-                <div class="px-5 py-2.5 flex items-center gap-2" :style="{ backgroundColor: 'var(--brand)' }">
-                    <svg v-if="alert.kind === 'reminder'" class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <div class="px-5 py-2.5 flex items-center gap-2" :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }">
+                    <svg v-if="alert.kind === 'reminder'" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l2.5 2.5M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
                     </svg>
-                    <svg v-else-if="alert.kind === 'payment'" class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg v-else-if="alert.kind === 'payment'" class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h4m-6 5h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" />
                     </svg>
-                    <svg v-else class="w-4 h-4 text-white shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <svg v-else class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
 
-                    <p class="text-xs font-bold text-white uppercase tracking-wider">{{ alert.title }}</p>
+                    <p class="text-xs font-bold uppercase tracking-wider">{{ alert.title }}</p>
 
                     <button
                         type="button"
                         @click="dismiss(alert.key)"
-                        class="ml-auto -mr-1 p-1 rounded-lg text-white/70 hover:text-white transition-colors"
+                        class="ml-auto -mr-1 p-1 rounded-lg opacity-70 hover:opacity-100 transition-colors"
                         aria-label="Dispensar"
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">

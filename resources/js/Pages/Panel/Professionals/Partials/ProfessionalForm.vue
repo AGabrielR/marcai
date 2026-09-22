@@ -6,6 +6,7 @@ import TextInput from '@/Components/TextInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -86,7 +87,7 @@ function selectAllServices() {
                                 @click="selectAll"
                                 class="px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all"
                                 :class="everywhere
-                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    ? 'brand-solid'
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 Todas as unidades
@@ -99,7 +100,7 @@ function selectAllServices() {
                                 @click="toggle(location.id)"
                                 class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all"
                                 :class="form.location_ids?.includes(location.id)
-                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    ? 'brand-solid'
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 <svg
@@ -130,7 +131,7 @@ function selectAllServices() {
                                 @click="selectAllServices"
                                 class="px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all"
                                 :class="everyService
-                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    ? 'brand-solid'
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 Todos os serviços
@@ -143,7 +144,7 @@ function selectAllServices() {
                                 @click="toggleService(service.id)"
                                 class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-sm font-semibold border transition-all"
                                 :class="form.service_ids?.includes(service.id)
-                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    ? 'brand-solid'
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 <svg
@@ -186,8 +187,8 @@ function selectAllServices() {
                     <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
                     <div class="flex items-center gap-3">
                         <div
-                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                            :style="{ backgroundColor: form.color || '#a1a1aa' }"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                            :style="{ backgroundColor: form.color || '#a1a1aa', color: readableOn(form.color || '#a1a1aa') }"
                         >
                             <span v-if="form.name">{{ form.name.charAt(0).toUpperCase() }}</span>
                             <span v-else>?</span>

@@ -6,7 +6,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY vite.config.js ./
 COPY resources ./resources
-RUN npm run build
+COPY scripts/test-contrast.mjs ./scripts/
+RUN npm run test:contrast && npm run build
 
 # ---------- 2. dependências PHP ----------
 FROM composer:2 AS vendor

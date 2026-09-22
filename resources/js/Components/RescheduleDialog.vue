@@ -172,7 +172,7 @@ onMounted(loadSlots)
                         type="button"
                         :disabled="!time || saving"
                         @click="submit"
-                        class="flex-1 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
+                        class="flex-1 px-5 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors disabled:opacity-60"
                     >
                         {{ saving ? 'Remarcando...' : 'Confirmar novo horário' }}
                     </button>

@@ -35,7 +35,7 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                    class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
                 >
                     {{ form.processing ? 'Salvando...' : 'Criar serviço' }}
                 </button>

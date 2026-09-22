@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     agenda: { type: Object, required: true },
@@ -113,13 +114,17 @@ function updateStatus(appointment, status) {
                 @click="goToProfessional(person.id)"
                 class="flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-semibold transition-all whitespace-nowrap shrink-0"
                 :class="selectedProfessional === person.id
-                    ? 'border-transparent text-white'
+                    ? 'border-transparent'
                     : 'bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300'"
-                :style="selectedProfessional === person.id ? { backgroundColor: person.color } : {}"
+                :style="selectedProfessional === person.id
+                    ? { backgroundColor: person.color, color: readableOn(person.color) }
+                    : {}"
             >
                 <span
-                    class="w-6 h-6 rounded-lg flex items-center justify-center text-white text-xs font-bold shrink-0"
-                    :style="{ backgroundColor: selectedProfessional === person.id ? 'rgba(255,255,255,0.25)' : person.color }"
+                    class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
+                    :style="selectedProfessional === person.id
+                        ? { backgroundColor: 'color-mix(in srgb, currentColor 22%, transparent)' }
+                        : { backgroundColor: person.color, color: readableOn(person.color) }"
                 >
                     {{ person.name.charAt(0).toUpperCase() }}
                 </span>
@@ -148,9 +153,11 @@ function updateStatus(appointment, status) {
                 @click="goToDate(day.date)"
                 class="flex flex-col items-center gap-0.5 min-w-16 px-4 py-3 rounded-2xl border transition-all"
                 :class="day.date === agenda.date
-                    ? 'text-white border-transparent'
+                    ? 'border-transparent'
                     : 'bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300'"
-                :style="day.date === agenda.date ? { backgroundColor: 'var(--brand)' } : {}"
+                :style="day.date === agenda.date
+                    ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }
+                    : {}"
             >
                 <span class="text-xs font-semibold opacity-80">{{ weekdayNames[day.weekday] }}</span>
                 <span class="text-lg font-bold leading-none">{{ day.day }}</span>

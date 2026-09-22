@@ -84,7 +84,7 @@ function cancelAll() {
             </p>
             <Link
                 href="/painel/bloqueios"
-                class="inline-flex items-center gap-2 mt-5 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-xl transition-colors"
+                class="inline-flex items-center gap-2 mt-5 px-5 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors"
             >
                 Voltar para a lista
             </Link>
@@ -151,7 +151,7 @@ function cancelAll() {
                             <button
                                 type="button"
                                 @click="target = appointment"
-                                class="px-3.5 py-2 rounded-xl brand-solid text-white text-sm font-semibold transition-colors"
+                                class="px-3.5 py-2 rounded-xl brand-solid text-sm font-semibold transition-colors"
                             >
                                 Remarcar
                             </button>

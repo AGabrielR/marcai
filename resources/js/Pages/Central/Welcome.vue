@@ -1,6 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     tenants: { type: Array, default: () => [] },
@@ -181,8 +182,8 @@ const modes = [
                 >
                     <div
                         v-if="!tenant.logo_url"
-                        class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                        :style="{ backgroundColor: tenant.primary_color }"
+                        class="w-11 h-11 rounded-xl flex items-center justify-center font-bold shrink-0"
+                        :style="{ backgroundColor: tenant.primary_color, color: readableOn(tenant.primary_color) }"
                     >
                         {{ tenant.name.charAt(0).toUpperCase() }}
                     </div>

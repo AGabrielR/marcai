@@ -841,6 +841,39 @@ Regra prática:
   `:root` quando ninguém sobrescreve, eles ficam teal no admin e na cor do cliente no painel,
   sem precisar de prop.
 
+### Contraste: a cor é do cliente, a legibilidade é nossa
+
+O cliente escolhe duas cores quaisquer. Um salão real escolheu `#f2d8b5` (creme) como principal, e
+o item ativo do menu — `text-white` sobre a cor da marca — virou branco no branco. **Nunca fixe
+`text-white` sobre fundo que vem do cliente.**
+
+`resources/js/contrast.js` calcula a luminância relativa (fórmula WCAG) e devolve a cor do texto.
+Os layouts publicam o resultado como variável CSS, ao lado de `--brand`:
+
+| Variável | O que é | Onde usar |
+|---|---|---|
+| `--brand-contrast` | texto legível **sobre** `--brand` | botão sólido, item ativo, avatar |
+| `--brand-dark-contrast` | texto legível sobre `--brand-dark` | barra lateral, rodapé do pedido |
+| `--brand-dark-muted` | o mesmo, a 70% | texto secundário da barra lateral |
+| `--brand-ink` | a marca **escurecida** até ler sobre fundo claro | `brand-text`, `brand-border` |
+| `--brand-ink-dark` | a marca **clareada** até ler sobre fundo escuro | os mesmos, dentro de `.dark` |
+
+Quatro regras:
+
+1. **`brand-solid` já define a cor do texto.** Escrever `brand-solid text-white` **anula** o
+   cálculo, porque a classe do Tailwind vence na cascata. Já estava assim em 32 lugares.
+2. **O padrão é branco; escuro é a exceção.** `readableOn()` só troca quando o branco cai abaixo de
+   3:1 (o mínimo do WCAG AA para texto grande). Sem esse piso, o teal do produto (3,74) passaria a
+   ter texto escuro e a interface inteira mudaria de cara por causa de uma regra de acessibilidade.
+3. **Cor livre de item** (serviço, profissional, cliente na lista do admin) não tem variável — use
+   `readableOn(item.color)` direto no `:style`. Só aceita hexadecimal: passar `rgba(...)` cai no
+   cinza de fallback e o resultado fica errado sem avisar.
+4. **`--brand-ink` existe porque o problema tem dois lados.** Texto *sobre* a marca é um caso;
+   a marca *como* texto sobre branco é outro. Creme sobre branco some — daí a tinta escurecida.
+
+`npm run test:contrast` roda dez asserções sobre isso e **está no build de produção**, no estágio de
+assets. Cor nova no `ColorPicker` sem contraste suficiente quebra o deploy, de propósito.
+
 ### As telas do cliente final são um app, não um painel
 
 `Pages/PublicSite/*` e `PublicLayout` seguem uma linguagem visual **própria e deliberadamente

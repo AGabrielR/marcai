@@ -6,6 +6,7 @@ import MetricCard from '@/Components/MetricCard.vue'
 import EnpsCard from '@/Components/EnpsCard.vue'
 import BarChart from '@/Components/BarChart.vue'
 import { formatMoney as money } from '@/format'
+import { readableOn } from '@/contrast'
 
 defineProps({
     report: { type: Object, required: true },
@@ -97,8 +98,8 @@ const periods = [
                         <div class="flex items-center gap-4">
                             <div
                                 v-if="!tenant.logo_url"
-                                class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                                :style="{ backgroundColor: tenant.primary_color }"
+                                class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                                :style="{ backgroundColor: tenant.primary_color, color: readableOn(tenant.primary_color) }"
                             >
                                 {{ tenant.name.charAt(0).toUpperCase() }}
                             </div>
@@ -158,8 +159,8 @@ const periods = [
                         class="flex items-center gap-4 surface-row px-4 sm:px-5 py-4"
                     >
                         <div
-                            class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                            :style="{ backgroundColor: tenant.primary_color }"
+                            class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                            :style="{ backgroundColor: tenant.primary_color, color: readableOn(tenant.primary_color) }"
                         >
                             {{ tenant.name.charAt(0).toUpperCase() }}
                         </div>

@@ -28,7 +28,7 @@ function destroy(location) {
         <template #actions>
             <Link
                 href="/painel/locais/novo"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Novo local</span>
                 <span class="sm:hidden">Novo</span>
@@ -106,7 +106,7 @@ function destroy(location) {
             <template #action>
                 <Link
                     href="/painel/locais/novo"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
                 >
                     Criar Primeiro Local
                 </Link>

@@ -142,7 +142,7 @@ watch(
                         @click="form.all_day = true"
                         class="flex-1 px-4 py-3 rounded-xl text-sm font-semibold border transition-all"
                         :class="form.all_day
-                            ? 'bg-teal-600 text-white border-teal-600'
+                            ? 'brand-solid'
                             : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                     >
                         Dia inteiro
@@ -152,7 +152,7 @@ watch(
                         @click="form.all_day = false"
                         class="flex-1 px-4 py-3 rounded-xl text-sm font-semibold border transition-all"
                         :class="!form.all_day
-                            ? 'bg-teal-600 text-white border-teal-600'
+                            ? 'brand-solid'
                             : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                     >
                         Só um intervalo

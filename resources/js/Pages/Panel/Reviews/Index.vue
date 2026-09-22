@@ -62,7 +62,7 @@ const toneClasses = {
             <button
                 type="button"
                 @click="showForm = !showForm"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">{{ showForm ? 'Fechar' : 'Avaliar o sistema' }}</span>
                 <span class="sm:hidden">{{ showForm ? 'Fechar' : 'Avaliar' }}</span>
@@ -106,7 +106,7 @@ const toneClasses = {
             <button
                 type="submit"
                 :disabled="form.processing"
-                class="px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
                 {{ form.processing ? 'Enviando...' : 'Enviar avaliação' }}
             </button>

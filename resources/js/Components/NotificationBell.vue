@@ -94,7 +94,7 @@ function toggleSound() {
                 v-if="status === 'default'"
                 type="button"
                 @click="enable"
-                class="w-full mt-3 px-4 py-2.5 brand-solid text-white text-sm font-semibold rounded-xl transition-colors"
+                class="w-full mt-3 px-4 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors"
             >
                 Ativar notificações
             </button>

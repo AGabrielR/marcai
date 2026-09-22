@@ -52,7 +52,7 @@ function destroy(block) {
         <template #actions>
             <Link
                 href="/painel/bloqueios/novo"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Fechar um período</span>
                 <span class="sm:hidden">Fechar</span>
@@ -137,7 +137,7 @@ function destroy(block) {
             <template #action>
                 <Link
                     href="/painel/bloqueios/novo"
-                    class="inline-flex items-center gap-2 mt-5 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-xl transition-colors"
+                    class="inline-flex items-center gap-2 mt-5 px-5 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors"
                 >
                     Fechar um período
                 </Link>

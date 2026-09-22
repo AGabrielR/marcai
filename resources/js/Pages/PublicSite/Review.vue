@@ -71,8 +71,8 @@ function submit() {
                 <button
                     type="submit"
                     :disabled="form.processing"
-                    class="w-full py-4 rounded-2xl text-white text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
-                    :style="{ backgroundColor: 'var(--brand)' }"
+                    class="w-full py-4 rounded-2xl text-[15px] font-bold transition-opacity active:opacity-80 disabled:opacity-40"
+                    :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
                     {{ form.processing ? 'Enviando...' : 'Enviar avaliação' }}
                 </button>

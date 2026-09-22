@@ -8,6 +8,8 @@ import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
+import ColorSwap from '@/Components/ColorSwap.vue'
+import { readableOn } from '@/contrast'
 
 const props = defineProps({
     settings: { type: Object, required: true },
@@ -70,6 +72,8 @@ const settingsForm = useForm({
     reminder_minutes_before: props.settings.reminder_minutes_before,
     locations_enabled: props.settings.locations_enabled,
     orders_per_window: props.settings.orders_per_window,
+    delivery_enabled: props.settings.delivery_enabled,
+    delivery_fee: props.settings.delivery_fee,
     professionals_enabled: props.settings.professionals_enabled,
     reviews_enabled: props.settings.reviews_enabled,
     payment_alerts_enabled: props.settings.payment_alerts_enabled,
@@ -92,6 +96,11 @@ const replicateFor = ref(null)
 
 const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 const reminderOptions = [5, 10, 15, 20, 30, 60]
+const deliveryOptions = [
+    { value: false, label: 'Só retirada' },
+    { value: true, label: 'Retirada e entrega' },
+]
+
 const windowOptions = [3, 5, 6, 8, 10, 15, 0]
 
 function addRange(day) {
@@ -327,7 +336,7 @@ function submitAppearance() {
             <button
                 type="submit"
                 :disabled="hoursForm.processing"
-                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                class="mt-6 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
                 {{ hoursForm.processing ? 'Salvando...' : 'Salvar horários' }}
             </button>
@@ -452,6 +461,38 @@ function submitAppearance() {
                         <InputError :message="settingsForm.errors.orders_per_window" />
                     </div>
 
+                    <div v-if="settings.sells_products" class="sm:col-span-2">
+                        <InputLabel value="Como o cliente recebe" />
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="option in deliveryOptions"
+                                :key="String(option.value)"
+                                type="button"
+                                @click="settingsForm.delivery_enabled = option.value"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold border transition-all"
+                                :class="settingsForm.delivery_enabled === option.value
+                                    ? 'brand-solid'
+                                    : 'bg-white text-zinc-500 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                {{ option.label }}
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Só retirada esconde o endereço de entrega no pedido. Retirada e entrega deixa o
+                            cliente escolher.
+                        </p>
+                        <InputError :message="settingsForm.errors.delivery_enabled" />
+                    </div>
+
+                    <div v-if="settings.sells_products && settingsForm.delivery_enabled">
+                        <InputLabel value="Taxa de entrega" />
+                        <MoneyInput v-model="settingsForm.delivery_fee" placeholder="0,00" />
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Entra no total do pedido. Deixe em branco ou zerada para entregar sem cobrar.
+                        </p>
+                        <InputError :message="settingsForm.errors.delivery_fee" />
+                    </div>
+
                     <div v-if="!settings.sells_products" class="sm:col-span-2">
                         <InputLabel value="Agenda por profissional" />
                         <button
@@ -522,7 +563,7 @@ function submitAppearance() {
                                 @click="settingsForm.payment_alert_hours = option"
                                 class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all"
                                 :class="settingsForm.payment_alert_hours === option
-                                    ? 'bg-teal-600 text-white border-teal-600'
+                                    ? 'brand-solid'
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 {{ option }}h
@@ -551,7 +592,7 @@ function submitAppearance() {
             <button
                 type="submit"
                 :disabled="settingsForm.processing"
-                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                class="mt-6 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
                 {{ settingsForm.processing ? 'Salvando...' : 'Salvar configurações' }}
             </button>
@@ -597,7 +638,7 @@ function submitAppearance() {
             <button
                 type="submit"
                 :disabled="settingsForm.processing"
-                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                class="mt-6 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
                 {{ settingsForm.processing ? 'Salvando...' : 'Salvar mensagem' }}
             </button>
@@ -614,6 +655,11 @@ function submitAppearance() {
                         <InputError :message="appearanceForm.errors.primary_color" />
                     </div>
 
+                    <ColorSwap
+                        v-model:primary="appearanceForm.primary_color"
+                        v-model:secondary="appearanceForm.secondary_color"
+                    />
+
                     <div>
                         <InputLabel value="Cor secundária" required />
                         <ColorPicker v-model="appearanceForm.secondary_color" />
@@ -627,8 +673,8 @@ function submitAppearance() {
                     <div class="flex items-center gap-4">
                         <div
                             v-if="!logoPreview"
-                            class="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-bold shrink-0"
-                            :style="{ backgroundColor: appearanceForm.primary_color }"
+                            class="w-16 h-16 rounded-2xl flex items-center justify-center text-xl font-bold shrink-0"
+                            :style="{ backgroundColor: appearanceForm.primary_color, color: readableOn(appearanceForm.primary_color) }"
                         >
                             ?
                         </div>
@@ -655,19 +701,22 @@ function submitAppearance() {
                         <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
                         <div
                             class="flex items-center gap-3 rounded-xl px-4 py-3"
-                            :style="{ backgroundColor: appearanceForm.secondary_color }"
+                            :style="{
+                                backgroundColor: appearanceForm.secondary_color,
+                                color: readableOn(appearanceForm.secondary_color),
+                            }"
                         >
                             <div
                                 v-if="!logoPreview"
-                                class="w-10 h-10 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                                :style="{ backgroundColor: appearanceForm.primary_color }"
+                                class="w-10 h-10 rounded-xl flex items-center justify-center font-bold shrink-0"
+                                :style="{ backgroundColor: appearanceForm.primary_color, color: readableOn(appearanceForm.primary_color) }"
                             >
                                 A
                             </div>
                             <img v-else :src="logoPreview" alt="Logotipo" class="w-10 h-10 rounded-xl object-cover shrink-0" />
                             <div>
-                                <p class="text-sm font-semibold text-white">Sua agenda</p>
-                                <p class="text-xs text-white/60">Página pública de agendamento</p>
+                                <p class="text-sm font-semibold">Sua agenda</p>
+                                <p class="text-xs opacity-60">Página pública de agendamento</p>
                             </div>
                         </div>
                     </div>
@@ -677,7 +726,7 @@ function submitAppearance() {
             <button
                 type="submit"
                 :disabled="appearanceForm.processing"
-                class="mt-6 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                class="mt-6 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
                 {{ appearanceForm.processing ? 'Salvando...' : 'Salvar aparência' }}
             </button>

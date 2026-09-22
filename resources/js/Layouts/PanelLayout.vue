@@ -6,6 +6,7 @@ import NotificationCenter from '@/Components/NotificationCenter.vue'
 import NotificationBell from '@/Components/NotificationBell.vue'
 import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
+import { readableOn, readableMuted, readableInk, readableInkDark } from '@/contrast'
 
 defineProps({
     title: { type: String, default: '' },
@@ -77,6 +78,11 @@ const navigation = computed(() => [
 const brandStyle = computed(() => ({
     '--brand': tenant.value?.primary_color || '#0D9488',
     '--brand-dark': tenant.value?.secondary_color || '#18181B',
+    '--brand-contrast': readableOn(tenant.value?.primary_color || '#0D9488'),
+    '--brand-dark-contrast': readableOn(tenant.value?.secondary_color || '#18181B'),
+    '--brand-dark-muted': readableMuted(tenant.value?.secondary_color || '#18181B'),
+    '--brand-ink': readableInk(tenant.value?.primary_color || '#0D9488'),
+    '--brand-ink-dark': readableInkDark(tenant.value?.primary_color || '#0D9488'),
 }))
 
 function isActive(href) {
@@ -101,22 +107,22 @@ watch(currentPath, () => {
         />
 
         <aside
-            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] text-zinc-300 transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
+            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
             :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-            :style="{ backgroundColor: 'var(--brand-dark)' }"
+            :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-muted)' }"
         >
             <div class="flex items-center gap-3 px-5 pt-5 pb-4">
                 <div
                     v-if="!tenant?.logo_url"
-                    class="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                    :style="{ backgroundColor: 'var(--brand)' }"
+                    class="w-9 h-9 rounded-xl flex items-center justify-center font-bold shrink-0"
+                    :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
                     {{ tenant?.name?.charAt(0)?.toUpperCase() }}
                 </div>
                 <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-9 h-9 rounded-xl object-cover shrink-0" />
                 <div class="min-w-0">
-                    <p class="text-sm font-bold text-white leading-tight truncate">{{ tenant?.name }}</p>
-                    <p class="text-xs text-zinc-400">Painel do cliente</p>
+                    <p class="text-sm font-bold leading-tight truncate" :style="{ color: 'var(--brand-dark-contrast)' }">{{ tenant?.name }}</p>
+                    <p class="text-xs opacity-70">Painel do cliente</p>
                 </div>
             </div>
 
@@ -126,8 +132,10 @@ watch(currentPath, () => {
                     :key="item.href"
                     :href="item.href"
                     class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
-                    :class="isActive(item.href) ? 'text-white' : 'hover:bg-white/5 hover:text-white'"
-                    :style="isActive(item.href) ? { backgroundColor: 'var(--brand)' } : {}"
+                    :class="isActive(item.href) ? '' : 'dock-item'"
+                    :style="isActive(item.href)
+                        ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }
+                        : {}"
                 >
                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />
@@ -138,7 +146,7 @@ watch(currentPath, () => {
                 <a
                     :href="'/'"
                     target="_blank"
-                    class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium hover:bg-white/10 hover:text-white transition-colors"
+                    class="dock-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
                 >
                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6m0 0v6m0-6L10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
@@ -148,12 +156,13 @@ watch(currentPath, () => {
             </nav>
 
             <div class="px-4 pb-4 pt-3">
-                <p class="text-sm font-semibold text-white truncate">{{ user?.name }}</p>
-                <p class="text-xs text-zinc-400 mb-3 truncate">{{ user?.email }}</p>
+                <p class="text-sm font-semibold truncate" :style="{ color: 'var(--brand-dark-contrast)' }">{{ user?.name }}</p>
+                <p class="text-xs opacity-70 mb-3 truncate">{{ user?.email }}</p>
                 <button
                     type="button"
                     @click="logout"
-                    class="w-full px-3 py-2.5 rounded-2xl text-sm font-semibold bg-white/10 hover:bg-white/20 text-white transition-colors"
+                    class="dock-button w-full px-3 py-2.5 rounded-2xl text-sm font-semibold transition-colors"
+                    :style="{ color: 'var(--brand-dark-contrast)' }"
                 >
                     Sair
                 </button>

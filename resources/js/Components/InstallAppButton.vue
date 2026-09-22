@@ -66,7 +66,7 @@ async function click() {
 
                 <button
                     type="button"
-                    class="mt-6 w-full px-4 py-2.5 rounded-xl brand-solid text-white text-sm font-semibold transition-colors"
+                    class="mt-6 w-full px-4 py-2.5 rounded-xl brand-solid text-sm font-semibold transition-colors"
                     @click="showHelp = false"
                 >
                     Entendi

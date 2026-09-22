@@ -3,6 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import { readableOn } from '@/contrast'
 
 defineProps({
     professionals: { type: Array, default: () => [] },
@@ -29,7 +30,7 @@ function destroy(professional) {
         <template #actions>
             <Link
                 href="/painel/profissionais/novo"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Novo profissional</span>
                 <span class="sm:hidden">Novo</span>
@@ -52,8 +53,8 @@ function destroy(professional) {
             >
                 <div class="flex items-start sm:items-center gap-4">
                     <div
-                        class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center text-white font-bold shrink-0"
-                        :style="{ backgroundColor: professional.color }"
+                        class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
+                        :style="{ backgroundColor: professional.color, color: readableOn(professional.color) }"
                     >
                         {{ professional.name.charAt(0).toUpperCase() }}
                     </div>
@@ -119,7 +120,7 @@ function destroy(professional) {
             <template #action>
                 <Link
                     href="/painel/profissionais/novo"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-white text-sm font-semibold rounded-full transition-colors"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
                 >
                     Criar Primeiro Profissional
                 </Link>
