@@ -85,6 +85,36 @@ A    *.marcaionline.com.br    <IP>    (proxy DESLIGADO)
 **Subdomínio novo não exige nada.** O registro curinga já cobre qualquer cliente que você
 cadastrar depois — custo marginal de domínio por cliente: R$ 0,00.
 
+> **O DNS do Registro.br não aceita curinga, então o passo 2 não é opcional.** Está escrito no
+> próprio editor de zona: *"Não são aceitos os caracteres `@` e `*` e nem entrada SRV"*. Como o
+> modelo depende de `*.marcaionline.com.br`, hospedar o DNS fora do Registro.br é **requisito**.
+>
+> E cuidado com a ordem: entrar no "modo avançado" do Registro.br para ver o editor de zona coloca
+> o domínio em transição e **trava a delegação de servidores externos por cerca de 2 horas**. Se o
+> destino é o Cloudflare, vá direto para lá — entrar no modo avançado antes só queima essa janela.
+
+---
+
+## Magalu Cloud: o que muda em relação ao guia genérico
+
+Foi onde o Marcaí subiu. Três diferenças que custam tempo se você não souber:
+
+1. **Existe um grupo de segurança na frente da máquina.** O padrão libera só 22, 3389 e ICMP —
+   **não libera 80 nem 443**. O sintoma é cruel: a aplicação responde por dentro do servidor e não
+   responde pela internet, o que parece bug do Caddy. As regras ficam em
+   *Virtual Machine → a instância → Rede → Grupo de segurança*, e são quatro: 80 e 443, em IPv4 e
+   IPv6.
+2. **A imagem Ubuntu não tem firewall local.** Ao contrário da Oracle, o `iptables` vem com
+   política ACCEPT e o `ufw` inativo. Não perca tempo procurando o segundo firewall: aqui ele não
+   existe.
+3. **O tipo da instância já inclui o disco.** `BV2-2-40` é 2 vCPU, 2 GB e 40 GB — não precisa
+   anexar Block Storage à parte. As versões com 10 GB não servem: só o Ubuntu mais as imagens
+   Docker já passam de 6 GB.
+
+> **Ao colar a chave SSH pública no console, confira o que ficou no campo.** A digitação
+> automatizada engoliu um caractere e o campo ficou com 93 em vez de 94 — a instância subiria
+> inacessível, e o erro não aparece em lugar nenhum. Conte os caracteres antes de criar.
+
 ---
 
 ## 3. Preparar o servidor
