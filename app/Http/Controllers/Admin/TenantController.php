@@ -13,6 +13,7 @@ use App\Models\Plan;
 use App\Models\Tenant;
 use App\Services\BillingService;
 use App\Services\TenantService;
+use App\Support\BrazilianDate;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -196,7 +197,7 @@ class TenantController extends Controller
             'url' => $tenant->url,
             'appointments_count' => $tenant->appointments_count ?? 0,
             'services_count' => $tenant->services_count ?? 0,
-            'created_at' => $tenant->created_at?->format('d/m/Y'),
+            'created_at' => BrazilianDate::date($tenant->created_at),
         ];
     }
 }

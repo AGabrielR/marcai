@@ -9,6 +9,7 @@ use App\Models\Location;
 use App\Models\Professional;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\BrazilianDate;
 use App\Support\WhatsAppMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -339,7 +340,7 @@ class AppointmentService
                 'slots' => $appointment->service->slots,
             ] : null,
             'whatsapp_url' => WhatsAppMessage::linkFor($appointment),
-            'paid_at' => $appointment->paid_at?->format('d/m/Y'),
+            'paid_at' => BrazilianDate::dateTime($appointment->paid_at),
             'payment_method' => $appointment->payment_method ? [
                 'value' => $appointment->payment_method->value,
                 'label' => $appointment->payment_method->label(),

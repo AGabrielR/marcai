@@ -8,6 +8,7 @@ use App\Models\Plan;
 use App\Models\PlatformCost;
 use App\Models\Subscription;
 use App\Models\Tenant;
+use App\Support\BrazilianDate;
 use Illuminate\Support\Collection;
 
 class BillingService
@@ -129,7 +130,7 @@ class BillingService
                             'label' => $subscription->status->label(),
                             'color' => $subscription->status->color(),
                         ],
-                        'started_on' => $subscription->started_on?->format('d/m/Y'),
+                        'started_on' => BrazilianDate::date($subscription->started_on),
                     ] : null,
                 ];
             })

@@ -6,6 +6,7 @@ use App\Enums\ReviewAuthor;
 use App\Models\Appointment;
 use App\Models\Review;
 use App\Models\Tenant;
+use App\Support\BrazilianDate;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
@@ -165,7 +166,7 @@ class ReviewService
             'features_score' => $review->features_score,
             'comment' => $review->comment,
             'classification' => $review->classification(),
-            'created_at' => $review->created_at?->format('d/m/Y'),
+            'created_at' => BrazilianDate::dateTime($review->created_at),
         ];
     }
 

@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Services\AppointmentService;
 use App\Services\PaymentService;
+use App\Support\BrazilianDate;
 use App\Support\TenantContext;
 use App\Support\WhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,7 @@ class PaymentController extends Controller
             'pending' => $this->payments->pending($tenant)
                 ->map(fn (Appointment $appointment) => $this->appointments->format($appointment) + [
                     'whatsapp_charge_url' => WhatsAppMessage::chargeLink($appointment),
-                    'charged_at' => $appointment->charged_at?->format('d/m/Y H:i'),
+                    'charged_at' => BrazilianDate::dateTime($appointment->charged_at),
                 ])
                 ->values(),
             'summary' => $this->payments->summary($tenant),
