@@ -49,6 +49,7 @@ class BillingController extends Controller
                 'category' => $cost->category,
                 'amount' => (float) $cost->amount,
                 'monthly' => $cost->monthlyAmount(),
+                'notes' => $cost->notes,
                 'recurrence' => ['value' => $cost->recurrence->value, 'label' => $cost->recurrence->label()],
                 'active' => $cost->active,
                 'notes' => $cost->notes,
@@ -94,6 +95,13 @@ class BillingController extends Controller
         return back()->with('success', 'Parceiro criado com sucesso.');
     }
 
+    public function updatePartner(StorePartnerRequest $request, Partner $partner): RedirectResponse
+    {
+        $partner->update($request->validated());
+
+        return back()->with('success', 'Parceiro atualizado.');
+    }
+
     public function destroyPartner(Partner $partner): RedirectResponse
     {
         $partner->delete();
@@ -106,6 +114,13 @@ class BillingController extends Controller
         PlatformCost::create($request->validated());
 
         return back()->with('success', 'Custo registrado.');
+    }
+
+    public function updateCost(StoreCostRequest $request, PlatformCost $cost): RedirectResponse
+    {
+        $cost->update($request->validated());
+
+        return back()->with('success', 'Custo atualizado.');
     }
 
     public function destroyCost(PlatformCost $cost): RedirectResponse

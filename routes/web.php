@@ -75,8 +75,10 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::put('/financeiro/planos/{plan}', [BillingController::class, 'updatePlan'])->name('billing.plans.update');
     Route::delete('/financeiro/planos/{plan}', [BillingController::class, 'destroyPlan'])->name('billing.plans.destroy');
     Route::post('/financeiro/parceiros', [BillingController::class, 'storePartner'])->name('billing.partners.store');
+    Route::put('/financeiro/parceiros/{partner}', [BillingController::class, 'updatePartner'])->name('billing.partners.update');
     Route::delete('/financeiro/parceiros/{partner}', [BillingController::class, 'destroyPartner'])->name('billing.partners.destroy');
     Route::post('/financeiro/custos', [BillingController::class, 'storeCost'])->name('billing.costs.store');
+    Route::put('/financeiro/custos/{cost}', [BillingController::class, 'updateCost'])->name('billing.costs.update');
     Route::delete('/financeiro/custos/{cost}', [BillingController::class, 'destroyCost'])->name('billing.costs.destroy');
     Route::post('/financeiro/assinaturas', [BillingController::class, 'storeSubscription'])->name('billing.subscriptions.store');
     Route::put('/financeiro/assinaturas/{subscription}', [BillingController::class, 'updateSubscription'])->name('billing.subscriptions.update');

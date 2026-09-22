@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Billing;
 
+use App\Rules\BrazilianPhone;
 use Illuminate\Foundation\Http\FormRequest;
 
 class StorePartnerRequest extends FormRequest
@@ -16,7 +17,7 @@ class StorePartnerRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', new BrazilianPhone],
             'document' => ['nullable', 'string', 'max:30'],
             'active' => ['boolean'],
         ];

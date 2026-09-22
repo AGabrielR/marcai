@@ -9,6 +9,7 @@ import InputError from '@/Components/InputError.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
+import PhoneInput from '@/Components/PhoneInput.vue'
 
 const props = defineProps({
     summary: { type: Object, required: true },
@@ -79,12 +80,66 @@ function limitLabel(value) {
     return value === null || value === undefined ? 'ilimitado' : value
 }
 
+const editingPartner = ref(null)
+const editingCost = ref(null)
+
+function editPartner(partner) {
+    editingPartner.value = partner.id
+    partnerForm.clearErrors()
+    partnerForm.name = partner.name
+    partnerForm.email = partner.email || ''
+    partnerForm.phone = partner.phone || ''
+    partnerForm.document = partner.document || ''
+    partnerForm.active = partner.active ?? true
+}
+
+function cancelPartner() {
+    editingPartner.value = null
+    partnerForm.reset()
+    partnerForm.clearErrors()
+}
+
 function submitPartner() {
-    partnerForm.post('/admin/financeiro/parceiros', { preserveScroll: true, onSuccess: () => partnerForm.reset() })
+    if (editingPartner.value) {
+        partnerForm.put(`/admin/financeiro/parceiros/${editingPartner.value}`, {
+            preserveScroll: true,
+            onSuccess: () => cancelPartner(),
+        })
+
+        return
+    }
+
+    partnerForm.post('/admin/financeiro/parceiros', { preserveScroll: true, onSuccess: () => cancelPartner() })
+}
+
+function editCost(cost) {
+    editingCost.value = cost.id
+    costForm.clearErrors()
+    costForm.name = cost.name
+    costForm.category = cost.category || ''
+    costForm.amount = cost.amount
+    costForm.recurrence = cost.recurrence?.value ?? cost.recurrence
+    costForm.active = cost.active ?? true
+    costForm.notes = cost.notes || ''
+}
+
+function cancelCost() {
+    editingCost.value = null
+    costForm.reset()
+    costForm.clearErrors()
 }
 
 function submitCost() {
-    costForm.post('/admin/financeiro/custos', { preserveScroll: true, onSuccess: () => costForm.reset() })
+    if (editingCost.value) {
+        costForm.put(`/admin/financeiro/custos/${editingCost.value}`, {
+            preserveScroll: true,
+            onSuccess: () => cancelCost(),
+        })
+
+        return
+    }
+
+    costForm.post('/admin/financeiro/custos', { preserveScroll: true, onSuccess: () => cancelCost() })
 }
 
 function destroy(url, message) {
@@ -354,13 +409,37 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
         <section v-show="tab === 'partners'" class="space-y-6">
             <form @submit.prevent="submitPartner" class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-5">Novo parceiro</h2>
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <input v-model="partnerForm.name" placeholder="Nome" :class="inputClass" />
-                    <input v-model="partnerForm.email" type="email" placeholder="E-mail" :class="inputClass" />
-                    <input v-model="partnerForm.phone" placeholder="Telefone" :class="inputClass" />
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">
+                    {{ editingPartner ? 'Editar parceiro' : 'Novo parceiro' }}
+                </h2>
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <InputLabel value="Nome" required />
+                        <input v-model="partnerForm.name" placeholder="Maria Souza" :class="inputClass" />
+                        <InputError :message="partnerForm.errors.name" />
+                    </div>
+                    <div>
+                        <InputLabel value="E-mail" />
+                        <input v-model="partnerForm.email" type="email" placeholder="maria@exemplo.com.br" :class="inputClass" />
+                        <InputError :message="partnerForm.errors.email" />
+                    </div>
+                    <div>
+                        <InputLabel value="Telefone" />
+                        <PhoneInput v-model="partnerForm.phone" />
+                        <InputError :message="partnerForm.errors.phone" />
+                    </div>
+                    <div>
+                        <InputLabel value="CPF ou CNPJ" />
+                        <input v-model="partnerForm.document" placeholder="000.000.000-00" :class="inputClass" />
+                        <InputError :message="partnerForm.errors.document" />
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 mt-6">
                     <button type="submit" :disabled="partnerForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
-                        Cadastrar
+                        {{ partnerForm.processing ? 'Salvando...' : (editingPartner ? 'Salvar alterações' : 'Cadastrar') }}
+                    </button>
+                    <button v-if="editingPartner" type="button" @click="cancelPartner" class="px-5 py-2.5 bg-white text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 hover:bg-zinc-50 transition-colors">
+                        Cancelar
                     </button>
                 </div>
             </form>
@@ -386,6 +465,17 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </div>
                     <button
                         type="button"
+                        title="Editar parceiro"
+                        @click="editPartner(partner)"
+                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2 2 0 0 1 2.8 2.8L7.5 18.6l-3.8 1 1-3.8L16.9 3.6Z" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        title="Remover parceiro"
                         @click="destroy(`/admin/financeiro/parceiros/${partner.id}`, `Remover ${partner.name}?`)"
                         class="p-2 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
                     >
@@ -399,16 +489,39 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
         <section v-show="tab === 'costs'" class="space-y-6">
             <form @submit.prevent="submitCost" class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-5">Novo custo</h2>
-                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <input v-model="costForm.name" placeholder="Nome (ex: VM no Google Cloud)" :class="inputClass" />
-                    <input v-model="costForm.category" placeholder="Categoria" :class="inputClass" />
-                    <input v-model.number="costForm.amount" type="number" step="0.01" placeholder="Valor" :class="inputClass" />
-                    <select v-model.number="costForm.recurrence" :class="inputClass">
-                        <option v-for="r in options.recurrences" :key="r.value" :value="r.value">{{ r.label }}</option>
-                    </select>
+                <h2 class="text-sm font-bold text-zinc-800 mb-5">
+                    {{ editingCost ? 'Editar custo' : 'Novo custo' }}
+                </h2>
+                <div class="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div>
+                        <InputLabel value="Nome" required />
+                        <input v-model="costForm.name" placeholder="Servidor na Magalu Cloud" :class="inputClass" />
+                        <InputError :message="costForm.errors.name" />
+                    </div>
+                    <div>
+                        <InputLabel value="Categoria" />
+                        <input v-model="costForm.category" placeholder="Infraestrutura" :class="inputClass" />
+                        <InputError :message="costForm.errors.category" />
+                    </div>
+                    <div>
+                        <InputLabel value="Valor" required />
+                        <MoneyInput v-model="costForm.amount" placeholder="79,99" />
+                        <InputError :message="costForm.errors.amount" />
+                    </div>
+                    <div>
+                        <InputLabel value="Recorrência" required />
+                        <select v-model.number="costForm.recurrence" :class="inputClass">
+                            <option v-for="r in options.recurrences" :key="r.value" :value="r.value">{{ r.label }}</option>
+                        </select>
+                        <InputError :message="costForm.errors.recurrence" />
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 mt-6">
                     <button type="submit" :disabled="costForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
-                        Registrar custo
+                        {{ costForm.processing ? 'Salvando...' : (editingCost ? 'Salvar alterações' : 'Registrar custo') }}
+                    </button>
+                    <button v-if="editingCost" type="button" @click="cancelCost" class="px-5 py-2.5 bg-white text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 hover:bg-zinc-50 transition-colors">
+                        Cancelar
                     </button>
                 </div>
             </form>
@@ -431,6 +544,17 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </div>
                     <button
                         type="button"
+                        title="Editar custo"
+                        @click="editCost(cost)"
+                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors shrink-0"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2 2 0 0 1 2.8 2.8L7.5 18.6l-3.8 1 1-3.8L16.9 3.6Z" />
+                        </svg>
+                    </button>
+                    <button
+                        type="button"
+                        title="Remover custo"
                         @click="destroy(`/admin/financeiro/custos/${cost.id}`, `Remover ${cost.name}?`)"
                         class="p-2 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
                     >
