@@ -201,6 +201,59 @@ desejado, mas lembre que reativar pode levar alguns minutos até o certificado v
 
 ## 6. Atualizar (deploy de uma versão nova)
 
+### Automático (é o que está no ar)
+
+Um timer do systemd olha o `origin/main` a cada 2 minutos e, quando aparece commit novo,
+roda `scripts/deploy.sh` sozinho. Você faz `git push` e, em até dois minutos, a versão nova
+está no ar — sem abrir SSH.
+
+Instalar (uma vez, com o repositório já clonado em `~/app`):
+
+```bash
+sudo cp ~/app/scripts/systemd/marcai-deploy.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now marcai-deploy.timer
+```
+
+Acompanhar:
+
+```bash
+systemctl list-timers marcai-deploy.timer     # quando roda de novo
+journalctl -u marcai-deploy -n 50 --no-pager  # o que aconteceu no último deploy
+journalctl -u marcai-deploy -f                # acompanhar ao vivo
+```
+
+Forçar agora, sem esperar o timer:
+
+```bash
+cd ~/app && ./scripts/deploy.sh --force
+```
+
+Pausar (antes de mexer na mão no servidor):
+
+```bash
+sudo systemctl stop marcai-deploy.timer       # volta com "start"
+```
+
+### Como o script se protege
+
+| Situação | O que acontece |
+|---|---|
+| Build quebra | `up -d` **não** roda; a versão anterior continua servindo |
+| `/login` não responde 200 em 60 s | o deploy é marcado como falho e fica registrado no journal |
+| Commit já falhou | não é tentado de novo até vir commit novo — senão o servidor rebuildaria a cada 2 min |
+| Dois deploys ao mesmo tempo | `flock` deixa só um passar |
+
+O controle fica em `.git/marcai-deployed` e `.git/marcai-failed` — dentro do `.git`, então não
+sujam o `git status`. O SHA implantado é gravado **depois** do sucesso, de propósito: se o build
+falhar com o `git merge` já feito, a próxima rodada tenta de novo em vez de achar que já subiu.
+
+> **O health check bate no nginx, não no Caddy.** `docker compose exec -T nginx curl ... http://localhost/login`.
+> Pelo Caddy a requisição dispara o on-demand TLS e trava enquanto o Let's Encrypt não validar o
+> domínio — vira timeout de 2 minutos que não diz nada sobre a aplicação.
+
+### Na mão
+
 ```bash
 cd ~/app
 git pull
@@ -213,7 +266,9 @@ docker compose -f docker-compose.prod.yml restart queue scheduler reverb
 > restart, código novo convive com objetos velhos e os jobs falham com erros que não fazem
 > sentido nenhum.
 
----
+> **O build roda na mesma máquina que serve o site**, que tem 2 GB. O Vite é a parte pesada.
+> Se um dia o build começar a morrer sem explicação, é memória — a saída é buildar em outro
+> lugar e publicar a imagem num registry, não aumentar o servidor.
 
 ## 7. Backup
 
