@@ -76,7 +76,9 @@ COPY --from=assets --chown=app:app /app/public/build ./public/build
 
 RUN rm -rf docker-compose.yml docker-compose.prod.yml tests .github \
     && mkdir -p storage/framework/{cache,sessions,views} storage/logs bootstrap/cache \
-    && chown -R app:app storage bootstrap/cache
+    && chown -R app:app storage bootstrap/cache \
+    && cp -a public /var/www/html/public-dist \
+    && chown -R app:app /var/www/html/public-dist
 
 USER app
 

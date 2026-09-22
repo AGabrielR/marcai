@@ -1178,6 +1178,11 @@ serializa o nome do componente dentro do atributo `data-page`.
   `build` + `up -d`, nunca só um `git pull`.
 - **`APP_TENANT_SCHEME=https` em produção.** `Tenant::getUrlAttribute()` monta os links do painel do
   administrador a partir dele; sem isso o admin abre os clientes em `http://` e toma redirect.
+- **`public/` é volume nomeado, e volume nomeado não se atualiza sozinho.** O Docker só copia da
+  imagem quando o volume está vazio; depois disso, assets novos na imagem nunca chegam ao nginx. O
+  backend sobe novo e o frontend fica congelado no primeiro deploy, **sem erro nenhum**. A imagem
+  guarda `public-dist`, o entrypoint sincroniza a cada subida, e o deploy compara o `manifest.json`
+  servido com o da imagem antes de dar o deploy por bom.
 - **O deploy é automático.** Um timer do systemd roda `scripts/deploy.sh` a cada 2 minutos; commit
   que chega no `main` entra no ar sozinho. Build quebrado **não** sobe — o `up -d` só roda depois do
   `build`, e o health check bate no nginx (`/login` = 200), nunca no Caddy, que travaria no

@@ -13,7 +13,15 @@ wait_for_db() {
     done
 }
 
+sync_public() {
+    [ -d /var/www/html/public-dist ] || return 0
+
+    find /var/www/html/public/build -mindepth 1 -delete 2>/dev/null || true
+    cp -a /var/www/html/public-dist/. /var/www/html/public/
+}
+
 if [ "$role" = "app" ]; then
+    sync_public
     wait_for_db
 
     php artisan migrate --force

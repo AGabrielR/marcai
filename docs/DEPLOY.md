@@ -268,6 +268,25 @@ o estágio deriva da imagem final, ele reaproveita as camadas já construídas �
 > dependências de desenvolvimento, a pasta `tests` e rodando como `root`, porque o estágio de
 > teste faz `USER root` e nunca volta. Estágio novo depois do `app` exige conferir essa linha.
 
+### O volume que congelou o frontend
+
+`app_public` é um volume nomeado montado sobre `public/` — é como o nginx alcança os arquivos
+estáticos da imagem do PHP. **O Docker preenche um volume nomeado a partir da imagem só na primeira
+vez**, quando ele ainda está vazio. Depois disso o volume manda, e `public/build` novo na imagem
+nunca mais entra.
+
+O resultado é cruel: o backend sobe atualizado (PHP não passa pelo volume), as rotas novas
+respondem, as migrations rodam — e o navegador continua recebendo o JS e o CSS do **primeiro
+deploy**. Nenhum erro, em lugar nenhum. Aqui ficou assim por dez horas e só apareceu porque uma
+correção visual não surtia efeito em produção.
+
+A imagem guarda uma cópia intacta em `/var/www/html/public-dist`, e o entrypoint sincroniza a cada
+subida, limpando `public/build` antes para não acumular arquivo de build antigo. Uploads não são
+afetados: eles vivem em `storage_data`, e `public/storage` é o symlink que o `storage:link` recria.
+
+O deploy ainda confere: `assets_match()` compara o `manifest.json` servido com o da imagem e
+**falha o deploy** se divergirem. Era exatamente o sintoma que não dava sinal.
+
 ### Alteração feita na mão no servidor
 
 `git merge --ff-only` recusa avançar com a árvore suja. Sem tratamento, o deploy falharia, o commit

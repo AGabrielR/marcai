@@ -71,6 +71,18 @@ stash_local_changes() {
     echo "[$(date -Is)] recupere com: git stash list / git stash show -p stash@{0}"
 }
 
+assets_match() {
+    local compose="$1" served built
+
+    served="$($compose exec -T app sh -c 'cat public/build/manifest.json' 2>/dev/null | md5sum | cut -d' ' -f1)"
+    built="$($compose exec -T app sh -c 'cat public-dist/build/manifest.json' 2>/dev/null | md5sum | cut -d' ' -f1)"
+
+    if [ -z "$served" ] || [ "$served" != "$built" ]; then
+        echo "os assets servidos nao batem com os da imagem (volume app_public desatualizado)"
+        return 1
+    fi
+}
+
 deploy() {
     local branch="$1" compose="$2"
 
@@ -83,6 +95,8 @@ deploy() {
     $compose build app || return 1
     $compose up -d || return 1
     $compose restart queue scheduler reverb || return 1
+
+    assets_match "$compose" || return 1
 
     local code
     for _ in $(seq 1 12); do
