@@ -100,7 +100,12 @@ public function delete(Model $m): void
 
 ### Models
 
-- Sempre `SoftDeletes` + `HasFactory`
+- Sempre `SoftDeletes` + `HasFactory`. **A única exceção é `PushSubscription`**, e por um motivo
+  concreto: `endpoint` é `unique`, e linha apagada logicamente continua ocupando o índice — o
+  navegador que reativasse o push tomaria erro de duplicidade. Inscrição de push é estado
+  descartável do navegador, não dado de negócio. Todo o resto, inclusive `AppointmentItem` (as
+  linhas do pedido), usa soft delete: é o que o cliente comprou e precisa sobreviver a um clique
+  errado.
 - Enums direto no `$casts`
 - Slugs gerados no Service via `Str::slug()`, com desambiguação por sufixo numérico. Nunca exponha
   campo de slug editável para o usuário final — só o administrador escolhe o subdomínio do cliente.
