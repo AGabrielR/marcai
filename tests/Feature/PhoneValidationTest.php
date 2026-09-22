@@ -80,4 +80,25 @@ class PhoneValidationTest extends TenantTestCase
             'customer_phone' => '(67) 99999-00011234',
         ]))->assertSessionHasErrors('customer_phone');
     }
+
+    public function test_tenant_form_rejects_a_broken_phone(): void
+    {
+        $admin = \App\Models\User::factory()->create([
+            'role' => \App\Enums\UserRole::Admin,
+            'active' => true,
+        ]);
+
+        $this->actingAs($admin)
+            ->post('http://localhost/admin/tenants', [
+                'name' => 'Salao Teste',
+                'slug' => 'salao-teste',
+                'phone' => '3141592653589793',
+                'primary_color' => '#0D9488',
+                'secondary_color' => '#18181B',
+                'timezone' => 'America/Sao_Paulo',
+                'mode' => 1,
+                'active' => true,
+            ])
+            ->assertSessionHasErrors('phone');
+    }
 }

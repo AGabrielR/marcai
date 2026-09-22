@@ -3,6 +3,7 @@ import { computed, watch } from 'vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
+import PhoneInput from '@/Components/PhoneInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 
@@ -158,7 +159,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                     <div>
                         <InputLabel value="Telefone" />
-                        <TextInput v-model="form.phone" />
+                        <PhoneInput v-model="form.phone" />
                         <InputError :message="form.errors.phone" />
                     </div>
 

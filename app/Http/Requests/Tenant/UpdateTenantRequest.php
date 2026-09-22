@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Tenant;
 
+use App\Rules\BrazilianPhone;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -24,7 +25,7 @@ class UpdateTenantRequest extends FormRequest
             'delivery_enabled' => ['boolean'],
             'delivery_fee' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
             'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
+            'phone' => ['nullable', 'string', new BrazilianPhone],
             'address' => ['nullable', 'string', 'max:255'],
             'active' => ['boolean'],
             'primary_color' => ['required', 'string', 'max:9'],
