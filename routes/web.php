@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
@@ -64,6 +65,9 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::get('/', fn () => redirect()->route('admin.dashboard'));
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
+    Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');
+    Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
+
     Route::get('/relatorios', [AdminReportController::class, 'index'])->name('reports');
 
     Route::get('/financeiro', [BillingController::class, 'index'])->name('billing');
@@ -107,6 +111,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::patch('/agendamentos/{appointment}/reagendar', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
     Route::patch('/agendamentos/{appointment}', [AppointmentController::class, 'update'])->name('appointments.update');
     Route::delete('/agendamentos/{appointment}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
+
+    Route::put('/configuracoes/senha', [PasswordController::class, 'update'])->name('settings.password');
 
     Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
     Route::patch('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'confirm'])->name('payments.confirm');

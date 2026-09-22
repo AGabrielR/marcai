@@ -1,4 +1,5 @@
 <script setup>
+import PasswordForm from '@/Components/PasswordForm.vue'
 import { computed, ref } from 'vue'
 import { Head, useForm, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
@@ -27,6 +28,7 @@ const tabs = computed(() => [
     { key: 'schedule', label: 'Agendamento', count: props.settings.slot_interval_minutes },
     { key: 'whatsapp', label: 'WhatsApp', count: null },
     { key: 'appearance', label: 'Aparência', count: null },
+    { key: 'password', label: 'Senha', count: null },
 ])
 
 const whatsappPreview = computed(() => {
@@ -679,5 +681,9 @@ function submitAppearance() {
                 {{ appearanceForm.processing ? 'Salvando...' : 'Salvar aparência' }}
             </button>
         </form>
+
+        <div v-show="activeTab === 'password'">
+            <PasswordForm action="/painel/configuracoes/senha" />
+        </div>
     </PanelLayout>
 </template>

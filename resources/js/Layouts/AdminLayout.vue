@@ -36,6 +36,11 @@ const navigation = [
         href: '/admin/relatorios',
         icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
     },
+    {
+        label: 'Minha conta',
+        href: '/admin/minha-conta',
+        icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+    },
 ]
 
 function isActive(href) {

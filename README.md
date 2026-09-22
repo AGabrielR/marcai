@@ -439,7 +439,7 @@ docker compose exec node npm run build
 
 ## Testes
 
-168 testes de feature cobrindo resolução de subdomínio, isolamento entre clientes, autenticação por
+176 testes de feature cobrindo resolução de subdomínio, isolamento entre clientes, autenticação por
 contexto, agendamento público, unidades e profissionais (agendas separadas, toggles, filtros do
 painel), recorrência (geração de datas, conflitos pulados, cancelamento da série), relatórios
 (janelas, faturamento vs previsto, agregação por cliente), avaliações (eNPS, uma por agendamento,
@@ -449,7 +449,7 @@ plano (bloqueio ao estourar profissionais ou unidades, plano ilimitado, cliente 
 o manifesto do aplicativo por cliente, o freio de emissão de certificado por subdomínio, as
 inscrições de push e os bloqueios de agenda (dia fechado, saída antecipada, bloqueio por unidade ou
 profissional, conflitos e remarcação), a confirmação de pagamento com alerta de cobrança e o upload
-de foto dos produtos.
+de foto dos produtos e a troca de senha.
 
 ```bash
 docker compose exec app php artisan test

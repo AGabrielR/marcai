@@ -925,6 +925,18 @@ offline. **Nunca coloque resposta de Inertia em cache** — agenda vencida é pi
 `resources/js/pwa.js` guarda o `beforeinstallprompt`; no iOS, que não tem esse evento, o
 `InstallAppButton` abre as instruções do Safari. Registro do worker só acontece em `https:`.
 
+### Troca de senha
+
+`PasswordForm.vue` é o mesmo componente nos dois lados: aba **Senha** em
+`/painel/configuracoes` e página `/admin/minha-conta`. Só muda a rota passada em `action`.
+
+**Trocar senha não usa e-mail.** O usuário está logado e informa a senha atual (regra
+`current_password` do Laravel). O que dependeria de SMTP é *recuperar* senha esquecida, que **não
+existe** no sistema — sem SMTP configurado, quem esquecer a senha precisa de você no servidor.
+
+> **Bloco novo no `Settings/Edit.vue` vai antes de `</PanelLayout>`, nunca depois.** Colocar depois
+> cria um segundo nó raiz fora do layout: o Vue não reclama, a aba acende e a tela fica em branco.
+
 ### Telefone é sempre o `PhoneInput`
 
 Todo campo de telefone de cliente usa `Components/PhoneInput.vue` (`variant="public"` nas telas
