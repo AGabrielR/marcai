@@ -83,6 +83,12 @@ test('notacao curta de tres digitos e aceita', () => {
     assert.equal(readableOn('#000'), readableOn('#000000'))
 })
 
+test('secundaria clara e escura produzem textos opostos', () => {
+    assert.equal(readableOn('#f2d8b5'), '#18181b')
+    assert.equal(readableOn('#0e192c'), '#ffffff')
+    assert.notEqual(readableOn('#f2d8b5'), readableOn('#0e192c'))
+})
+
 const failed = cases.filter(([status]) => status === 'falhou')
 
 for (const [status, name, message] of cases) {

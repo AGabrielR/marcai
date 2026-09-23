@@ -892,6 +892,12 @@ Quatro regras:
    cinza de fallback e o resultado fica errado sem avisar.
 4. **`--brand-ink` existe porque o problema tem dois lados.** Texto *sobre* a marca é um caso;
    a marca *como* texto sobre branco é outro. Creme sobre branco some — daí a tinta escurecida.
+5. **Cor de contraste vai no elemento que está sobre a marca, nunca no contêiner que só a pinta de
+   fundo.** Em `Login.vue` o `readableOn(brandDark)` ficou na raiz e **desceu por herança para
+   dentro do card**: com secundária clara, o texto virava escuro e o card, no tema escuro, também —
+   quem digitava não enxergava o que escrevia. O card tem fundo próprio (do tema), então tem que
+   manter a cor própria. Hoje o contraste está só no cabeçalho e no rodapé, que ficam de fato sobre
+   a cor do cliente.
 
 `npm run test:contrast` roda dez asserções sobre isso e **está no build de produção**, no estágio de
 assets. Cor nova no `ColorPicker` sem contraste suficiente quebra o deploy, de propósito.

@@ -35,10 +35,10 @@ function submit() {
 
     <div
         class="min-h-screen flex items-center justify-center px-5 py-12"
-        :style="{ backgroundColor: brandDark, color: readableOn(brandDark) }"
+        :style="{ backgroundColor: brandDark }"
     >
         <div class="w-full max-w-md">
-            <div class="text-center mb-8">
+            <div class="text-center mb-8" :style="{ color: readableOn(brandDark) }">
                 <img
                     v-if="!tenant"
                     src="/brand/marcai-mark.svg"
@@ -88,7 +88,11 @@ function submit() {
                 </button>
             </form>
 
-            <p v-if="!isCentral" class="text-center text-xs opacity-50 mt-6">
+            <p
+                v-if="!isCentral"
+                class="text-center text-xs opacity-50 mt-6"
+                :style="{ color: readableOn(brandDark) }"
+            >
                 Cliente? Acesse pelo endereço da sua agenda.
             </p>
         </div>
