@@ -1193,6 +1193,12 @@ docker compose exec app php artisan test
 > dentro do build de produção, que ignora o `.env`. A chave ali é descartável e de teste, não tem
 > nada a ver com a de produção.
 
+> **No ambiente local a senha é sempre `password`** — é o que o `DatabaseSeeder` grava tanto para
+> `admin@agenda.local` quanto para o dono de cada cliente (`barbearia@`, `manicure@`, `cookies@`,
+> `personal@agenda.local`). Precisa entrar no painel para conferir alguma tela? Use essa senha.
+> **Não redefina senha para entrar**: além de ser desnecessário, deixa o ambiente diferente do que
+> o seeder promete e o dono do projeto descobre o descompasso por acidente.
+
 `tests/TenantTestCase.php` traz os helpers: `makeTenant()`, `makeService()`, `makeOwner()`,
 `tenantUrl()` e `nextWeekday()`. Para simular subdomínio basta usar a URL absoluta:
 

@@ -45,13 +45,16 @@ Com `APP_PORT=8080`:
 
 | Contexto | URL | Acesso |
 |---|---|---|
-| Base / administrador | http://localhost:8080 | `admin@agenda.local` / `password` |
-| Barbearia | http://barbearia.localhost:8080 | `barbearia@agenda.local` / `password` |
-| Cookies (modo produtos) | http://cookies.localhost:8080 | `cookies@agenda.local` / `password` |
+> As URLs usam a porta de `APP_PORT` no seu `.env`. Aqui ela é **8081**, porque a 8080 já está
+> ocupada por outro projeto. O padrão do `docker-compose.yml` é 8080 quando a variável não existe.
 
-A raiz (`http://localhost:8080`) é a **landing comercial**, com o contato para novos clientes.
-| Manicure | http://manicure.localhost:8080 | `manicure@agenda.local` / `password` |
-| Personal trainer | http://personal.localhost:8080 | `personal@agenda.local` / `password` |
+| Base / administrador | http://localhost:${APP_PORT} | `admin@agenda.local` / `password` |
+| Barbearia | http://barbearia.localhost:${APP_PORT} | `barbearia@agenda.local` / `password` |
+| Cookies (modo produtos) | http://cookies.localhost:${APP_PORT} | `cookies@agenda.local` / `password` |
+
+A raiz (`http://localhost:${APP_PORT}`) é a **landing comercial**, com o contato para novos clientes.
+| Manicure | http://manicure.localhost:${APP_PORT} | `manicure@agenda.local` / `password` |
+| Personal trainer | http://personal.localhost:${APP_PORT} | `personal@agenda.local` / `password` |
 
 O macOS e os navegadores modernos resolvem `*.localhost` para `127.0.0.1` automaticamente.
 Se o seu ambiente não resolver, adicione ao `/etc/hosts`:
@@ -60,7 +63,7 @@ Se o seu ambiente não resolver, adicione ao `/etc/hosts`:
 127.0.0.1 barbearia.localhost manicure.localhost personal.localhost cookies.localhost
 ```
 
-O formato com hífen também é aceito (`http://barbearia-localhost:8080`).
+O formato com hífen também é aceito (`http://barbearia-localhost:${APP_PORT}`).
 
 ---
 
