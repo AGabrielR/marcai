@@ -6,6 +6,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import AppointmentDetails from '@/Components/AppointmentDetails.vue'
 import { formatDate, formatMoney } from '@/format'
 
 const props = defineProps({
@@ -16,6 +17,8 @@ const props = defineProps({
 
 const page = usePage()
 const labels = computed(() => page.props.tenant?.labels || {})
+
+const details = ref(null)
 
 const search = ref(props.filters.search || '')
 const status = ref(props.filters.status || '')
@@ -122,7 +125,12 @@ function destroy(appointment) {
                 class="surface-row px-4 sm:px-5 py-4"
             >
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                    <div class="flex items-start gap-3 sm:gap-4 min-w-0 flex-1">
+                    <button
+                        type="button"
+                        :title="`Ver detalhes de ${appointment.customer_name}`"
+                        @click="details = appointment"
+                        class="flex items-start gap-3 sm:gap-4 min-w-0 flex-1 text-left rounded-xl -m-1 p-1 hover:bg-zinc-50 transition-colors"
+                    >
                         <div class="w-16 sm:w-20 shrink-0">
                             <p class="text-sm font-bold text-zinc-700">{{ appointment.start_time }}</p>
                             <p class="text-xs text-zinc-400">{{ formatDate(appointment.scheduled_date) }}</p>
@@ -150,7 +158,7 @@ function destroy(appointment) {
                                 <span v-if="appointment.location"> · {{ appointment.location.name }}</span>
                             </p>
                         </div>
-                    </div>
+                    </button>
 
                     <div class="flex items-center gap-2 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                         <a
@@ -203,5 +211,7 @@ function destroy(appointment) {
             title="Nenhum agendamento encontrado"
             description="Ajuste os filtros ou divulgue a página pública para receber reservas."
         />
+
+        <AppointmentDetails :appointment="details" @close="details = null" />
     </PanelLayout>
 </template>

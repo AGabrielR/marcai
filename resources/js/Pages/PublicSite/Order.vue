@@ -5,6 +5,7 @@ import { Head, useForm } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney as money } from '@/format'
 import { readableOn } from '@/contrast'
+import ImageLightbox from '@/Components/ImageLightbox.vue'
 
 const props = defineProps({
     products: { type: Array, default: () => [] },
@@ -32,6 +33,8 @@ const stepLabels = {
     time: 'Janela',
     details: 'Seus dados',
 }
+
+const zoom = ref(null)
 
 const step = ref(1)
 const cart = ref({})
@@ -258,13 +261,31 @@ function submit() {
                     :key="product.id"
                     class="flex items-center gap-4 rounded-3xl bg-zinc-50 px-4 py-4"
                 >
-                    <img
+                    <button
                         v-if="product.image_url"
-                        :src="product.image_url"
-                        :alt="product.name"
-                        loading="lazy"
-                        class="w-14 h-14 rounded-2xl object-cover shrink-0"
-                    />
+                        type="button"
+                        :title="`Ampliar a foto de ${product.name}`"
+                        :aria-label="`Ampliar a foto de ${product.name}`"
+                        @click="zoom = {
+                            url: product.image_url,
+                            name: product.name,
+                            caption: product.description,
+                        }"
+                        class="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 active:scale-95 transition-transform"
+                    >
+                        <img
+                            :src="product.image_url"
+                            :alt="product.name"
+                            loading="lazy"
+                            class="w-full h-full object-cover"
+                        />
+                        <span class="absolute bottom-0 inset-x-0 flex justify-center pb-0.5 pt-2 bg-gradient-to-t from-black/55 to-transparent">
+                            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <circle cx="11" cy="11" r="7" />
+                                <path stroke-linecap="round" d="M20 20l-3.5-3.5M11 8.5v5M8.5 11h5" />
+                            </svg>
+                        </span>
+                    </button>
                     <span
                         v-else
                         class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
@@ -523,5 +544,6 @@ function submit() {
                 </button>
             </div>
         </template>
+        <ImageLightbox :image="zoom" @close="zoom = null" />
     </PublicLayout>
 </template>

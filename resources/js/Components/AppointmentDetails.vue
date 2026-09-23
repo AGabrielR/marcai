@@ -1,0 +1,163 @@
+<script setup>
+import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
+import StatusBadge from '@/Components/StatusBadge.vue'
+import { formatDate, formatMoney } from '@/format'
+
+const props = defineProps({
+    appointment: { type: Object, default: null },
+})
+
+defineEmits(['close'])
+
+const page = usePage()
+const labels = computed(() => page.props.tenant?.labels || {})
+const sellsProducts = computed(() => Boolean(page.props.tenant?.sells_products))
+
+const items = computed(() => props.appointment?.items || [])
+
+const itemsTotal = computed(() =>
+    items.value.reduce((sum, item) => sum + Number(item.total || 0), 0)
+)
+
+const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
+</script>
+
+<template>
+    <Teleport to="body">
+        <div v-if="appointment" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0">
+            <div class="absolute inset-0 bg-black/50" @click="$emit('close')" />
+
+            <div class="relative surface w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 sm:p-6">
+                <div class="flex items-start gap-3 mb-5">
+                    <div class="min-w-0 flex-1">
+                        <p class="text-base font-bold text-zinc-900 truncate">{{ appointment.customer_name }}</p>
+                        <p class="text-xs text-zinc-400 mt-0.5">
+                            Código {{ appointment.code }}
+                        </p>
+                    </div>
+                    <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
+                    <button
+                        type="button"
+                        title="Fechar"
+                        aria-label="Fechar"
+                        @click="$emit('close')"
+                        class="p-1.5 -mr-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+                        </svg>
+                    </button>
+                </div>
+
+                <dl class="space-y-4">
+                    <div class="surface-quiet px-4 py-3">
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Quando</dt>
+                        <dd class="text-sm font-semibold text-zinc-800 mt-1">
+                            {{ formatDate(appointment.scheduled_date) }} ·
+                            {{ appointment.start_time }} às {{ appointment.end_time }}
+                        </dd>
+                    </div>
+
+                    <div>
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Contato</dt>
+                        <dd class="text-sm text-zinc-700">
+                            <p>{{ appointment.customer_phone }}</p>
+                            <p v-if="appointment.customer_email" class="text-zinc-500 text-xs mt-0.5">
+                                {{ appointment.customer_email }}
+                            </p>
+                            <a
+                                v-if="appointment.whatsapp_url"
+                                :href="appointment.whatsapp_url"
+                                target="_blank"
+                                rel="noopener"
+                                class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold brand-text"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Z" />
+                                </svg>
+                                Falar no WhatsApp
+                            </a>
+                        </dd>
+                    </div>
+
+                    <div v-if="sellsProducts && items.length">
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-2">Itens</dt>
+                        <dd class="space-y-1.5">
+                            <p
+                                v-for="item in items"
+                                :key="item.id"
+                                class="flex items-baseline justify-between gap-3 text-sm text-zinc-700"
+                            >
+                                <span class="min-w-0">
+                                    <span class="font-semibold">{{ item.quantity }}x</span> {{ item.name }}
+                                </span>
+                                <span class="text-zinc-500 shrink-0">{{ formatMoney(item.total) }}</span>
+                            </p>
+                        </dd>
+                    </div>
+
+                    <div v-else-if="appointment.service">
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">
+                            {{ labels.catalog_singular || 'Serviço' }}
+                        </dt>
+                        <dd class="text-sm text-zinc-700">{{ appointment.service.name }}</dd>
+                    </div>
+
+                    <div v-if="appointment.professional">
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Profissional</dt>
+                        <dd class="text-sm text-zinc-700">
+                            {{ appointment.professional.name }}
+                            <span v-if="appointment.professional.role" class="text-zinc-400">
+                                · {{ appointment.professional.role }}
+                            </span>
+                        </dd>
+                    </div>
+
+                    <div v-if="appointment.fulfillment || appointment.location">
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Onde</dt>
+                        <dd class="text-sm text-zinc-700">
+                            <p v-if="appointment.fulfillment" class="font-semibold">{{ appointment.fulfillment.label }}</p>
+                            <p v-if="appointment.delivery_address" class="text-zinc-500 text-xs mt-0.5">
+                                {{ appointment.delivery_address }}
+                            </p>
+                            <p v-if="appointment.location">{{ appointment.location.name }}</p>
+                            <p v-if="appointment.location?.address" class="text-zinc-500 text-xs mt-0.5">
+                                {{ appointment.location.address }}
+                            </p>
+                        </dd>
+                    </div>
+
+                    <div v-if="appointment.notes">
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Observações</dt>
+                        <dd class="text-sm text-zinc-700 whitespace-pre-line">{{ appointment.notes }}</dd>
+                    </div>
+
+                    <div class="surface-sunken border-0 px-4 py-3 space-y-1">
+                        <p v-if="items.length" class="flex justify-between gap-3 text-xs text-zinc-500">
+                            <span>Itens</span>
+                            <span>{{ formatMoney(itemsTotal) }}</span>
+                        </p>
+                        <p v-if="deliveryFee > 0" class="flex justify-between gap-3 text-xs text-zinc-500">
+                            <span>Entrega</span>
+                            <span>{{ formatMoney(deliveryFee) }}</span>
+                        </p>
+                        <p class="flex justify-between gap-3 text-sm font-bold text-zinc-900">
+                            <span>Total</span>
+                            <span>{{ formatMoney(appointment.price) }}</span>
+                        </p>
+                        <p class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
+                            <template v-if="appointment.paid_at">
+                                Pago em {{ appointment.paid_at }}
+                                <template v-if="appointment.payment_method">
+                                    · {{ appointment.payment_method.label }}
+                                </template>
+                            </template>
+                            <template v-else>Pagamento em aberto</template>
+                        </p>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </Teleport>
+</template>

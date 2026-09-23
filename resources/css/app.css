@@ -138,6 +138,10 @@ html {
     -webkit-backdrop-filter: saturate(180%) blur(14px);
 }
 
+.grid > * {
+    min-width: 0;
+}
+
 @utility brand-solid {
     background-color: var(--brand);
     color: var(--brand-contrast);

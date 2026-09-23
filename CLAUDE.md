@@ -978,6 +978,47 @@ O painel é usado no celular, no balcão. Regras:
 > Depois de renomear cor, rode `grep -rnE "[a-z-]*zinc[a-z-]*" resources/ | sort -u` e confira se
 > só sobraram utilitários legítimos.
 
+### Itens de grid precisam de `min-width: 0`
+
+`resources/css/app.css` tem uma regra curta e importante:
+
+```css
+.grid > * { min-width: 0; }
+```
+
+Item de grid nasce com `min-width: auto`, que significa *"não encolho abaixo do meu conteúdo"*. Uma
+lista com hora, nome longo e badge numa linha só fazia a coluna calcular **461px dentro de um
+contêiner de 343px** — a tela do administrador abria torta no celular, com rolagem lateral e sem
+nenhum erro no console. O sintoma para quem usa é ter que afastar o zoom toda hora.
+
+A regra é preventiva: vale para grid novo que ninguém testou no celular ainda. Depois de mexer em
+listagem, meça em vez de olhar:
+
+```js
+document.documentElement.scrollWidth - document.documentElement.clientWidth
+```
+
+Tem que dar **0** em 375px de largura.
+
+### Modais e sobreposições
+
+| Componente | Papel |
+|---|---|
+| `AppointmentDetails.vue` | detalhe completo do agendamento ou pedido, aberto pela listagem |
+| `ImageLightbox.vue` | amplia a foto do produto na tela pública de pedido |
+| `RescheduleDialog.vue` | remarcação a partir da tela de conflitos |
+
+Os três usam `<Teleport to="body">`, porque modal dentro de card com `overflow-hidden` fica cortado.
+
+Duas regras:
+
+1. **Linha de listagem com ação não vira clique inteiro.** Em `Appointments/Index.vue` quem abre o
+   detalhe é um `<button>` em volta **só do conteúdo** — o `<select>` de status e os botões de
+   remover ficam de fora. Clique na linha toda roubaria esses controles.
+2. **Sobreposição que trava a rolagem precisa devolver.** O `ImageLightbox` põe
+   `document.body.style.overflow = 'hidden'` ao abrir e limpa no fechar **e** no `onBeforeUnmount` —
+   sem o segundo, sair da tela com ele aberto deixa a página inteira travada. Tudo em `try/catch`.
+
 ### Abas
 
 ```html
