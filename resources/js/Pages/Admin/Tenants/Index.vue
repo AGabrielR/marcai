@@ -1,6 +1,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
+import axios from 'axios'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
@@ -34,25 +35,20 @@ const tabs = [
     { value: 'inativos', label: 'Inativos', key: 'inactive' },
 ]
 
-function enterPanel(tenant) {
+async function enterPanel(tenant) {
     if (!confirm(`Entrar no painel de "${tenant.name}"? Você vai agir no nome do cliente, e isso fica registrado.`)) {
         return
     }
 
-    // Navegação de verdade, não XHR: a resposta redireciona para o subdomínio do
-    // cliente, e requisição via axios não atravessa origem — o Inertia tomaria CORS.
-    const form = document.createElement('form')
-    form.method = 'POST'
-    form.action = `/admin/clientes/${tenant.id}/entrar`
-
-    const token = document.createElement('input')
-    token.type = 'hidden'
-    token.name = '_token'
-    token.value = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-
-    form.appendChild(token)
-    document.body.appendChild(form)
-    form.submit()
+    // Pede o link por axios, que manda o X-XSRF-TOKEN lido do cookie — sempre atual,
+    // ao contrário da <meta> da página, que não acompanha navegação de SPA. E navega
+    // na mão, porque a resposta leva para outra origem e XHR nao atravessa origem.
+    try {
+        const { data } = await axios.post(`/admin/clientes/${tenant.id}/entrar`)
+        window.location.assign(data.url)
+    } catch (error) {
+        alert(error?.response?.data?.error || 'Não deu para entrar no painel deste cliente.')
+    }
 }
 
 function toggle(tenant) {

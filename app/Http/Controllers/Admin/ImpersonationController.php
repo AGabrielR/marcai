@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\TenantContext;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -19,7 +20,7 @@ class ImpersonationController extends Controller
 
     public function __construct(protected TenantContext $context) {}
 
-    public function start(Tenant $tenant): RedirectResponse
+    public function start(Tenant $tenant): JsonResponse
     {
         $admin = Auth::user();
 
@@ -28,7 +29,9 @@ class ImpersonationController extends Controller
         $owner = $this->owner($tenant);
 
         if (! $owner) {
-            return back()->with('error', 'Este cliente ainda não tem um acesso criado. Cadastre o dono antes de entrar no painel.');
+            return response()->json([
+                'error' => 'Este cliente ainda não tem um acesso criado. Cadastre o dono antes de entrar no painel.',
+            ], 422);
         }
 
         $link = URL::temporarySignedRoute(
@@ -43,7 +46,7 @@ class ImpersonationController extends Controller
             'tenant_id' => $tenant->id,
         ]);
 
-        return redirect()->away(rtrim($tenant->url, '/').$link);
+        return response()->json(['url' => rtrim($tenant->url, '/').$link]);
     }
 
     public function enter(Request $request): RedirectResponse
@@ -81,7 +84,7 @@ class ImpersonationController extends Controller
         return redirect()->route('panel.dashboard');
     }
 
-    public function leave(Request $request): RedirectResponse
+    public function leave(Request $request): JsonResponse
     {
         $impersonator = $request->session()->get('impersonator');
 
@@ -93,7 +96,7 @@ class ImpersonationController extends Controller
             Log::info('admin saiu do painel do cliente', ['admin_id' => $impersonator['id']]);
         }
 
-        return redirect()->away(rtrim(config('app.url'), '/').'/admin/tenants');
+        return response()->json(['url' => rtrim(config('app.url'), '/').'/admin/tenants']);
     }
 
     protected function owner(Tenant $tenant): ?User

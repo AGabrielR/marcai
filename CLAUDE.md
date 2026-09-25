@@ -685,9 +685,12 @@ Quatro coisas que não podem mudar:
 1. **A assinatura é relativa dos dois lados.** Gerada com `absolute: false` e conferida com
    `hasValidSignature(absolute: false)` e `signed:relative`. Misturar os dois faz a validação
    falhar sempre — a URL é montada num host e aberta em outro.
-2. **Entrar e sair usam formulário, não `router.post()`.** A resposta redireciona para **outra
-   origem**, e o XHR do Inertia é barrado por CORS: o botão não faz nada além de erro no console.
-   Dez testes de backend passavam com esse bug — só o navegador pegou.
+2. **Entrar e sair pedem o link por `axios` e navegam com `window.location`.** Duas armadilhas,
+   uma de cada vez: devolver **redirecionamento** para outra origem faz o XHR do Inertia tomar
+   CORS; e mandar por **formulário com `_token` da `<meta>`** dá **419**, porque essa tag é
+   renderizada no carregamento da página e não acompanha navegação de SPA. O `axios` manda o
+   `X-XSRF-TOKEN` lido do cookie, que é sempre o da sessão vigente, e o endpoint responde **JSON
+   com a url**. Os testes de backend passavam nos dois bugs — só o navegador pegou.
 3. **Entramos como o dono, não como o administrador.** Assim `EnsureTenantUser` continua valendo
    sem exceção, e nenhuma tela do painel precisa saber que é um administrador ali dentro.
 4. **A faixa âmbar avisando não é enfeite.** O que for feito ali fica registrado no nome do

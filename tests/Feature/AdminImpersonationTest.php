@@ -39,6 +39,18 @@ class AdminImpersonationTest extends TenantTestCase
         );
     }
 
+    public function test_the_admin_gets_a_link_to_the_client_host(): void
+    {
+        $response = $this->actingAs($this->admin)
+            ->post("/admin/clientes/{$this->client->id}/entrar")
+            ->assertOk();
+
+        $url = $response->json('url');
+
+        $this->assertStringStartsWith($this->client->url, $url);
+        $this->assertStringContainsString('signature=', $url);
+    }
+
     public function test_the_admin_lands_inside_the_client_panel(): void
     {
         $this->get($this->tenantUrl($this->client, $this->link()))
@@ -114,7 +126,8 @@ class AdminImpersonationTest extends TenantTestCase
         $this->get($this->tenantUrl($this->client, $this->link()));
 
         $this->post($this->tenantUrl($this->client, '/painel/sair-do-cliente'))
-            ->assertRedirect(rtrim(config('app.url'), '/').'/admin/tenants');
+            ->assertOk()
+            ->assertJson(['url' => rtrim(config('app.url'), '/').'/admin/tenants']);
 
         $this->assertFalse(auth()->check());
     }
@@ -125,6 +138,7 @@ class AdminImpersonationTest extends TenantTestCase
 
         $this->actingAs($this->admin)
             ->post("/admin/clientes/{$orphan->id}/entrar")
-            ->assertSessionHas('error');
+            ->assertStatus(422)
+            ->assertJsonStructure(['error']);
     }
 }
