@@ -63,7 +63,15 @@ function submit() {
             <form @submit.prevent="submit" class="bg-white rounded-2xl border border-zinc-200 p-6 space-y-5">
                 <div>
                     <InputLabel value="E-mail ou telefone" required />
-                    <TextInput v-model="form.login" type="text" autocomplete="username" />
+                    <TextInput
+                        v-model="form.login"
+                        type="text"
+                        autocomplete="username"
+                        placeholder="voce@email.com ou (67) 99999-9999"
+                    />
+                    <p v-if="!form.errors.login" class="text-xs text-zinc-500 mt-1.5">
+                        No telefone, informe o DDD. Pode digitar com ou sem pontuação.
+                    </p>
                     <InputError :message="form.errors.login" />
                 </div>
 
