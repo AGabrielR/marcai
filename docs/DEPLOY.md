@@ -268,6 +268,23 @@ o estágio deriva da imagem final, ele reaproveita as camadas já construídas �
 > dependências de desenvolvimento, a pasta `tests` e rodando como `root`, porque o estágio de
 > teste faz `USER root` e nunca volta. Estágio novo depois do `app` exige conferir essa linha.
 
+### Falha passageira não pode travar o deploy para sempre
+
+O `pecl install redis` quebrou uma vez com *"does not have REST dependency information available"* —
+metadado do canal PECL, nada a ver com o código. Num container limpo, minutos depois, instalou
+normalmente.
+
+O problema não foi a falha em si: era o script marcar o commit como falho e **não tentar de novo até
+chegar commit novo**. Uma instabilidade de trinta segundos num repositório externo bloquearia todos
+os deploys seguintes, com uma mensagem que não aponta para nada que você fez.
+
+Hoje o contador fica no `.git/marcai-failed` (`<sha> <tentativas>`) e o script tenta **3 vezes**
+antes de desistir. Commit novo zera a contagem. Teste que falha de verdade continua barrando — só
+gasta três ciclos de dois minutos antes de parar.
+
+A versão da extensão também está fixada (`pecl install redis-6.3.0`): build que depende do que o
+PECL resolve servir naquele dia não é reproduzível.
+
 ### O volume que congelou o frontend
 
 `app_public` é um volume nomeado montado sobre `public/` — é como o nginx alcança os arquivos

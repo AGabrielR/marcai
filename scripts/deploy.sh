@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+MAX_ATTEMPTS=3
+
 main() {
     local root branch compose lock deployed_file failed_file
     root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -39,16 +41,30 @@ main() {
         exit 0
     fi
 
-    if [ "$remote" = "$failed" ] && [ "$forced" -eq 0 ]; then
-        echo "[$(date -Is)] ${remote:0:7} já falhou antes, aguardando commit novo"
-        exit 0
+    local attempts=0
+
+    if [ "${failed%% *}" = "$remote" ]; then
+        attempts="${failed##* }"
+
+        if [ "$attempts" -ge "$MAX_ATTEMPTS" ] && [ "$forced" -eq 0 ]; then
+            echo "[$(date -Is)] ${remote:0:7} falhou $attempts vezes, aguardando commit novo"
+            exit 0
+        fi
     fi
 
-    echo "[$(date -Is)] deploy ${deployed:0:7} -> ${remote:0:7}"
+    echo "[$(date -Is)] deploy ${deployed:0:7} -> ${remote:0:7} (tentativa $((attempts + 1)) de $MAX_ATTEMPTS)"
 
     if ! deploy "$branch" "$compose"; then
-        echo "$remote" > "$failed_file"
-        echo "[$(date -Is)] FALHOU em ${remote:0:7} — a versão anterior continua no ar"
+        attempts=$((attempts + 1))
+        echo "$remote $attempts" > "$failed_file"
+
+        if [ "$attempts" -lt "$MAX_ATTEMPTS" ]; then
+            echo "[$(date -Is)] FALHOU em ${remote:0:7} (tentativa $attempts) — tenta de novo no proximo ciclo"
+        else
+            echo "[$(date -Is)] FALHOU em ${remote:0:7} $attempts vezes — desistindo ate vir commit novo"
+        fi
+
+        echo "[$(date -Is)] a versao anterior continua no ar"
         exit 1
     fi
 
