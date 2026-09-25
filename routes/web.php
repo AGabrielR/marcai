@@ -81,6 +81,8 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::post('/financeiro/custos', [BillingController::class, 'storeCost'])->name('billing.costs.store');
     Route::put('/financeiro/custos/{cost}', [BillingController::class, 'updateCost'])->name('billing.costs.update');
     Route::delete('/financeiro/custos/{cost}', [BillingController::class, 'destroyCost'])->name('billing.costs.destroy');
+    Route::post('/financeiro/alteracoes/{change}/aprovar', [BillingController::class, 'approveChange'])->name('billing.changes.approve');
+    Route::post('/financeiro/alteracoes/{change}/recusar', [BillingController::class, 'rejectChange'])->name('billing.changes.reject');
     Route::post('/financeiro/assinaturas', [BillingController::class, 'storeSubscription'])->name('billing.subscriptions.store');
     Route::put('/financeiro/assinaturas/{subscription}', [BillingController::class, 'updateSubscription'])->name('billing.subscriptions.update');
     Route::delete('/financeiro/assinaturas/{subscription}', [BillingController::class, 'destroySubscription'])->name('billing.subscriptions.destroy');

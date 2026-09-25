@@ -11,22 +11,30 @@ use App\Http\Requests\Billing\StorePlanRequest;
 use App\Http\Requests\Billing\StoreSubscriptionRequest;
 use App\Models\Partner;
 use App\Models\Plan;
+use App\Models\SubscriptionChangeRequest;
 use App\Models\PlatformCost;
 use App\Models\Subscription;
 use App\Models\Tenant;
 use App\Services\BillingService;
+use App\Services\SubscriptionChangeService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class BillingController extends Controller
 {
-    public function __construct(protected BillingService $billing) {}
+    public function __construct(protected BillingService $billing,
+        protected SubscriptionChangeService $changes,
+    ) {}
 
     public function index(): Response
     {
         return Inertia::render('Admin/Billing', [
+            'pendingChanges' => $this->changes->pending()
+                ->map(fn ($item) => $this->changes->describe($item))
+                ->values(),
             'summary' => $this->billing->summary(),
             'tenants' => $this->billing->byTenant(),
             'partners' => $this->billing->byPartner(),
@@ -59,6 +67,9 @@ class BillingController extends Controller
                 'plans' => Plan::active()->ordered()->get(['id', 'name', 'price', 'commission']),
                 'partners' => Partner::active()->orderBy('name')->get(['id', 'name']),
                 'statuses' => SubscriptionStatus::options(),
+            'pendingChanges' => $this->changes->pending()
+                ->map(fn ($item) => $this->changes->describe($item))
+                ->values(),
                 'recurrences' => CostRecurrence::options(),
             ],
         ]);
@@ -149,5 +160,19 @@ class BillingController extends Controller
         $this->billing->delete($subscription);
 
         return back()->with('success', 'Assinatura removida.');
+    }
+
+    public function approveChange(SubscriptionChangeRequest $change): RedirectResponse
+    {
+        $this->changes->approve($change, \Illuminate\Support\Facades\Auth::user());
+
+        return back()->with('success', 'Alteração aprovada.');
+    }
+
+    public function rejectChange(Request $request, SubscriptionChangeRequest $change): RedirectResponse
+    {
+        $this->changes->reject($change, \Illuminate\Support\Facades\Auth::user(), $request->string('note')->toString() ?: null);
+
+        return back()->with('success', 'Alteração recusada.');
     }
 }

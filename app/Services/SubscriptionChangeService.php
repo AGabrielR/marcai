@@ -1,0 +1,139 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ChangeRequestStatus;
+use App\Models\Plan;
+use App\Models\SubscriptionChangeRequest;
+use App\Models\Tenant;
+use App\Models\User;
+use Illuminate\Support\Collection;
+
+class SubscriptionChangeService
+{
+    public const WATCHED = ['plan_id', 'subscription_status', 'subscription_price'];
+
+    public function __construct(protected BillingService $billing) {}
+
+    public function diff(Tenant $tenant, array $data): array
+    {
+        $subscription = $tenant->subscription;
+
+        if (! $subscription) {
+            return [];
+        }
+
+        $current = [
+            'plan_id' => $subscription->plan_id,
+            'subscription_status' => $subscription->status->value,
+            'subscription_price' => (float) $subscription->price,
+        ];
+
+        $changes = [];
+
+        foreach (self::WATCHED as $field) {
+            if (! array_key_exists($field, $data) || $data[$field] === null) {
+                continue;
+            }
+
+            $new = $field === 'subscription_price' ? (float) $data[$field] : (int) $data[$field];
+
+            if ($new !== $current[$field]) {
+                $changes[$field] = ['from' => $current[$field], 'to' => $new];
+            }
+        }
+
+        return $changes;
+    }
+
+    public function request(Tenant $tenant, User $user, array $changes): SubscriptionChangeRequest
+    {
+        SubscriptionChangeRequest::where('tenant_id', $tenant->id)->pending()->delete();
+
+        return SubscriptionChangeRequest::create([
+            'tenant_id' => $tenant->id,
+            'requested_by_id' => $user->id,
+            'status' => ChangeRequestStatus::Pendente,
+            'changes' => $changes,
+        ]);
+    }
+
+    public function approve(SubscriptionChangeRequest $request, User $admin): void
+    {
+        $subscription = $request->tenant?->subscription;
+
+        if ($subscription) {
+            $payload = [];
+
+            foreach ($request->changes as $field => $move) {
+                $payload[match ($field) {
+                    'plan_id' => 'plan_id',
+                    'subscription_status' => 'status',
+                    'subscription_price' => 'price',
+                }] = $move['to'];
+            }
+
+            $this->billing->update($subscription, $payload);
+        }
+
+        $request->update([
+            'status' => ChangeRequestStatus::Aprovada,
+            'reviewed_by_id' => $admin->id,
+            'reviewed_at' => now(),
+        ]);
+    }
+
+    public function reject(SubscriptionChangeRequest $request, User $admin, ?string $note = null): void
+    {
+        $request->update([
+            'status' => ChangeRequestStatus::Recusada,
+            'reviewed_by_id' => $admin->id,
+            'reviewed_at' => now(),
+            'note' => $note,
+        ]);
+    }
+
+    public function pending(): Collection
+    {
+        return SubscriptionChangeRequest::query()
+            ->pending()
+            ->with(['tenant', 'requestedBy'])
+            ->latest()
+            ->get();
+    }
+
+    public function describe(SubscriptionChangeRequest $request): array
+    {
+        $plans = Plan::withTrashed()->pluck('name', 'id');
+
+        $lines = [];
+
+        foreach ($request->changes as $field => $move) {
+            $lines[] = match ($field) {
+                'plan_id' => [
+                    'label' => 'Plano',
+                    'from' => $plans[$move['from']] ?? '—',
+                    'to' => $plans[$move['to']] ?? '—',
+                ],
+                'subscription_status' => [
+                    'label' => 'Situação',
+                    'from' => \App\Enums\SubscriptionStatus::from($move['from'])->label(),
+                    'to' => \App\Enums\SubscriptionStatus::from($move['to'])->label(),
+                ],
+                'subscription_price' => [
+                    'label' => 'Mensalidade',
+                    'from' => 'R$ '.number_format((float) $move['from'], 2, ',', '.'),
+                    'to' => 'R$ '.number_format((float) $move['to'], 2, ',', '.'),
+                ],
+            };
+        }
+
+        return [
+            'id' => $request->id,
+            'tenant' => ['id' => $request->tenant?->id, 'name' => $request->tenant?->name],
+            'requested_by' => $request->requestedBy?->name,
+            'created_at' => \App\Support\BrazilianDate::dateTime($request->created_at),
+            'lines' => $lines,
+        ];
+    }
+}

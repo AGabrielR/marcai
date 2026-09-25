@@ -20,7 +20,22 @@ const props = defineProps({
     plans: { type: Array, default: () => [] },
     costs: { type: Array, default: () => [] },
     options: { type: Object, required: true },
+    pendingChanges: { type: Array, default: () => [] },
 })
+
+function approveChange(id) {
+    router.post(`/admin/financeiro/alteracoes/${id}/aprovar`, {}, { preserveScroll: true })
+}
+
+function rejectChange(id) {
+    const note = prompt('Motivo da recusa (opcional):')
+
+    if (note === null) {
+        return
+    }
+
+    router.post(`/admin/financeiro/alteracoes/${id}/recusar`, { note }, { preserveScroll: true })
+}
 
 const tab = ref('overview')
 
@@ -166,6 +181,54 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 {{ item.label }}
             </button>
         </div>
+
+        <section v-if="pendingChanges.length" class="surface p-5 sm:p-6 mb-6 ring-2 ring-amber-200">
+            <h2 class="text-sm font-bold text-zinc-800 mb-1">
+                Alterações aguardando você ({{ pendingChanges.length }})
+            </h2>
+            <p class="text-xs text-zinc-500 mb-5">
+                Pedidas por vendedores. Nada muda na assinatura até você aprovar.
+            </p>
+
+            <div class="space-y-3">
+                <div v-for="change in pendingChanges" :key="change.id" class="surface-quiet px-4 py-4">
+                    <div class="flex flex-col sm:flex-row sm:items-start gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-zinc-800 text-sm">{{ change.tenant.name }}</p>
+                            <p class="text-xs text-zinc-400 mt-0.5">
+                                {{ change.requested_by }} · {{ change.created_at }}
+                            </p>
+
+                            <ul class="mt-3 space-y-1">
+                                <li v-for="(line, i) in change.lines" :key="i" class="text-xs text-zinc-600">
+                                    <span class="font-semibold text-zinc-700">{{ line.label }}:</span>
+                                    <span class="text-zinc-400 line-through">{{ line.from }}</span>
+                                    <span class="mx-1">→</span>
+                                    <span class="font-semibold text-zinc-800">{{ line.to }}</span>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <div class="flex gap-2 shrink-0">
+                            <button
+                                type="button"
+                                @click="approveChange(change.id)"
+                                class="px-4 py-2 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
+                            >
+                                Aprovar
+                            </button>
+                            <button
+                                type="button"
+                                @click="rejectChange(change.id)"
+                                class="px-4 py-2 rounded-full bg-white ring-1 ring-zinc-200 text-zinc-600 hover:bg-zinc-50 text-xs font-semibold transition-colors"
+                            >
+                                Recusar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
         <section v-show="tab === 'overview'" class="space-y-6">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">

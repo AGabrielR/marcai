@@ -12,6 +12,7 @@ use App\Models\Partner;
 use App\Models\Plan;
 use App\Models\Tenant;
 use App\Services\BillingService;
+use App\Services\SubscriptionChangeService;
 use App\Services\TenantService;
 use App\Support\BrazilianDate;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,7 @@ class TenantController extends Controller
     public function __construct(
         protected TenantService $tenants,
         protected BillingService $billing,
+        protected SubscriptionChangeService $changes,
     ) {}
 
     protected function sellerPartnerId(): ?int
@@ -197,6 +199,17 @@ class TenantController extends Controller
         }
 
         $sellerPartnerId = $this->sellerPartnerId();
+        $existingBefore = $tenant->subscription;
+
+        if ($sellerPartnerId !== null && $existingBefore) {
+            $changes = $this->changes->diff($tenant, $data);
+
+            if ($changes !== []) {
+                $this->changes->request($tenant, \Illuminate\Support\Facades\Auth::user(), $changes);
+            }
+
+            return;
+        }
 
         $payload = [
             'tenant_id' => $tenant->id,
