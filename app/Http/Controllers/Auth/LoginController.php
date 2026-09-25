@@ -52,7 +52,7 @@ class LoginController extends Controller
             ]);
         }
 
-        if (! $tenant && ! $user->isAdmin()) {
+        if (! $tenant && ! $user->isAdmin() && ! $user->sellsForPartner()) {
             Auth::logout();
 
             throw ValidationException::withMessages([
@@ -62,7 +62,11 @@ class LoginController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended($tenant ? route('panel.dashboard') : route('admin.dashboard'));
+        if ($tenant) {
+            return redirect()->intended(route('panel.dashboard'));
+        }
+
+        return redirect()->intended($user->isSeller() ? route('admin.sales') : route('admin.dashboard'));
     }
 
     public function destroy(Request $request): RedirectResponse

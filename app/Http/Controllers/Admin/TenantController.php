@@ -26,6 +26,24 @@ class TenantController extends Controller
         protected BillingService $billing,
     ) {}
 
+    protected function sellerPartnerId(): ?int
+    {
+        $user = \Illuminate\Support\Facades\Auth::user();
+
+        return $user && $user->isSeller() ? $user->partner_id : null;
+    }
+
+    protected function guardSellerAccess(Tenant $tenant): void
+    {
+        $partnerId = $this->sellerPartnerId();
+
+        if ($partnerId === null) {
+            return;
+        }
+
+        abort_unless($tenant->subscription?->partner_id === $partnerId, 403);
+    }
+
     protected function planOptions(): array
     {
         return [
@@ -59,10 +77,19 @@ class TenantController extends Controller
         $search = $request->string('search')->toString() ?: null;
         $status = $request->string('status')->toString() ?: null;
 
+        $partnerId = $this->sellerPartnerId();
+
+        $tenants = $this->tenants->getAll($search, $status)
+            ->when($partnerId !== null, fn ($items) => $items->filter(
+                fn (Tenant $tenant) => $tenant->subscription?->partner_id === $partnerId
+            ))
+            ->values();
+
         return Inertia::render('Admin/Tenants/Index', [
-            'tenants' => $this->tenants->getAll($search, $status)->map(fn (Tenant $tenant) => $this->format($tenant)),
+            'tenants' => $tenants->map(fn (Tenant $tenant) => $this->format($tenant)),
             'filters' => ['search' => $search, 'status' => $status],
-            'metrics' => $this->tenants->metrics(),
+            'metrics' => $partnerId === null ? $this->tenants->metrics() : null,
+            'isSeller' => $partnerId !== null,
         ]);
     }
 
@@ -89,6 +116,8 @@ class TenantController extends Controller
 
     public function edit(Tenant $tenant): Response
     {
+        $this->guardSellerAccess($tenant);
+
         $owner = $tenant->users()->where('role', UserRole::Cliente->value)->orderBy('id')->first();
 
         return Inertia::render('Admin/Tenants/Edit', [
@@ -105,6 +134,8 @@ class TenantController extends Controller
 
     public function update(UpdateTenantRequest $request, Tenant $tenant): RedirectResponse
     {
+        $this->guardSellerAccess($tenant);
+
         $data = $request->validated();
 
         $this->tenants->update($tenant, collect($data)->except([
@@ -122,6 +153,8 @@ class TenantController extends Controller
 
     public function toggle(Tenant $tenant): RedirectResponse
     {
+        $this->guardSellerAccess($tenant);
+
         $tenant = $this->tenants->toggleActive($tenant);
 
         return back()->with('success', $tenant->active ? 'Cliente ativado.' : 'Cliente inativado.');
@@ -129,6 +162,8 @@ class TenantController extends Controller
 
     public function destroy(Tenant $tenant): RedirectResponse
     {
+        $this->guardSellerAccess($tenant);
+
         $this->tenants->delete($tenant);
 
         return redirect()
@@ -161,10 +196,12 @@ class TenantController extends Controller
             return;
         }
 
+        $sellerPartnerId = $this->sellerPartnerId();
+
         $payload = [
             'tenant_id' => $tenant->id,
             'plan_id' => $data['plan_id'],
-            'partner_id' => $data['partner_id'] ?? null,
+            'partner_id' => $sellerPartnerId ?? ($data['partner_id'] ?? null),
             'status' => $data['subscription_status'] ?? SubscriptionStatus::Teste->value,
             'price' => $data['subscription_price'] ?? null,
             'commission' => $data['subscription_commission'] ?? null,

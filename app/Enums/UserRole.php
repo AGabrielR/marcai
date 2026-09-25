@@ -6,12 +6,14 @@ enum UserRole: int
 {
     case Admin = 1;
     case Cliente = 2;
+    case Vendedor = 3;
 
     public function label(): string
     {
         return match ($this) {
             self::Admin => 'Administrador',
             self::Cliente => 'Cliente',
+            self::Vendedor => 'Vendedor',
         };
     }
 

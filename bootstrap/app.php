@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAdmin;
+use App\Http\Middleware\EnsureSalesAccess;
 use App\Http\Middleware\EnsureCentral;
 use App\Http\Middleware\EnsureTenant;
 use App\Http\Middleware\EnsureTenantUser;
@@ -35,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant' => EnsureTenant::class,
             'central' => EnsureCentral::class,
             'admin' => EnsureAdmin::class,
+            'sales' => EnsureSalesAccess::class,
             'tenant.user' => EnsureTenantUser::class,
         ]);
 
@@ -42,6 +44,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectUsersTo(function () {
             $user = auth()->user();
+
+            if ($user && $user->isSeller()) {
+                return route('admin.sales');
+            }
 
             return $user && $user->isAdmin()
                 ? route('admin.dashboard')

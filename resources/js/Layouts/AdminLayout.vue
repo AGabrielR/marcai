@@ -15,7 +15,25 @@ const sidebarOpen = ref(false)
 const user = computed(() => page.props.auth?.user)
 const currentPath = computed(() => page.props.currentPath || '')
 
-const navigation = [
+const isSeller = computed(() => page.props.auth?.user?.is_seller === true)
+
+const navigation = computed(() => isSeller.value ? [
+    {
+        label: 'Minhas vendas',
+        href: '/admin/minhas-vendas',
+        icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
+    },
+    {
+        label: 'Meus clientes',
+        href: '/admin/tenants',
+        icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+    },
+    {
+        label: 'Minha conta',
+        href: '/admin/minha-conta',
+        icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
+    },
+] : [
     {
         label: 'Visão geral',
         href: '/admin/dashboard',
@@ -41,7 +59,7 @@ const navigation = [
         href: '/admin/minha-conta',
         icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
     },
-]
+])
 
 function isActive(href) {
     return currentPath.value === href || currentPath.value.startsWith(href + '/')

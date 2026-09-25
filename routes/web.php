@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
+use App\Http\Controllers\Admin\SalesController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Auth\LoginController;
@@ -83,6 +84,11 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::post('/financeiro/assinaturas', [BillingController::class, 'storeSubscription'])->name('billing.subscriptions.store');
     Route::put('/financeiro/assinaturas/{subscription}', [BillingController::class, 'updateSubscription'])->name('billing.subscriptions.update');
     Route::delete('/financeiro/assinaturas/{subscription}', [BillingController::class, 'destroySubscription'])->name('billing.subscriptions.destroy');
+
+});
+
+Route::middleware(['central', 'auth', 'sales'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/minhas-vendas', [SalesController::class, 'index'])->name('sales');
 
     Route::resource('tenants', TenantController::class)->except(['show'])->parameters(['tenants' => 'tenant']);
     Route::patch('tenants/{tenant}/toggle', [TenantController::class, 'toggle'])->name('tenants.toggle');

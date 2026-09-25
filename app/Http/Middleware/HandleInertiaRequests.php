@@ -36,6 +36,8 @@ class HandleInertiaRequests extends Middleware
                     'role' => $user->role->value,
                     'role_label' => $user->role->label(),
                     'tenant_id' => $user->tenant_id,
+                    'is_seller' => $user->isSeller(),
+                    'partner_name' => $user->partner?->name,
                 ] : null,
             ],
             'tenant' => $tenant ? [

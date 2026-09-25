@@ -19,6 +19,7 @@ class User extends Authenticatable
         'email',
         'password',
         'role',
+        'partner_id',
         'active',
     ];
 
@@ -45,6 +46,21 @@ class User extends Authenticatable
     public function isAdmin(): bool
     {
         return $this->role === UserRole::Admin;
+    }
+
+    public function isSeller(): bool
+    {
+        return $this->role === UserRole::Vendedor;
+    }
+
+    public function sellsForPartner(): bool
+    {
+        return $this->isSeller() && $this->partner_id !== null;
+    }
+
+    public function partner(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(\App\Models\Partner::class);
     }
 
     public function isCliente(): bool
