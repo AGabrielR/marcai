@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
-import { pushSubscribed, subscribeToPush, unsubscribeFromPush } from '@/pwa'
+import { isIos, isStandalone, pushDiagnostic, pushSubscribed, subscribeToPush, unsubscribeFromPush } from '@/pwa'
 import {
     clearHistory,
     history,
@@ -117,9 +117,12 @@ async function togglePush(force = null) {
 
     busy.value = true
 
-    push.value = next
-        ? await subscribeToPush(page.props.push.public_key)
-        : !(await unsubscribeFromPush())
+    if (next) {
+        const result = await subscribeToPush(page.props.push.public_key)
+        push.value = result.ok
+    } else {
+        push.value = !(await unsubscribeFromPush())
+    }
 
     busy.value = false
 }
@@ -229,6 +232,15 @@ function toggleSound() {
                             {{ push ? 'Avisa com o app fechado' : 'Só com o painel aberto' }}
                         </span>
                     </button>
+
+                    <p v-if="pushDiagnostic" class="text-xs text-amber-600 leading-relaxed">
+                        {{ pushDiagnostic }}
+                    </p>
+
+                    <p v-if="isIos && !isStandalone" class="text-xs text-zinc-500 leading-relaxed">
+                        No iPhone, o aviso com o app fechado só funciona depois de instalar na tela de início:
+                        toque em compartilhar e em "Adicionar à Tela de Início".
+                    </p>
 
                     <button
                         type="button"

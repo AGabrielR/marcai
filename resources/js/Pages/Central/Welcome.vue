@@ -242,15 +242,16 @@ const modes = [
             <div class="hidden lg:block shrink-0">
                 <div class="float-soft relative">
                     <div class="absolute -inset-10 bg-teal-500/20 blur-3xl rounded-full" />
-                    <div class="relative w-[280px] rounded-[2.5rem] bg-zinc-900 p-2.5 ring-1 ring-white/15 shadow-2xl shadow-black/60">
-                        <div class="absolute top-4 left-1/2 -translate-x-1/2 w-24 h-5 bg-zinc-900 rounded-full z-10" />
-                        <img
-                            :src="painelMobile"
-                            alt="Painel do Marcaí no celular"
-                            width="560"
-                            height="1212"
-                            class="w-full rounded-[2rem] block"
-                        />
+                    <div class="relative w-[280px] rounded-[2.6rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
+                        <div class="rounded-[2.45rem] bg-black p-2">
+                            <img
+                                :src="painelMobile"
+                                alt="Painel do Marcaí no celular"
+                                width="780"
+                                height="1688"
+                                class="w-full rounded-[1.9rem] block"
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
@@ -290,11 +291,12 @@ const modes = [
                     <div class="mx-auto lg:mx-0 relative shrink-0">
                         <div class="absolute -inset-8 bg-teal-500/15 blur-3xl rounded-full" />
                         <div
-                            class="relative w-[240px] sm:w-[268px] rounded-[2.2rem] bg-zinc-900 p-2 ring-1 ring-white/15 shadow-2xl shadow-black/60"
+                            class="relative w-[240px] sm:w-[268px] rounded-[2.4rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60"
                             @mouseenter="paused = true"
                             @mouseleave="paused = false"
                         >
-                            <div class="relative overflow-hidden rounded-[1.8rem] aspect-[560/1212] bg-zinc-950">
+                            <div class="rounded-[2.25rem] bg-black p-1.5">
+                            <div class="relative overflow-hidden rounded-[1.9rem] aspect-[780/1688] bg-zinc-950">
                                 <img
                                     v-for="(item, index) in flow"
                                     :key="item.label"
@@ -304,6 +306,7 @@ const modes = [
                                     class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700"
                                     :class="currentStep.label === item.label ? 'opacity-100' : 'opacity-0'"
                                 />
+                            </div>
                             </div>
                         </div>
                     </div>
