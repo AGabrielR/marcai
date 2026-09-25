@@ -10,6 +10,7 @@ const props = defineProps({
     tenants: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
     metrics: { type: Object, default: null },
+    isSeller: { type: Boolean, default: false },
 })
 
 const search = ref(props.filters.search || '')
@@ -34,11 +35,21 @@ const tabs = [
 ]
 
 function toggle(tenant) {
+    const acao = tenant.active ? 'inativar' : 'ativar'
+
+    if (props.isSeller && !confirm(`Pedir para ${acao} o cliente "${tenant.name}"? A mudança só acontece depois da aprovação.`)) {
+        return
+    }
+
     router.patch(`/admin/tenants/${tenant.id}/toggle`, {}, { preserveScroll: true })
 }
 
 function destroy(tenant) {
-    if (!confirm(`Remover o cliente "${tenant.name}"? Os agendamentos dele deixarão de ser acessíveis.`)) {
+    const pergunta = props.isSeller
+        ? `Pedir a exclusão do cliente "${tenant.name}"? Nada é removido até a aprovação.`
+        : `Remover o cliente "${tenant.name}"? Os agendamentos dele deixarão de ser acessíveis.`
+
+    if (!confirm(pergunta)) {
         return
     }
 
@@ -127,7 +138,9 @@ function destroy(tenant) {
                     <button
                         type="button"
                         @click="toggle(tenant)"
-                        :title="tenant.active ? 'Inativar cliente' : 'Ativar cliente'"
+                        :title="isSeller
+                            ? (tenant.active ? 'Pedir inativação do cliente' : 'Pedir ativação do cliente')
+                            : (tenant.active ? 'Inativar cliente' : 'Ativar cliente')"
                         class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -146,7 +159,7 @@ function destroy(tenant) {
                     <button
                         type="button"
                         @click="destroy(tenant)"
-                        title="Remover cliente"
+                        :title="isSeller ? 'Pedir exclusão do cliente' : 'Remover cliente'"
                         class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">

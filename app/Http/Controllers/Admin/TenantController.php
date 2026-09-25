@@ -157,6 +157,14 @@ class TenantController extends Controller
     {
         $this->guardSellerAccess($tenant);
 
+        if ($this->sellerPartnerId() !== null) {
+            $this->changes->requestDeactivation($tenant, \Illuminate\Support\Facades\Auth::user());
+
+            return back()->with('success', $tenant->active
+                ? 'Pedido de inativação enviado para aprovação.'
+                : 'Pedido de ativação enviado para aprovação.');
+        }
+
         $tenant = $this->tenants->toggleActive($tenant);
 
         return back()->with('success', $tenant->active ? 'Cliente ativado.' : 'Cliente inativado.');
@@ -165,6 +173,14 @@ class TenantController extends Controller
     public function destroy(Tenant $tenant): RedirectResponse
     {
         $this->guardSellerAccess($tenant);
+
+        if ($this->sellerPartnerId() !== null) {
+            $this->changes->requestRemoval($tenant, \Illuminate\Support\Facades\Auth::user());
+
+            return redirect()
+                ->route('admin.tenants.index')
+                ->with('success', 'Pedido de exclusão enviado para aprovação.');
+        }
 
         $this->tenants->delete($tenant);
 

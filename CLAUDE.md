@@ -666,6 +666,30 @@ Três travas que têm teste:
    vale na hora; qualquer alteração posterior de plano, preço ou situação cria um
    `SubscriptionChangeRequest` e **nada muda** até o administrador aprovar no Financeiro.
 
+### O que o vendedor pode, exatamente
+
+| Pode | Não pode (403, nunca redirect) |
+|---|---|
+| `/admin/minhas-vendas` — carteira, faixa e progresso | `/admin/financeiro` |
+| `/admin/tenants` — listar, **criar** e editar os próprios | `/admin/relatorios` |
+| `/admin/minha-conta` — trocar a própria senha | `/admin/dashboard` |
+
+**Inativar e excluir cliente não são ações dele.** As duas viram
+`SubscriptionChangeRequest` (`tenant_active` e `tenant_removal`) e **nada acontece** até o
+administrador aprovar no Financeiro — mesmo caminho da troca de plano. `approve()` decide pelo
+campo presente: `tenant_removal` apaga o cliente, `tenant_active` alterna a situação, e qualquer
+outro campo cai no ramo da assinatura.
+
+> **`/admin/minha-conta` já esteve no grupo `admin`** enquanto o menu do vendedor apontava para
+> ela: 403 sem nem poder trocar a senha. Rota nova que o vendedor enxerga no menu vai no grupo
+> `sales`, nunca no `admin`.
+
+> **Prop que o controller manda como `null` precisa de `default: null`, não `default: () => ({})`.**
+> Em Vue o `default` só vale para `undefined`; com `null` explícito ele não entra, e
+> `metrics[tab.key]` derrubou a tela inteira de Clientes para o vendedor — página preta, sem nada
+> no console do servidor, porque a rota respondia 200 e a quebra era no navegador. Teste de
+> backend não pega isso: abra a tela com o papel em questão.
+
 > **O login central recusava quem não fosse administrador.** Vendedor não conseguia nem entrar, e
 > os testes não pegaram porque usavam `actingAs()`, que pula a porta. Teste de papel novo precisa
 > fazer `POST /login` de verdade pelo menos uma vez.

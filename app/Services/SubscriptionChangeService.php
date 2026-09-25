@@ -46,6 +46,20 @@ class SubscriptionChangeService
         return $changes;
     }
 
+    public function requestDeactivation(Tenant $tenant, User $user): SubscriptionChangeRequest
+    {
+        return $this->request($tenant, $user, [
+            'tenant_active' => ['from' => (bool) $tenant->active, 'to' => ! $tenant->active],
+        ]);
+    }
+
+    public function requestRemoval(Tenant $tenant, User $user): SubscriptionChangeRequest
+    {
+        return $this->request($tenant, $user, [
+            'tenant_removal' => ['from' => false, 'to' => true],
+        ]);
+    }
+
     public function request(Tenant $tenant, User $user, array $changes): SubscriptionChangeRequest
     {
         SubscriptionChangeRequest::where('tenant_id', $tenant->id)->pending()->delete();
@@ -60,20 +74,30 @@ class SubscriptionChangeService
 
     public function approve(SubscriptionChangeRequest $request, User $admin): void
     {
-        $subscription = $request->tenant?->subscription;
+        $tenant = $request->tenant;
+        $changes = $request->changes;
 
-        if ($subscription) {
-            $payload = [];
+        if ($tenant && array_key_exists('tenant_removal', $changes)) {
+            app(TenantService::class)->delete($tenant);
+        } elseif ($tenant && array_key_exists('tenant_active', $changes)) {
+            $tenant->update(['active' => (bool) $changes['tenant_active']['to']]);
+            app(AvailabilityService::class)->bumpVersion($tenant);
+        } else {
+            $subscription = $tenant?->subscription;
 
-            foreach ($request->changes as $field => $move) {
-                $payload[match ($field) {
-                    'plan_id' => 'plan_id',
-                    'subscription_status' => 'status',
-                    'subscription_price' => 'price',
-                }] = $move['to'];
+            if ($subscription) {
+                $payload = [];
+
+                foreach ($changes as $field => $move) {
+                    $payload[match ($field) {
+                        'plan_id' => 'plan_id',
+                        'subscription_status' => 'status',
+                        'subscription_price' => 'price',
+                    }] = $move['to'];
+                }
+
+                $this->billing->update($subscription, $payload);
             }
-
-            $this->billing->update($subscription, $payload);
         }
 
         $request->update([
@@ -125,6 +149,17 @@ class SubscriptionChangeService
                     'from' => 'R$ '.number_format((float) $move['from'], 2, ',', '.'),
                     'to' => 'R$ '.number_format((float) $move['to'], 2, ',', '.'),
                 ],
+                'tenant_active' => [
+                    'label' => 'Situação do cliente',
+                    'from' => $move['from'] ? 'Ativo' : 'Inativo',
+                    'to' => $move['to'] ? 'Ativo' : 'Inativo',
+                ],
+                'tenant_removal' => [
+                    'label' => 'Exclusão do cliente',
+                    'from' => 'Cadastrado',
+                    'to' => 'Excluir',
+                ],
+                default => ['label' => $field, 'from' => (string) $move['from'], 'to' => (string) $move['to']],
             };
         }
 
