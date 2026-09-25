@@ -178,7 +178,22 @@ class AppManifestController extends Controller
             $short = $candidate;
         }
 
+        $short = $this->dropDanglingWord($short);
+
         return $short !== '' ? $short : mb_substr($name, 0, 12);
+    }
+
+    protected function dropDanglingWord(string $short): string
+    {
+        $connectors = ['e', 'de', 'da', 'do', 'das', 'dos', 'com', 'em', 'por', 'para', '&', '+', '-'];
+
+        $words = array_filter(explode(' ', $short), fn ($word) => $word !== '');
+
+        while ($words !== [] && in_array(mb_strtolower(end($words)), $connectors, true)) {
+            array_pop($words);
+        }
+
+        return implode(' ', $words);
     }
 
     protected function description(Tenant $tenant): string
