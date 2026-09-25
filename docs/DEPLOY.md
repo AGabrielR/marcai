@@ -367,8 +367,24 @@ existe, mas aí o aviso dependeria justamente do container que acabou de falhar 
 **Descobrir o `chat_id`**, com o token no lugar de `<TOKEN>`:
 
 ```bash
-curl -s "https://api.telegram.org/bot<TOKEN>/getUpdates" | grep -o '"chat":{"id":[-0-9]*'
+curl -s "https://api.telegram.org/bot<TOKEN>/getMe"
 ```
+
+```bash
+curl -s "https://api.telegram.org/bot<TOKEN>/getUpdates"
+```
+
+> **Leia a resposta crua, não filtre com `grep`.** Token errado responde
+> `{"ok":false,"error_code":401}` e caixa vazia responde `{"ok":true,"result":[]}` — um `grep`
+> atrás do `chat_id` não acha nada nos dois casos e você fica sem saber qual é.
+
+O `getMe` valida o token **e** devolve o `username` do bot. Confira que foi para esse username
+que você mandou a mensagem: o erro mais comum é responder na conversa do `@BotFather`, que já
+está aberta, em vez de abrir a do bot novo em `t.me/<username>`.
+
+No `getUpdates`, o `chat_id` é o número em `"chat":{"id":...}`. Se vier `"result":[]` com o
+token válido, faltou a mensagem — ou ela passou de 24h, prazo em que o Telegram descarta
+update não lido.
 
 **Configurar no servidor:**
 
