@@ -34,6 +34,7 @@ const form = useForm({
     reminder_minutes_before: 20,
     owner_name: '',
     owner_email: '',
+    owner_phone: '',
     owner_password: '',
     plan_id: null,
     partner_id: null,

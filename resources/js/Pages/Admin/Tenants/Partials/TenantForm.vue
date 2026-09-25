@@ -329,9 +329,18 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     </div>
 
                     <div>
-                        <InputLabel value="E-mail de acesso" :required="!isEdit" />
+                        <InputLabel value="E-mail de acesso" />
                         <TextInput v-model="form.owner_email" type="email" />
                         <InputError :message="form.errors.owner_email" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Telefone de acesso" />
+                        <PhoneInput v-model="form.owner_phone" />
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Serve como login, no lugar do e-mail. Informe pelo menos um dos dois.
+                        </p>
+                        <InputError :message="form.errors.owner_phone" />
                     </div>
 
                     <div class="sm:col-span-2">

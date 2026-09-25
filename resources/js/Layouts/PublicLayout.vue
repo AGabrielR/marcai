@@ -2,7 +2,7 @@
 import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
 import { computed } from 'vue'
-import { Link, usePage } from '@inertiajs/vue3'
+import { Link, router, usePage } from '@inertiajs/vue3'
 import { readableOn, readableMuted, readableInk, readableInkDark } from '@/contrast'
 
 defineProps({
@@ -14,6 +14,18 @@ defineEmits(['back'])
 const page = usePage()
 const tenant = computed(() => page.props.tenant)
 const user = computed(() => page.props.auth?.user)
+
+const belongsHere = computed(
+    () => Boolean(user.value) && user.value.tenant_id === page.props.tenant?.id
+)
+
+const isStaff = computed(() => Boolean(user.value) && !user.value.tenant_id)
+
+const centralUrl = computed(() => page.props.centralUrl || '/')
+
+function logout() {
+    router.post('/logout')
+}
 
 const brandStyle = computed(() => ({
     '--brand': tenant.value?.primary_color || '#0D9488',
@@ -68,12 +80,27 @@ const brandStyle = computed(() => ({
                         Entrar
                     </Link>
                     <Link
-                        v-else
+                        v-else-if="belongsHere"
                         href="/painel/dashboard"
                         class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold brand-text hover:bg-zinc-100 transition-colors"
                     >
                         Meu painel
                     </Link>
+                    <a
+                        v-else-if="isStaff"
+                        :href="centralUrl"
+                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold brand-text hover:bg-zinc-100 transition-colors"
+                    >
+                        Voltar ao admin
+                    </a>
+                    <button
+                        v-else
+                        type="button"
+                        @click="logout"
+                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+                    >
+                        Sair
+                    </button>
                 </div>
 
                 <slot name="progress" />

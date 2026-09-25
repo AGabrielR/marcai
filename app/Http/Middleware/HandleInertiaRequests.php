@@ -28,6 +28,7 @@ class HandleInertiaRequests extends Middleware
                 'enabled' => (bool) config('webpush.enabled'),
                 'public_key' => config('webpush.public_key'),
             ],
+            'centralUrl' => config('app.url'),
             'auth' => [
                 'user' => $user ? [
                     'id' => $user->id,

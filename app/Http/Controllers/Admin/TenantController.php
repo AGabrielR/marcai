@@ -124,7 +124,7 @@ class TenantController extends Controller
 
         return Inertia::render('Admin/Tenants/Edit', [
             'tenant' => $this->format($tenant),
-            'owner' => $owner ? ['name' => $owner->name, 'email' => $owner->email] : null,
+            'owner' => $owner ? ['name' => $owner->name, 'email' => $owner->email, 'phone' => \App\Support\Phone::format($owner->phone)] : null,
             'centralDomain' => config('app.central_domain'),
             'tenantPort' => config('app.tenant_port'),
             'modes' => TenantMode::options(),
@@ -141,7 +141,7 @@ class TenantController extends Controller
         $data = $request->validated();
 
         $this->tenants->update($tenant, collect($data)->except([
-            'owner_name', 'owner_email', 'owner_password',
+            'owner_name', 'owner_email', 'owner_phone', 'owner_password',
             'plan_id', 'partner_id', 'subscription_status', 'subscription_price',
             'subscription_commission', 'started_on',
         ])->all());

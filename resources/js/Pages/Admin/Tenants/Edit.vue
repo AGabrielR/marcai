@@ -36,6 +36,7 @@ const form = useForm({
     reminder_minutes_before: props.tenant.reminder_minutes_before,
     owner_name: props.owner?.name || '',
     owner_email: props.owner?.email || '',
+    owner_phone: props.owner?.phone || '',
     owner_password: '',
     plan_id: props.subscription?.plan_id ?? null,
     partner_id: props.subscription?.partner_id ?? null,

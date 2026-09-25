@@ -61,7 +61,7 @@ class TenantOwnerEmailTest extends TenantTestCase
             ->assertRedirect();
 
         $this->post($this->tenantUrl($tenant, '/login'), [
-            'email' => 'dono@salaoreal.com.br',
+            'login' => 'dono@salaoreal.com.br',
             'password' => 'senha-bem-forte',
         ])->assertRedirect();
 

@@ -17,6 +17,7 @@ class User extends Authenticatable
         'tenant_id',
         'name',
         'email',
+        'phone',
         'password',
         'role',
         'partner_id',
@@ -41,6 +42,11 @@ class User extends Authenticatable
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    public function setPhoneAttribute($value): void
+    {
+        $this->attributes['phone'] = \App\Support\Phone::digits($value);
     }
 
     public function isAdmin(): bool

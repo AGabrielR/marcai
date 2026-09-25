@@ -18,7 +18,7 @@ const brand = computed(() => tenant.value?.primary_color || '#0D9488')
 const brandDark = computed(() => tenant.value?.secondary_color || '#18181B')
 
 const form = useForm({
-    email: '',
+    login: '',
     password: '',
     remember: false,
 })
@@ -62,9 +62,9 @@ function submit() {
 
             <form @submit.prevent="submit" class="bg-white rounded-2xl border border-zinc-200 p-6 space-y-5">
                 <div>
-                    <InputLabel value="E-mail" required />
-                    <TextInput v-model="form.email" type="email" autocomplete="username" />
-                    <InputError :message="form.errors.email" />
+                    <InputLabel value="E-mail ou telefone" required />
+                    <TextInput v-model="form.login" type="text" autocomplete="username" />
+                    <InputError :message="form.errors.login" />
                 </div>
 
                 <div>

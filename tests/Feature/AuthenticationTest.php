@@ -15,7 +15,7 @@ class AuthenticationTest extends TenantTestCase
         $admin = User::factory()->admin()->create(['email' => 'admin@agenda.local']);
 
         $this->post('http://localhost/login', [
-            'email' => $admin->email,
+            'login' => $admin->email,
             'password' => 'password',
         ])->assertRedirect(route('admin.dashboard'));
 
@@ -29,10 +29,10 @@ class AuthenticationTest extends TenantTestCase
 
         $this->from('http://localhost/login')
             ->post('http://localhost/login', [
-                'email' => $owner->email,
+                'login' => $owner->email,
                 'password' => 'password',
             ])
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }
@@ -43,7 +43,7 @@ class AuthenticationTest extends TenantTestCase
         $owner = $this->makeOwner($tenant);
 
         $this->post($this->tenantUrl($tenant, '/login'), [
-            'email' => $owner->email,
+            'login' => $owner->email,
             'password' => 'password',
         ])->assertRedirect();
 
@@ -58,10 +58,10 @@ class AuthenticationTest extends TenantTestCase
 
         $this->from($this->tenantUrl($tenant, '/login'))
             ->post($this->tenantUrl($tenant, '/login'), [
-                'email' => $owner->email,
+                'login' => $owner->email,
                 'password' => 'password',
             ])
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }
@@ -74,10 +74,10 @@ class AuthenticationTest extends TenantTestCase
 
         $this->from($this->tenantUrl($tenant, '/login'))
             ->post($this->tenantUrl($tenant, '/login'), [
-                'email' => $owner->email,
+                'login' => $owner->email,
                 'password' => 'password',
             ])
-            ->assertSessionHasErrors('email');
+            ->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }

@@ -77,7 +77,8 @@ class TenantService
             User::create([
                 'tenant_id' => $tenant->id,
                 'name' => $data['owner_name'],
-                'email' => $data['owner_email'],
+                'email' => $data['owner_email'] ?? null,
+                'phone' => $data['owner_phone'] ?? null,
                 'password' => $data['owner_password'],
                 'role' => UserRole::Cliente,
                 'active' => true,
@@ -126,14 +127,15 @@ class TenantService
         $owner = $tenant->users()->where('role', UserRole::Cliente->value)->orderBy('id')->first();
 
         if (! $owner) {
-            if (empty($data['owner_email'])) {
+            if (empty($data['owner_email']) && empty($data['owner_phone'])) {
                 return;
             }
 
             User::create([
                 'tenant_id' => $tenant->id,
                 'name' => $data['owner_name'] ?? $tenant->name,
-                'email' => $data['owner_email'],
+                'email' => $data['owner_email'] ?? null,
+                'phone' => $data['owner_phone'] ?? null,
                 'password' => $data['owner_password'] ?? Str::password(12),
                 'role' => UserRole::Cliente,
                 'active' => true,
@@ -150,6 +152,10 @@ class TenantService
 
         if (! empty($data['owner_email'])) {
             $payload['email'] = $data['owner_email'];
+        }
+
+        if (! empty($data['owner_phone'])) {
+            $payload['phone'] = $data['owner_phone'];
         }
 
         if (! empty($data['owner_password'])) {

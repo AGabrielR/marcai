@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -25,12 +26,17 @@ class LoginController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse
     {
-        $credentials = $request->only('email', 'password');
+        $login = trim($request->string('login')->toString());
         $tenant = $this->context->current();
+
+        $field = Phone::looksLikePhone($login) ? 'phone' : 'email';
+        $value = $field === 'phone' ? Phone::digits($login) : $login;
+
+        $credentials = [$field => $value, 'password' => $request->string('password')->toString()];
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
             throw ValidationException::withMessages([
-                'email' => 'Estas credenciais não conferem com nossos registros.',
+                'login' => 'Estas credenciais não conferem com nossos registros.',
             ]);
         }
 
@@ -40,7 +46,7 @@ class LoginController extends Controller
             Auth::logout();
 
             throw ValidationException::withMessages([
-                'email' => 'Este acesso está inativo.',
+                'login' => 'Este acesso está inativo.',
             ]);
         }
 
@@ -48,7 +54,7 @@ class LoginController extends Controller
             Auth::logout();
 
             throw ValidationException::withMessages([
-                'email' => 'Este acesso não pertence a esta agenda.',
+                'login' => 'Este acesso não pertence a esta agenda.',
             ]);
         }
 
@@ -56,7 +62,7 @@ class LoginController extends Controller
             Auth::logout();
 
             throw ValidationException::withMessages([
-                'email' => 'Use o endereço da sua agenda para acessar o painel.',
+                'login' => 'Use o endereço da sua agenda para acessar o painel.',
             ]);
         }
 

@@ -43,7 +43,13 @@ class StoreTenantRequest extends FormRequest
             'started_on' => ['nullable', 'date_format:Y-m-d'],
 
             'owner_name' => ['required', 'string', 'max:255'],
-            'owner_email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->withoutTrashed()],
+            'owner_phone' => [
+                'nullable',
+                'string',
+                new BrazilianPhone,
+                Rule::unique('users', 'phone')->withoutTrashed(),
+            ],
+            'owner_email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->withoutTrashed()],
             'owner_password' => ['required', 'string', 'min:8'],
         ];
     }
@@ -72,10 +78,31 @@ class StoreTenantRequest extends FormRequest
             'min_notice_minutes.required' => 'Informe a antecedência mínima.',
             'max_advance_days.required' => 'Informe com quantos dias de antecedência é possível agendar.',
             'owner_name.required' => 'Informe o nome do responsável.',
-            'owner_email.required' => 'Informe o e-mail de acesso do responsável.',
             'owner_email.unique' => 'Este e-mail já está em uso.',
+            'owner_phone.unique' => 'Este telefone já está em uso por outro acesso.',
             'owner_password.required' => 'Informe a senha de acesso.',
             'owner_password.min' => 'A senha deve ter no mínimo 8 caracteres.',
         ];
+    }
+
+    public function withValidator(\Illuminate\Contracts\Validation\Validator $validator): void
+    {
+        $validator->after(function ($validator) {
+            if (blank($this->input('owner_email')) && blank($this->input('owner_phone'))) {
+                $validator->errors()->add(
+                    'owner_email',
+                    'Informe o e-mail ou o telefone de acesso do responsável.'
+                );
+            }
+        });
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('owner_phone')) {
+            $this->merge([
+                'owner_phone' => \App\Support\Phone::digits($this->input('owner_phone')),
+            ]);
+        }
     }
 }

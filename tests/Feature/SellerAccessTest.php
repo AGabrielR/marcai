@@ -186,7 +186,7 @@ class SellerAccessTest extends TenantTestCase
         $user->forceFill(['password' => \Illuminate\Support\Facades\Hash::make('senha-de-teste')])->save();
 
         $this->post('http://localhost/login', [
-            'email' => $user->email,
+            'login' => $user->email,
             'password' => 'senha-de-teste',
         ])->assertRedirect(route('admin.sales'));
 
@@ -203,9 +203,9 @@ class SellerAccessTest extends TenantTestCase
         ]);
 
         $this->post('http://localhost/login', [
-            'email' => $user->email,
+            'login' => $user->email,
             'password' => 'senha-de-teste',
-        ])->assertSessionHasErrors('email');
+        ])->assertSessionHasErrors('login');
 
         $this->assertGuest();
     }

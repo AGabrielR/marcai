@@ -50,6 +50,12 @@ class UpdateTenantRequest extends FormRequest
             'started_on' => ['nullable', 'date_format:Y-m-d'],
 
             'owner_name' => ['nullable', 'string', 'max:255'],
+            'owner_phone' => [
+                'nullable',
+                'string',
+                new BrazilianPhone,
+                Rule::unique('users', 'phone')->ignore($ownerId)->withoutTrashed(),
+            ],
             'owner_email' => [
                 'nullable',
                 'email',
@@ -82,8 +88,18 @@ class UpdateTenantRequest extends FormRequest
             'min_notice_minutes.required' => 'Informe a antecedência mínima.',
             'max_advance_days.required' => 'Informe com quantos dias de antecedência é possível agendar.',
             'owner_email.unique' => 'Este e-mail já está em uso por outro acesso.',
+            'owner_phone.unique' => 'Este telefone já está em uso por outro acesso.',
             'owner_email.email' => 'Informe um e-mail válido.',
             'owner_password.min' => 'A senha deve ter no mínimo 8 caracteres.',
         ];
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('owner_phone')) {
+            $this->merge([
+                'owner_phone' => \App\Support\Phone::digits($this->input('owner_phone')),
+            ]);
+        }
     }
 }
