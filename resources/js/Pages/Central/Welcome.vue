@@ -14,6 +14,9 @@ import painelAgenda from '@/../images/vitrine/painel-agenda.webp'
 import painelRelatorios from '@/../images/vitrine/painel-relatorios.webp'
 import painelPedidos from '@/../images/vitrine/painel-pedidos.webp'
 import painelMobile from '@/../images/vitrine/painel-mobile.webp'
+import videoMp4 from '@/../images/vitrine/agendamento.mp4'
+import videoWebm from '@/../images/vitrine/agendamento.webm'
+import videoPoster from '@/../images/vitrine/agendamento-poster.webp'
 
 const steps = [
     { label: 'Escolhe o serviço', hint: 'Com preço e duração na tela', image: wizard1 },
@@ -33,6 +36,38 @@ const panels = [
     { key: 'pedidos', label: 'Pedidos', body: 'Cada pedido com os itens, o total e o endereço da entrega.', image: painelPedidos },
     { key: 'relatorios', label: 'Relatórios', body: 'Atendimentos, cancelamentos e faturamento, sem planilha.', image: painelRelatorios },
 ]
+
+const MOMENTOS = [0, 1.0, 2.2, 3.8]
+
+const video = ref(null)
+const tocando = ref(false)
+
+function tentarTocar() {
+    const el = video.value
+
+    if (!el) {
+        return
+    }
+
+    el.muted = true
+
+    Promise.resolve(el.play())
+        .then(() => { tocando.value = true })
+        .catch(() => { tocando.value = false })
+}
+
+function onTempo() {
+    const atual = video.value?.currentTime ?? 0
+    let indice = 0
+
+    MOMENTOS.forEach((momento, i) => {
+        if (atual >= momento) {
+            indice = i
+        }
+    })
+
+    stepIndex.value = indice
+}
 
 const mode = ref('servicos')
 const stepIndex = ref(0)
@@ -56,7 +91,7 @@ function reducedMotion() {
 }
 
 function advance() {
-    if (paused.value || !visible) {
+    if (paused.value || !visible || mode.value === 'servicos') {
         return
     }
 
@@ -71,6 +106,15 @@ function pickMode(value) {
 function pickStep(index) {
     stepIndex.value = index
     paused.value = true
+
+    if (mode.value === 'servicos' && video.value) {
+        try {
+            video.value.currentTime = MOMENTOS[index] ?? 0
+            video.value.play()
+        } catch {
+            // navegador sem permissao de play programatico: o poster ja conta a historia
+        }
+    }
 }
 
 onMounted(() => {
@@ -103,6 +147,23 @@ onMounted(() => {
     if (!reducedMotion()) {
         timer = setInterval(advance, 3200)
     }
+
+    if (stage && 'IntersectionObserver' in window) {
+        new IntersectionObserver((entries) => {
+            if (!video.value) {
+                return
+            }
+
+            if (entries[0].isIntersecting) {
+                tentarTocar()
+            } else {
+                video.value.pause()
+                tocando.value = false
+            }
+        }, { threshold: 0.25 }).observe(stage)
+    }
+
+    tentarTocar()
 })
 
 onBeforeUnmount(() => {
@@ -297,8 +358,41 @@ const modes = [
                         >
                             <div class="rounded-[2.25rem] bg-black p-1.5">
                             <div class="relative overflow-hidden rounded-[1.9rem] aspect-[780/1688] bg-zinc-950">
+                                <video
+                                    v-if="mode === 'servicos'"
+                                    ref="video"
+                                    :poster="videoPoster"
+                                    autoplay
+                                    muted
+                                    loop
+                                    playsinline
+                                    preload="metadata"
+                                    class="absolute inset-0 w-full h-full object-cover object-top"
+                                    @timeupdate="onTempo"
+                                    @play="tocando = true"
+                                    @pause="tocando = false"
+                                >
+                                    <source :src="videoWebm" type="video/webm" />
+                                    <source :src="videoMp4" type="video/mp4" />
+                                </video>
+
+                                <button
+                                    v-if="mode === 'servicos' && !tocando"
+                                    type="button"
+                                    @click="tentarTocar"
+                                    class="absolute inset-0 flex items-center justify-center bg-black/30 transition-opacity"
+                                    aria-label="Ver o agendamento acontecendo"
+                                >
+                                    <span class="w-16 h-16 rounded-full bg-white/95 flex items-center justify-center shadow-xl">
+                                        <svg class="w-7 h-7 text-zinc-900 ml-1" fill="currentColor" viewBox="0 0 24 24">
+                                            <path d="M8 5v14l11-7z" />
+                                        </svg>
+                                    </span>
+                                </button>
+
                                 <img
-                                    v-for="(item, index) in flow"
+                                    v-for="item in flow"
+                                    v-else
                                     :key="item.label"
                                     :src="item.image"
                                     :alt="item.label"
@@ -335,7 +429,7 @@ const modes = [
                         </button>
 
                         <p class="text-xs text-zinc-500 pt-3 pl-1">
-                            Telas reais do sistema. Passe o mouse para pausar ou toque num passo.
+                            {{ mode === 'servicos' ? 'Gravação real do sistema, em velocidade normal. Toque num passo para ir até ele.' : 'Telas reais do sistema. Passe o mouse para pausar ou toque num passo.' }}
                         </p>
                     </div>
                 </div>
