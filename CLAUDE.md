@@ -1288,6 +1288,12 @@ serializa o nome do componente dentro do atributo `data-page`.
   backend sobe novo e o frontend fica congelado no primeiro deploy, **sem erro nenhum**. A imagem
   guarda `public-dist`, o entrypoint sincroniza a cada subida, e o deploy compara o `manifest.json`
   servido com o da imagem antes de dar o deploy por bom.
+- **`SESSION_DOMAIN` fica vazio.** Cookie por host: o painel de cada cliente tem a própria sessão.
+  Com `.marcaionline.com.br` o cookie do administrador era enviado em toda requisição de **todo**
+  subdomínio de cliente — e não habilitava nada, porque o `LoginController` já recusa as duas
+  combinações cruzadas (usuário de cliente no domínio central, e administrador no subdomínio).
+  O efeito visível era o administrador ver "Meu painel" na página de um cliente e cair num 403.
+  Mudar isso **desconecta todo mundo uma vez**, porque o cookie antigo não casa com o novo escopo.
 - **O deploy é automático.** Um timer do systemd roda `scripts/deploy.sh` a cada 2 minutos; commit
   que chega no `main` entra no ar sozinho. Build quebrado **não** sobe — o `up -d` só roda depois do
   `build`, e o health check bate no nginx (`/login` = 200), nunca no Caddy, que travaria no
