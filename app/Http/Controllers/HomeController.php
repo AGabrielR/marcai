@@ -22,7 +22,10 @@ class HomeController extends Controller
             return app(\App\Http\Controllers\PublicSite\BookingController::class)->index($request);
         }
 
+        $sales = Tenant::where('slug', config('app.sales_slug'))->where('active', true)->first();
+
         return Inertia::render('Central/Welcome', [
+            'demoUrl' => $sales?->url,
             'contact' => [
                 'name' => config('app.contact_name'),
                 'phone' => config('app.contact_phone'),

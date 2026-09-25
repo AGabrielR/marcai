@@ -842,6 +842,24 @@ do cliente.
 `syncOwner()` também cria o usuário quando o cliente ainda não tem nenhum, desde que o e-mail venha
 preenchido. Cliente cadastrado sem acesso não é erro: é o caso de quem ainda está em negociação.
 
+## Agendar uma apresentação pela própria landing
+
+O interessado marca a demonstração **usando o sistema**, não um formulário: a landing aponta para
+um cliente normal, cujo único serviço é "Apresentação do Marcaí". A prova e o argumento viram a
+mesma coisa, e não existe caminho de código novo para dar defeito.
+
+`php artisan marcai:comercial` cria ou atualiza essa agenda, idempotente. Três regras:
+
+1. **Ela nasce com `is_demo = true`.** Sem isso entraria na contagem de clientes ativos e inflaria
+   a faixa de comissão, além de aparecer em "quem já usa" na própria landing.
+2. **A landing procura pelo slug de `config('app.sales_slug')`.** Sem cliente ativo com esse slug,
+   a seção e o botão do herói somem sozinhos — nada de variável de ambiente apontando para o vazio.
+3. **O serviço tem preço zero, que o `formatPrice` mostra como "Gratuito"** — não "R$ 0,00" nem
+   "Sob consulta", que soariam como cobrança ou enrolação numa demonstração.
+
+Os horários são os do painel desse cliente, como em qualquer outro: mudar a disponibilidade é
+Configurações → Horários, sem deploy.
+
 ## Landing page e modo do cliente
 
 `/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e

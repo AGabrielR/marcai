@@ -40,5 +40,9 @@ export function formatPrice(value) {
         return 'Sob consulta'
     }
 
+    if (Number(value) === 0) {
+        return 'Gratuito'
+    }
+
     return formatMoney(value)
 }

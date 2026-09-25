@@ -69,6 +69,13 @@ function onTempo() {
     stepIndex.value = indice
 }
 
+const demoPoints = [
+    'Trinta minutos, por vídeo ou telefone',
+    'Você agenda pelo sistema, não por formulário',
+    'Levo a demonstração com o seu tipo de negócio',
+    'Sem compromisso e sem cartão',
+]
+
 const mode = ref('servicos')
 const stepIndex = ref(0)
 const panelKey = ref('agenda')
@@ -174,6 +181,7 @@ onBeforeUnmount(() => {
 
 const props = defineProps({
     tenants: { type: Array, default: () => [] },
+    demoUrl: { type: String, default: null },
     contact: { type: Object, default: () => ({}) },
 })
 
@@ -287,6 +295,18 @@ const modes = [
                 </a>
 
                 <a
+                    v-if="demoUrl"
+                    :href="demoUrl"
+                    class="inline-flex items-center justify-center gap-2 px-6 py-4 bg-white/5 hover:bg-white/10 text-white text-base font-bold rounded-2xl border border-white/10 transition-colors"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" />
+                    </svg>
+                    Agendar apresentação
+                </a>
+
+                <a
+                    v-else
                     href="#como-funciona"
                     class="inline-flex items-center justify-center gap-2 px-6 py-4 bg-white/5 hover:bg-white/10 text-white text-base font-bold rounded-2xl border border-white/10 transition-colors"
                 >
@@ -545,6 +565,45 @@ const modes = [
                         <p class="text-xs text-zinc-500 truncate">{{ tenant.segment || tenant.slug }}</p>
                     </div>
                 </a>
+            </div>
+        </section>
+
+        <section v-if="demoUrl" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
+            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-7 sm:p-12 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
+                <div>
+                    <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Demonstração</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2 leading-tight">
+                        O jeito mais rápido de entender o Marcaí é usando ele.
+                    </h2>
+                    <p class="text-zinc-400 mt-3 max-w-xl leading-relaxed">
+                        Marque uma apresentação de 30 minutos pelo próprio sistema. Você escolhe o dia e a hora,
+                        confirma com nome e telefone, e recebe o código na tela — exatamente o que o seu cliente
+                        vai fazer. São menos de trinta segundos, e já responde metade das suas dúvidas.
+                    </p>
+
+                    <a
+                        :href="demoUrl"
+                        class="inline-flex items-center justify-center gap-2 mt-7 px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" />
+                        </svg>
+                        Agendar minha apresentação
+                    </a>
+
+                    <p class="text-xs text-zinc-500 mt-4">
+                        Sem compromisso e sem cartão. Se preferir conversar antes, o WhatsApp está no topo.
+                    </p>
+                </div>
+
+                <ul class="space-y-3 lg:border-l lg:border-white/10 lg:pl-10 shrink-0">
+                    <li v-for="item in demoPoints" :key="item" class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                        </svg>
+                        <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
+                    </li>
+                </ul>
             </div>
         </section>
 

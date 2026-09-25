@@ -88,6 +88,12 @@ return [
         'updated_at' => env('APP_LEGAL_UPDATED_AT', '2026-09-25'),
     ],
 
+    /*
+    | Subdominio da agenda onde o interessado marca uma apresentacao. Se nao existir
+    | cliente ativo com esse slug, a secao some da landing sozinha — nada quebra.
+    */
+    'sales_slug' => env('APP_SALES_SLUG', 'apresentacao'),
+
     'contact_name' => env('APP_CONTACT_NAME', 'Antonio Gabriel'),
 
     'contact_phone' => env('APP_CONTACT_PHONE', '+55 67 99999-0001'),
