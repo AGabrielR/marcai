@@ -87,6 +87,10 @@ class AppManifestController extends Controller
         $source = $this->source($tenant);
 
         if ($source) {
+            if ($tenant && ! $tenant->logo_path) {
+                $this->recolor($source, $this->readableOn($r, $g, $b));
+            }
+
             $this->drawContained($canvas, $source, $size);
             imagedestroy($source);
         }
@@ -101,9 +105,13 @@ class AppManifestController extends Controller
 
     protected function source(?Tenant $tenant)
     {
-        $path = $tenant && $tenant->logo_path && ! str_starts_with($tenant->logo_path, 'http')
-            ? Storage::disk('public')->path($tenant->logo_path)
-            : public_path('brand/marcai-mark-512.png');
+        if ($tenant && $tenant->logo_path && ! str_starts_with($tenant->logo_path, 'http')) {
+            $path = Storage::disk('public')->path($tenant->logo_path);
+        } elseif ($tenant) {
+            $path = public_path('brand/marcai-mark-light-512.png');
+        } else {
+            $path = public_path('brand/marcai-mark-512.png');
+        }
 
         if (! is_file($path)) {
             return null;
@@ -112,6 +120,43 @@ class AppManifestController extends Controller
         $image = @imagecreatefromstring((string) file_get_contents($path));
 
         return $image ?: null;
+    }
+
+    protected function readableOn(int $r, int $g, int $b): array
+    {
+        $channel = function (int $value): float {
+            $v = $value / 255;
+
+            return $v <= 0.03928 ? $v / 12.92 : (($v + 0.055) / 1.055) ** 2.4;
+        };
+
+        $luminance = 0.2126 * $channel($r) + 0.7152 * $channel($g) + 0.0722 * $channel($b);
+        $contrastComWhite = 1.05 / ($luminance + 0.05);
+
+        return $contrastComWhite >= 3 ? [255, 255, 255] : [24, 24, 27];
+    }
+
+    protected function recolor($image, array $color): void
+    {
+        [$r, $g, $b] = $color;
+
+        $width = imagesx($image);
+        $height = imagesy($image);
+
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+
+        for ($x = 0; $x < $width; $x++) {
+            for ($y = 0; $y < $height; $y++) {
+                $alpha = (imagecolorat($image, $x, $y) >> 24) & 0x7F;
+
+                if ($alpha === 127) {
+                    continue;
+                }
+
+                imagesetpixel($image, $x, $y, imagecolorallocatealpha($image, $r, $g, $b, $alpha));
+            }
+        }
     }
 
     protected function drawContained($canvas, $source, int $size): void

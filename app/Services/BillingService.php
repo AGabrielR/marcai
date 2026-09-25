@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Enums\SubscriptionStatus;
 use App\Models\Partner;
+use App\Enums\UserRole;
+use App\Models\User;
 use App\Models\Plan;
 use App\Models\PlatformCost;
 use App\Models\Subscription;
@@ -170,5 +172,43 @@ class BillingService
                 ];
             })
             ->all();
+    }
+    public function syncSeller(Partner $partner, array $data): void
+    {
+        $querAcesso = filled($data['seller_name'] ?? null)
+            || filled($data['seller_email'] ?? null)
+            || filled($data['seller_phone'] ?? null);
+
+        if (! $querAcesso) {
+            return;
+        }
+
+        $seller = $partner->seller;
+
+        if (! $seller) {
+            User::create([
+                'tenant_id' => null,
+                'partner_id' => $partner->id,
+                'name' => $data['seller_name'] ?? $partner->name,
+                'email' => $data['seller_email'] ?? null,
+                'phone' => $data['seller_phone'] ?? null,
+                'password' => $data['seller_password'],
+                'role' => UserRole::Vendedor,
+                'active' => true,
+            ]);
+
+            return;
+        }
+
+        $payload = array_filter([
+            'name' => $data['seller_name'] ?? null,
+            'email' => $data['seller_email'] ?? null,
+            'phone' => $data['seller_phone'] ?? null,
+            'password' => $data['seller_password'] ?? null,
+        ], fn ($value) => filled($value));
+
+        if ($payload !== []) {
+            $seller->update($payload);
+        }
     }
 }

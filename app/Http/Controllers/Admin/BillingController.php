@@ -37,7 +37,9 @@ class BillingController extends Controller
                 ->values(),
             'summary' => $this->billing->summary(),
             'tenants' => $this->billing->byTenant(),
+            'centralUrl' => rtrim(config('app.url'), '/'),
             'partners' => $this->billing->byPartner(),
+            'sellers' => \App\Models\Partner::with('seller')->get()->mapWithKeys(fn ($p) => [$p->id => $p->seller ? ['name' => $p->seller->name, 'email' => $p->seller->email, 'phone' => \App\Support\Phone::format($p->seller->phone), 'active' => $p->seller->active] : null]),
             'plans' => Plan::ordered()->get()->map(fn (Plan $plan) => [
                 'id' => $plan->id,
                 'name' => $plan->name,
@@ -101,14 +103,18 @@ class BillingController extends Controller
 
     public function storePartner(StorePartnerRequest $request): RedirectResponse
     {
-        Partner::create($request->validated());
+        $data = $request->validated();
+        $partner = Partner::create(collect($data)->except(['seller_name', 'seller_email', 'seller_phone', 'seller_password'])->all());
+        $this->billing->syncSeller($partner, $data);
 
         return back()->with('success', 'Parceiro criado com sucesso.');
     }
 
     public function updatePartner(StorePartnerRequest $request, Partner $partner): RedirectResponse
     {
-        $partner->update($request->validated());
+        $data = $request->validated();
+        $partner->update(collect($data)->except(['seller_name', 'seller_email', 'seller_phone', 'seller_password'])->all());
+        $this->billing->syncSeller($partner, $data);
 
         return back()->with('success', 'Parceiro atualizado.');
     }

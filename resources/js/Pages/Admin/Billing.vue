@@ -10,6 +10,7 @@ import MoneyInput from '@/Components/MoneyInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
+import PasswordInput from '@/Components/PasswordInput.vue'
 import { formatMoney as money } from '@/format'
 import { readableOn } from '@/contrast'
 
@@ -21,6 +22,8 @@ const props = defineProps({
     costs: { type: Array, default: () => [] },
     options: { type: Object, required: true },
     pendingChanges: { type: Array, default: () => [] },
+    sellers: { type: Object, default: () => ({}) },
+    centralUrl: { type: String, default: '' },
 })
 
 function approveChange(id) {
@@ -74,7 +77,7 @@ function cancelPlan() {
     planForm.clearErrors()
 }
 
-const partnerForm = useForm({ name: '', email: '', phone: '', document: '', active: true })
+const partnerForm = useForm({ seller_name: '', seller_email: '', seller_phone: '', seller_password: '', name: '', email: '', phone: '', document: '', active: true })
 const costForm = useForm({ name: '', category: '', amount: 0, recurrence: 1, active: true, notes: '' })
 
 function submitPlan() {
@@ -105,6 +108,12 @@ function editPartner(partner) {
     partnerForm.phone = partner.phone || ''
     partnerForm.document = partner.document || ''
     partnerForm.active = partner.active ?? true
+
+    const seller = props.sellers?.[partner.id]
+    partnerForm.seller_name = seller?.name || ''
+    partnerForm.seller_email = seller?.email || ''
+    partnerForm.seller_phone = seller?.phone || ''
+    partnerForm.seller_password = ''
 }
 
 function cancelPartner() {
@@ -495,6 +504,43 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <input v-model="partnerForm.document" placeholder="000.000.000-00" :class="inputClass" />
                         <InputError :message="partnerForm.errors.document" />
                     </div>
+                </div>
+
+                <div class="surface-quiet mt-6 p-5">
+                    <p class="font-semibold text-zinc-800 text-sm">Acesso do vendedor</p>
+                    <p class="text-xs text-zinc-500 mt-1 leading-relaxed">
+                        Cria um login que cadastra clientes e acompanha as próprias comissões, sem enxergar o
+                        Financeiro, os Relatórios nem a carteira dos outros. Deixe em branco se este parceiro não
+                        precisa entrar no sistema.
+                    </p>
+
+                    <div class="grid gap-4 sm:grid-cols-2 mt-4">
+                        <div>
+                            <InputLabel value="Nome de quem vende" />
+                            <input v-model="partnerForm.seller_name" placeholder="Joana Vendas" :class="inputClass" />
+                            <InputError :message="partnerForm.errors.seller_name" />
+                        </div>
+                        <div>
+                            <InputLabel value="Telefone do acesso" />
+                            <PhoneInput v-model="partnerForm.seller_phone" />
+                            <InputError :message="partnerForm.errors.seller_phone" />
+                        </div>
+                        <div>
+                            <InputLabel value="E-mail do acesso (opcional)" />
+                            <input v-model="partnerForm.seller_email" type="email" placeholder="joana@email.com" :class="inputClass" />
+                            <InputError :message="partnerForm.errors.seller_email" />
+                        </div>
+                        <div>
+                            <InputLabel :value="editingPartner ? 'Nova senha (em branco mantém)' : 'Senha do primeiro acesso'" />
+                            <PasswordInput v-model="partnerForm.seller_password" autocomplete="new-password" />
+                            <InputError :message="partnerForm.errors.seller_password" />
+                        </div>
+                    </div>
+
+                    <p class="text-xs text-zinc-500 mt-3">
+                        Ele entra em <span class="font-semibold text-zinc-700">{{ centralUrl }}/login</span>
+                        com o telefone ou o e-mail.
+                    </p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 mt-6">
                     <button type="submit" :disabled="partnerForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">

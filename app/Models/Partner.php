@@ -24,4 +24,8 @@ class Partner extends Model
     {
         return $query->where('active', true);
     }
+    public function seller(): \Illuminate\Database\Eloquent\Relations\HasOne
+    {
+        return $this->hasOne(User::class)->where('role', \App\Enums\UserRole::Vendedor->value)->oldest('id');
+    }
 }
