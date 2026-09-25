@@ -568,47 +568,48 @@ const modes = [
             </div>
         </section>
 
-        <section v-if="demoUrl" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
-            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-7 sm:p-12 grid lg:grid-cols-[1fr_auto] gap-8 items-center">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Demonstração</p>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2 leading-tight">
-                        O jeito mais rápido de entender o Marcaí é usando ele.
-                    </h2>
-                    <p class="text-zinc-400 mt-3 max-w-xl leading-relaxed">
-                        Marque uma apresentação de 30 minutos pelo próprio sistema. Você escolhe o dia e a hora,
-                        confirma com nome e telefone, e recebe o código na tela — exatamente o que o seu cliente
-                        vai fazer. São menos de trinta segundos, e já responde metade das suas dúvidas.
-                    </p>
+        <section class="max-w-6xl mx-auto px-5 pb-20" data-reveal>
+            <div v-if="demoUrl" class="rounded-3xl bg-teal-600 px-7 sm:px-12 py-12 text-center">
+                <p class="text-xs font-semibold uppercase tracking-wider text-white/70">Demonstração</p>
 
-                    <a
-                        :href="demoUrl"
-                        class="inline-flex items-center justify-center gap-2 mt-7 px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" />
-                        </svg>
-                        Agendar minha apresentação
-                    </a>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white max-w-2xl mx-auto leading-tight mt-2">
+                    O jeito mais rápido de entender o Marcaí é usando ele.
+                </h2>
 
-                    <p class="text-xs text-zinc-500 mt-4">
-                        Sem compromisso e sem cartão. Se preferir conversar antes, o WhatsApp está no topo.
-                    </p>
-                </div>
+                <p class="text-white/80 mt-4 max-w-2xl mx-auto leading-relaxed">
+                    Marque uma apresentação de 30 minutos pelo próprio sistema. Você escolhe o dia e a hora,
+                    confirma com nome e telefone, e recebe o código na tela — exatamente o que o seu cliente
+                    vai fazer. São menos de trinta segundos, e já responde metade das suas dúvidas.
+                </p>
 
-                <ul class="space-y-3 lg:border-l lg:border-white/10 lg:pl-10 shrink-0">
-                    <li v-for="item in demoPoints" :key="item" class="flex items-start gap-3">
-                        <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <a
+                    :href="demoUrl"
+                    class="inline-flex items-center justify-center gap-2 mt-8 px-7 py-4 bg-white text-teal-700 text-base font-bold rounded-2xl hover:bg-teal-50 transition-colors"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z" />
+                    </svg>
+                    Agendar minha apresentação
+                </a>
+
+                <ul class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-center gap-y-2.5 sm:gap-x-6 mt-8 w-fit sm:max-w-2xl mx-auto text-left">
+                    <li v-for="item in demoPoints" :key="item" class="flex items-start gap-2">
+                        <svg class="w-4 h-4 text-white/70 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
                         </svg>
-                        <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
+                        <span class="text-sm text-white/80 leading-relaxed">{{ item }}</span>
                     </li>
                 </ul>
-            </div>
-        </section>
 
-        <section class="max-w-6xl mx-auto px-5 pb-20" data-reveal>
-            <div class="rounded-3xl bg-teal-600 px-7 sm:px-12 py-12 text-center">
+                <p class="text-white/70 text-sm mt-7">
+                    Prefere conversar antes?
+                    <a :href="whatsappUrl" target="_blank" rel="noopener" class="font-semibold text-white underline underline-offset-4 hover:text-teal-50">
+                        Chame no WhatsApp
+                    </a>
+                </p>
+            </div>
+
+            <div v-else class="rounded-3xl bg-teal-600 px-7 sm:px-12 py-12 text-center">
                 <h2 class="text-2xl sm:text-3xl font-bold text-white max-w-2xl mx-auto leading-tight">
                     Quer ver funcionando com a cara do seu negócio?
                 </h2>
