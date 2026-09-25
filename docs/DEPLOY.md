@@ -404,6 +404,24 @@ Se a mensagem chegou, está pronto — o próximo deploy avisa sozinho.
 > "não fez nada" ficariam idênticos na tela. Para conferir sem depender da saída:
 > `./scripts/notify.sh "teste"; echo "exit=$?"`.
 
+**O que chega no Telegram:**
+
+| Momento | Mensagem |
+|---|---|
+| Ao começar | 🚀 quantos commits e o título de cada um (até 10) |
+| Deu certo | ✅ a mesma lista, confirmando o que entrou no ar |
+| Falhou | ⚠️ **a etapa** que quebrou, a tentativa (1, 2 ou 3) e as últimas linhas do log |
+| Desistiu | ⛔ o mesmo, mais o comando do `journalctl` |
+
+As etapas têm nome: `suite de testes`, `build da imagem de producao`, `subir os containers`,
+`sincronizar os assets (volume app_public)`, `health check do /login`, entre outras — assim a
+mensagem já diz se foi teste quebrado ou infraestrutura, sem precisar de SSH para descobrir.
+
+> **A etapa é gravada num arquivo, não numa variável.** A saída do `deploy()` passa por um
+> `tee` para o log, e pipeline em bash roda cada lado numa **subshell** — variável marcada lá
+> dentro se perde na volta. O `$STEP_FILE` sobrevive. O `set -o pipefail` (já ligado no topo do
+> script) é o que faz a falha atravessar o `tee` em vez de o `tee` devolver sucesso.
+
 Três garantias que o script dá:
 
 1. **Sem `.env.deploy`, ou com as variáveis em branco, nada acontece** e o deploy roda igual.

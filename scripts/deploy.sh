@@ -2,6 +2,7 @@
 set -euo pipefail
 
 MAX_ATTEMPTS=3
+STEP_FILE="/tmp/marcai-deploy-step"
 
 main() {
     local branch compose lock deployed_file failed_file
@@ -55,27 +56,41 @@ main() {
 
     echo "[$(date -Is)] deploy ${deployed:0:7} -> ${remote:0:7} (tentativa $((attempts + 1)) de $MAX_ATTEMPTS)"
 
-    if ! deploy "$branch" "$compose"; then
+    if [ "$attempts" -eq 0 ]; then
+        notify "🚀 Deploy iniciado — $(count_pending "$deployed" "$remote")
+
+$(list_pending "$deployed" "$remote")"
+    fi
+
+    local log="/tmp/marcai-deploy-last.log"
+    : > "$log"
+    : > "$STEP_FILE"
+
+    if ! deploy "$branch" "$compose" 2>&1 | tee "$log"; then
         attempts=$((attempts + 1))
         echo "$remote $attempts" > "$failed_file"
 
         if [ "$attempts" -lt "$MAX_ATTEMPTS" ]; then
             echo "[$(date -Is)] FALHOU em ${remote:0:7} (tentativa $attempts) — tenta de novo no proximo ciclo"
-            notify "⚠️ Deploy falhou (tentativa $attempts de $MAX_ATTEMPTS)
+            notify "⚠️ Deploy falhou na etapa: $(failed_step)
 
 $(subject "$remote")
 
-A versao anterior continua no ar. Tenta de novo em 2 minutos."
+Tentativa $attempts de $MAX_ATTEMPTS. A versao anterior continua no ar, tenta de novo em 2 minutos.
+
+$(log_tail "$log")"
         else
             echo "[$(date -Is)] FALHOU em ${remote:0:7} $attempts vezes — desistindo ate vir commit novo"
-            notify "⛔ Deploy falhou $attempts vezes — desisti
+            notify "⛔ Deploy falhou $attempts vezes na etapa: $(failed_step) — desisti
 
 $(subject "$remote")
 
 A versao anterior continua no ar. So tenta de novo quando chegar commit novo.
 
-Para ver o motivo:
-journalctl -u marcai-deploy.service -n 50"
+$(log_tail "$log")
+
+Log completo:
+journalctl -u marcai-deploy.service -n 80"
         fi
 
         echo "[$(date -Is)] a versao anterior continua no ar"
@@ -85,9 +100,59 @@ journalctl -u marcai-deploy.service -n 50"
     echo "$remote" > "$deployed_file"
     rm -f "$failed_file"
     echo "[$(date -Is)] no ar: $(git log --oneline -1)"
-    notify "✅ Marcai no ar
+    notify "✅ Marcai no ar — $(count_pending "$deployed" "$remote")
 
-$(subject "$remote")"
+$(list_pending "$deployed" "$remote")"
+}
+
+count_pending() {
+    local n
+    n="$(git rev-list --count "$1..$2" 2>/dev/null || echo 0)"
+
+    if [ "$n" -le 0 ]; then
+        echo "1 commit"
+    elif [ "$n" -eq 1 ]; then
+        echo "1 commit"
+    else
+        echo "$n commits"
+    fi
+}
+
+list_pending() {
+    local list extra
+    list="$(git log --format='• %s' "$1..$2" 2>/dev/null | head -10)"
+
+    if [ -z "$list" ]; then
+        echo "• $(subject "$2")"
+        return 0
+    fi
+
+    extra="$(git rev-list --count "$1..$2" 2>/dev/null || echo 0)"
+
+    echo "$list"
+
+    if [ "$extra" -gt 10 ]; then
+        echo "… e mais $((extra - 10))"
+    fi
+}
+
+failed_step() {
+    cat "$STEP_FILE" 2>/dev/null || echo "desconhecida"
+}
+
+step() {
+    echo "$1" > "$STEP_FILE"
+}
+
+log_tail() {
+    local body
+    body="$(tail -n 12 "$1" 2>/dev/null | cut -c1-200)"
+
+    if [ -z "$body" ]; then
+        return 0
+    fi
+
+    printf 'Ultimas linhas:\n%s' "$body"
 }
 
 subject() {
@@ -127,17 +192,29 @@ assets_match() {
 deploy() {
     local branch="$1" compose="$2"
 
+    step "guardar alteracoes locais do servidor"
     stash_local_changes || return 1
+
+    step "atualizar o codigo (git merge)"
     git merge --ff-only "origin/$branch" || return 1
 
+    step "suite de testes"
     echo "[$(date -Is)] rodando a suite de testes"
     docker build --target test -f docker/php/Dockerfile.prod . || return 1
 
+    step "build da imagem de producao"
     $compose build app || return 1
+
+    step "subir os containers"
     $compose up -d || return 1
+
+    step "reiniciar queue, scheduler e reverb"
     $compose restart queue scheduler reverb || return 1
 
+    step "sincronizar os assets (volume app_public)"
     assets_match "$compose" || return 1
+
+    step "health check do /login"
 
     local code
     for _ in $(seq 1 12); do
