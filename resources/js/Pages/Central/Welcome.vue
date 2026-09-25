@@ -1,7 +1,115 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import { readableOn } from '@/contrast'
+
+import wizard1 from '@/../images/vitrine/wizard-1-servico.jpg'
+import wizard2 from '@/../images/vitrine/wizard-2-data.jpg'
+import wizard3 from '@/../images/vitrine/wizard-3-horario.jpg'
+import wizard4 from '@/../images/vitrine/wizard-4-dados.jpg'
+import produto1 from '@/../images/vitrine/produto-1-catalogo.jpg'
+import produto2 from '@/../images/vitrine/produto-2-carrinho.jpg'
+import produto3 from '@/../images/vitrine/produto-3-resumo.jpg'
+import painelAgenda from '@/../images/vitrine/painel-agenda.jpg'
+import painelRelatorios from '@/../images/vitrine/painel-relatorios.jpg'
+import painelPedidos from '@/../images/vitrine/painel-pedidos.jpg'
+import painelMobile from '@/../images/vitrine/painel-mobile.jpg'
+
+const steps = [
+    { label: 'Escolhe o serviço', hint: 'Com preço e duração na tela', image: wizard1 },
+    { label: 'Escolhe o dia', hint: 'Só aparece dia em que você atende', image: wizard2 },
+    { label: 'Escolhe a hora', hint: 'Horário ocupado some sozinho', image: wizard3 },
+    { label: 'Confirma', hint: 'Nome e telefone, sem criar conta', image: wizard4 },
+]
+
+const orderSteps = [
+    { label: 'Monta o carrinho', hint: 'Com foto, preço e quantidade', image: produto1 },
+    { label: 'Ajusta o pedido', hint: 'Soma na hora, com taxa de entrega', image: produto2 },
+    { label: 'Confirma a entrega', hint: 'Retirada ou endereço, na janela certa', image: produto3 },
+]
+
+const panels = [
+    { key: 'agenda', label: 'Agenda do dia', body: 'Quem vem, a que horas e com quem. O dia inteiro numa tela.', image: painelAgenda },
+    { key: 'pedidos', label: 'Pedidos', body: 'Cada pedido com os itens, o total e o endereço da entrega.', image: painelPedidos },
+    { key: 'relatorios', label: 'Relatórios', body: 'Atendimentos, cancelamentos e faturamento, sem planilha.', image: painelRelatorios },
+]
+
+const mode = ref('servicos')
+const stepIndex = ref(0)
+const panelKey = ref('agenda')
+const paused = ref(false)
+
+const flow = computed(() => (mode.value === 'servicos' ? steps : orderSteps))
+const currentStep = computed(() => flow.value[Math.min(stepIndex.value, flow.value.length - 1)])
+const currentPanel = computed(() => panels.find((item) => item.key === panelKey.value) || panels[0])
+
+let timer = null
+let observer = null
+let visible = false
+
+function reducedMotion() {
+    try {
+        return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    } catch {
+        return false
+    }
+}
+
+function advance() {
+    if (paused.value || !visible) {
+        return
+    }
+
+    stepIndex.value = (stepIndex.value + 1) % flow.value.length
+}
+
+function pickMode(value) {
+    mode.value = value
+    stepIndex.value = 0
+}
+
+function pickStep(index) {
+    stepIndex.value = index
+    paused.value = true
+}
+
+onMounted(() => {
+    document.documentElement.classList.add('reveal-ready')
+
+    if (!('IntersectionObserver' in window)) {
+        document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'))
+        return
+    }
+
+    observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.target.dataset.reveal !== undefined && entry.isIntersecting) {
+                entry.target.classList.add('is-visible')
+                observer.unobserve(entry.target)
+            }
+        })
+    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.05 })
+
+    document.querySelectorAll('[data-reveal]').forEach((el) => observer.observe(el))
+
+    const stage = document.getElementById('vitrine')
+
+    if (stage) {
+        new IntersectionObserver((entries) => {
+            visible = entries[0].isIntersecting
+        }, { threshold: 0.3 }).observe(stage)
+    }
+
+    if (!reducedMotion()) {
+        timer = setInterval(advance, 3200)
+    }
+})
+
+onBeforeUnmount(() => {
+    clearInterval(timer)
+    observer?.disconnect()
+    document.documentElement.classList.remove('reveal-ready')
+})
 
 const props = defineProps({
     tenants: { type: Array, default: () => [] },
@@ -91,7 +199,8 @@ const modes = [
             </a>
         </header>
 
-        <section class="max-w-6xl mx-auto px-5 pt-10 sm:pt-16 pb-16">
+        <section class="max-w-6xl mx-auto px-5 pt-10 sm:pt-16 pb-16 grid lg:grid-cols-[1fr_auto] gap-12 lg:gap-16 items-center">
+            <div>
             <p class="text-teal-400 text-sm font-semibold uppercase tracking-wider mb-4">Agenda e pedidos online</p>
 
             <h1 class="text-4xl sm:text-6xl font-bold text-white max-w-3xl leading-[1.05]">
@@ -128,9 +237,154 @@ const modes = [
                 Falar com <span class="text-zinc-300 font-semibold">{{ contact.name }}</span> ·
                 <span class="text-zinc-300 font-semibold">{{ contact.phone }}</span>
             </p>
+            </div>
+
+            <div class="hidden lg:block shrink-0">
+                <div class="float-soft relative">
+                    <div class="absolute -inset-10 bg-teal-500/20 blur-3xl rounded-full" />
+                    <div class="relative w-[280px] rounded-[2.5rem] bg-zinc-900 p-2.5 ring-1 ring-white/15 shadow-2xl shadow-black/60">
+                        <div class="absolute top-4 left-1/2 -translate-x-1/2 w-24 h-5 bg-zinc-900 rounded-full z-10" />
+                        <img
+                            :src="painelMobile"
+                            alt="Painel do Marcaí no celular"
+                            width="560"
+                            height="1212"
+                            class="w-full rounded-[2rem] block"
+                        />
+                    </div>
+                </div>
+            </div>
         </section>
 
-        <section id="como-funciona" class="max-w-6xl mx-auto px-5 pb-16">
+        <section id="vitrine" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
+            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10">
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white">Veja o que o seu cliente vê</h2>
+                        <p class="text-zinc-400 mt-2">
+                            Do link até a confirmação, pelo celular, sem instalar nada e sem criar conta.
+                        </p>
+                    </div>
+
+                    <div class="flex gap-1 bg-black/30 p-1 rounded-2xl w-fit shrink-0">
+                        <button
+                            type="button"
+                            @click="pickMode('servicos')"
+                            class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
+                            :class="mode === 'servicos' ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                        >
+                            Por horário
+                        </button>
+                        <button
+                            type="button"
+                            @click="pickMode('produtos')"
+                            class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
+                            :class="mode === 'produtos' ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                        >
+                            Sob encomenda
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid lg:grid-cols-[auto_1fr] gap-10 lg:gap-14 items-center">
+                    <div class="mx-auto lg:mx-0 relative shrink-0">
+                        <div class="absolute -inset-8 bg-teal-500/15 blur-3xl rounded-full" />
+                        <div
+                            class="relative w-[240px] sm:w-[268px] rounded-[2.2rem] bg-zinc-900 p-2 ring-1 ring-white/15 shadow-2xl shadow-black/60"
+                            @mouseenter="paused = true"
+                            @mouseleave="paused = false"
+                        >
+                            <div class="relative overflow-hidden rounded-[1.8rem] aspect-[560/1212] bg-zinc-950">
+                                <img
+                                    v-for="(item, index) in flow"
+                                    :key="item.label"
+                                    :src="item.image"
+                                    :alt="item.label"
+                                    loading="lazy"
+                                    class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700"
+                                    :class="currentStep.label === item.label ? 'opacity-100' : 'opacity-0'"
+                                />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <button
+                            v-for="(item, index) in flow"
+                            :key="item.label"
+                            type="button"
+                            @click="pickStep(index)"
+                            class="w-full text-left flex items-start gap-4 px-5 py-4 rounded-2xl border transition-all"
+                            :class="currentStep.label === item.label
+                                ? 'border-teal-500/60 bg-teal-500/10'
+                                : 'border-white/10 bg-transparent hover:bg-white/5'"
+                        >
+                            <span
+                                class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
+                                :class="currentStep.label === item.label ? 'bg-teal-600 text-white' : 'bg-white/10 text-zinc-400'"
+                            >
+                                {{ index + 1 }}
+                            </span>
+                            <span class="min-w-0">
+                                <span class="block font-bold text-white">{{ item.label }}</span>
+                                <span class="block text-sm text-zinc-400 mt-0.5">{{ item.hint }}</span>
+                            </span>
+                        </button>
+
+                        <p class="text-xs text-zinc-500 pt-3 pl-1">
+                            Telas reais do sistema. Passe o mouse para pausar ou toque num passo.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold text-white">E do seu lado, um painel só</h2>
+                <p class="text-zinc-400 mt-2">{{ currentPanel.body }}</p>
+            </div>
+
+            <div class="flex gap-1 bg-black/30 p-1 rounded-2xl w-fit mx-auto mb-8 overflow-x-auto max-w-full">
+                <button
+                    v-for="item in panels"
+                    :key="item.key"
+                    type="button"
+                    @click="panelKey = item.key"
+                    class="px-4 sm:px-5 py-2.5 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
+                    :class="panelKey === item.key ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                >
+                    {{ item.label }}
+                </button>
+            </div>
+
+            <div class="overflow-x-auto lg:overflow-visible -mx-5 px-5 lg:mx-0 lg:px-0">
+                <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50 min-w-[700px] lg:min-w-0">
+                    <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
+                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                    </div>
+                    <div class="relative aspect-[1400/875] bg-zinc-950">
+                        <img
+                            v-for="item in panels"
+                            :key="item.key"
+                            :src="item.image"
+                            :alt="item.label"
+                            loading="lazy"
+                            class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500"
+                            :class="panelKey === item.key ? 'opacity-100' : 'opacity-0'"
+                        />
+                    </div>
+                </div>
+            </div>
+
+            <p class="text-xs text-zinc-500 text-center mt-4 lg:hidden">
+                Arraste a imagem para o lado para ver a tela inteira.
+            </p>
+        </section>
+
+        <section id="como-funciona" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div
                     v-for="feature in features"
@@ -148,7 +402,7 @@ const modes = [
             </div>
         </section>
 
-        <section class="max-w-6xl mx-auto px-5 pb-16">
+        <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
             <div class="grid gap-3 lg:grid-cols-2">
                 <div
                     v-for="mode in modes"
@@ -170,7 +424,7 @@ const modes = [
             </div>
         </section>
 
-        <section v-if="tenants.length" class="max-w-6xl mx-auto px-5 pb-16">
+        <section v-if="tenants.length" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
             <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-4">Quem já usa</p>
 
             <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -197,7 +451,7 @@ const modes = [
             </div>
         </section>
 
-        <section class="max-w-6xl mx-auto px-5 pb-20">
+        <section class="max-w-6xl mx-auto px-5 pb-20" data-reveal>
             <div class="rounded-3xl bg-teal-600 px-7 sm:px-12 py-12 text-center">
                 <h2 class="text-2xl sm:text-3xl font-bold text-white max-w-2xl mx-auto leading-tight">
                     Quer ver funcionando com a cara do seu negócio?
