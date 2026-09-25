@@ -15,3 +15,7 @@ Schedule::command('appointments:remind')
 Schedule::command('payments:alert')
     ->dailyAt('19:00')
     ->withoutOverlapping();
+
+Schedule::command('marcai:purgar')
+    ->dailyAt('03:30')
+    ->onOneServer();

@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
+
+class PurgeDeletedRecords extends Command
+{
+    protected $signature = 'marcai:purgar {--dias=90 : Dias de carencia antes da eliminacao definitiva} {--simular : Só mostra o que seria apagado}';
+
+    protected $description = 'Elimina definitivamente os registros excluídos há mais tempo que a carência';
+
+    protected array $models = [
+        \App\Models\Appointment::class,
+        \App\Models\AppointmentItem::class,
+        \App\Models\AppointmentSeries::class,
+        \App\Models\Review::class,
+        \App\Models\ScheduleBlock::class,
+        \App\Models\Service::class,
+        \App\Models\Professional::class,
+        \App\Models\Location::class,
+        \App\Models\BusinessHour::class,
+        \App\Models\User::class,
+        \App\Models\Tenant::class,
+    ];
+
+    public function handle(): int
+    {
+        $days = max(1, (int) $this->option('dias'));
+        $cutoff = now()->subDays($days);
+        $simulating = (bool) $this->option('simular');
+
+        $this->line(($simulating ? 'Simulando' : 'Eliminando')." o que foi excluído antes de {$cutoff->format('d/m/Y H:i')}");
+
+        $total = 0;
+
+        foreach ($this->models as $model) {
+            $query = $this->trashedBefore($model, $cutoff);
+            $count = $query->count();
+
+            if ($count === 0) {
+                continue;
+            }
+
+            $total += $count;
+            $this->line('  '.class_basename($model).': '.$count);
+
+            if (! $simulating) {
+                $query->forceDelete();
+            }
+        }
+
+        $this->newLine();
+        $this->info($total === 0
+            ? 'Nada a eliminar.'
+            : ($simulating ? "{$total} registros seriam eliminados." : "{$total} registros eliminados definitivamente."));
+
+        return self::SUCCESS;
+    }
+
+    protected function trashedBefore(string $model, \Carbon\CarbonInterface $cutoff)
+    {
+        /** @var Model $instance */
+        $instance = new $model;
+
+        return $instance->newQuery()
+            ->withoutGlobalScopes()
+            ->onlyTrashed()
+            ->where('deleted_at', '<', $cutoff);
+    }
+}

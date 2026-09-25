@@ -542,6 +542,11 @@ function submit() {
                 >
                     {{ form.processing ? 'Enviando...' : `Confirmar pedido · ${money(total)}` }}
                 </button>
+
+                <p class="text-[11px] text-zinc-400 text-center mt-3 leading-relaxed">
+                    Seus dados são usados só para este pedido.
+                    <a href="/privacidade" target="_blank" rel="noopener" class="underline hover:text-zinc-600">Como tratamos seus dados</a>.
+                </p>
             </div>
         </template>
         <ImageLightbox :image="zoom" @close="zoom = null" />

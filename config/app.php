@@ -73,6 +73,21 @@ return [
 
     'tenant_scheme' => env('APP_TENANT_SCHEME', 'http'),
 
+    /*
+    | Identidade legal exibida nos Termos e na Politica de Privacidade.
+    | O que ficar vazio simplesmente nao aparece na pagina — nunca preencha
+    | com valor de exemplo, porque essas paginas sao publicas e valem como
+    | declaracao. O e-mail e opcional: sem ele, o contato do titular sai pelo
+    | WhatsApp, que ja e publico na landing.
+    */
+    'legal' => [
+        'entity' => env('APP_LEGAL_ENTITY'),
+        'document' => env('APP_LEGAL_DOCUMENT'),
+        'email' => env('APP_LEGAL_EMAIL'),
+        'city' => env('APP_LEGAL_CITY'),
+        'updated_at' => env('APP_LEGAL_UPDATED_AT', '2026-09-25'),
+    ],
+
     'contact_name' => env('APP_CONTACT_NAME', 'Antonio Gabriel'),
 
     'contact_phone' => env('APP_CONTACT_PHONE', '+55 67 99999-0001'),

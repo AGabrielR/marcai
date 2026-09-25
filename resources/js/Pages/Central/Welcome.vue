@@ -483,9 +483,13 @@ const modes = [
         <footer class="border-t border-white/10">
             <div class="max-w-6xl mx-auto px-5 py-7 flex flex-col sm:flex-row items-center gap-3">
                 <p class="text-sm text-zinc-500">Marcaí · {{ contact.name }} · {{ contact.phone }}</p>
-                <Link href="/login" class="sm:ml-auto text-sm text-zinc-500 hover:text-zinc-300 transition-colors">
-                    Área do administrador
-                </Link>
+                <div class="sm:ml-auto flex flex-wrap items-center justify-center gap-5">
+                    <Link href="/termos" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Termos de Uso</Link>
+                    <Link href="/privacidade" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Privacidade</Link>
+                    <Link href="/login" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">
+                        Área do administrador
+                    </Link>
+                </div>
             </div>
         </footer>
     </div>

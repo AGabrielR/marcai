@@ -9,6 +9,7 @@ use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\LocationController;
@@ -25,6 +26,9 @@ use App\Http\Controllers\PublicSite\ReviewController as PublicReviewController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
+
+Route::get('/termos', [LegalController::class, 'terms'])->name('legal.terms');
+Route::get('/privacidade', [LegalController::class, 'privacy'])->name('legal.privacy');
 
 Route::get('/tls-check', function (\Illuminate\Http\Request $request) {
     $domain = strtolower((string) $request->query('domain'));
