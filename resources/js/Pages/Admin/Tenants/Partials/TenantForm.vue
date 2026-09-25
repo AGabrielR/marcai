@@ -18,6 +18,7 @@ const props = defineProps({
     centralDomain: { type: String, default: 'localhost' },
     tenantPort: { type: [String, Number], default: 8080 },
     isEdit: { type: Boolean, default: false },
+    referral: { type: Object, default: null },
     modes: { type: Array, default: () => [] },
     timezones: {
         type: Array,
@@ -364,6 +365,39 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                         </span>
                     </label>
                     <InputError :message="form.errors.is_demo" />
+                </div>
+
+                <div class="mt-5 pt-5 border-t border-zinc-100">
+                    <InputLabel value="Indicado por" />
+                    <select
+                        v-model="form.referred_by_id"
+                        class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                    >
+                        <option :value="null">Ninguém — veio direto</option>
+                        <option v-for="item in billing.referrers || []" :key="item.id" :value="item.id">
+                            {{ item.name }}
+                        </option>
+                    </select>
+                    <p class="text-xs text-zinc-500 mt-2">
+                        Quem indicou ganha {{ billing.referral_rules?.percent_each || 10 }}% de desconto por
+                        indicação ativa, até {{ billing.referral_rules?.max_percent || 50 }}%.
+                    </p>
+                    <InputError :message="form.errors.referred_by_id" />
+                </div>
+
+                <div v-if="isEdit && referral && referral.referrals > 0" class="mt-5 surface-sunken border-0 px-4 py-3">
+                    <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Indicações deste cliente</p>
+                    <p class="text-sm font-bold text-zinc-800 mt-1">
+                        {{ referral.referrals }} ativa(s) · {{ referral.percent }}% de desconto
+                    </p>
+                    <p class="text-xs text-zinc-500 mt-1">
+                        Paga {{ money(referral.price_after) }} em vez de
+                        {{ money(referral.price_after + referral.discount) }}.
+                        <template v-if="referral.missing_to_max > 0">
+                            Faltam {{ referral.missing_to_max }} para o teto.
+                        </template>
+                        <template v-else>Já está no teto.</template>
+                    </p>
                 </div>
             </section>
 

@@ -13,7 +13,10 @@ use Illuminate\Support\Collection;
 
 class BillingService
 {
-    public function __construct(protected CommissionService $commissions) {}
+    public function __construct(
+        protected CommissionService $commissions,
+        protected ReferralService $referrals,
+    ) {}
 
     public function getAll(): Collection
     {
@@ -67,7 +70,9 @@ class BillingService
         $trial = $subscriptions->where('status', SubscriptionStatus::Teste);
         $cancelled = $subscriptions->where('status', SubscriptionStatus::Cancelada);
 
-        $mrr = round((float) $billable->sum('price'), 2);
+        $gross = round((float) $billable->sum('price'), 2);
+        $referralDiscounts = $this->referrals->discountedMrr();
+        $mrr = round($gross - $referralDiscounts, 2);
         $commissions = round($billable->sum(fn (Subscription $item) => $this->commissions->commissionFor($item)), 2);
         $costs = $this->monthlyCosts();
 
@@ -80,6 +85,8 @@ class BillingService
 
         return [
             'mrr' => $mrr,
+            'mrr_gross' => $gross,
+            'referral_discounts' => $referralDiscounts,
             'arr' => round($mrr * 12, 2),
             'active' => $billable->count(),
             'trial' => $trial->count(),

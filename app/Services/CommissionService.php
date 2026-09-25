@@ -9,6 +9,8 @@ use Illuminate\Support\Collection;
 
 class CommissionService
 {
+    public function __construct(protected ReferralService $referrals) {}
+
     public function tiers(): Collection
     {
         return CommissionTier::query()->active()->ordered()->get();
@@ -54,7 +56,15 @@ class CommissionService
             return 0.0;
         }
 
-        return round((float) $subscription->price * $this->percentFor($partner) / 100, 2);
+        $tenant = $subscription->relationLoaded('tenant')
+            ? $subscription->tenant
+            : \App\Models\Tenant::find($subscription->tenant_id);
+
+        $paid = $tenant
+            ? $this->referrals->priceAfterDiscount($tenant)
+            : (float) $subscription->price;
+
+        return round($paid * $this->percentFor($partner) / 100, 2);
     }
 
     public function progressFor(Partner $partner): array

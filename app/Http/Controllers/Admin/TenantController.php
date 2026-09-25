@@ -41,6 +41,16 @@ class TenantController extends Controller
             'partners' => Partner::active()->orderBy('name')->get(['id', 'name'])
                 ->map(fn ($partner) => ['id' => $partner->id, 'name' => $partner->name])->values(),
             'statuses' => SubscriptionStatus::options(),
+            'referrers' => Tenant::query()
+                ->counted()
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn (Tenant $item) => ['id' => $item->id, 'name' => $item->name])
+                ->values(),
+            'referral_rules' => [
+                'percent_each' => \App\Services\ReferralService::PERCENT_EACH,
+                'max_percent' => \App\Services\ReferralService::MAX_PERCENT,
+            ],
         ];
     }
 
@@ -187,6 +197,8 @@ class TenantController extends Controller
             'address' => $tenant->address,
             'active' => $tenant->active,
             'is_demo' => $tenant->is_demo,
+            'referred_by_id' => $tenant->referred_by_id,
+            'referral' => app(\App\Services\ReferralService::class)->summaryFor($tenant),
             'primary_color' => $tenant->primary_color,
             'secondary_color' => $tenant->secondary_color,
             'logo_url' => $tenant->logo_url,

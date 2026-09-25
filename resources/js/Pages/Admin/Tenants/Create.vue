@@ -24,6 +24,7 @@ const form = useForm({
     address: '',
     active: true,
     is_demo: false,
+    referred_by_id: null,
     primary_color: '#0D9488',
     secondary_color: '#18181B',
     timezone: 'America/Sao_Paulo',

@@ -26,6 +26,7 @@ const form = useForm({
     address: props.tenant.address || '',
     active: props.tenant.active,
     is_demo: props.tenant.is_demo,
+    referred_by_id: props.tenant.referred_by_id,
     primary_color: props.tenant.primary_color,
     secondary_color: props.tenant.secondary_color,
     timezone: props.tenant.timezone,
@@ -64,7 +65,7 @@ function submit() {
         </template>
 
         <form @submit.prevent="submit">
-            <TenantForm :form="form" :central-domain="centralDomain" :tenant-port="tenantPort" :modes="modes" :billing="billing" :quota="quota" is-edit />
+            <TenantForm :referral="tenant.referral" :form="form" :central-domain="centralDomain" :tenant-port="tenantPort" :modes="modes" :billing="billing" :quota="quota" is-edit />
 
             <div class="flex items-center gap-3 mt-6">
                 <button

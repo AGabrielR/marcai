@@ -22,6 +22,7 @@ class Tenant extends Model
         'address',
         'active',
         'is_demo',
+        'referred_by_id',
         'primary_color',
         'secondary_color',
         'logo_path',
@@ -119,6 +120,16 @@ class Tenant extends Model
         $scheme = config('app.tenant_scheme', 'http');
 
         return $scheme.'://'.$host.($port && ! in_array((int) $port, [80, 443], true) ? ':'.$port : '');
+    }
+
+    public function referrer(): \Illuminate\Database\Eloquent\Relations\BelongsTo
+    {
+        return $this->belongsTo(self::class, 'referred_by_id');
+    }
+
+    public function referrals(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(self::class, 'referred_by_id');
     }
 
     public function scopeCounted($query)

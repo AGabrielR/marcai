@@ -58,6 +58,7 @@ class TenantService
                 'address' => $data['address'] ?? null,
                 'active' => $data['active'] ?? true,
                 'is_demo' => $data['is_demo'] ?? false,
+                'referred_by_id' => $data['referred_by_id'] ?? null,
                 'primary_color' => $data['primary_color'] ?? '#0D9488',
                 'secondary_color' => $data['secondary_color'] ?? '#18181B',
                 'timezone' => $data['timezone'] ?? 'America/Sao_Paulo',

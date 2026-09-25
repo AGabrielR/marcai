@@ -34,6 +34,7 @@ class UpdateTenantRequest extends FormRequest
             'address' => ['nullable', 'string', 'max:255'],
             'active' => ['boolean'],
             'is_demo' => ['boolean'],
+            'referred_by_id' => ['nullable', 'integer', Rule::exists('tenants', 'id')->withoutTrashed()],
             'primary_color' => ['required', 'string', 'max:9'],
             'secondary_color' => ['required', 'string', 'max:9'],
             'timezone' => ['required', 'string', 'max:64'],
