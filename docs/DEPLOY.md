@@ -398,6 +398,12 @@ chmod 600 .env.deploy
 
 Se a mensagem chegou, está pronto — o próximo deploy avisa sozinho.
 
+> **Silêncio não quer dizer falha.** Sem `.env.deploy`, ou com as variáveis em branco, o script
+> sai calado e com código 0 de propósito — é o mesmo caminho do deploy que não deve avisar
+> ninguém. Por isso o envio bem-sucedido **também** imprime uma linha: sem ela, "deu certo" e
+> "não fez nada" ficariam idênticos na tela. Para conferir sem depender da saída:
+> `./scripts/notify.sh "teste"; echo "exit=$?"`.
+
 Três garantias que o script dá:
 
 1. **Sem `.env.deploy`, ou com as variáveis em branco, nada acontece** e o deploy roda igual.

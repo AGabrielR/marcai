@@ -36,6 +36,8 @@ main() {
         echo "[$(date +%FT%T%z)] aviso do Telegram falhou (HTTP ${code}) — o deploy nao e afetado" >&2
         return 1
     fi
+
+    echo "[$(date +%FT%T%z)] aviso enviado ao Telegram"
 }
 
 main "$@"
