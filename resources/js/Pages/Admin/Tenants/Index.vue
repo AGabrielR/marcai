@@ -9,7 +9,7 @@ import { readableOn } from '@/contrast'
 const props = defineProps({
     tenants: { type: Array, default: () => [] },
     filters: { type: Object, default: () => ({}) },
-    metrics: { type: Object, default: () => ({}) },
+    metrics: { type: Object, default: null },
 })
 
 const search = ref(props.filters.search || '')
@@ -72,6 +72,7 @@ function destroy(tenant) {
                 >
                     {{ tab.label }}
                     <span
+                        v-if="metrics"
                         class="px-1.5 py-0.5 rounded-md text-xs font-bold"
                         :class="status === tab.value ? 'bg-teal-100 text-teal-700' : 'bg-zinc-200 text-zinc-500'"
                     >

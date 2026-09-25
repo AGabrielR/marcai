@@ -70,9 +70,6 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::get('/', fn () => redirect()->route('admin.dashboard'));
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
-    Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');
-    Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
-
     Route::get('/relatorios', [AdminReportController::class, 'index'])->name('reports');
 
     Route::get('/financeiro', [BillingController::class, 'index'])->name('billing');
@@ -95,6 +92,9 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
 
 Route::middleware(['central', 'auth', 'sales'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/minhas-vendas', [SalesController::class, 'index'])->name('sales');
+
+    Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');
+    Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
 
     Route::resource('tenants', TenantController::class)->except(['show'])->parameters(['tenants' => 'tenant']);
     Route::patch('tenants/{tenant}/toggle', [TenantController::class, 'toggle'])->name('tenants.toggle');
