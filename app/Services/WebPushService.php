@@ -88,16 +88,20 @@ class WebPushService
                 continue;
             }
 
+            $context = [
+                'endpoint' => $report->getEndpoint(),
+                'motivo' => $report->getReason(),
+                'status' => $report->getResponse()?->getStatusCode(),
+            ];
+
             if ($report->isSubscriptionExpired()) {
+                Log::warning('push: inscricao expirada, removendo', $context);
                 $this->forget($report->getEndpoint());
 
                 continue;
             }
 
-            Log::warning('falha ao enviar push', [
-                'endpoint' => $report->getEndpoint(),
-                'motivo' => $report->getReason(),
-            ]);
+            Log::warning('falha ao enviar push', $context);
         }
 
         return $sent;

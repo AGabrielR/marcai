@@ -558,6 +558,27 @@ Quatro coisas que economizam tempo:
 
 O `queue` precisa estar rodando: o listener é `ShouldQueue`, então push não sai com a fila parada.
 
+### Diagnosticar push: `php artisan marcai:push:teste`
+
+O caminho do push é longo (navegador → service worker → nosso servidor → FCM/Apple → aparelho) e
+cada ponta falha calada por natureza. O comando envia de verdade e imprime **status HTTP e corpo**
+de cada provedor, além de conferir o par VAPID.
+
+Três armadilhas que já custaram horas:
+
+1. **`send()` apagava a inscrição expirada sem registrar nada.** O provedor respondia 404/410, a
+   linha sumia, e na consulta seguinte a contagem era zero — como se ninguém tivesse se inscrito.
+   Hoje ele loga status e motivo **antes** de apagar. Não volte a apagar em silêncio: essa é a
+   única evidência de por que o aparelho parou de receber.
+2. **Navegador e servidor saem de sincronia.** O navegador guarda a inscrição no `PushManager`,
+   mas a linha pode não existir no banco. O sino mostrava "ligado" e nada era enviado, para sempre.
+   `syncPushSubscription()` reenvia a inscrição do navegador a cada carga do painel; o
+   `updateOrCreate` torna isso idempotente.
+3. **`VAPID::validate()` devolve a chave pública em binário cru de 65 bytes**, não em base64url.
+   Comparar direto com `config('webpush.public_key')` dá `false` mesmo com o par correto — e leva
+   à conclusão errada de que as chaves não combinam. Codifique com
+   `rtrim(strtr(base64_encode($k), '+/', '-_'), '=')` antes de comparar.
+
 > **Mexeu em model ou evento? Reinicie o worker.** `queue:work` mantém as classes em memória: um
 > `AppointmentCreated` falhou com "undefined relationship [items]" só porque o worker subira antes
 > da relação existir. Em produção, `php artisan queue:restart` no deploy.

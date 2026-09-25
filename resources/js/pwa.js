@@ -180,6 +180,53 @@ export async function unsubscribeFromPush() {
     }
 }
 
+export async function syncPushSubscription(publicKey) {
+    if (!publicKey || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+        return false
+    }
+
+    if (window.location.protocol !== 'https:') {
+        return false
+    }
+
+    try {
+        const registration = await readyRegistration()
+        const subscription = await registration.pushManager.getSubscription()
+
+        if (!subscription) {
+            return false
+        }
+
+        const payload = subscription.toJSON()
+
+        const response = await fetch('/painel/push/inscrever', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': await csrf(),
+                Accept: 'application/json',
+            },
+            body: JSON.stringify({
+                endpoint: payload.endpoint,
+                keys: payload.keys,
+                content_encoding: (window.PushManager.supportedContentEncodings || ['aesgcm'])[0],
+            }),
+        })
+
+        if (!response.ok) {
+            note(`O servidor nao reconheceu a inscricao deste aparelho (HTTP ${response.status}).`)
+
+            return false
+        }
+
+        return true
+    } catch (error) {
+        note(`Nao deu para sincronizar a inscricao: ${error?.message || error}`)
+
+        return false
+    }
+}
+
 export async function pushSubscribed() {
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
         return false

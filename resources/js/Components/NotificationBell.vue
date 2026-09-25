@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
-import { isIos, isStandalone, pushDiagnostic, pushSubscribed, subscribeToPush, unsubscribeFromPush } from '@/pwa'
+import { isIos, isStandalone, pushDiagnostic, pushSubscribed, subscribeToPush, syncPushSubscription, unsubscribeFromPush } from '@/pwa'
 import {
     clearHistory,
     history,
@@ -88,6 +88,11 @@ onMounted(async () => {
     status.value = notificationStatus()
     sound.value = soundEnabled()
     push.value = await pushSubscribed()
+
+    if (push.value && pushAvailable.value) {
+        push.value = await syncPushSubscription(page.props.push.public_key)
+    }
+
     document.addEventListener('keydown', onKey)
 })
 
