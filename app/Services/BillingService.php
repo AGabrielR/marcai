@@ -58,6 +58,7 @@ class BillingService
     {
         $subscriptions = Subscription::query()
             ->with(['tenant', 'plan', 'partner'])
+            ->whereHas('tenant', fn ($query) => $query->counted())
             ->get();
 
         $billable = $subscriptions->filter(fn (Subscription $item) => $item->status->billable());
@@ -103,6 +104,7 @@ class BillingService
     public function byTenant(): array
     {
         return Tenant::query()
+            ->counted()
             ->with(['subscription.plan', 'subscription.partner'])
             ->orderBy('name')
             ->get()

@@ -26,6 +26,7 @@ class StoreTenantRequest extends FormRequest
             'phone' => ['nullable', 'string', new BrazilianPhone],
             'address' => ['nullable', 'string', 'max:255'],
             'active' => ['boolean'],
+            'is_demo' => ['boolean'],
             'primary_color' => ['required', 'string', 'max:9'],
             'secondary_color' => ['required', 'string', 'max:9'],
             'timezone' => ['required', 'string', 'max:64'],

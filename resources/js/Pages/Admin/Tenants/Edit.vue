@@ -25,6 +25,7 @@ const form = useForm({
     phone: props.tenant.phone || '',
     address: props.tenant.address || '',
     active: props.tenant.active,
+    is_demo: props.tenant.is_demo,
     primary_color: props.tenant.primary_color,
     secondary_color: props.tenant.secondary_color,
     timezone: props.tenant.timezone,

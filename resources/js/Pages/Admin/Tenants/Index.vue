@@ -107,6 +107,7 @@ function destroy(tenant) {
                     <div class="flex items-center gap-2 flex-wrap">
                         <p class="font-semibold text-zinc-800 truncate">{{ tenant.name }}</p>
                         <StatusBadge :label="tenant.active ? 'Ativo' : 'Inativo'" :color="tenant.active ? 'green' : 'zinc'" />
+                        <StatusBadge v-if="tenant.is_demo" label="Demonstração" color="blue" />
                         <span v-if="tenant.segment" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">
                             {{ tenant.segment }}
                         </span>

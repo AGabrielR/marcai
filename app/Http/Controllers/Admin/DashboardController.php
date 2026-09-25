@@ -38,6 +38,7 @@ class DashboardController extends Controller
             'metrics' => $this->tenants->metrics(),
             'recentAppointments' => $recent,
             'topTenants' => Tenant::query()
+                ->counted()
                 ->withCount(['appointments as appointments_count'])
                 ->orderByDesc('appointments_count')
                 ->limit(5)

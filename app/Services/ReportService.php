@@ -72,7 +72,7 @@ class ReportService
 
         foreach ($this->periods($timezone) as $key => $period) {
             $periods[$key] = $period + $this->totals(
-                Appointment::query()->withoutGlobalScope('tenant'),
+                $this->platformBase(),
                 $period['from'],
                 $period['to']
             );
@@ -80,9 +80,21 @@ class ReportService
 
         return [
             'periods' => array_values($periods),
-            'daily_series' => $this->dailySeries(Appointment::query()->withoutGlobalScope('tenant'), $timezone),
+            'daily_series' => $this->dailySeries($this->platformBase(), $timezone),
             'by_tenant' => $this->byTenant($timezone),
         ];
+    }
+
+    protected function platformBase()
+    {
+        return Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->whereNotIn('tenant_id', $this->demoTenantIds());
+    }
+
+    protected function demoTenantIds(): array
+    {
+        return Tenant::query()->where('is_demo', true)->pluck('id')->all();
     }
 
     public function byTenant(string $timezone): array
@@ -90,6 +102,7 @@ class ReportService
         $periods = $this->periods($timezone);
 
         return Tenant::query()
+            ->counted()
             ->orderBy('name')
             ->get()
             ->map(function (Tenant $tenant) use ($periods) {

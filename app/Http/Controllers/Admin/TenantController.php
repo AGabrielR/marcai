@@ -186,6 +186,7 @@ class TenantController extends Controller
             'phone' => $tenant->phone,
             'address' => $tenant->address,
             'active' => $tenant->active,
+            'is_demo' => $tenant->is_demo,
             'primary_color' => $tenant->primary_color,
             'secondary_color' => $tenant->secondary_color,
             'logo_url' => $tenant->logo_url,

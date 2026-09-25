@@ -21,6 +21,7 @@ class Tenant extends Model
         'phone',
         'address',
         'active',
+        'is_demo',
         'primary_color',
         'secondary_color',
         'logo_path',
@@ -42,6 +43,7 @@ class Tenant extends Model
 
     protected $casts = [
         'active' => 'boolean',
+        'is_demo' => 'boolean',
         'slot_interval_minutes' => 'integer',
         'min_notice_minutes' => 'integer',
         'max_advance_days' => 'integer',
@@ -117,6 +119,11 @@ class Tenant extends Model
         $scheme = config('app.tenant_scheme', 'http');
 
         return $scheme.'://'.$host.($port && ! in_array((int) $port, [80, 443], true) ? ':'.$port : '');
+    }
+
+    public function scopeCounted($query)
+    {
+        return $query->where('is_demo', false);
     }
 
     public function scopeActive($query)

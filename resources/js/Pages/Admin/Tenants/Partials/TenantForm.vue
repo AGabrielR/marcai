@@ -346,6 +346,25 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-5">Situação</h2>
                 <StatusToggle v-model="form.active" />
+
+                <div class="mt-5 pt-5 border-t border-zinc-100">
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            :checked="form.is_demo"
+                            @change="form.is_demo = $event.target.checked"
+                            class="mt-0.5 w-4 h-4 rounded border-zinc-300 text-teal-600 focus:ring-teal-500"
+                        />
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-zinc-800">Cliente de demonstração</span>
+                            <span class="block text-xs text-zinc-500 mt-0.5">
+                                Fica de fora do faturamento, dos relatórios e do MRR. Use para apresentar o
+                                sistema sem sujar os seus números.
+                            </span>
+                        </span>
+                    </label>
+                    <InputError :message="form.errors.is_demo" />
+                </div>
             </section>
 
             <section class="surface p-5 sm:p-6 space-y-5">

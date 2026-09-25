@@ -23,6 +23,7 @@ const form = useForm({
     phone: '',
     address: '',
     active: true,
+    is_demo: false,
     primary_color: '#0D9488',
     secondary_color: '#18181B',
     timezone: 'America/Sao_Paulo',
