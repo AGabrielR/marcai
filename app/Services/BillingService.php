@@ -13,6 +13,8 @@ use Illuminate\Support\Collection;
 
 class BillingService
 {
+    public function __construct(protected CommissionService $commissions) {}
+
     public function getAll(): Collection
     {
         return Subscription::query()
@@ -66,7 +68,7 @@ class BillingService
         $cancelled = $subscriptions->where('status', SubscriptionStatus::Cancelada);
 
         $mrr = round((float) $billable->sum('price'), 2);
-        $commissions = round((float) $billable->sum('commission'), 2);
+        $commissions = round($billable->sum(fn (Subscription $item) => $this->commissions->commissionFor($item)), 2);
         $costs = $this->monthlyCosts();
 
         $taxRate = 0.09;
@@ -156,7 +158,8 @@ class BillingService
                     'active' => $partner->active,
                     'clients' => $billable->count(),
                     'mrr' => round((float) $billable->sum('price'), 2),
-                    'commission' => round((float) $billable->sum('commission'), 2),
+                    'commission' => round($billable->sum(fn (Subscription $item) => $this->commissions->commissionFor($item)), 2),
+                    'progress' => $this->commissions->progressFor($partner),
                 ];
             })
             ->all();
