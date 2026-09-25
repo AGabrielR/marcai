@@ -580,6 +580,58 @@ tela. Ao trocar por valores reais, troque nos dois lugares — serviço e texto 
 `CostRecurrence::monthlyFactor()` normaliza tudo para mensal: anual divide por 12, único conta zero
 (já foi pago, não é custo recorrente).
 
+### Comissão por faixa de carteira
+
+A comissão **não** é mais um valor congelado na assinatura. `CommissionService` calcula pelo
+número de clientes ativos do parceiro, e a faixa vale para a **carteira inteira** — o sexto cliente
+aumenta o percentual dos cinco anteriores.
+
+| Faixa | Clientes | Percentual |
+|---|---|---|
+| Inicial | 1 a 5 | 20% |
+| Bronze | 6 a 15 | 25% |
+| Prata | 16 a 30 | 30% |
+| Ouro | 31+ | 35% |
+
+Quatro regras:
+
+1. **Cliente de demonstração não conta** para a faixa (`Tenant::counted()`), nem assinatura
+   cancelada. Senão dava para inflar a faixa cadastrando demonstração.
+2. **A comissão incide sobre o que o cliente realmente paga**, já com o desconto de indicação.
+   Sobre o preço cheio, um Essencial com 50% de desconto na faixa Ouro deixaria R$ 13,35 antes de
+   imposto e infraestrutura — provavelmente prejuízo.
+3. **Venda direta (sem parceiro) continua com comissão zero.** É o caminho de dar desconto ao
+   cliente em vez de pagar comissão.
+4. `subscriptions.commission` continua na tabela como histórico, mas **não é mais lido** para
+   calcular. Não volte a somar essa coluna.
+
+### Desconto por indicação
+
+`tenants.referred_by_id` liga quem entrou a quem indicou. `ReferralService` dá **10% por indicação
+ativa, até 50%**. Indicação cancelada ou de demonstração não conta.
+
+O `summary()` do Financeiro passou a separar `mrr_gross`, `referral_discounts` e `mrr` líquido —
+sem isso o desconto sumia dentro do MRR e o programa parecia de graça.
+
+### Vendedor e aprovação de mudança
+
+`UserRole::Vendedor` + `users.partner_id`. O middleware `sales` libera Clientes e Minhas vendas;
+Financeiro, Relatórios e Visão geral continuam só do administrador (403, não redirect).
+
+Três travas que têm teste:
+
+1. **Vendedor só enxerga a própria carteira.** A listagem filtra por `subscription.partner_id`, e
+   `guardSellerAccess()` aborta com 403 em editar, alternar e excluir cliente de outro.
+2. **O `partner_id` enviado é ignorado.** `syncSubscription()` sobrescreve com o parceiro do
+   vendedor logado — senão dava para registrar venda no nome de outro.
+3. **Mudar plano depois da venda vira pendência.** O vendedor escolhe o plano na criação e aquilo
+   vale na hora; qualquer alteração posterior de plano, preço ou situação cria um
+   `SubscriptionChangeRequest` e **nada muda** até o administrador aprovar no Financeiro.
+
+> **O login central recusava quem não fosse administrador.** Vendedor não conseguia nem entrar, e
+> os testes não pegaram porque usavam `actingAs()`, que pula a porta. Teste de papel novo precisa
+> fazer `POST /login` de verdade pelo menos uma vez.
+
 ### Limites de plano
 
 O plano não é só preço: `plans.max_professionals` e `plans.max_locations` limitam o que o cliente
