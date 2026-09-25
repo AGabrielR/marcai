@@ -666,6 +666,34 @@ Três travas que têm teste:
    vale na hora; qualquer alteração posterior de plano, preço ou situação cria um
    `SubscriptionChangeRequest` e **nada muda** até o administrador aprovar no Financeiro.
 
+### Administrador entrando no painel do cliente
+
+Botão na lista de clientes (`/admin/tenants`) que leva o **administrador** para o painel de
+qualquer cliente. Serve para dar suporte e para a agenda de apresentação, sem criar uma segunda
+conta para a mesma pessoa.
+
+Como a sessão é **por host**, um clique no domínio central não autentica no subdomínio. O caminho é:
+
+1. `POST /admin/clientes/{tenant}/entrar` — só administrador (vendedor toma 403). Gera uma URL
+   **assinada e relativa**, válida por 60 segundos, com o id do cliente e o do administrador.
+2. `GET /painel/entrar` no subdomínio, com `signed:relative` — confere a assinatura, que o id do
+   cliente na URL é o do host, e que o administrador existe e está ativo.
+3. Autentica como o **dono** do cliente e guarda `impersonator` na sessão daquele host.
+
+Quatro coisas que não podem mudar:
+
+1. **A assinatura é relativa dos dois lados.** Gerada com `absolute: false` e conferida com
+   `hasValidSignature(absolute: false)` e `signed:relative`. Misturar os dois faz a validação
+   falhar sempre — a URL é montada num host e aberta em outro.
+2. **Entrar e sair usam formulário, não `router.post()`.** A resposta redireciona para **outra
+   origem**, e o XHR do Inertia é barrado por CORS: o botão não faz nada além de erro no console.
+   Dez testes de backend passavam com esse bug — só o navegador pegou.
+3. **Entramos como o dono, não como o administrador.** Assim `EnsureTenantUser` continua valendo
+   sem exceção, e nenhuma tela do painel precisa saber que é um administrador ali dentro.
+4. **A faixa âmbar avisando não é enfeite.** O que for feito ali fica registrado no nome do
+   cliente; sem o aviso, é fácil esquecer em qual painel se está. O `impersonator` também vai
+   para o log em cada entrada e saída.
+
 ### O que o vendedor pode, exatamente
 
 | Pode | Não pode (403, nunca redirect) |

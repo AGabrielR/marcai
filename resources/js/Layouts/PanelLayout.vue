@@ -19,6 +19,23 @@ const sidebarOpen = ref(false)
 const user = computed(() => page.props.auth?.user)
 const tenant = computed(() => page.props.tenant)
 const currentPath = computed(() => page.props.currentPath || '')
+const impersonating = computed(() => page.props.impersonating)
+
+function leaveImpersonation() {
+    // Mesmo motivo do "entrar": a saída redireciona para o domínio central.
+    const form = document.createElement('form')
+    form.method = 'POST'
+    form.action = '/painel/sair-do-cliente'
+
+    const token = document.createElement('input')
+    token.type = 'hidden'
+    token.name = '_token'
+    token.value = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+
+    form.appendChild(token)
+    document.body.appendChild(form)
+    form.submit()
+}
 
 const labels = computed(() => tenant.value?.labels || {})
 
@@ -170,6 +187,26 @@ watch(currentPath, () => {
         </aside>
 
         <div class="lg:pl-[272px]">
+            <div
+                v-if="impersonating"
+                class="theme-static sticky top-0 z-30 bg-amber-500 text-amber-950 px-4 sm:px-6 lg:px-9 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                </svg>
+                <p class="text-sm font-semibold min-w-0">
+                    Você está no painel de <span class="font-bold">{{ tenant?.name }}</span> como administrador.
+                    O que você fizer aqui fica registrado no nome do cliente.
+                </p>
+                <button
+                    type="button"
+                    @click="leaveImpersonation"
+                    class="ml-auto shrink-0 px-3 py-1 rounded-full bg-amber-950 text-amber-50 text-xs font-bold hover:bg-amber-900 transition-colors"
+                >
+                    Sair do painel do cliente
+                </button>
+            </div>
+
             <header class="sticky top-0 z-20 flex items-center gap-3 sm:gap-4 min-h-[72px] py-4 px-4 sm:px-6 lg:px-9 glass">
                 <button type="button" class="lg:hidden text-zinc-600 shrink-0 -ml-1 p-1" @click="sidebarOpen = !sidebarOpen">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

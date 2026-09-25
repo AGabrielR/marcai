@@ -34,6 +34,27 @@ const tabs = [
     { value: 'inativos', label: 'Inativos', key: 'inactive' },
 ]
 
+function enterPanel(tenant) {
+    if (!confirm(`Entrar no painel de "${tenant.name}"? Você vai agir no nome do cliente, e isso fica registrado.`)) {
+        return
+    }
+
+    // Navegação de verdade, não XHR: a resposta redireciona para o subdomínio do
+    // cliente, e requisição via axios não atravessa origem — o Inertia tomaria CORS.
+    const form = document.createElement('form')
+    form.method = 'POST'
+    form.action = `/admin/clientes/${tenant.id}/entrar`
+
+    const token = document.createElement('input')
+    token.type = 'hidden'
+    token.name = '_token'
+    token.value = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+
+    form.appendChild(token)
+    document.body.appendChild(form)
+    form.submit()
+}
+
 function toggle(tenant) {
     const acao = tenant.active ? 'inativar' : 'ativar'
 
@@ -145,6 +166,17 @@ function destroy(tenant) {
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
+                        </svg>
+                    </button>
+                    <button
+                        v-if="!isSeller"
+                        type="button"
+                        @click="enterPanel(tenant)"
+                        title="Entrar no painel deste cliente"
+                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
                         </svg>
                     </button>
                     <Link

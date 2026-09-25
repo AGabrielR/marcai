@@ -24,6 +24,7 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             'appName' => config('app.name'),
+            'impersonating' => $request->session()->get('impersonator'),
             'reverb' => [
                 'key' => config('broadcasting.client.key'),
                 'host' => config('broadcasting.client.host'),

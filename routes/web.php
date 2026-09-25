@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
+use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SalesController;
@@ -72,6 +73,8 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
 
     Route::get('/relatorios', [AdminReportController::class, 'index'])->name('reports');
 
+    Route::post('/clientes/{tenant}/entrar', [ImpersonationController::class, 'start'])->name('tenants.impersonate');
+
     Route::get('/financeiro', [BillingController::class, 'index'])->name('billing');
     Route::post('/financeiro/planos', [BillingController::class, 'storePlan'])->name('billing.plans.store');
     Route::put('/financeiro/planos/{plan}', [BillingController::class, 'updatePlan'])->name('billing.plans.update');
@@ -101,6 +104,10 @@ Route::middleware(['central', 'auth', 'sales'])->prefix('admin')->name('admin.')
 });
 
 Route::middleware('tenant')->group(function () {
+    Route::get('/painel/entrar', [ImpersonationController::class, 'enter'])
+        ->middleware('signed:relative')
+        ->name('panel.impersonate');
+
     Route::get('/disponibilidade', [BookingController::class, 'availability'])->name('booking.availability');
     Route::post('/agendar', [BookingController::class, 'store'])->name('booking.store');
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->name('order.store');
@@ -112,6 +119,8 @@ Route::middleware('tenant')->group(function () {
 Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('panel.')->group(function () {
     Route::get('/', fn () => redirect()->route('panel.dashboard'));
     Route::get('/dashboard', [PanelDashboardController::class, 'index'])->name('dashboard');
+
+    Route::post('/sair-do-cliente', [ImpersonationController::class, 'leave'])->name('impersonate.leave');
 
     Route::post('/push/inscrever', [PushSubscriptionController::class, 'store'])->name('push.store');
     Route::delete('/push/cancelar', [PushSubscriptionController::class, 'destroy'])->name('push.destroy');
