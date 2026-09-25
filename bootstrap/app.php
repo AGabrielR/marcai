@@ -6,6 +6,7 @@ use App\Http\Middleware\EnsureCentral;
 use App\Http\Middleware\EnsureTenant;
 use App\Http\Middleware\EnsureTenantUser;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Http\Middleware\PurgeLegacySessionCookie;
 use App\Http\Middleware\ResolveTenant;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
                 ResolveTenant::class,
             ],
             append: [
+                PurgeLegacySessionCookie::class,
                 HandleInertiaRequests::class,
                 AddLinkHeadersForPreloadedAssets::class,
             ],

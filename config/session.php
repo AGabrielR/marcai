@@ -214,4 +214,18 @@ return [
 
     'partitioned' => env('SESSION_PARTITIONED_COOKIE', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Dominio antigo do cookie de sessao
+    |--------------------------------------------------------------------------
+    |
+    | Preenchido apenas durante a migracao de um cookie com dominio compartilhado
+    | para cookie por host. O middleware PurgeLegacySessionCookie apaga o cookie
+    | antigo deste dominio; sem isso o navegador manda os dois com o mesmo nome e
+    | o PHP fica com o errado, o que da 419 em todo POST. Vazio = nada acontece.
+    |
+    */
+
+    'legacy_domain' => env('SESSION_LEGACY_DOMAIN'),
+
 ];
