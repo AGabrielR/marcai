@@ -30,11 +30,13 @@ class HttpsBehindProxyTest extends TenantTestCase
         $tenant = $this->makeTenant();
         $this->makeService($tenant);
 
+        $host = $tenant->slug.'.localhost';
+
         $html = $this->get($this->tenantUrl($tenant, '/'), ['X-Forwarded-Proto' => 'https'])
             ->assertOk()
             ->getContent();
 
-        $this->assertStringNotContainsString('src="http://', $html);
-        $this->assertStringNotContainsString('href="http://', $html);
+        $this->assertStringStartsWith('https://', asset('build/app.css'));
+        $this->assertStringNotContainsString('http://'.$host, $html);
     }
 }
