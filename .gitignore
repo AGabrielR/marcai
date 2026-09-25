@@ -24,3 +24,4 @@ yarn-error.log
 /.vscode
 .DS_Store
 .phpactor.json
+.env.deploy

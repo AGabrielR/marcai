@@ -1300,3 +1300,10 @@ serializa o nome do componente dentro do atributo `data-page`.
   on-demand TLS enquanto o certificado não existisse. Commit que falhou fica em `.git/marcai-failed`
   e não é retentado até vir commit novo, senão o servidor rebuildaria em laço. Antes de mexer na mão
   no servidor, `sudo systemctl stop marcai-deploy.timer`.
+- **O deploy avisa no Telegram**, em sucesso e em falha. `scripts/notify.sh` lê
+  `TELEGRAM_BOT_TOKEN` e `TELEGRAM_CHAT_ID` de `.env.deploy` — arquivo que existe **só no
+  servidor**, não é versionado e **não entra em container nenhum**: quem lê é o script no host.
+  Sem o arquivo o deploy roda igual e não avisa ninguém, então nada quebra em clone novo nem
+  no build. O aviso é de propósito **fora da aplicação**: reaproveitar o Web Push faria o aviso
+  de falha depender do container que acabou de falhar ao subir. Passo a passo de configuração
+  em [docs/DEPLOY.md](docs/DEPLOY.md).

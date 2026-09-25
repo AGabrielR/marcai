@@ -4,8 +4,9 @@ set -euo pipefail
 MAX_ATTEMPTS=3
 
 main() {
-    local root branch compose lock deployed_file failed_file
-    root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    local branch compose lock deployed_file failed_file
+    ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+    local root="$ROOT"
     branch="${DEPLOY_BRANCH:-main}"
     compose="docker compose -f docker-compose.prod.yml"
     lock="/tmp/marcai-deploy.lock"
@@ -60,8 +61,21 @@ main() {
 
         if [ "$attempts" -lt "$MAX_ATTEMPTS" ]; then
             echo "[$(date -Is)] FALHOU em ${remote:0:7} (tentativa $attempts) — tenta de novo no proximo ciclo"
+            notify "⚠️ Deploy falhou (tentativa $attempts de $MAX_ATTEMPTS)
+
+$(subject "$remote")
+
+A versao anterior continua no ar. Tenta de novo em 2 minutos."
         else
             echo "[$(date -Is)] FALHOU em ${remote:0:7} $attempts vezes — desistindo ate vir commit novo"
+            notify "⛔ Deploy falhou $attempts vezes — desisti
+
+$(subject "$remote")
+
+A versao anterior continua no ar. So tenta de novo quando chegar commit novo.
+
+Para ver o motivo:
+journalctl -u marcai-deploy.service -n 50"
         fi
 
         echo "[$(date -Is)] a versao anterior continua no ar"
@@ -71,6 +85,17 @@ main() {
     echo "$remote" > "$deployed_file"
     rm -f "$failed_file"
     echo "[$(date -Is)] no ar: $(git log --oneline -1)"
+    notify "✅ Marcai no ar
+
+$(subject "$remote")"
+}
+
+subject() {
+    git log --format='%h %s' -1 "$1" 2>/dev/null || echo "${1:0:7}"
+}
+
+notify() {
+    "$ROOT/scripts/notify.sh" "$1" || true
 }
 
 stash_local_changes() {

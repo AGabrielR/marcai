@@ -347,6 +347,51 @@ docker compose -f docker-compose.prod.yml restart queue scheduler reverb
 > Se um dia o build começar a morrer sem explicação, é memória — a saída é buildar em outro
 > lugar e publicar a imagem num registry, não aumentar o servidor.
 
+### Aviso de deploy no Telegram
+
+Sem isso, **deploy que falha é silencioso**: o script guarda a falha em `.git/marcai-failed`,
+desiste depois de três tentativas e você só descobre entrando por SSH.
+
+O aviso é deliberadamente **fora da aplicação**. Dava para reaproveitar o Web Push que já
+existe, mas aí o aviso dependeria justamente do container que acabou de falhar ao subir. Um
+`curl` para o Telegram funciona mesmo com a aplicação quebrada.
+
+**Criar o bot** (uma vez, no seu celular ou no Telegram Web):
+
+1. Procure por `@BotFather` e mande `/newbot`
+2. Escolha um nome (livre) e um usuário terminando em `bot` — ex.: `marcai_deploy_bot`
+3. O BotFather responde com o token, no formato `123456789:AAF...`
+4. Abra a conversa com o **seu** bot e mande qualquer mensagem — sem isso ele não pode te
+   escrever primeiro, e o `getUpdates` volta vazio
+
+**Descobrir o `chat_id`**, com o token no lugar de `<TOKEN>`:
+
+```bash
+curl -s "https://api.telegram.org/bot<TOKEN>/getUpdates" | grep -o '"chat":{"id":[-0-9]*'
+```
+
+**Configurar no servidor:**
+
+```bash
+cd ~/app
+cp .env.deploy.example .env.deploy
+nano .env.deploy      # preencha as duas variáveis, entre aspas
+chmod 600 .env.deploy
+./scripts/notify.sh "teste do aviso de deploy"
+```
+
+Se a mensagem chegou, está pronto — o próximo deploy avisa sozinho.
+
+Três garantias que o script dá:
+
+1. **Sem `.env.deploy`, ou com as variáveis em branco, nada acontece** e o deploy roda igual.
+   O aviso é melhoria, não dependência.
+2. **Falha no Telegram nunca derruba o deploy.** O `notify()` termina em `|| true`; no máximo
+   sai uma linha no `journalctl`.
+3. **`.env.deploy` não é versionado** (está no `.gitignore`) e não entra em container nenhum —
+   quem lê é o script no host, não o `env_file` do compose. Rebuild do servidor a partir do
+   repositório **não** recria esse arquivo.
+
 ## Desligar o servidor fora do horário
 
 Faz sentido enquanto o sistema ainda é demonstração, mas tem armadilha. O que **não** é problema:
