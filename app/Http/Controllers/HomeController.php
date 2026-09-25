@@ -28,7 +28,7 @@ class HomeController extends Controller
                 'phone' => config('app.contact_phone'),
                 'phone_digits' => preg_replace('/\D+/', '', config('app.contact_phone')),
             ],
-            'tenants' => Tenant::active()->orderBy('name')->get()->map(fn (Tenant $tenant) => [
+            'tenants' => Tenant::active()->where('is_demo', false)->orderBy('name')->get()->map(fn (Tenant $tenant) => [
                 'name' => $tenant->name,
                 'slug' => $tenant->slug,
                 'segment' => $tenant->segment,
