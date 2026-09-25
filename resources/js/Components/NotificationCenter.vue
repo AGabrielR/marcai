@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { createEcho } from '@/echo'
-import { playChime, showNotification } from '@/notifications'
+import { playChime, recordNotification, showNotification } from '@/notifications'
 import { formatMoney } from '@/format'
 
 const page = usePage()
@@ -45,6 +45,7 @@ function push(alert) {
     }
 
     alerts.value = [alert, ...alerts.value].slice(0, 4)
+    recordNotification(alert)
     playChime()
 
     setTimeout(() => dismiss(alert.key), alert.kind === 'created' ? 90000 : 60000)

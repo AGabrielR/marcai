@@ -1,8 +1,11 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { pushSubscribed, subscribeToPush, unsubscribeFromPush } from '@/pwa'
 import {
+    clearHistory,
+    history,
+    markHistoryRead,
     notificationStatus,
     requestNotificationPermission,
     setSoundEnabled,
@@ -17,13 +20,80 @@ const sound = ref(true)
 const open = ref(false)
 const push = ref(false)
 const busy = ref(false)
+const showSettings = ref(false)
 
 const pushAvailable = computed(() => Boolean(page.props.push?.enabled && page.props.push?.public_key))
+const unread = computed(() => history.value.filter((item) => !item.read).length)
+const needsSetup = computed(() => status.value !== 'granted')
+
+const icons = {
+    created: 'M12 6v6l4 2',
+    reminder: 'M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0',
+    payment: 'M3 10h18M7 15h4',
+}
+
+function relative(at) {
+    const diff = Math.round((Date.now() - new Date(at).getTime()) / 60000)
+
+    if (!Number.isFinite(diff)) {
+        return ''
+    }
+
+    if (diff < 1) {
+        return 'agora'
+    }
+
+    if (diff < 60) {
+        return `há ${diff} min`
+    }
+
+    if (diff < 1440) {
+        return `há ${Math.floor(diff / 60)} h`
+    }
+
+    return new Date(at).toLocaleDateString('pt-BR')
+}
+
+function toggle() {
+    open.value = !open.value
+}
+
+function close() {
+    open.value = false
+}
+
+function onKey(event) {
+    if (event.key === 'Escape') {
+        close()
+    }
+}
+
+function lockScroll(locked) {
+    try {
+        document.body.style.overflow = locked ? 'hidden' : ''
+    } catch {
+        // sem acesso ao body: a gaveta continua utilizável
+    }
+}
+
+watch(open, (value) => {
+    lockScroll(value && window.innerWidth < 640)
+
+    if (value) {
+        markHistoryRead()
+    }
+})
 
 onMounted(async () => {
     status.value = notificationStatus()
     sound.value = soundEnabled()
     push.value = await pushSubscribed()
+    document.addEventListener('keydown', onKey)
+})
+
+onBeforeUnmount(() => {
+    document.removeEventListener('keydown', onKey)
+    lockScroll(false)
 })
 
 async function enable() {
@@ -65,79 +135,148 @@ function toggleSound() {
 </script>
 
 <template>
-    <div class="relative">
+    <div>
         <button
             type="button"
-            @click="open = !open"
+            @click="toggle"
             class="p-2 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors relative"
-            :title="status === 'granted' ? 'Notificações ligadas' : 'Ativar notificações'"
+            :title="needsSetup ? 'Ativar notificações' : 'Notificações'"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9" />
             </svg>
             <span
-                v-if="status !== 'granted'"
+                v-if="unread"
+                class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center"
+            >
+                {{ unread > 9 ? '9+' : unread }}
+            </span>
+            <span
+                v-else-if="needsSetup"
                 class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-amber-500"
             />
         </button>
 
-        <div
-            v-if="open"
-            class="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl shadow-zinc-900/10 ring-1 ring-zinc-900/5 p-4 z-50"
-        >
-            <p class="text-sm font-bold text-zinc-800">Avisos em tempo real</p>
-            <p class="text-xs text-zinc-500 mt-1">
-                Receba um alerta assim que chegar um pedido ou agendamento, mesmo com esta aba em segundo plano.
-            </p>
+        <Teleport to="body">
+            <div v-if="open" class="fixed inset-0 z-50 bg-black/40 sm:bg-transparent" @click="close" />
 
-            <button
-                v-if="status === 'default'"
-                type="button"
-                @click="enable"
-                class="w-full mt-3 px-4 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors"
+            <div
+                v-if="open"
+                class="fixed z-50 bg-white shadow-xl shadow-zinc-900/10 ring-1 ring-zinc-900/5 flex flex-col
+                       inset-x-0 bottom-0 rounded-t-3xl max-h-[85vh]
+                       sm:inset-x-auto sm:bottom-auto sm:right-4 sm:top-[76px] sm:w-[22rem] sm:rounded-2xl sm:max-h-[70vh]"
             >
-                Ativar notificações
-            </button>
+                <div class="h-1 w-10 rounded-full bg-zinc-300 mx-auto mt-2.5 sm:hidden" />
 
-            <p v-else-if="status === 'granted'" class="mt-3 text-xs font-semibold text-green-600">
-                Notificações ativadas neste aparelho.
-            </p>
-
-            <p v-else-if="status === 'denied'" class="mt-3 text-xs text-amber-600">
-                O navegador bloqueou as notificações. Libere nas permissões do site para voltar a receber.
-            </p>
-
-            <p v-else class="mt-3 text-xs text-zinc-500">
-                Este navegador não suporta notificações. O aviso continua aparecendo na tela.
-            </p>
-
-            <button
-                v-if="pushAvailable && status === 'granted'"
-                type="button"
-                :disabled="busy"
-                @click="togglePush()"
-                class="flex items-center gap-3 w-full mt-3 px-4 py-2.5 rounded-xl border transition-all disabled:opacity-60"
-                :class="push ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
-            >
-                <div class="w-10 h-6 rounded-full transition-colors relative shrink-0" :class="push ? 'bg-green-500' : 'bg-zinc-300'">
-                    <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="push ? 'left-5' : 'left-1'" />
+                <div class="flex items-center gap-2 px-5 pt-4 pb-3 shrink-0">
+                    <p class="text-sm font-bold text-zinc-800 flex-1">Notificações</p>
+                    <button
+                        v-if="history.length"
+                        type="button"
+                        @click="clearHistory"
+                        class="text-xs font-semibold text-zinc-500 hover:text-red-500 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors"
+                    >
+                        Limpar
+                    </button>
+                    <button
+                        type="button"
+                        @click="showSettings = !showSettings"
+                        class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+                        :class="showSettings ? 'bg-zinc-100 text-zinc-700' : ''"
+                        title="Preferências"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3a1 1 0 0 1 1-.8h1.4a1 1 0 0 1 1 .8l.2 1.3a7 7 0 0 1 1.6.9l1.2-.5a1 1 0 0 1 1.2.4l.7 1.2a1 1 0 0 1-.2 1.3l-1 .8a7 7 0 0 1 0 1.8l1 .8a1 1 0 0 1 .2 1.3l-.7 1.2a1 1 0 0 1-1.2.4l-1.2-.5a7 7 0 0 1-1.6.9l-.2 1.3a1 1 0 0 1-1 .8h-1.4a1 1 0 0 1-1-.8l-.2-1.3a7 7 0 0 1-1.6-.9l-1.2.5a1 1 0 0 1-1.2-.4l-.7-1.2a1 1 0 0 1 .2-1.3l1-.8a7 7 0 0 1 0-1.8l-1-.8a1 1 0 0 1-.2-1.3l.7-1.2a1 1 0 0 1 1.2-.4l1.2.5a7 7 0 0 1 1.6-.9l.2-1.3ZM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+                        </svg>
+                    </button>
+                    <button type="button" @click="close" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 sm:hidden">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
+                        </svg>
+                    </button>
                 </div>
-                <span class="text-sm font-medium text-left">
-                    {{ push ? 'Avisa com o app fechado' : 'Só com o painel aberto' }}
-                </span>
-            </button>
 
-            <button
-                type="button"
-                @click="toggleSound"
-                class="flex items-center gap-3 w-full mt-3 px-4 py-2.5 rounded-xl border transition-all"
-                :class="sound ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
-            >
-                <div class="w-10 h-6 rounded-full transition-colors relative" :class="sound ? 'bg-green-500' : 'bg-zinc-300'">
-                    <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="sound ? 'left-5' : 'left-1'" />
+                <div v-if="showSettings || needsSetup" class="px-5 pb-4 space-y-2.5 shrink-0 border-b border-zinc-100">
+                    <button
+                        v-if="status === 'default'"
+                        type="button"
+                        @click="enable"
+                        class="w-full px-4 py-2.5 brand-solid text-sm font-semibold rounded-xl transition-colors"
+                    >
+                        Ativar notificações
+                    </button>
+
+                    <p v-else-if="status === 'denied'" class="text-xs text-amber-600">
+                        O navegador bloqueou as notificações. Libere nas permissões do site para voltar a receber.
+                    </p>
+
+                    <p v-else-if="status === 'unsupported'" class="text-xs text-zinc-500">
+                        Este navegador não suporta notificações. O aviso continua aparecendo na tela.
+                    </p>
+
+                    <button
+                        v-if="pushAvailable && status === 'granted'"
+                        type="button"
+                        :disabled="busy"
+                        @click="togglePush()"
+                        class="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl border transition-all disabled:opacity-60"
+                        :class="push ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                    >
+                        <div class="w-10 h-6 rounded-full transition-colors relative shrink-0" :class="push ? 'bg-green-500' : 'bg-zinc-300'">
+                            <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="push ? 'left-5' : 'left-1'" />
+                        </div>
+                        <span class="text-sm font-medium text-left">
+                            {{ push ? 'Avisa com o app fechado' : 'Só com o painel aberto' }}
+                        </span>
+                    </button>
+
+                    <button
+                        type="button"
+                        @click="toggleSound"
+                        class="flex items-center gap-3 w-full px-4 py-2.5 rounded-xl border transition-all"
+                        :class="sound ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                    >
+                        <div class="w-10 h-6 rounded-full transition-colors relative shrink-0" :class="sound ? 'bg-green-500' : 'bg-zinc-300'">
+                            <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="sound ? 'left-5' : 'left-1'" />
+                        </div>
+                        <span class="text-sm font-medium">{{ sound ? 'Com som' : 'Sem som' }}</span>
+                    </button>
                 </div>
-                <span class="text-sm font-medium">{{ sound ? 'Com som' : 'Sem som' }}</span>
-            </button>
-        </div>
+
+                <div class="overflow-y-auto flex-1 px-3 py-3">
+                    <div v-if="!history.length" class="text-center px-4 py-10">
+                        <div class="w-12 h-12 rounded-2xl brand-soft flex items-center justify-center mx-auto mb-3">
+                            <svg class="w-6 h-6 brand-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9" />
+                            </svg>
+                        </div>
+                        <p class="text-sm font-semibold text-zinc-700">Nada por aqui ainda</p>
+                        <p class="text-xs text-zinc-500 mt-1">
+                            Pedidos e agendamentos novos aparecem nesta lista assim que chegarem.
+                        </p>
+                    </div>
+
+                    <div
+                        v-for="item in history"
+                        :key="item.key"
+                        class="flex items-start gap-3 px-3 py-3 rounded-2xl hover:bg-zinc-50 transition-colors"
+                    >
+                        <div class="w-9 h-9 rounded-xl brand-soft flex items-center justify-center shrink-0 mt-0.5">
+                            <svg class="w-4 h-4 brand-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" :d="icons[item.kind] || icons.created" />
+                            </svg>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-baseline gap-2">
+                                <p class="text-sm font-semibold text-zinc-800 truncate">{{ item.title }}</p>
+                                <span class="text-[11px] text-zinc-400 shrink-0 ml-auto">{{ relative(item.at) }}</span>
+                            </div>
+                            <p class="text-sm text-zinc-600 truncate">{{ item.name }}</p>
+                            <p v-if="item.detail" class="text-xs text-zinc-500 mt-0.5 line-clamp-2">{{ item.detail }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </Teleport>
     </div>
 </template>

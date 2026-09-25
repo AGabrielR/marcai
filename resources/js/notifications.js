@@ -1,6 +1,56 @@
+import { ref } from 'vue'
+
 const SOUND_KEY = 'agenda.notify.sound'
+const HISTORY_KEY = 'agenda.notify.history'
+const HISTORY_LIMIT = 30
 
 let audioContext = null
+
+export const history = ref(readHistory())
+
+function readHistory() {
+    try {
+        const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]')
+
+        return Array.isArray(raw) ? raw.slice(0, HISTORY_LIMIT) : []
+    } catch {
+        return []
+    }
+}
+
+function writeHistory(items) {
+    history.value = items
+
+    try {
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(items))
+    } catch {
+        // aba anônima ou storage cheio: o histórico vive só nesta sessão
+    }
+}
+
+export function recordNotification(entry) {
+    if (history.value.some((item) => item.key === entry.key)) {
+        return
+    }
+
+    writeHistory([{ ...entry, at: new Date().toISOString(), read: false }, ...history.value].slice(0, HISTORY_LIMIT))
+}
+
+export function markHistoryRead() {
+    if (!history.value.some((item) => !item.read)) {
+        return
+    }
+
+    writeHistory(history.value.map((item) => ({ ...item, read: true })))
+}
+
+export function clearHistory() {
+    writeHistory([])
+}
+
+export function unreadCount() {
+    return history.value.filter((item) => !item.read).length
+}
 
 export function soundEnabled() {
     try {
