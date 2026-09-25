@@ -24,6 +24,12 @@ class HandleInertiaRequests extends Middleware
 
         return array_merge(parent::share($request), [
             'appName' => config('app.name'),
+            'reverb' => [
+                'key' => config('broadcasting.client.key'),
+                'host' => config('broadcasting.client.host'),
+                'port' => config('broadcasting.client.port'),
+                'scheme' => config('broadcasting.client.scheme'),
+            ],
             'push' => [
                 'enabled' => (bool) config('webpush.enabled'),
                 'public_key' => config('webpush.public_key'),

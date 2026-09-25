@@ -224,6 +224,23 @@ o serviço e o local.
 - Nunca compare coluna de data com `where`/`whereIn` e string: use `whereDate()`. Em MySQL a coluna
   `DATE` trunca, mas no SQLite dos testes ela guarda `00:00:00` e a comparação exata falha.
 
+### `VITE_*` não existe na imagem de produção
+
+O navegador precisa saber a chave e o endereço do Reverb. Isso **não** pode vir de
+`import.meta.env.VITE_*`: o Vite troca essas variáveis por literais **no momento do build**, e o
+build de produção roda num estágio do Dockerfile que não recebe o `.env`. O resultado é o pior
+tipo de falha — `createEcho()` devolvia `null`, sem erro no console, e o sistema ficava **sem
+tempo real nenhum em produção** enquanto o `.env` do servidor exibia as variáveis certinhas.
+
+Hoje esses valores vão pelo Inertia, em `broadcasting.client`, e `createEcho(config)` recebe
+`page.props.reverb`. Mesma estratégia da chave VAPID, que nunca teve o problema por já vir do
+servidor.
+
+> **`broadcasting.client` e `connections.reverb.options` são coisas diferentes.** O segundo usa
+> `REVERB_API_*` — o endereço interno da rede do Docker, que só serve para o PHP publicar. Mandar
+> ele para o navegador faz o front tentar abrir WebSocket em `http://reverb:8080`. Existe teste
+> para os dois casos, e um terceiro garantindo que o `REVERB_APP_SECRET` nunca vai junto.
+
 ### O detalhe que quebra em Docker
 
 O navegador e o PHP falam com o Reverb por endereços diferentes:

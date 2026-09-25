@@ -134,7 +134,7 @@ onMounted(() => {
         return
     }
 
-    echo = createEcho()
+    echo = createEcho(page.props.reverb)
 
     if (!echo) {
         return
