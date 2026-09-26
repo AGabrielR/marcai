@@ -41,13 +41,19 @@ class DashboardController extends Controller
                 : $available->first();
         }
 
-        $team = $tenant->usesProfessionals()
-            ? $this->professionals->getActive($location?->id)
-            : collect();
+        $scope = $request->user()->agendaProfessionalId();
+
+        $team = match (true) {
+            $scope !== null => collect([$request->user()->professional ?? abort(403)]),
+            $tenant->usesProfessionals() => $this->professionals->getActive($location?->id),
+            default => collect(),
+        };
 
         $professional = null;
 
-        if ($team->isNotEmpty()) {
+        if ($scope !== null) {
+            $professional = $team->first();
+        } elseif ($team->isNotEmpty()) {
             $professional = $request->integer('professional')
                 ? $team->firstWhere('id', $request->integer('professional'))
                 : $team->first();
@@ -66,7 +72,7 @@ class DashboardController extends Controller
             ])->values(),
             'selectedProfessional' => $professional?->id,
             'agenda' => $this->appointments->agendaForDate($tenant, $day->toDateString(), $location, $professional),
-            'metrics' => $this->appointments->metrics($tenant),
+            'metrics' => $this->appointments->metrics($tenant, $scope),
             'navigation' => [
                 'current' => $day->toDateString(),
                 'previous' => $day->subDay()->toDateString(),

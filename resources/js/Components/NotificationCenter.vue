@@ -8,6 +8,9 @@ import { formatMoney } from '@/format'
 const page = usePage()
 const tenant = computed(() => page.props.tenant)
 const user = computed(() => page.props.auth?.user)
+const channelName = computed(() => user.value?.professional_id
+    ? `tenant.${tenant.value.id}.professional.${user.value.professional_id}.appointments`
+    : `tenant.${tenant.value.id}.appointments`)
 const labels = computed(() => tenant.value?.labels || {})
 
 const alerts = ref([])
@@ -141,17 +144,20 @@ onMounted(() => {
         return
     }
 
-    channel = echo.private(`tenant.${tenant.value.id}.appointments`)
+    channel = echo.private(channelName.value)
     channel.listen('.appointment.reminder', onReminder)
     channel.listen('.appointment.created', onCreated)
-    channel.listen('.payment.pending', onPaymentPending)
+
+    if (!user.value.is_staff) {
+        channel.listen('.payment.pending', onPaymentPending)
+    }
 })
 
 onBeforeUnmount(() => {
     clearTimeout(refreshTimer)
 
     if (echo && tenant.value) {
-        echo.leave(`tenant.${tenant.value.id}.appointments`)
+        echo.leave(channelName.value)
     }
 })
 </script>

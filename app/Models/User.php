@@ -21,6 +21,7 @@ class User extends Authenticatable
         'password',
         'role',
         'partner_id',
+        'professional_id',
         'active',
     ];
 
@@ -72,5 +73,27 @@ class User extends Authenticatable
     public function isCliente(): bool
     {
         return $this->role === UserRole::Cliente;
+    }
+
+    public function isStaff(): bool
+    {
+        return $this->role === UserRole::Funcionario;
+    }
+
+    public function professional(): BelongsTo
+    {
+        return $this->belongsTo(Professional::class)->withoutGlobalScope('tenant')->withTrashed();
+    }
+
+    public function agendaProfessionalId(): ?int
+    {
+        return $this->isStaff() ? $this->professional_id : null;
+    }
+
+    public function canAccessAppointment(?int $professionalId): bool
+    {
+        $scope = $this->agendaProfessionalId();
+
+        return $scope === null || $scope === $professionalId;
     }
 }

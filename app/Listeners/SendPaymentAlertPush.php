@@ -18,7 +18,7 @@ class SendPaymentAlertPush implements ShouldQueue
 
         $total = number_format($event->total, 2, ',', '.');
 
-        $this->push->sendToTenant($event->tenant, [
+        $this->push->sendToOwners($event->tenant, [
             'tag' => 'payments-pending',
             'title' => $event->count === 1 ? '1 pedido entregue sem pagamento' : "{$event->count} pedidos entregues sem pagamento",
             'body' => "R$ {$total} a receber. Toque para ver quem cobrar.",

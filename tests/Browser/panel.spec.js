@@ -12,6 +12,19 @@ const screens = [
     ['/painel/relatorios', 'Relatórios'],
     ['/painel/avaliacoes', 'Avaliações'],
     ['/painel/configuracoes', 'Configurações'],
+    ['/painel/equipe', 'Equipe'],
+]
+
+const ownerOnly = [
+    '/painel/servicos',
+    '/painel/profissionais',
+    '/painel/locais',
+    '/painel/cobrancas',
+    '/painel/bloqueios',
+    '/painel/relatorios',
+    '/painel/avaliacoes',
+    '/painel/configuracoes',
+    '/painel/equipe',
 ]
 
 test.describe('painel do cliente', () => {
@@ -25,9 +38,9 @@ test.describe('painel do cliente', () => {
         await expect(
             links,
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
-        ).toHaveCount(11)
+        ).toHaveCount(12)
 
-        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios']) {
+        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
         }
 
@@ -64,6 +77,40 @@ test.describe('painel do cliente', () => {
         for (const [path] of screens) {
             await page.goto(tenant('barbearia', path), { waitUntil: 'networkidle' })
             await expectNoSideScroll(page)
+        }
+    })
+
+    test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
+        const errors = watchForErrors(page)
+
+        await signIn(page, tenant('barbearia'), 'rodrigo@agenda.local')
+        await expectRendered(page)
+
+        await expect(
+            page.locator('aside nav a'),
+            'o menu do funcionario mudou: agenda, agendamentos, minha conta e pagina publica'
+        ).toHaveCount(4)
+
+        for (const label of ['Agenda do dia', 'Agendamentos', 'Minha conta']) {
+            await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
+        }
+
+        await expect(page.locator('aside nav').getByText('Configurações', { exact: true })).toHaveCount(0)
+
+        for (const path of ['/painel/dashboard', '/painel/agendamentos', '/painel/minha-conta']) {
+            errors.length = 0
+            await visit(page, tenant('barbearia', path), errors)
+        }
+    })
+
+    test('o funcionario toma 403 nas telas do dono, sem redirect', async ({ page }) => {
+        await signIn(page, tenant('barbearia'), 'rodrigo@agenda.local')
+
+        for (const path of ownerOnly) {
+            const response = await page.goto(tenant('barbearia', path))
+
+            expect(response.status(), `${path} deveria responder 403 para o funcionario`).toBe(403)
+            expect(new URL(page.url()).pathname, `${path} redirecionou em vez de negar`).toBe(path)
         }
     })
 

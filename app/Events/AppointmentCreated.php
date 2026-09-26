@@ -3,8 +3,8 @@
 namespace App\Events;
 
 use App\Models\Appointment;
+use App\Support\AppointmentChannels;
 use Illuminate\Broadcasting\InteractsWithSockets;
-use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -17,9 +17,7 @@ class AppointmentCreated implements ShouldBroadcast
 
     public function broadcastOn(): array
     {
-        return [
-            new PrivateChannel('tenant.'.$this->appointment->tenant_id.'.appointments'),
-        ];
+        return AppointmentChannels::for($this->appointment);
     }
 
     public function broadcastAs(): string

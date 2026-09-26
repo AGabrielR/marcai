@@ -25,6 +25,7 @@ class AppointmentService
     {
         return Appointment::query()
             ->with(['service', 'location', 'professional', 'items'])
+            ->when(isset($filters['professional_id']), fn ($query) => $query->where('professional_id', $filters['professional_id']))
             ->when($filters['date'] ?? null, fn ($query, $date) => $query->onDate($date))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('scheduled_date', '>=', $from))
             ->when($filters['to'] ?? null, fn ($query, $to) => $query->whereDate('scheduled_date', '<=', $to))
@@ -302,14 +303,17 @@ class AppointmentService
         ];
     }
 
-    public function metrics(Tenant $tenant): array
+    public function metrics(Tenant $tenant, ?int $professionalId = null): array
     {
         $today = now($tenant->timezone)->toDateString();
 
+        $scoped = fn () => Appointment::where('tenant_id', $tenant->id)
+            ->when($professionalId !== null, fn ($query) => $query->where('professional_id', $professionalId));
+
         return [
-            'today' => Appointment::where('tenant_id', $tenant->id)->onDate($today)->blocking()->count(),
-            'pending' => Appointment::where('tenant_id', $tenant->id)->upcoming()->where('status', AppointmentStatus::Pendente->value)->count(),
-            'upcoming' => Appointment::where('tenant_id', $tenant->id)->upcoming()->blocking()->count(),
+            'today' => $scoped()->onDate($today)->blocking()->count(),
+            'pending' => $scoped()->upcoming()->where('status', AppointmentStatus::Pendente->value)->count(),
+            'upcoming' => $scoped()->upcoming()->blocking()->count(),
             'services' => Service::where('tenant_id', $tenant->id)->active()->count(),
         ];
     }

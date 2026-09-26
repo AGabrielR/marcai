@@ -69,6 +69,7 @@ do formulário.
 | `tenant` | 404 se NÃO houver tenant (página pública e painel) |
 | `admin` | exige usuário autenticado com `UserRole::Admin` e ativo |
 | `tenant.user` | exige usuário autenticado, ativo e pertencente ao tenant atual |
+| `tenant.owner` | exige que o usuário do tenant seja o **dono** (`UserRole::Cliente`); funcionário toma 403 |
 
 `GET /` é a única rota compartilhada: `HomeController` decide entre a landing central e a página
 pública de agendamento.
@@ -215,6 +216,9 @@ o serviço e o local.
 
 - O canal é **sempre** privado e prefixado pelo tenant: `private-tenant.{id}.appointments`.
   Nunca crie canal público com dado de agendamento.
+- Agendamento com profissional sai **também** em `private-tenant.{id}.professional.{pid}.appointments`
+  (`AppointmentChannels::for()`). O canal do tenant inteiro recusa funcionário ligado a profissional;
+  ele só ouve o próprio. Ver *Equipe*.
 - A autorização em `channels.php` confere **duas** coisas: que o tenant do contexto é o do canal e
   que o usuário pertence a ele. Só checar o `tenant_id` do usuário deixaria um cliente ouvir o canal
   de outro trocando o host.
@@ -879,6 +883,73 @@ do cliente.
 `syncOwner()` também cria o usuário quando o cliente ainda não tem nenhum, desde que o e-mail venha
 preenchido. Cliente cadastrado sem acesso não é erro: é o caso de quem ainda está em negociação.
 
+## Equipe (login de funcionário)
+
+`/painel/equipe` é onde o **dono** cria, edita e desativa logins para quem trabalha com ele. É o
+que tira a objeção "cinco barbeiros, uma senha só". Funcionário é `UserRole::Funcionario` (4) com
+`tenant_id` do cliente e, opcionalmente, `users.professional_id`.
+
+| Quem | Vê |
+|---|---|
+| Funcionário ligado a um profissional | Agenda do dia, Agendamentos e Minha conta — **só os atendimentos daquele profissional** |
+| Funcionário sem profissional (recepção) | as mesmas três telas, com a **agenda inteira** |
+| Dono | tudo, inclusive Equipe |
+
+Todo o resto — Serviços, Profissionais, Locais, A receber, Férias, Relatórios, Avaliações,
+Configurações e a própria Equipe — está no grupo `tenant.owner` em `routes/web.php` e responde
+**403, nunca redirect**. Rota nova de painel que não seja agenda entra nesse grupo.
+
+### O escopo da agenda mora no usuário, não no request
+
+`User::agendaProfessionalId()` devolve o `professional_id` do funcionário ligado (ou `null` para
+dono e recepção). É ele que decide, e o valor que vem do front é **ignorado**:
+
+- `Panel\DashboardController` trava `professionals` e `selectedProfessional` no do funcionário, e as
+  `metrics` passam a contar só a agenda dele (`?professional=` de outro não muda nada)
+- `Panel\AppointmentController` filtra a listagem, força `professional_id` em `store`, `preview`,
+  `availability` e `reschedule` (`withinAgenda()`), e dá 403 em `update`, `destroy`, `reschedule` e
+  `destroySeries` de atendimento de outro (`guardAgenda()`)
+- `/agendamentos/{id}/pagamento` é "A receber" e está no grupo do dono
+
+### Tempo real e push seguem a mesma regra
+
+| Aviso | Quem recebe |
+|---|---|
+| WebSocket de agendamento | canal do tenant (dono, recepção) + canal do profissional (quem está ligado a ele) |
+| Push de agendamento | `WebPushService::sendToAgenda()` — exclui funcionário ligado a **outro** profissional |
+| Push de cobrança | `WebPushService::sendToOwners()` — funcionário nunca recebe |
+
+O `NotificationCenter` escolhe o canal por `auth.user.professional_id` e não assina
+`payment.pending` para funcionário. A recepção ainda **recebe** esse evento pelo canal do tenant,
+só não mostra; se isso virar problema, o evento precisa de um canal próprio do dono.
+
+### Quatro armadilhas
+
+1. **`users.email` e `users.phone` são únicos na plataforma inteira.** Dois negócios não podem ter
+   funcionário com o mesmo telefone. `StoreTeamMemberRequest` valida com `Rule::unique` **sem**
+   `withoutTrashed()` — o índice do banco também conta linha apagada, então ignorar as apagadas
+   devolveria o 500 que a validação existe para evitar. No update, `ignore($id)` do próprio.
+2. **`User` não usa `BelongsToTenant`.** O administrador tem `tenant_id` nulo e o login consulta
+   usuário sem contexto. Por isso `TeamService::query()` filtra `tenant_id` **e**
+   `role = Funcionario` na mão, e as rotas recebem `int $member` em vez de binding: com binding,
+   `/painel/equipe/{id do dono}` ou `{id de outro cliente}` abriria o registro.
+3. **`users.professional_id` é `cascadeOnDelete`, não `nullOnDelete`.** O `marcai:purgar` apaga o
+   profissional em definitivo depois de 90 dias; com `nullOnDelete`, o login dele viraria recepção
+   e passaria a ver a agenda **inteira**. Profissional apagado (soft) deixa o login com a agenda
+   vazia, e a lista da Equipe avisa "profissional removido".
+4. **Não há exclusão, só desativação.** Com e-mail e telefone únicos, um login apagado continuaria
+   ocupando o contato. Desativar tira o acesso na hora (`EnsureTenantUser` confere `active` a cada
+   request); para reaproveitar o login com outra pessoa, o dono edita.
+
+### Senha
+
+O dono **redefine**, não troca: no editar, "Nova senha" em branco mantém a atual e ele nunca vê a
+senha em uso. O funcionário troca a própria em `/painel/minha-conta`, com a senha atual, pelo mesmo
+`PasswordForm`.
+
+`TenantService::syncOwner()` continua procurando o **primeiro `Cliente`** do tenant. Funcionário
+tem outro papel e não interfere nesse caminho.
+
 ## Agendar uma apresentação pela própria landing
 
 O interessado marca a demonstração **usando o sistema**, não um formulário: a landing aponta para
@@ -1377,6 +1448,8 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
 | Avaliação pública | tenant | `/avaliacao/{code}` | `PublicSite\ReviewController` | `ReviewService` |
 | Locais | tenant | `/painel/locais` | `Panel\LocationController` | `LocationService` |
 | Configurações | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
+| Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
+| Minha conta (funcionário) | tenant | `/painel/minha-conta` | `Panel\AccountController` | — |
 | Agendamento público | tenant (serviços) | `/`, `/agendar` | `PublicSite\BookingController` | `AvailabilityService`, `AppointmentService` |
 | Pedido público | tenant (produtos) | `/`, `/pedido` | `PublicSite\BookingController` | `AvailabilityService`, `OrderService` |
 
@@ -1402,6 +1475,7 @@ docker compose exec app php artisan test
 > **No ambiente local a senha é sempre `password`** — é o que o `DatabaseSeeder` grava tanto para
 > `admin@agenda.local` quanto para o dono de cada cliente (`barbearia@`, `manicure@`, `cookies@`,
 > `personal@agenda.local`). Precisa entrar no painel para conferir alguma tela? Use essa senha.
+> A barbearia tem ainda um funcionário, `rodrigo@agenda.local`, ligado ao profissional Rodrigo Lima.
 > **Não redefina senha para entrar**: além de ser desnecessário, deixa o ambiente diferente do que
 > o seeder promete e o dono do projeto descobre o descompasso por acidente.
 
@@ -1427,8 +1501,10 @@ npm run test:smoke
 ```
 
 Roda com Playwright contra o **stack local já de pé** (`docker compose up`), dirigindo o Chrome
-instalado na máquina — por isso `channel: 'chrome'` no `playwright.config.js` e nada de baixar
-Chromium. Os arquivos ficam em `tests/Browser/`, fora dos testsuites do `phpunit.xml`.
+instalado na máquina — por isso o `channel` padrão é `'chrome'` no `playwright.config.js` e nada de
+baixar Chromium. Onde não há Chrome (CI, container), `MARCAI_BROWSER_CHANNEL=` **vazio** tira o
+`channel` e usa o Chromium empacotado do Playwright (`npx playwright install chromium` antes). Os
+arquivos ficam em `tests/Browser/`, fora dos testsuites do `phpunit.xml`.
 
 O `Dockerfile.prod` define `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` antes do `npm ci`. Hoje isso é
 só precaução — o `@playwright/test` 1.63 não baixa navegador no postinstall, e o build de assets
@@ -1438,7 +1514,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral tem **11 links**, `--brand` chega na tela, as 10 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, e o modo produtos troca o vocabulário |
+| `panel.spec.js` | o menu lateral do dono tem **12 links**, `--brand` chega na tela, as 11 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, e o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono |
 | `admin.spec.js` | as 5 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta) |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
 
