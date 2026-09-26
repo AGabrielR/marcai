@@ -7,9 +7,11 @@ use App\Http\Requests\Team\StoreTeamMemberRequest;
 use App\Http\Requests\Team\UpdateTeamMemberRequest;
 use App\Models\Professional;
 use App\Models\User;
+use App\Services\PlanLimitService;
 use App\Services\ProfessionalService;
 use App\Services\TeamService;
 use App\Support\Phone;
+use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -19,12 +21,15 @@ class TeamController extends Controller
     public function __construct(
         protected TeamService $team,
         protected ProfessionalService $professionals,
+        protected PlanLimitService $limits,
+        protected TenantContext $context,
     ) {}
 
     public function index(): Response
     {
         return Inertia::render('Panel/Team/Index', [
             'members' => $this->team->getAll()->map(fn (User $member) => $this->format($member))->values(),
+            'quota' => $this->limits->quota($this->context->currentOrFail())['staff'],
         ]);
     }
 

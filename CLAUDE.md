@@ -738,7 +738,9 @@ outro campo cai no ramo da assinatura.
 ### Limites de plano
 
 O plano não é só preço: `plans.max_professionals` e `plans.max_locations` limitam o que o cliente
-pode cadastrar (`null` = ilimitado). Quem decide é o `PlanLimitService`:
+pode cadastrar (`null` = ilimitado). O `max_professionals` ("pessoas" na tela do plano) vale **duas
+vezes, separadamente**: para profissionais cadastrados e para logins da Equipe. Quem decide é o
+`PlanLimitService`:
 
 ```php
 $limits->canAddProfessional($tenant);   // respeita o limite do plano vigente
@@ -747,8 +749,8 @@ $limits->quota($tenant);                // used / limit / remaining, para exibir
 
 Três regras que já custaram bug:
 
-1. **A validação mora no Form Request**, em `withValidator()` de `StoreProfessionalRequest` e
-   `StoreLocationRequest` — não no controller nem no service. Assim a mensagem cai no campo `name`
+1. **A validação mora no Form Request**, em `withValidator()` de `StoreProfessionalRequest`,
+   `StoreLocationRequest` e `StoreTeamMemberRequest` — não no controller nem no service. Assim a mensagem cai no campo `name`
    e aparece como erro normal de formulário.
 2. **`Update*Request` passa o próprio id** (`$ignoreId`), senão editar um registro existente conta
    como se fosse mais um e trava no limite.
@@ -880,6 +882,14 @@ do cliente.
 > um e-mail repetido passa pela validação e estoura na constraint do banco: o dono do negócio vê um
 > erro 500 em vez da mensagem no campo.
 
+> **`unique` nunca ignora linha apagada.** `Rule::unique(...)->withoutTrashed()` (ou
+> `whereNull('deleted_at')`) numa coluna com índice `unique` no banco é bug: a validação deixa
+> passar o contato de um registro apagado, o índice recusa e a pessoa vê **500**. Já esteve assim em
+> `owner_email`/`owner_phone`, `seller_email`/`seller_phone` e no `slug` do cliente —
+> `DeletedRecordUniquenessTest` cobre esses casos. O `slug` de cliente removido fica reservado até o
+> `marcai:purgar` apagar em definitivo (90 dias), e a mensagem diz isso. `withoutTrashed()` continua
+> certo em `exists`: ali a pergunta é "existe e não foi apagado".
+
 `syncOwner()` também cria o usuário quando o cliente ainda não tem nenhum, desde que o e-mail venha
 preenchido. Cliente cadastrado sem acesso não é erro: é o caso de quem ainda está em negociação.
 
@@ -927,8 +937,8 @@ só não mostra; se isso virar problema, o evento precisa de um canal próprio d
 
 1. **`users.email` e `users.phone` são únicos na plataforma inteira.** Dois negócios não podem ter
    funcionário com o mesmo telefone. `StoreTeamMemberRequest` valida com `Rule::unique` **sem**
-   `withoutTrashed()` — o índice do banco também conta linha apagada, então ignorar as apagadas
-   devolveria o 500 que a validação existe para evitar. No update, `ignore($id)` do próprio.
+   `withoutTrashed()` (ver *`unique` nunca ignora linha apagada*). No update, `ignore($id)` do
+   próprio.
 2. **`User` não usa `BelongsToTenant`.** O administrador tem `tenant_id` nulo e o login consulta
    usuário sem contexto. Por isso `TeamService::query()` filtra `tenant_id` **e**
    `role = Funcionario` na mão, e as rotas recebem `int $member` em vez de binding: com binding,
@@ -940,6 +950,15 @@ só não mostra; se isso virar problema, o evento precisa de um canal próprio d
 4. **Não há exclusão, só desativação.** Com e-mail e telefone únicos, um login apagado continuaria
    ocupando o contato. Desativar tira o acesso na hora (`EnsureTenantUser` confere `active` a cada
    request); para reaproveitar o login com outra pessoa, o dono edita.
+
+### Limite do plano
+
+`PlanLimitService::canAddStaff()` usa o mesmo `max_professionals` do plano. Conta **todo** login de
+funcionário do cliente, ativo ou desativado, igual ao profissional inativo que também ocupa vaga.
+Como não há exclusão, desativar não libera vaga: para trocar a pessoa, o dono **edita** o login.
+Por isso só a criação é checada — `UpdateTeamMemberRequest` desliga a checagem
+(`countsAgainstPlan()`), e editar ou reativar com o plano cheio continua funcionando. A tela da
+Equipe mostra `quota` ("2 de 5 acessos do plano") e o cadastro do cliente no admin também.
 
 ### Senha
 

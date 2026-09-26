@@ -1,13 +1,17 @@
 <script setup>
+import { computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { readableOn } from '@/contrast'
 
-defineProps({
+const props = defineProps({
     members: { type: Array, default: () => [] },
+    quota: { type: Object, default: null },
 })
+
+const full = computed(() => props.quota?.limit != null && props.quota.remaining === 0)
 
 function toggle(member) {
     if (member.active && !confirm(`Desativar o acesso de "${member.name}"? A pessoa deixa de entrar no painel na hora.`)) {
@@ -35,6 +39,18 @@ function avatarColor(member) {
                 <span class="sm:hidden">Novo</span>
             </Link>
         </template>
+
+        <div
+            v-if="quota?.limit != null"
+            class="surface-sunken border-0 px-4 sm:px-5 py-3 mb-4 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3"
+        >
+            <p class="text-sm font-bold text-zinc-800 shrink-0">{{ quota.used }} de {{ quota.limit }} acessos do plano</p>
+            <p class="text-xs text-zinc-500 min-w-0">
+                {{ full
+                    ? 'Limite atingido. Para outra pessoa, edite um acesso desativado ou fale com o administrador sobre a troca de plano.'
+                    : 'Acessos desativados também contam. Para trocar a pessoa, edite o acesso em vez de criar outro.' }}
+            </p>
+        </div>
 
         <div v-if="members.length" class="space-y-2.5">
             <div

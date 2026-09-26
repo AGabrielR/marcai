@@ -385,6 +385,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div>
                         <InputLabel value="Limite de profissionais" />
                         <NumberInput v-model="planForm.max_professionals" placeholder="Ilimitado" suffix="pessoas" :max-digits="3" />
+                        <p class="text-xs text-zinc-500 mt-1.5">Vale também para os acessos de equipe do painel.</p>
                         <InputError :message="planForm.errors.max_professionals" />
                     </div>
 

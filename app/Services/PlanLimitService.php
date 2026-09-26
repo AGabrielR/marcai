@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Models\Location;
 use App\Models\Plan;
 use App\Models\Professional;
 use App\Models\Tenant;
+use App\Models\User;
 
 class PlanLimitService
 {
@@ -22,6 +24,32 @@ class PlanLimitService
     public function locationLimit(Tenant $tenant): ?int
     {
         return $this->planFor($tenant)?->max_locations;
+    }
+
+    public function staffLimit(Tenant $tenant): ?int
+    {
+        return $this->professionalLimit($tenant);
+    }
+
+    public function staffUsed(Tenant $tenant): int
+    {
+        return User::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('role', UserRole::Funcionario->value)
+            ->count();
+    }
+
+    public function canAddStaff(Tenant $tenant): bool
+    {
+        return $this->withinLimit($this->staffLimit($tenant), $this->staffUsed($tenant), null);
+    }
+
+    public function staffMessage(Tenant $tenant): string
+    {
+        $limit = $this->staffLimit($tenant);
+        $plan = $this->planFor($tenant)?->name ?? 'atual';
+
+        return "O plano {$plan} permite até {$limit} acesso(s) de equipe. Reaproveite um acesso desativado editando-o, ou fale com o administrador sobre a troca de plano.";
     }
 
     public function professionalsUsed(Tenant $tenant): int
@@ -54,6 +82,8 @@ class PlanLimitService
     {
         $professionalLimit = $this->professionalLimit($tenant);
         $locationLimit = $this->locationLimit($tenant);
+        $staffLimit = $this->staffLimit($tenant);
+        $staffUsed = $this->staffUsed($tenant);
 
         return [
             'plan' => $this->planFor($tenant)?->name,
@@ -66,6 +96,11 @@ class PlanLimitService
                 'used' => $this->locationsUsed($tenant),
                 'limit' => $locationLimit,
                 'remaining' => $locationLimit === null ? null : max(0, $locationLimit - $this->locationsUsed($tenant)),
+            ],
+            'staff' => [
+                'used' => $staffUsed,
+                'limit' => $staffLimit,
+                'remaining' => $staffLimit === null ? null : max(0, $staffLimit - $staffUsed),
             ],
         ];
     }

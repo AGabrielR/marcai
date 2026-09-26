@@ -11,6 +11,11 @@ class UpdateTeamMemberRequest extends StoreTeamMemberRequest
         return (int) $this->route('member') ?: null;
     }
 
+    protected function countsAgainstPlan(): bool
+    {
+        return false;
+    }
+
     protected function passwordRules(): array
     {
         return ['nullable', 'string', Password::min(8)];

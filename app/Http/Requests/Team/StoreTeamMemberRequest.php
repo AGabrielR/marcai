@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Team;
 
 use App\Rules\BrazilianPhone;
+use App\Services\PlanLimitService;
 use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Validation\Validator;
@@ -54,6 +55,17 @@ class StoreTeamMemberRequest extends FormRequest
             if (blank($this->input('email')) && blank($this->input('phone'))) {
                 $validator->errors()->add('email', 'Informe o e-mail ou o telefone de acesso.');
             }
+
+            if (! $this->countsAgainstPlan()) {
+                return;
+            }
+
+            $tenant = app(TenantContext::class)->currentOrFail();
+            $limits = app(PlanLimitService::class);
+
+            if (! $limits->canAddStaff($tenant)) {
+                $validator->errors()->add('name', $limits->staffMessage($tenant));
+            }
         });
     }
 
@@ -69,6 +81,11 @@ class StoreTeamMemberRequest extends FormRequest
     protected function memberId(): ?int
     {
         return null;
+    }
+
+    protected function countsAgainstPlan(): bool
+    {
+        return true;
     }
 
     protected function passwordRules(): array
