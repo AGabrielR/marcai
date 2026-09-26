@@ -1415,6 +1415,50 @@ $this->get('http://barbearia.localhost/painel/servicos');
 Asserções de página usam `assertInertia()` — `assertSee()` não funciona bem porque o Inertia
 serializa o nome do componente dentro do atributo `data-page`.
 
+### Teste de fumaça no navegador
+
+A suíte PHP **não enxerga o navegador**. Três defeitos foram para produção passando por ela:
+o menu do `PanelLayout` apagado (painel de todos os clientes sem navegação), a tela de Clientes
+preta para o vendedor (`metrics: null` com `default: () => ({})`) e o 419 no login por cookie
+duplicado. Nos três casos a rota respondia 200 e os 319 testes ficavam verdes.
+
+```bash
+npm run test:smoke
+```
+
+Roda com Playwright contra o **stack local já de pé** (`docker compose up`), dirigindo o Chrome
+instalado na máquina — por isso `channel: 'chrome'` no `playwright.config.js` e nada de baixar
+Chromium. Os arquivos ficam em `tests/Browser/`, fora dos testsuites do `phpunit.xml`.
+
+O `Dockerfile.prod` define `PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1` antes do `npm ci`. Hoje isso é
+só precaução — o `@playwright/test` 1.63 não baixa navegador no postinstall, e o build de assets
+passa sem a variável (conferido). Versões antigas baixavam, e os binários não rodam em Alpine.
+
+O que ele cobre:
+
+| Arquivo | Garante |
+|---|---|
+| `panel.spec.js` | o menu lateral tem **11 links**, `--brand` chega na tela, as 10 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, e o modo produtos troca o vocabulário |
+| `admin.spec.js` | as 5 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta) |
+| `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
+
+Quatro regras para não perder o valor dele:
+
+1. **A contagem de links do menu é proposital.** Item novo no `navigation` do `PanelLayout`
+   quebra o teste de propósito — atualize o número no `panel.spec.js` junto. É esse número que
+   teria impedido o painel de subir sem menu.
+2. **`expectRendered()` é o que pega tela preta.** Ele confere que o `#app` tem texto; uma quebra
+   de render do Vue devolve 200 com a página vazia, e nenhuma asserção de status pega isso.
+3. **Não alargue o filtro de erros de console.** `ignoredMessages` já foi amplo demais uma vez
+   (ignorava todo 404 e toda falha de conexão) e teria escondido asset quebrado. Só entram ali
+   ruídos conhecidos: WebSocket do Reverb, favicon, manifest e o cliente do Vite.
+4. **`central()` e `tenant()` devolvem a origem sem barra final.** Com barra, `${origin}/login`
+   vira `//login` e todo login do teste falha por um motivo que não tem nada a ver com o código.
+
+O assistente público é percorrido **sem presumir a ordem dos passos**: ele clica na primeira
+opção disponível até aparecer um horário. Cliente com unidades começa em Local, não em Serviço —
+fixar a ordem quebraria o teste a cada cliente com configuração diferente.
+
 ---
 
 ## Produção

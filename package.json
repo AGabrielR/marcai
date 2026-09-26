@@ -5,9 +5,11 @@
     "scripts": {
         "build": "vite build",
         "dev": "vite",
-        "test:contrast": "node scripts/test-contrast.mjs"
+        "test:contrast": "node scripts/test-contrast.mjs",
+        "test:smoke": "playwright test"
     },
     "devDependencies": {
+        "@playwright/test": "^1.63.0",
         "@tailwindcss/vite": "^4.0.0",
         "@vitejs/plugin-vue": "^6.0.0",
         "axios": "^1.11.0",
