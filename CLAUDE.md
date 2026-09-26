@@ -666,6 +666,12 @@ Três travas que têm teste:
    vale na hora; qualquer alteração posterior de plano, preço ou situação cria um
    `SubscriptionChangeRequest` e **nada muda** até o administrador aprovar no Financeiro.
 
+> **Nunca edite um `.vue` substituindo um intervalo entre dois trechos de texto.** Uma troca
+> "de `function x(` até `watch(`" apagou `navigation`, `brandStyle`, `isActive` e `logout` do
+> `PanelLayout` de uma vez: o painel de **todos** os clientes ficou sem menu e sem a cor da marca,
+> e a suíte inteira continuou verde, porque nada disso é testado no backend. Substitua trechos
+> exatos e confira a contagem de linhas do arquivo depois.
+
 ### Administrador entrando no painel do cliente
 
 Botão na lista de clientes (`/admin/tenants`) que leva o **administrador** para o painel de
