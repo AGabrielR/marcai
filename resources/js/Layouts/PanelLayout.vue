@@ -22,7 +22,82 @@ const tenant = computed(() => page.props.tenant)
 const currentPath = computed(() => page.props.currentPath || '')
 const impersonating = computed(() => page.props.impersonating)
 
+const labels = computed(() => tenant.value?.labels || {})
+
+const navigation = computed(() => [
+    {
+        label: labels.value.agenda || 'Agenda do dia',
+        href: '/painel/dashboard',
+        icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
+    },
+    {
+        label: labels.value.booking || 'Agendamentos',
+        href: '/painel/agendamentos',
+        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a2 2 0 0 1 1.4.6l4.4 4.4a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2Z',
+    },
+    {
+        label: labels.value.catalog || 'Serviços',
+        href: '/painel/servicos',
+        icon: 'M11 4h2m-1 0v16m-7-8h14M7 8l10 8M17 8 7 16',
+    },
+    {
+        label: 'Profissionais',
+        href: '/painel/profissionais',
+        icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+    },
+    {
+        label: 'Locais',
+        href: '/painel/locais',
+        icon: 'M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Zm0-8.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+    },
+    {
+        label: 'A receber',
+        href: '/painel/cobrancas',
+        icon: 'M3 10h18M7 15h4m-6 5h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
+    },
+    {
+        label: 'Férias e bloqueios',
+        href: '/painel/bloqueios',
+        icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Zm4.5-6.5 5 5m0-5-5 5',
+    },
+    {
+        label: 'Relatórios',
+        href: '/painel/relatorios',
+        icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
+    },
+    {
+        label: 'Avaliações',
+        href: '/painel/avaliacoes',
+        icon: 'm12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z',
+    },
+    {
+        label: 'Configurações',
+        href: '/painel/configuracoes',
+        icon: 'M10.3 4.3a1 1 0 0 1 1-.8h1.4a1 1 0 0 1 1 .8l.2 1.3a7 7 0 0 1 1.6.9l1.2-.5a1 1 0 0 1 1.2.4l.7 1.2a1 1 0 0 1-.2 1.3l-1 .8a7 7 0 0 1 0 1.8l1 .8a1 1 0 0 1 .2 1.3l-.7 1.2a1 1 0 0 1-1.2.4l-1.2-.5a7 7 0 0 1-1.6.9l-.2 1.3a1 1 0 0 1-1 .8h-1.4a1 1 0 0 1-1-.8l-.2-1.3a7 7 0 0 1-1.6-.9l-1.2.5a1 1 0 0 1-1.2-.4l-.7-1.2a1 1 0 0 1 .2-1.3l1-.8a7 7 0 0 1 0-1.8l-1-.8a1 1 0 0 1-.2-1.3l.7-1.2a1 1 0 0 1 1.2-.4l1.2.5a7 7 0 0 1 1.6-.9l.2-1.3ZM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
+    },
+].filter((item) => !(tenant.value?.sells_products && item.href === '/painel/profissionais')))
+
+const brandStyle = computed(() => ({
+    '--brand': tenant.value?.primary_color || '#0D9488',
+    '--brand-dark': tenant.value?.secondary_color || '#18181B',
+    '--brand-contrast': readableOn(tenant.value?.primary_color || '#0D9488'),
+    '--brand-dark-contrast': readableOn(tenant.value?.secondary_color || '#18181B'),
+    '--brand-dark-muted': readableMuted(tenant.value?.secondary_color || '#18181B'),
+    '--brand-ink': readableInk(tenant.value?.primary_color || '#0D9488'),
+    '--brand-ink-dark': readableInkDark(tenant.value?.primary_color || '#0D9488'),
+}))
+
+function isActive(href) {
+    return currentPath.value === href || currentPath.value.startsWith(href + '/')
+}
+
+function logout() {
+    router.post('/logout')
+}
+
 async function leaveImpersonation() {
+    // A resposta leva para outra origem, entao pedimos a url por axios (que manda o
+    // X-XSRF-TOKEN do cookie) e navegamos na mao.
     try {
         const { data } = await axios.post('/painel/sair-do-cliente')
         window.location.assign(data.url)
