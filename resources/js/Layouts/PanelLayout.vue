@@ -38,6 +38,11 @@ const navigation = computed(() => [
         icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a2 2 0 0 1 1.4.6l4.4 4.4a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2Z',
     },
     {
+        label: 'Clientes',
+        href: '/painel/clientes',
+        icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
+    },
+    {
         label: labels.value.catalog || 'Serviços',
         href: '/painel/servicos',
         icon: 'M11 4h2m-1 0v16m-7-8h14M7 8l10 8M17 8 7 16',

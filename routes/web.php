@@ -13,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AppointmentController;
+use App\Http\Controllers\Panel\CustomerController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\LocationController;
 use App\Http\Controllers\Panel\ProfessionalController;
@@ -191,6 +192,12 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+
+        Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
+        Route::get('/clientes/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+        Route::get('/clientes/{customer}/editar', [CustomerController::class, 'edit'])->name('customers.edit');
+        Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
+        Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
 
         Route::get('/equipe', [TeamController::class, 'index'])->name('team.index');
         Route::get('/equipe/novo', [TeamController::class, 'create'])->name('team.create');

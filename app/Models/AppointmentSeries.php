@@ -18,6 +18,7 @@ class AppointmentSeries extends Model
 
     protected $fillable = [
         'tenant_id',
+        'customer_id',
         'service_id',
         'location_id',
         'professional_id',
@@ -38,6 +39,11 @@ class AppointmentSeries extends Model
         'starts_on' => 'date',
         'ends_on' => 'date',
     ];
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class)->withTrashed();
+    }
 
     public function service(): BelongsTo
     {

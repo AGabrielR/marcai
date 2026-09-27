@@ -4,6 +4,7 @@ import { tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectRender
 const screens = [
     ['/painel/dashboard', 'Agenda do dia'],
     ['/painel/agendamentos', 'Agendamentos'],
+    ['/painel/clientes', 'Clientes'],
     ['/painel/servicos', 'Serviços'],
     ['/painel/profissionais', 'Profissionais'],
     ['/painel/locais', 'Locais'],
@@ -16,6 +17,7 @@ const screens = [
 ]
 
 const ownerOnly = [
+    '/painel/clientes',
     '/painel/servicos',
     '/painel/profissionais',
     '/painel/locais',
@@ -38,9 +40,9 @@ test.describe('painel do cliente', () => {
         await expect(
             links,
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
-        ).toHaveCount(12)
+        ).toHaveCount(13)
 
-        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe']) {
+        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
         }
 
@@ -96,6 +98,7 @@ test.describe('painel do cliente', () => {
         }
 
         await expect(page.locator('aside nav').getByText('Configurações', { exact: true })).toHaveCount(0)
+        await expect(page.locator('aside nav').getByText('Clientes', { exact: true })).toHaveCount(0)
 
         for (const path of ['/painel/dashboard', '/painel/agendamentos', '/painel/minha-conta']) {
             errors.length = 0

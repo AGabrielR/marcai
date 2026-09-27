@@ -43,6 +43,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 <li><strong>Nome e telefone</strong> — necessários para identificar e confirmar o atendimento</li>
                 <li><strong>Endereço de entrega</strong> — apenas quando o pedido é entregue, e só nesse caso</li>
                 <li><strong>Histórico</strong> do que foi agendado ou pedido, data, valor e situação</li>
+                <li>
+                    <strong>Cadastro de cliente</strong> em cada negócio, identificado pelo telefone, que reúne esse
+                    histórico e as observações que o próprio negócio anotar. O cadastro é separado por negócio:
+                    quem agenda em dois lugares tem dois cadastros, e um negócio não vê o do outro
+                </li>
                 <li><strong>Avaliação</strong>, quando a pessoa escolhe responder — sempre opcional</li>
             </ul>
             <p>De quem usa o painel:</p>
@@ -107,6 +112,13 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 até 90 dias</strong>, para proteger contra exclusão acidental. Depois desse prazo, a eliminação é
                 definitiva. Encerrado o contrato, os dados do negócio e de seus clientes são eliminados em até
                 90 dias, ressalvado o que a lei obrigue a manter.
+            </p>
+            <p>
+                <strong>Quando o negócio remove um cliente</strong>, o cadastro sai da vista na hora e, passados os
+                mesmos 90 dias, nome, telefone, e-mail, endereço de entrega e observações daquela pessoa são
+                apagados em definitivo — inclusive dos agendamentos antigos. O agendamento continua existindo só
+                com data, serviço, valor e situação, sem ninguém identificável, para o faturamento do negócio não
+                mudar.
             </p>
         </section>
 

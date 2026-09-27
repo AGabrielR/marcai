@@ -18,7 +18,10 @@ use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
-    public function __construct(protected AvailabilityService $availability) {}
+    public function __construct(
+        protected AvailabilityService $availability,
+        protected CustomerService $customers,
+    ) {}
 
     public function resolveItems(Tenant $tenant, array $items): Collection
     {
@@ -133,6 +136,12 @@ class OrderService
             $order = DB::transaction(function () use ($tenant, $data, $items, $reference, $location, $fulfillment, $totals, $date, $time) {
                 $order = Appointment::create([
                     'tenant_id' => $tenant->id,
+                    'customer_id' => $this->customers->resolve(
+                        $tenant,
+                        $data['customer_phone'],
+                        $data['customer_name'],
+                        $data['customer_email'] ?? null
+                    )?->id,
                     'service_id' => $reference->id,
                     'location_id' => $location?->id,
                     'professional_id' => null,
