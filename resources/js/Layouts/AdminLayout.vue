@@ -85,7 +85,7 @@ watch(currentPath, () => {
         <aside
             class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] text-zinc-300 transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
             :style="{ '--brand-dark': '#18181B' }"
-            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'"
         >
             <div class="flex items-center gap-3 px-5 pt-5 pb-4">
                 <img src="/brand/marcai-mark.svg" alt="Marcaí" class="w-9 h-9 rounded-xl shrink-0" />

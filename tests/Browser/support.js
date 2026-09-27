@@ -68,6 +68,12 @@ export async function expectNoSideScroll(page) {
     expect(overflow, 'a tela rola para o lado no celular').toBe(0)
 }
 
+export async function expectDrawerHidden(page) {
+    const box = await page.locator('aside.dock').boundingBox()
+
+    expect(box.x + box.width, 'a gaveta do menu fechada aparece na borda da tela').toBeLessThanOrEqual(0)
+}
+
 export async function visit(page, url, errors) {
     const response = await page.goto(url, { waitUntil: 'networkidle' })
 

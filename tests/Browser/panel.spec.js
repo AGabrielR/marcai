@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectRendered } from './support.js'
+import { tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectDrawerHidden, expectRendered } from './support.js'
 
 const screens = [
     ['/painel/dashboard', 'Agenda do dia'],
@@ -79,6 +79,7 @@ test.describe('painel do cliente', () => {
         for (const [path] of screens) {
             await page.goto(tenant('barbearia', path), { waitUntil: 'networkidle' })
             await expectNoSideScroll(page)
+            await expectDrawerHidden(page)
         }
     })
 
