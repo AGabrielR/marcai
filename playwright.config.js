@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 const port = process.env.MARCAI_PORT || '8081'
+const channel = process.env.MARCAI_BROWSER_CHANNEL ?? 'chrome'
 
 export default defineConfig({
     testDir: './tests/Browser',
@@ -12,7 +13,7 @@ export default defineConfig({
     reporter: [['list']],
     use: {
         baseURL: `http://localhost:${port}`,
-        channel: 'chrome',
+        ...(channel ? { channel } : {}),
         headless: true,
         screenshot: 'only-on-failure',
         trace: 'retain-on-failure',

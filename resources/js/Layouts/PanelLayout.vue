@@ -28,11 +28,13 @@ const navigation = computed(() => [
     {
         label: labels.value.agenda || 'Agenda do dia',
         href: '/painel/dashboard',
+        staff: true,
         icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
     },
     {
         label: labels.value.booking || 'Agendamentos',
         href: '/painel/agendamentos',
+        staff: true,
         icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a2 2 0 0 1 1.4.6l4.4 4.4a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2Z',
     },
     {
@@ -44,6 +46,11 @@ const navigation = computed(() => [
         label: 'Profissionais',
         href: '/painel/profissionais',
         icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+    },
+    {
+        label: 'Equipe',
+        href: '/painel/equipe',
+        icon: 'M15 19v-1a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v1m6.5-8a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM19 8v6m3-3h-6',
     },
     {
         label: 'Locais',
@@ -75,7 +82,15 @@ const navigation = computed(() => [
         href: '/painel/configuracoes',
         icon: 'M10.3 4.3a1 1 0 0 1 1-.8h1.4a1 1 0 0 1 1 .8l.2 1.3a7 7 0 0 1 1.6.9l1.2-.5a1 1 0 0 1 1.2.4l.7 1.2a1 1 0 0 1-.2 1.3l-1 .8a7 7 0 0 1 0 1.8l1 .8a1 1 0 0 1 .2 1.3l-.7 1.2a1 1 0 0 1-1.2.4l-1.2-.5a7 7 0 0 1-1.6.9l-.2 1.3a1 1 0 0 1-1 .8h-1.4a1 1 0 0 1-1-.8l-.2-1.3a7 7 0 0 1-1.6-.9l-1.2.5a1 1 0 0 1-1.2-.4l-.7-1.2a1 1 0 0 1 .2-1.3l1-.8a7 7 0 0 1 0-1.8l-1-.8a1 1 0 0 1-.2-1.3l.7-1.2a1 1 0 0 1 1.2-.4l1.2.5a7 7 0 0 1 1.6-.9l.2-1.3ZM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z',
     },
-].filter((item) => !(tenant.value?.sells_products && item.href === '/painel/profissionais')))
+    {
+        label: 'Minha conta',
+        href: '/painel/minha-conta',
+        icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 9a7 7 0 0 1 14 0',
+        onlyStaff: true,
+    },
+]
+    .filter((item) => !(tenant.value?.sells_products && item.href === '/painel/profissionais'))
+    .filter((item) => (user.value?.is_staff ? item.staff || item.onlyStaff : !item.onlyStaff)))
 
 const brandStyle = computed(() => ({
     '--brand': tenant.value?.primary_color || '#0D9488',

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\UserRole;
 use App\Models\PushSubscription;
 use App\Models\Tenant;
 use Illuminate\Support\Collection;
@@ -43,10 +44,25 @@ class WebPushService
         PushSubscription::where('endpoint', $endpoint)->delete();
     }
 
-    public function sendToTenant(Tenant $tenant, array $payload): int
+    public function sendToAgenda(Tenant $tenant, ?int $professionalId, array $payload): int
     {
         return $this->send(
-            PushSubscription::where('tenant_id', $tenant->id)->get(),
+            PushSubscription::where('tenant_id', $tenant->id)
+                ->whereDoesntHave('user', fn ($query) => $query
+                    ->where('role', UserRole::Funcionario->value)
+                    ->whereNotNull('professional_id')
+                    ->when($professionalId, fn ($query) => $query->where('professional_id', '!=', $professionalId)))
+                ->get(),
+            $payload
+        );
+    }
+
+    public function sendToOwners(Tenant $tenant, array $payload): int
+    {
+        return $this->send(
+            PushSubscription::where('tenant_id', $tenant->id)
+                ->whereDoesntHave('user', fn ($query) => $query->where('role', UserRole::Funcionario->value))
+                ->get(),
             $payload
         );
     }

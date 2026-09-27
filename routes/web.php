@@ -11,6 +11,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
+use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\LocationController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\ReviewController as PanelReviewController;
 use App\Http\Controllers\Panel\ServiceController;
 use App\Http\Controllers\Panel\SettingsController;
+use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\PublicSite\BookingController;
 use App\Http\Controllers\PublicSite\ReviewController as PublicReviewController;
 use Illuminate\Support\Facades\Route;
@@ -137,52 +139,64 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
 
     Route::put('/configuracoes/senha', [PasswordController::class, 'update'])->name('settings.password');
 
-    Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
-    Route::patch('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'confirm'])->name('payments.confirm');
-    Route::delete('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'undo'])->name('payments.undo');
-    Route::patch('/agendamentos/{appointment}/cobrado', [PaymentController::class, 'charged'])->name('payments.charged');
+    Route::get('/minha-conta', [AccountController::class, 'edit'])->name('account');
+    Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
 
-    Route::get('/bloqueios', [ScheduleBlockController::class, 'index'])->name('blocks.index');
-    Route::get('/bloqueios/novo', [ScheduleBlockController::class, 'create'])->name('blocks.create');
-    Route::post('/bloqueios/previsao', [ScheduleBlockController::class, 'preview'])->name('blocks.preview');
-    Route::post('/bloqueios', [ScheduleBlockController::class, 'store'])->name('blocks.store');
-    Route::get('/bloqueios/{block}', [ScheduleBlockController::class, 'show'])->name('blocks.show');
-    Route::get('/bloqueios/{block}/editar', [ScheduleBlockController::class, 'edit'])->name('blocks.edit');
-    Route::put('/bloqueios/{block}', [ScheduleBlockController::class, 'update'])->name('blocks.update');
-    Route::delete('/bloqueios/{block}', [ScheduleBlockController::class, 'destroy'])->name('blocks.destroy');
+    Route::middleware('tenant.owner')->group(function () {
+        Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
+        Route::patch('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'confirm'])->name('payments.confirm');
+        Route::delete('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'undo'])->name('payments.undo');
+        Route::patch('/agendamentos/{appointment}/cobrado', [PaymentController::class, 'charged'])->name('payments.charged');
 
-    Route::get('/servicos', [ServiceController::class, 'index'])->name('services.index');
-    Route::get('/servicos/novo', [ServiceController::class, 'create'])->name('services.create');
-    Route::post('/servicos', [ServiceController::class, 'store'])->name('services.store');
-    Route::get('/servicos/{service}/editar', [ServiceController::class, 'edit'])->name('services.edit');
-    Route::put('/servicos/{service}', [ServiceController::class, 'update'])->name('services.update');
-    Route::patch('/servicos/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
-    Route::delete('/servicos/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
+        Route::get('/bloqueios', [ScheduleBlockController::class, 'index'])->name('blocks.index');
+        Route::get('/bloqueios/novo', [ScheduleBlockController::class, 'create'])->name('blocks.create');
+        Route::post('/bloqueios/previsao', [ScheduleBlockController::class, 'preview'])->name('blocks.preview');
+        Route::post('/bloqueios', [ScheduleBlockController::class, 'store'])->name('blocks.store');
+        Route::get('/bloqueios/{block}', [ScheduleBlockController::class, 'show'])->name('blocks.show');
+        Route::get('/bloqueios/{block}/editar', [ScheduleBlockController::class, 'edit'])->name('blocks.edit');
+        Route::put('/bloqueios/{block}', [ScheduleBlockController::class, 'update'])->name('blocks.update');
+        Route::delete('/bloqueios/{block}', [ScheduleBlockController::class, 'destroy'])->name('blocks.destroy');
 
-    Route::get('/locais', [LocationController::class, 'index'])->name('locations.index');
-    Route::get('/locais/novo', [LocationController::class, 'create'])->name('locations.create');
-    Route::post('/locais', [LocationController::class, 'store'])->name('locations.store');
-    Route::get('/locais/{location}/editar', [LocationController::class, 'edit'])->name('locations.edit');
-    Route::put('/locais/{location}', [LocationController::class, 'update'])->name('locations.update');
-    Route::patch('/locais/{location}/toggle', [LocationController::class, 'toggle'])->name('locations.toggle');
-    Route::delete('/locais/{location}', [LocationController::class, 'destroy'])->name('locations.destroy');
+        Route::get('/servicos', [ServiceController::class, 'index'])->name('services.index');
+        Route::get('/servicos/novo', [ServiceController::class, 'create'])->name('services.create');
+        Route::post('/servicos', [ServiceController::class, 'store'])->name('services.store');
+        Route::get('/servicos/{service}/editar', [ServiceController::class, 'edit'])->name('services.edit');
+        Route::put('/servicos/{service}', [ServiceController::class, 'update'])->name('services.update');
+        Route::patch('/servicos/{service}/toggle', [ServiceController::class, 'toggle'])->name('services.toggle');
+        Route::delete('/servicos/{service}', [ServiceController::class, 'destroy'])->name('services.destroy');
 
-    Route::get('/profissionais', [ProfessionalController::class, 'index'])->name('professionals.index');
-    Route::get('/profissionais/novo', [ProfessionalController::class, 'create'])->name('professionals.create');
-    Route::post('/profissionais', [ProfessionalController::class, 'store'])->name('professionals.store');
-    Route::get('/profissionais/{professional}/editar', [ProfessionalController::class, 'edit'])->name('professionals.edit');
-    Route::put('/profissionais/{professional}', [ProfessionalController::class, 'update'])->name('professionals.update');
-    Route::patch('/profissionais/{professional}/toggle', [ProfessionalController::class, 'toggle'])->name('professionals.toggle');
-    Route::delete('/profissionais/{professional}', [ProfessionalController::class, 'destroy'])->name('professionals.destroy');
+        Route::get('/locais', [LocationController::class, 'index'])->name('locations.index');
+        Route::get('/locais/novo', [LocationController::class, 'create'])->name('locations.create');
+        Route::post('/locais', [LocationController::class, 'store'])->name('locations.store');
+        Route::get('/locais/{location}/editar', [LocationController::class, 'edit'])->name('locations.edit');
+        Route::put('/locais/{location}', [LocationController::class, 'update'])->name('locations.update');
+        Route::patch('/locais/{location}/toggle', [LocationController::class, 'toggle'])->name('locations.toggle');
+        Route::delete('/locais/{location}', [LocationController::class, 'destroy'])->name('locations.destroy');
 
-    Route::get('/relatorios', [PanelReportController::class, 'index'])->name('reports');
+        Route::get('/profissionais', [ProfessionalController::class, 'index'])->name('professionals.index');
+        Route::get('/profissionais/novo', [ProfessionalController::class, 'create'])->name('professionals.create');
+        Route::post('/profissionais', [ProfessionalController::class, 'store'])->name('professionals.store');
+        Route::get('/profissionais/{professional}/editar', [ProfessionalController::class, 'edit'])->name('professionals.edit');
+        Route::put('/profissionais/{professional}', [ProfessionalController::class, 'update'])->name('professionals.update');
+        Route::patch('/profissionais/{professional}/toggle', [ProfessionalController::class, 'toggle'])->name('professionals.toggle');
+        Route::delete('/profissionais/{professional}', [ProfessionalController::class, 'destroy'])->name('professionals.destroy');
 
-    Route::get('/avaliacoes', [PanelReviewController::class, 'index'])->name('reviews.index');
-    Route::post('/avaliacoes', [PanelReviewController::class, 'store'])->name('reviews.store');
-    Route::delete('/avaliacoes/{review}', [PanelReviewController::class, 'destroy'])->name('reviews.destroy');
+        Route::get('/relatorios', [PanelReportController::class, 'index'])->name('reports');
 
-    Route::get('/configuracoes', [SettingsController::class, 'edit'])->name('settings.edit');
-    Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
-    Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
-    Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+        Route::get('/avaliacoes', [PanelReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/avaliacoes', [PanelReviewController::class, 'store'])->name('reviews.store');
+        Route::delete('/avaliacoes/{review}', [PanelReviewController::class, 'destroy'])->name('reviews.destroy');
+
+        Route::get('/configuracoes', [SettingsController::class, 'edit'])->name('settings.edit');
+        Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
+        Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
+        Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+
+        Route::get('/equipe', [TeamController::class, 'index'])->name('team.index');
+        Route::get('/equipe/novo', [TeamController::class, 'create'])->name('team.create');
+        Route::post('/equipe', [TeamController::class, 'store'])->name('team.store');
+        Route::get('/equipe/{member}/editar', [TeamController::class, 'edit'])->name('team.edit');
+        Route::put('/equipe/{member}', [TeamController::class, 'update'])->name('team.update');
+        Route::patch('/equipe/{member}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
+    });
 });

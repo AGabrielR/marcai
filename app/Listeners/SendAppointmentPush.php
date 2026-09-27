@@ -26,7 +26,7 @@ class SendAppointmentPush implements ShouldQueue
             return;
         }
 
-        $this->push->sendToTenant($tenant, $event instanceof AppointmentCreated
+        $this->push->sendToAgenda($tenant, $appointment->professional_id, $event instanceof AppointmentCreated
             ? $this->created($event)
             : $this->reminder($event));
     }

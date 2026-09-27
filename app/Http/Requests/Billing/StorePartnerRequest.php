@@ -37,8 +37,8 @@ class StorePartnerRequest extends FormRequest
             'document' => ['nullable', 'string', 'max:30'],
             'active' => ['boolean'],
             'seller_name' => ['nullable', 'string', 'max:255'],
-            'seller_email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->sellerId())->whereNull('deleted_at')],
-            'seller_phone' => ['nullable', 'string', new BrazilianPhone, Rule::unique('users', 'phone')->ignore($this->sellerId())->whereNull('deleted_at')],
+            'seller_email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->sellerId())],
+            'seller_phone' => ['nullable', 'string', new BrazilianPhone, Rule::unique('users', 'phone')->ignore($this->sellerId())],
             'seller_password' => ['nullable', 'string', 'min:8'],
         ];
     }

@@ -46,8 +46,12 @@ class AppointmentController extends Controller
             'search' => $request->string('search')->toString() ?: null,
         ];
 
+        $scope = $request->user()->agendaProfessionalId();
+
         return Inertia::render('Panel/Appointments/Index', [
-            'appointments' => $this->appointments->formatCollection($this->appointments->getAll($filters)),
+            'appointments' => $this->appointments->formatCollection($this->appointments->getAll(
+                $scope === null ? $filters : array_merge($filters, ['professional_id' => $scope])
+            )),
             'filters' => $filters,
             'statuses' => AppointmentStatus::options(),
         ]);
@@ -56,6 +60,7 @@ class AppointmentController extends Controller
     public function create(Request $request): Response
     {
         $tenant = $this->context->currentOrFail();
+        $scope = $request->user()->agendaProfessionalId();
 
         return Inertia::render('Panel/Appointments/Create', [
             'services' => $this->services->getActive()->map(fn (Service $service) => [
@@ -73,13 +78,15 @@ class AppointmentController extends Controller
                 ])->values()
                 : [],
             'professionals' => $tenant->usesProfessionals()
-                ? $this->professionals->getActive()->map(fn (Professional $professional) => [
-                    'id' => $professional->id,
-                    'name' => $professional->name,
-                    'role' => $professional->role,
-                    'color' => $professional->color,
-                    'location_id' => $professional->location_id,
-                ])->values()
+                ? $this->professionals->getActive()
+                    ->when($scope !== null, fn ($team) => $team->where('id', $scope))
+                    ->map(fn (Professional $professional) => [
+                        'id' => $professional->id,
+                        'name' => $professional->name,
+                        'role' => $professional->role,
+                        'color' => $professional->color,
+                        'location_id' => $professional->location_id,
+                    ])->values()
                 : [],
             'frequencies' => RecurrenceFrequency::options(),
             'today' => now($tenant->timezone)->toDateString(),
@@ -90,7 +97,7 @@ class AppointmentController extends Controller
     {
         $tenant = $this->context->currentOrFail();
 
-        $result = $this->recurrences->create($tenant, $request->validated());
+        $result = $this->recurrences->create($tenant, $this->withinAgenda($request, $request->validated()));
 
         $created = count($result['created']);
         $skipped = count($result['skipped']);
@@ -129,8 +136,10 @@ class AppointmentController extends Controller
             ? Location::active()->find($request->integer('location'))
             : null;
 
-        $professional = $tenant->usesProfessionals() && $request->integer('professional')
-            ? Professional::active()->find($request->integer('professional'))
+        $professionalId = $request->user()->agendaProfessionalId() ?? $request->integer('professional');
+
+        $professional = $tenant->usesProfessionals() && $professionalId
+            ? Professional::active()->find($professionalId)
             : null;
 
         return response()->json([
@@ -159,12 +168,14 @@ class AppointmentController extends Controller
         ]);
 
         return response()->json([
-            'dates' => $this->recurrences->preview($tenant, $request->all()),
+            'dates' => $this->recurrences->preview($tenant, $this->withinAgenda($request, $request->all())),
         ]);
     }
 
-    public function destroySeries(AppointmentSeries $series): RedirectResponse
+    public function destroySeries(Request $request, AppointmentSeries $series): RedirectResponse
     {
+        $this->guardAgenda($request, $series->professional_id);
+
         $removed = $this->recurrences->delete($series);
 
         return back()->with('success', "Recorrência cancelada. {$removed} agendamento(s) futuros removidos.");
@@ -172,6 +183,8 @@ class AppointmentController extends Controller
 
     public function reschedule(Request $request, Appointment $appointment): RedirectResponse
     {
+        $this->guardAgenda($request, $appointment->professional_id);
+
         $data = $request->validate([
             'scheduled_date' => ['required', 'date_format:Y-m-d'],
             'start_time' => ['required', 'date_format:H:i'],
@@ -182,13 +195,15 @@ class AppointmentController extends Controller
             'start_time.required' => 'Escolha o novo horário.',
         ]);
 
-        $this->appointments->reschedule($appointment, $data);
+        $this->appointments->reschedule($appointment, $this->withinAgenda($request, $data));
 
         return back()->with('success', 'Agendamento remarcado. Avise o cliente pelo WhatsApp.');
     }
 
     public function update(UpdateAppointmentRequest $request, Appointment $appointment): RedirectResponse
     {
+        $this->guardAgenda($request, $appointment->professional_id);
+
         $data = $request->validated();
         $data['status'] = AppointmentStatus::from((int) $data['status']);
 
@@ -197,10 +212,24 @@ class AppointmentController extends Controller
         return back()->with('success', 'Agendamento atualizado com sucesso.');
     }
 
-    public function destroy(Appointment $appointment): RedirectResponse
+    public function destroy(Request $request, Appointment $appointment): RedirectResponse
     {
+        $this->guardAgenda($request, $appointment->professional_id);
+
         $this->appointments->delete($appointment);
 
         return back()->with('success', 'Agendamento removido com sucesso.');
+    }
+
+    protected function guardAgenda(Request $request, ?int $professionalId): void
+    {
+        abort_unless($request->user()->canAccessAppointment($professionalId), 403);
+    }
+
+    protected function withinAgenda(Request $request, array $data): array
+    {
+        $scope = $request->user()->agendaProfessionalId();
+
+        return $scope === null ? $data : array_merge($data, ['professional_id' => $scope]);
     }
 }

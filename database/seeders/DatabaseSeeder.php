@@ -102,11 +102,30 @@ class DatabaseSeeder extends Seeder
             $this->seedHistory($tenant);
             $this->seedRecurrence($tenant, $data);
             $this->seedReviews($tenant);
+            $this->seedStaff($tenant, $data['staff'] ?? []);
         }
 
         $this->seedBilling();
 
         app(AvailabilityService::class);
+    }
+
+    protected function seedStaff(Tenant $tenant, array $staff): void
+    {
+        foreach ($staff as $member) {
+            User::create([
+                'tenant_id' => $tenant->id,
+                'name' => $member['name'],
+                'email' => $member['email'],
+                'password' => 'password',
+                'role' => UserRole::Funcionario,
+                'professional_id' => \App\Models\Professional::withoutGlobalScope('tenant')
+                    ->where('tenant_id', $tenant->id)
+                    ->where('name', $member['professional'])
+                    ->value('id'),
+                'active' => true,
+            ]);
+        }
     }
 
     protected function seedAppointments(Tenant $tenant): void
@@ -382,6 +401,9 @@ class DatabaseSeeder extends Seeder
                     ['name' => 'Marcos Barbeiro', 'role' => 'Barbeiro', 'color' => '#0D9488', 'units' => ['Unidade Centro']],
                     ['name' => 'Rodrigo Lima', 'role' => 'Barbeiro', 'color' => '#0EA5E9', 'units' => ['Unidade Pinheiros']],
                     ['name' => 'Wesley Souza', 'role' => 'Barbeiro sênior', 'color' => '#8B5CF6', 'units' => ['Unidade Centro', 'Unidade Pinheiros']],
+                ],
+                'staff' => [
+                    ['name' => 'Rodrigo Lima', 'email' => 'rodrigo@agenda.local', 'professional' => 'Rodrigo Lima'],
                 ],
                 'segment' => 'Barbearia',
                 'phone' => '(11) 3333-1010',

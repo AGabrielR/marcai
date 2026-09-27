@@ -4,6 +4,7 @@ use App\Http\Middleware\EnsureAdmin;
 use App\Http\Middleware\EnsureSalesAccess;
 use App\Http\Middleware\EnsureCentral;
 use App\Http\Middleware\EnsureTenant;
+use App\Http\Middleware\EnsureTenantOwner;
 use App\Http\Middleware\EnsureTenantUser;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PurgeLegacySessionCookie;
@@ -40,6 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin' => EnsureAdmin::class,
             'sales' => EnsureSalesAccess::class,
             'tenant.user' => EnsureTenantUser::class,
+            'tenant.owner' => EnsureTenantOwner::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login'));

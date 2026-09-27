@@ -7,6 +7,7 @@ enum UserRole: int
     case Admin = 1;
     case Cliente = 2;
     case Vendedor = 3;
+    case Funcionario = 4;
 
     public function label(): string
     {
@@ -14,6 +15,7 @@ enum UserRole: int
             self::Admin => 'Administrador',
             self::Cliente => 'Cliente',
             self::Vendedor => 'Vendedor',
+            self::Funcionario => 'Funcionário',
         };
     }
 

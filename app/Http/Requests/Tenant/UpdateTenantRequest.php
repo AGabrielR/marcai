@@ -24,7 +24,7 @@ class UpdateTenantRequest extends FormRequest
 
         return [
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:63', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tenants', 'slug')->ignore($tenantId)->withoutTrashed()],
+            'slug' => ['required', 'string', 'max:63', 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/', Rule::unique('tenants', 'slug')->ignore($tenantId)],
             'segment' => ['nullable', 'string', 'max:100'],
             'mode' => ['required', 'integer', Rule::in(\App\Enums\TenantMode::values())],
             'delivery_enabled' => ['boolean'],
@@ -54,13 +54,13 @@ class UpdateTenantRequest extends FormRequest
                 'nullable',
                 'string',
                 new BrazilianPhone,
-                Rule::unique('users', 'phone')->ignore($ownerId)->withoutTrashed(),
+                Rule::unique('users', 'phone')->ignore($ownerId),
             ],
             'owner_email' => [
                 'nullable',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($ownerId)->withoutTrashed(),
+                Rule::unique('users', 'email')->ignore($ownerId),
             ],
             'owner_password' => ['nullable', 'string', 'min:8'],
         ];
@@ -72,7 +72,7 @@ class UpdateTenantRequest extends FormRequest
             'name.required' => 'Informe o nome do cliente.',
             'slug.required' => 'Informe o subdomínio.',
             'slug.regex' => 'O subdomínio deve conter apenas letras minúsculas, números e hífens.',
-            'slug.unique' => 'Já existe um cliente usando este subdomínio.',
+            'slug.unique' => 'Este subdomínio já está em uso ou pertence a um cliente removido há menos de 90 dias.',
             'email.email' => 'Informe um e-mail válido.',
             'mode.required' => 'Escolha o que este cliente vende.',
             'plan_id.exists' => 'Plano inválido.',
