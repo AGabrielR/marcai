@@ -23,3 +23,13 @@ Broadcast::channel('tenant.{tenantId}.professional.{professionalId}.appointments
 
     return $user->active && $user->tenant_id === $tenantId && $user->agendaProfessionalId() === $professionalId;
 });
+
+Broadcast::channel('tenant.{tenantId}.user.{userId}.announcements', function (User $user, int $tenantId, int $userId) {
+    $tenant = app(TenantContext::class)->current();
+
+    if (! $tenant || $tenant->id !== $tenantId) {
+        return false;
+    }
+
+    return $user->active && $user->id === $userId && $user->tenant_id === $tenantId;
+});

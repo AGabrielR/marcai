@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Http\Controllers\Panel;
+
+use App\Http\Controllers\Controller;
+use App\Services\AnnouncementService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class ReceivedAnnouncementController extends Controller
+{
+    public function __construct(protected AnnouncementService $announcements) {}
+
+    public function open(Request $request, int $announcement): RedirectResponse
+    {
+        $this->announcements->findForRecipient($request->user(), $announcement);
+
+        return redirect()->route('panel.dashboard', ['comunicado' => $announcement]);
+    }
+
+    public function read(Request $request, int $announcement): RedirectResponse
+    {
+        $this->announcements->markRead($request->user(), $announcement);
+
+        return back();
+    }
+}

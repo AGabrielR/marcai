@@ -5,6 +5,7 @@ const screens = [
     ['/painel/dashboard', 'Agenda do dia'],
     ['/painel/agendamentos', 'Agendamentos'],
     ['/painel/clientes', 'Clientes'],
+    ['/painel/comunicados', 'Comunicados'],
     ['/painel/servicos', 'Serviços'],
     ['/painel/profissionais', 'Profissionais'],
     ['/painel/locais', 'Locais'],
@@ -18,6 +19,8 @@ const screens = [
 
 const ownerOnly = [
     '/painel/clientes',
+    '/painel/comunicados',
+    '/painel/comunicados/novo',
     '/painel/servicos',
     '/painel/profissionais',
     '/painel/locais',
@@ -40,9 +43,9 @@ test.describe('painel do cliente', () => {
         await expect(
             links,
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
-        ).toHaveCount(13)
+        ).toHaveCount(14)
 
-        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes']) {
+        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Comunicados']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
         }
 
@@ -99,11 +102,40 @@ test.describe('painel do cliente', () => {
 
         await expect(page.locator('aside nav').getByText('Configurações', { exact: true })).toHaveCount(0)
         await expect(page.locator('aside nav').getByText('Clientes', { exact: true })).toHaveCount(0)
+        await expect(page.locator('aside nav').getByText('Comunicados', { exact: true })).toHaveCount(0)
 
         for (const path of ['/painel/dashboard', '/painel/agendamentos', '/painel/minha-conta']) {
             errors.length = 0
             await visit(page, tenant('barbearia', path), errors)
         }
+    })
+
+    test('o funcionario abre o comunicado pelo sino e a rolagem destrava ao fechar', async ({ page }) => {
+        const errors = watchForErrors(page)
+
+        await page.setViewportSize({ width: 375, height: 812 })
+        await signIn(page, tenant('barbearia'), 'rodrigo@agenda.local')
+        await expectRendered(page)
+
+        await page.locator('header button[title*="otificações"]').click()
+
+        const item = page.locator('[data-announcement]').filter({ hasText: 'Sábado abrimos às 8h' })
+
+        await expect(item, 'o comunicado da barbearia nao chegou no sino do funcionario').toBeVisible()
+        await item.click()
+
+        const modal = page.locator('[data-announcement-modal]')
+
+        await expect(modal).toBeVisible()
+        await expect(modal).toContainText('Chegue às 7h45')
+        expect(await page.evaluate(() => document.body.style.overflow), 'a modal nao travou a rolagem').toBe('hidden')
+        await expectNoSideScroll(page)
+
+        await modal.getByRole('button', { name: 'Fechar' }).last().click()
+
+        await expect(modal).toHaveCount(0)
+        expect(await page.evaluate(() => document.body.style.overflow), 'a rolagem ficou travada depois de fechar').toBe('')
+        expect(errors).toEqual([])
     })
 
     test('o funcionario toma 403 nas telas do dono, sem redirect', async ({ page }) => {

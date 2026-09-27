@@ -14,6 +14,8 @@ class PurgeDeletedRecords extends Command
 
     protected array $models = [
         \App\Models\Customer::class,
+        \App\Models\AnnouncementRecipient::class,
+        \App\Models\Announcement::class,
         \App\Models\Appointment::class,
         \App\Models\AppointmentItem::class,
         \App\Models\AppointmentSeries::class,

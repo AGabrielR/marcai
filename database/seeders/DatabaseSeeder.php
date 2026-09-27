@@ -27,6 +27,8 @@ use App\Enums\SubscriptionStatus;
 use App\Enums\CostRecurrence;
 use App\Services\ServiceService;
 use App\Services\TenantService;
+use App\Enums\AnnouncementAudience;
+use App\Services\AnnouncementService;
 use App\Support\CustomerBackfill;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
@@ -108,6 +110,8 @@ class DatabaseSeeder extends Seeder
 
         $this->seedBilling();
 
+        $this->seedAnnouncements();
+
         $linked = (new CustomerBackfill)->run();
 
         $this->command?->info(sprintf(
@@ -119,6 +123,34 @@ class DatabaseSeeder extends Seeder
         ));
 
         app(AvailabilityService::class);
+    }
+
+    protected function seedAnnouncements(): void
+    {
+        $announcements = app(AnnouncementService::class);
+        $admin = User::where('email', 'admin@agenda.local')->firstOrFail();
+
+        $announcements->publish($admin, null, [
+            'title' => 'Chegou a tela de Clientes',
+            'body' => "Agora cada pessoa que agenda vira um cliente, com histórico e total gasto.\n\nNo filtro \"sem vir há 60 dias\" você vê quem sumiu e chama pelo WhatsApp com um toque.",
+            'audience' => AnnouncementAudience::DonosEEquipe->value,
+            'link_url' => '/painel/clientes',
+            'link_label' => 'Ver clientes',
+            'highlight' => false,
+        ]);
+
+        $barbershop = Tenant::where('slug', 'barbearia')->first();
+        $rodrigo = User::where('email', 'rodrigo@agenda.local')->first();
+
+        if ($barbershop && $rodrigo) {
+            $announcements->publish(User::where('email', 'barbearia@agenda.local')->firstOrFail(), $barbershop, [
+                'title' => 'Sábado abrimos às 8h',
+                'body' => "Rodrigo, neste sábado a barbearia abre mais cedo.\nChegue às 7h45 para arrumar a bancada.",
+                'audience' => AnnouncementAudience::Escolhidos->value,
+                'user_ids' => [$rodrigo->id],
+                'highlight' => false,
+            ]);
+        }
     }
 
     protected function seedStaff(Tenant $tenant, array $staff): void

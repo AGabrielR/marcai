@@ -6,6 +6,8 @@ const adminScreens = [
     '/admin/tenants',
     '/admin/financeiro',
     '/admin/relatorios',
+    '/admin/comunicados',
+    '/admin/comunicados/novo',
     '/admin/minha-conta',
 ]
 

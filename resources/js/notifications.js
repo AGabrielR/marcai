@@ -142,7 +142,7 @@ export async function requestNotificationPermission() {
     }
 }
 
-export function showNotification(title, body, tag) {
+export function showNotification(title, body, tag, onClick = null) {
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
         return
     }
@@ -158,6 +158,10 @@ export function showNotification(title, body, tag) {
         notification.onclick = () => {
             window.focus()
             notification.close()
+
+            if (onClick) {
+                onClick()
+            }
         }
     } catch {
         // alguns navegadores exigem service worker: o toast na tela já cobre

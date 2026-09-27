@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
 import { createEcho } from '@/echo'
 import { playChime, recordNotification, showNotification } from '@/notifications'
+import { openAnnouncementById } from '@/announcements'
 import { formatMoney } from '@/format'
 
 const page = usePage()
@@ -12,6 +13,7 @@ const channelName = computed(() => user.value?.professional_id
     ? `tenant.${tenant.value.id}.professional.${user.value.professional_id}.appointments`
     : `tenant.${tenant.value.id}.appointments`)
 const labels = computed(() => tenant.value?.labels || {})
+const announcementChannel = computed(() => `tenant.${tenant.value.id}.user.${user.value.id}.announcements`)
 
 const alerts = ref([])
 let echo = null
@@ -48,7 +50,11 @@ function push(alert) {
     }
 
     alerts.value = [alert, ...alerts.value].slice(0, 4)
-    recordNotification(alert)
+
+    if (alert.kind !== 'announcement') {
+        recordNotification(alert)
+    }
+
     playChime()
 
     setTimeout(() => dismiss(alert.key), alert.kind === 'created' ? 90000 : 60000)
@@ -129,6 +135,34 @@ function onPaymentPending(payload) {
     )
 }
 
+function openAnnouncementFrom(id) {
+    dismiss(`announcement-${id}`)
+    openAnnouncementById(id, page.props.inbox?.items || [])
+}
+
+function onAnnouncement(payload) {
+    push({
+        key: `announcement-${payload.id}`,
+        kind: 'announcement',
+        announcementId: payload.id,
+        title: `Comunicado de ${payload.sender}`,
+        name: payload.title,
+        detail: payload.excerpt,
+        extra: null,
+        phone: null,
+        whatsapp: null,
+    })
+
+    router.reload({ only: ['inbox'], preserveScroll: true, preserveState: true })
+
+    showNotification(
+        `${payload.sender}: ${payload.title}`,
+        payload.excerpt,
+        `announcement-${payload.id}`,
+        () => openAnnouncementFrom(payload.id)
+    )
+}
+
 function openList() {
     router.get(page.props.tenant?.sells_products ? '/painel/agendamentos' : '/painel/dashboard')
 }
@@ -151,6 +185,8 @@ onMounted(() => {
     if (!user.value.is_staff) {
         channel.listen('.payment.pending', onPaymentPending)
     }
+
+    echo.private(announcementChannel.value).listen('.announcement.published', onAnnouncement)
 })
 
 onBeforeUnmount(() => {
@@ -158,6 +194,7 @@ onBeforeUnmount(() => {
 
     if (echo && tenant.value) {
         echo.leave(channelName.value)
+        echo.leave(announcementChannel.value)
     }
 })
 </script>
@@ -218,6 +255,15 @@ onBeforeUnmount(() => {
                             </svg>
                             Avisar no WhatsApp
                         </a>
+
+                        <button
+                            v-else-if="alert.kind === 'announcement'"
+                            type="button"
+                            @click="openAnnouncementFrom(alert.announcementId)"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold brand-soft transition-colors"
+                        >
+                            Ler comunicado
+                        </button>
 
                         <button
                             v-else

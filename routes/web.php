@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\BillingController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
+use App\Http\Controllers\Panel\AnnouncementController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\CustomerController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
@@ -19,6 +21,7 @@ use App\Http\Controllers\Panel\LocationController;
 use App\Http\Controllers\Panel\ProfessionalController;
 use App\Http\Controllers\Panel\PaymentController;
 use App\Http\Controllers\Panel\PushSubscriptionController;
+use App\Http\Controllers\Panel\ReceivedAnnouncementController;
 use App\Http\Controllers\Panel\ScheduleBlockController;
 use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\ReviewController as PanelReviewController;
@@ -75,6 +78,12 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/relatorios', [AdminReportController::class, 'index'])->name('reports');
+
+    Route::get('/comunicados', [AdminAnnouncementController::class, 'index'])->name('announcements.index');
+    Route::get('/comunicados/novo', [AdminAnnouncementController::class, 'create'])->name('announcements.create');
+    Route::post('/comunicados', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
+    Route::get('/comunicados/{announcement}', [AdminAnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
+    Route::delete('/comunicados/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy');
 
     Route::post('/clientes/{tenant}/entrar', [ImpersonationController::class, 'start'])->name('tenants.impersonate');
 
@@ -143,6 +152,9 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::get('/minha-conta', [AccountController::class, 'edit'])->name('account');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
 
+    Route::get('/avisos/{announcement}', [ReceivedAnnouncementController::class, 'open'])->whereNumber('announcement')->name('announcements.open');
+    Route::post('/avisos/{announcement}/lido', [ReceivedAnnouncementController::class, 'read'])->whereNumber('announcement')->name('announcements.read');
+
     Route::middleware('tenant.owner')->group(function () {
         Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
         Route::patch('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'confirm'])->name('payments.confirm');
@@ -198,6 +210,12 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/clientes/{customer}/editar', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+
+        Route::get('/comunicados', [AnnouncementController::class, 'index'])->name('announcements.index');
+        Route::get('/comunicados/novo', [AnnouncementController::class, 'create'])->name('announcements.create');
+        Route::post('/comunicados', [AnnouncementController::class, 'store'])->name('announcements.store');
+        Route::get('/comunicados/{announcement}', [AnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
+        Route::delete('/comunicados/{announcement}', [AnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy');
 
         Route::get('/equipe', [TeamController::class, 'index'])->name('team.index');
         Route::get('/equipe/novo', [TeamController::class, 'create'])->name('team.create');
