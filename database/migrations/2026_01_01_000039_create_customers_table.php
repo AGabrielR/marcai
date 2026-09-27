@@ -34,7 +34,7 @@ return new class extends Migration
 
         $result = (new CustomerBackfill)->run();
 
-        Log::info('Clientes ligados aos agendamentos existentes.', $result);
+        Log::channel('deploy')->info('Clientes ligados aos agendamentos existentes.', $result);
     }
 
     public function down(): void
