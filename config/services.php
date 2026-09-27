@@ -35,9 +35,4 @@ return [
         ],
     ],
 
-    'sentry_frontend' => [
-        'dsn' => env('SENTRY_VUE_DSN'),
-        'environment' => env('SENTRY_ENVIRONMENT', env('APP_ENV')),
-    ],
-
 ];

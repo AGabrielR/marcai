@@ -85,19 +85,7 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
             <ul>
                 <li>
                     <strong>Infraestrutura:</strong> os dados ficam num servidor no Brasil, na Magalu Cloud
-                    (região de São Paulo).
-                    <template v-if="legal.error_monitoring">
-                        Cadastros, agendamentos e pedidos não saem do país; a única exceção é o relatório de erro
-                        descrito abaixo, que não leva dado pessoal.
-                    </template>
-                    <template v-else>Não há transferência internacional.</template>
-                </li>
-                <li v-if="legal.error_monitoring">
-                    <strong>Monitoramento de erros:</strong> quando algo falha no sistema, um relatório técnico — o
-                    tipo de erro, a tela em que aconteceu e o trecho de código envolvido — é enviado à Sentry, que o
-                    processa fora do Brasil. Antes do envio, o sistema remove nome, telefone, e-mail e tudo o que foi
-                    digitado nos formulários; a conta aparece só por um número interno. O relatório serve apenas
-                    para corrigir o problema.
+                    (região de São Paulo). Não há transferência internacional.
                 </li>
                 <li>
                     <strong>WhatsApp:</strong> o sistema monta um link com a mensagem pronta, e quem envia é o
