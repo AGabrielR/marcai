@@ -298,24 +298,18 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
 
                 <div v-if="quota" class="mt-5 surface-sunken border-0 p-4">
                     <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Uso atual</p>
-                    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="grid grid-cols-2 gap-4">
                         <div>
                             <p class="text-sm font-bold text-zinc-800">
                                 {{ quota.professionals.used }} / {{ limitLabel(quota.professionals.limit) }}
                             </p>
-                            <p class="text-xs text-zinc-500">profissionais cadastrados</p>
+                            <p class="text-xs text-zinc-500">pessoas no plano ({{ quota.professionals.professionals ?? 0 }} profissionais + {{ quota.professionals.reception ?? 0 }} recepção)</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-zinc-800">
                                 {{ quota.locations.used }} / {{ limitLabel(quota.locations.limit) }}
                             </p>
                             <p class="text-xs text-zinc-500">unidades cadastradas</p>
-                        </div>
-                        <div v-if="quota.staff">
-                            <p class="text-sm font-bold text-zinc-800">
-                                {{ quota.staff.used }} / {{ limitLabel(quota.staff.limit) }}
-                            </p>
-                            <p class="text-xs text-zinc-500">acessos de equipe</p>
                         </div>
                     </div>
                 </div>

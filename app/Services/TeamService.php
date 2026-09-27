@@ -21,6 +21,14 @@ class TeamService
             ->get();
     }
 
+    public function loginsByProfessional(): array
+    {
+        return $this->query()
+            ->whereNotNull('professional_id')
+            ->pluck('id', 'professional_id')
+            ->all();
+    }
+
     public function findOrFail(int $id): User
     {
         return $this->query()->with('professional')->findOrFail($id);

@@ -738,8 +738,9 @@ outro campo cai no ramo da assinatura.
 ### Limites de plano
 
 O plano não é só preço: `plans.max_professionals` e `plans.max_locations` limitam o que o cliente
-pode cadastrar (`null` = ilimitado). O `max_professionals` ("pessoas" na tela do plano) vale **duas
-vezes, separadamente**: para profissionais cadastrados e para logins da Equipe. Quem decide é o
+pode cadastrar (`null` = ilimitado). O `max_professionals` ("pessoas" na tela do plano) conta
+**pessoas, não logins**: profissionais cadastrados **mais** logins da Equipe sem profissional
+(recepção). O login de um profissional usa a vaga dele e não ocupa outra. Quem decide é o
 `PlanLimitService`:
 
 ```php
@@ -951,14 +952,31 @@ só não mostra; se isso virar problema, o evento precisa de um canal próprio d
    ocupando o contato. Desativar tira o acesso na hora (`EnsureTenantUser` confere `active` a cada
    request); para reaproveitar o login com outra pessoa, o dono edita.
 
-### Limite do plano
+### Um login por pessoa
 
-`PlanLimitService::canAddStaff()` usa o mesmo `max_professionals` do plano. Conta **todo** login de
-funcionário do cliente, ativo ou desativado, igual ao profissional inativo que também ocupa vaga.
-Como não há exclusão, desativar não libera vaga: para trocar a pessoa, o dono **edita** o login.
-Por isso só a criação é checada — `UpdateTeamMemberRequest` desliga a checagem
-(`countsAgainstPlan()`), e editar ou reativar com o plano cheio continua funcionando. A tela da
-Equipe mostra `quota` ("2 de 5 acessos do plano") e o cadastro do cliente no admin também.
+Cada profissional tem **no máximo um** login. `users.professional_id` é `unique` no banco e
+`StoreTeamMemberRequest` valida com `Rule::unique('users', 'professional_id')->ignore($id)`; o
+formulário marca "já tem acesso" no profissional ocupado (`login_id` em cada opção, vindo de
+`TeamService::loginsByProfessional()`). Para trocar a senha ou a pessoa, o dono edita o login
+existente.
+
+### Limite do plano: pessoas, não logins
+
+O `max_professionals` do plano é o total de **pessoas**:
+
+| Quem | Ocupa vaga? |
+|---|---|
+| Profissional cadastrado (ativo ou inativo) | sim |
+| Login ligado a um profissional | **não** — usa a vaga do profissional |
+| Login sem profissional (recepção), ativo ou desativado | sim |
+
+`PlanLimitService::peopleUsed()` soma profissionais e logins de recepção, e
+`canAddProfessional()` usa essa soma — um login de recepção também trava o próximo profissional.
+`canSaveStaff($tenant, $professionalId, $member)` libera de cara quem vem ligado a um profissional
+ou quem já era recepção; só cobra vaga quando um login **passa a ser** de recepção (criado assim ou
+desligado do profissional na edição). A checagem roda no `Store` e no `Update`. `quota()` devolve
+`professionals.used` (pessoas), `.professionals` e `.reception`, que a tela da Equipe e o cadastro
+do cliente no admin mostram.
 
 ### Senha
 

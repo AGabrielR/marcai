@@ -12,6 +12,7 @@ return new class extends Migration
             $table->foreignId('professional_id')
                 ->nullable()
                 ->after('partner_id')
+                ->unique()
                 ->constrained()
                 ->cascadeOnDelete();
         });

@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Team;
 
+use App\Models\User;
 use App\Rules\BrazilianPhone;
 use App\Services\PlanLimitService;
+use App\Services\TeamService;
 use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Contracts\Validation\Validator;
@@ -31,6 +33,7 @@ class StoreTeamMemberRequest extends FormRequest
                 Rule::exists('professionals', 'id')
                     ->where('tenant_id', app(TenantContext::class)->currentOrFail()->id)
                     ->whereNull('deleted_at'),
+                Rule::unique('users', 'professional_id')->ignore($this->memberId()),
             ],
             'active' => ['boolean'],
         ];
@@ -46,6 +49,7 @@ class StoreTeamMemberRequest extends FormRequest
             'password.required' => 'Defina a senha de acesso.',
             'password.min' => 'A senha precisa ter ao menos 8 caracteres.',
             'professional_id.exists' => 'Selecione um profissional válido.',
+            'professional_id.unique' => 'Este profissional já tem um acesso. Edite o acesso dele em vez de criar outro.',
         ];
     }
 
@@ -56,14 +60,11 @@ class StoreTeamMemberRequest extends FormRequest
                 $validator->errors()->add('email', 'Informe o e-mail ou o telefone de acesso.');
             }
 
-            if (! $this->countsAgainstPlan()) {
-                return;
-            }
-
             $tenant = app(TenantContext::class)->currentOrFail();
             $limits = app(PlanLimitService::class);
+            $professionalId = filled($this->input('professional_id')) ? (int) $this->input('professional_id') : null;
 
-            if (! $limits->canAddStaff($tenant)) {
+            if (! $limits->canSaveStaff($tenant, $professionalId, $this->member())) {
                 $validator->errors()->add('name', $limits->staffMessage($tenant));
             }
         });
@@ -83,9 +84,9 @@ class StoreTeamMemberRequest extends FormRequest
         return null;
     }
 
-    protected function countsAgainstPlan(): bool
+    protected function member(): ?User
     {
-        return true;
+        return $this->memberId() ? app(TeamService::class)->findOrFail($this->memberId()) : null;
     }
 
     protected function passwordRules(): array

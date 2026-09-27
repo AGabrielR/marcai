@@ -27,7 +27,7 @@ function submit() {
 
     <PanelLayout :title="member.name" subtitle="Editar acesso da equipe">
         <form @submit.prevent="submit">
-            <TeamMemberForm :form="form" :professionals="professionals" editing />
+            <TeamMemberForm :form="form" :professionals="professionals" :member-id="member.id" editing />
 
             <div class="flex items-center gap-3 mt-6">
                 <button

@@ -12,9 +12,14 @@ const props = defineProps({
     form: { type: Object, required: true },
     professionals: { type: Array, default: () => [] },
     editing: { type: Boolean, default: false },
+    memberId: { type: Number, default: null },
 })
 
 const linked = computed(() => props.professionals.find((item) => item.id === Number(props.form.professional_id)) || null)
+
+function takenByAnother(professional) {
+    return professional.login_id !== null && professional.login_id !== props.memberId
+}
 
 const avatarColor = computed(() => linked.value?.color || '#a1a1aa')
 </script>
@@ -71,8 +76,9 @@ const avatarColor = computed(() => linked.value?.color || '#a1a1aa')
             <section v-if="professionals.length" class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">Agenda que a pessoa enxerga</h2>
                 <p class="text-xs text-zinc-500 mb-5">
-                    Ligado a um profissional, o acesso mostra só os atendimentos dele. Sem ligação, mostra a agenda
-                    inteira — é o caso de quem cuida da recepção.
+                    Ligado a um profissional, o acesso mostra só os atendimentos dele e usa a vaga que o profissional
+                    já ocupa no plano. Sem ligação, mostra a agenda inteira — é o caso de quem cuida da recepção — e
+                    ocupa uma vaga própria.
                 </p>
 
                 <InputLabel value="Profissional" />
@@ -81,8 +87,13 @@ const avatarColor = computed(() => linked.value?.color || '#a1a1aa')
                     class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                 >
                     <option :value="null">Nenhum — vê a agenda inteira</option>
-                    <option v-for="professional in professionals" :key="professional.id" :value="professional.id">
-                        {{ professional.name }}{{ professional.active ? '' : ' (inativo)' }}
+                    <option
+                        v-for="professional in professionals"
+                        :key="professional.id"
+                        :value="professional.id"
+                        :disabled="takenByAnother(professional)"
+                    >
+                        {{ professional.name }}{{ professional.active ? '' : ' (inativo)' }}{{ takenByAnother(professional) ? ' — já tem acesso' : '' }}
                     </option>
                 </select>
                 <InputError :message="form.errors.professional_id" />

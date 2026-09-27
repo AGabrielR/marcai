@@ -44,11 +44,12 @@ function avatarColor(member) {
             v-if="quota?.limit != null"
             class="surface-sunken border-0 px-4 sm:px-5 py-3 mb-4 flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-3"
         >
-            <p class="text-sm font-bold text-zinc-800 shrink-0">{{ quota.used }} de {{ quota.limit }} acessos do plano</p>
+            <p class="text-sm font-bold text-zinc-800 shrink-0">{{ quota.used }} de {{ quota.limit }} pessoas do plano</p>
             <p class="text-xs text-zinc-500 min-w-0">
+                {{ quota.professionals }} profissional(is) e {{ quota.reception }} acesso(s) sem profissional.
                 {{ full
-                    ? 'Limite atingido. Para outra pessoa, edite um acesso desativado ou fale com o administrador sobre a troca de plano.'
-                    : 'Acessos desativados também contam. Para trocar a pessoa, edite o acesso em vez de criar outro.' }}
+                    ? 'Limite atingido: ligue o novo acesso a um profissional, que já tem vaga, ou fale com o administrador sobre a troca de plano.'
+                    : 'O acesso de um profissional usa a vaga dele; só o acesso sem profissional ocupa vaga própria.' }}
             </p>
         </div>
 

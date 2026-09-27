@@ -614,89 +614,168 @@ class TeamTest extends TenantTestCase
         $this->assertSame([$owner->id], $push->sentTo);
     }
 
-    public function test_plan_limit_blocks_the_next_staff_login(): void
+    public function test_login_of_a_professional_uses_the_professional_seat(): void
     {
-        [$tenant] = $this->barbershop();
+        [$tenant, $marcos, $rodrigo] = $this->barbershop();
         $this->planAllowing($tenant, 2);
-        User::factory()->staffOf($tenant)->create();
-        User::factory()->staffOf($tenant)->create(['active' => false]);
+        User::factory()->staffOf($tenant, $marcos)->create();
 
         $this->actingAs($this->makeOwner($tenant))
             ->post($this->tenantUrl($tenant, '/painel/equipe'), [
-                'name' => 'Terceira pessoa',
-                'email' => 'terceira@exemplo.com',
+                'name' => 'Rodrigo',
+                'email' => 'rodrigo@exemplo.com',
                 'password' => 'senha-forte-123',
-            ])
-            ->assertSessionHasErrors([
-                'name' => 'O plano Profissional permite até 2 acesso(s) de equipe. Reaproveite um acesso desativado editando-o, ou fale com o administrador sobre a troca de plano.',
-            ]);
-
-        $this->assertSame(2, User::where('role', UserRole::Funcionario->value)->count());
-    }
-
-    public function test_plan_limit_lets_the_last_seat_be_used(): void
-    {
-        [$tenant] = $this->barbershop();
-        $this->planAllowing($tenant, 2);
-        User::factory()->staffOf($tenant)->create();
-
-        $this->actingAs($this->makeOwner($tenant))
-            ->post($this->tenantUrl($tenant, '/painel/equipe'), [
-                'name' => 'Segunda pessoa',
-                'email' => 'segunda@exemplo.com',
-                'password' => 'senha-forte-123',
+                'professional_id' => $rodrigo->id,
             ])
             ->assertSessionHasNoErrors();
 
         $this->assertSame(2, User::where('role', UserRole::Funcionario->value)->count());
     }
 
-    public function test_editing_a_login_is_allowed_when_the_plan_is_full(): void
+    public function test_a_professional_cannot_have_two_logins(): void
     {
-        [$tenant] = $this->barbershop();
-        $this->planAllowing($tenant, 1);
-        $member = User::factory()->staffOf($tenant)->create(['email' => 'antigo@exemplo.com', 'active' => false]);
+        [$tenant, $marcos] = $this->barbershop();
+        User::factory()->staffOf($tenant, $marcos)->create();
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->post($this->tenantUrl($tenant, '/painel/equipe'), [
+                'name' => 'Marcos de novo',
+                'email' => 'marcos2@exemplo.com',
+                'password' => 'senha-forte-123',
+                'professional_id' => $marcos->id,
+            ])
+            ->assertSessionHasErrors([
+                'professional_id' => 'Este profissional já tem um acesso. Edite o acesso dele em vez de criar outro.',
+            ]);
+
+        $this->assertSame(1, User::where('professional_id', $marcos->id)->count());
+    }
+
+    public function test_editing_a_login_keeps_its_own_professional(): void
+    {
+        [$tenant, $marcos] = $this->barbershop();
+        $member = User::factory()->staffOf($tenant, $marcos)->create(['email' => 'marcos@exemplo.com']);
 
         $this->actingAs($this->makeOwner($tenant))
             ->put($this->tenantUrl($tenant, "/painel/equipe/{$member->id}"), [
-                'name' => 'Pessoa nova',
-                'email' => 'nova@exemplo.com',
-                'password' => 'senha-forte-123',
-                'active' => true,
+                'name' => 'Marcos Barbeiro',
+                'email' => 'marcos@exemplo.com',
+                'professional_id' => $marcos->id,
             ])
             ->assertSessionHasNoErrors();
-
-        $this->assertSame('nova@exemplo.com', $member->fresh()->email);
-        $this->assertTrue($member->fresh()->active);
     }
 
-    public function test_staff_of_another_business_does_not_count_for_the_limit(): void
+    public function test_login_without_professional_takes_a_seat(): void
     {
         [$tenant] = $this->barbershop();
-        $this->planAllowing($tenant, 1);
-        User::factory()->staffOf($this->makeTenant(['slug' => 'manicure']))->create();
+        $this->planAllowing($tenant, 2);
 
         $this->actingAs($this->makeOwner($tenant))
             ->post($this->tenantUrl($tenant, '/painel/equipe'), [
-                'name' => 'Primeira pessoa',
-                'email' => 'primeira@exemplo.com',
+                'name' => 'Recepção',
+                'email' => 'recepcao@exemplo.com',
                 'password' => 'senha-forte-123',
             ])
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors([
+                'name' => 'O plano Profissional permite até 2 pessoa(s), somando profissionais e acessos sem profissional. Ligue este acesso a um profissional, que já tem vaga, ou fale com o administrador sobre a troca de plano.',
+            ]);
+
+        $this->assertSame(0, User::where('role', UserRole::Funcionario->value)->count());
     }
 
-    public function test_team_screen_shows_the_plan_quota(): void
+    public function test_reception_login_counts_when_adding_a_professional(): void
     {
         [$tenant] = $this->barbershop();
         $this->planAllowing($tenant, 3);
         User::factory()->staffOf($tenant)->create();
 
         $this->actingAs($this->makeOwner($tenant))
+            ->post($this->tenantUrl($tenant, '/painel/profissionais'), [
+                'name' => 'Terceiro barbeiro',
+                'color' => '#0D9488',
+                'active' => true,
+            ])
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame(2, Professional::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->count());
+    }
+
+    public function test_unlinking_a_login_when_the_plan_is_full_is_refused(): void
+    {
+        [$tenant, $marcos] = $this->barbershop();
+        $this->planAllowing($tenant, 2);
+        $member = User::factory()->staffOf($tenant, $marcos)->create(['email' => 'marcos@exemplo.com']);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->put($this->tenantUrl($tenant, "/painel/equipe/{$member->id}"), [
+                'name' => 'Marcos',
+                'email' => 'marcos@exemplo.com',
+                'professional_id' => null,
+            ])
+            ->assertSessionHasErrors('name');
+
+        $this->assertSame($marcos->id, $member->fresh()->professional_id);
+    }
+
+    public function test_editing_an_existing_reception_login_is_allowed_when_full(): void
+    {
+        [$tenant] = $this->barbershop();
+        $this->planAllowing($tenant, 3);
+        $member = User::factory()->staffOf($tenant)->create(['email' => 'recepcao@exemplo.com', 'active' => false]);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->put($this->tenantUrl($tenant, "/painel/equipe/{$member->id}"), [
+                'name' => 'Recepção nova',
+                'email' => 'nova@exemplo.com',
+                'active' => true,
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertTrue($member->fresh()->active);
+    }
+
+    public function test_staff_of_another_business_does_not_count_for_the_limit(): void
+    {
+        [$tenant] = $this->barbershop();
+        $this->planAllowing($tenant, 3);
+        User::factory()->staffOf($this->makeTenant(['slug' => 'manicure']))->create();
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->post($this->tenantUrl($tenant, '/painel/equipe'), [
+                'name' => 'Recepção',
+                'email' => 'recepcao@exemplo.com',
+                'password' => 'senha-forte-123',
+            ])
+            ->assertSessionHasNoErrors();
+    }
+
+    public function test_team_screen_counts_people_not_logins(): void
+    {
+        [$tenant, $marcos] = $this->barbershop();
+        $this->planAllowing($tenant, 5);
+        User::factory()->staffOf($tenant, $marcos)->create();
+        User::factory()->staffOf($tenant)->create();
+
+        $this->actingAs($this->makeOwner($tenant))
             ->get($this->tenantUrl($tenant, '/painel/equipe'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('quota.used', 1)
-                ->where('quota.limit', 3)
+                ->where('quota.used', 3)
+                ->where('quota.professionals', 2)
+                ->where('quota.reception', 1)
+                ->where('quota.limit', 5)
                 ->where('quota.remaining', 2));
+    }
+
+    public function test_professional_options_show_who_already_has_a_login(): void
+    {
+        [$tenant, $marcos, $rodrigo] = $this->barbershop();
+        $member = User::factory()->staffOf($tenant, $marcos)->create();
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->get($this->tenantUrl($tenant, '/painel/equipe/novo'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('professionals', fn ($options) => collect($options)->firstWhere('id', $marcos->id)['login_id'] === $member->id
+                    && collect($options)->firstWhere('id', $rodrigo->id)['login_id'] === null));
     }
 
     public function test_business_without_plan_has_no_staff_limit(): void
@@ -705,7 +784,11 @@ class TeamTest extends TenantTestCase
         User::factory()->count(3)->staffOf($tenant)->create();
 
         $this->actingAs($this->makeOwner($tenant))
-            ->get($this->tenantUrl($tenant, '/painel/equipe'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('quota.limit', null));
+            ->post($this->tenantUrl($tenant, '/painel/equipe'), [
+                'name' => 'Mais uma recepção',
+                'email' => 'mais@exemplo.com',
+                'password' => 'senha-forte-123',
+            ])
+            ->assertSessionHasNoErrors();
     }
 }

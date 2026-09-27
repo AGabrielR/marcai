@@ -29,7 +29,7 @@ class TeamController extends Controller
     {
         return Inertia::render('Panel/Team/Index', [
             'members' => $this->team->getAll()->map(fn (User $member) => $this->format($member))->values(),
-            'quota' => $this->limits->quota($this->context->currentOrFail())['staff'],
+            'quota' => $this->limits->quota($this->context->currentOrFail())['professionals'],
         ]);
     }
 
@@ -75,11 +75,14 @@ class TeamController extends Controller
 
     protected function professionalOptions(): array
     {
+        $logins = $this->team->loginsByProfessional();
+
         return $this->professionals->getAll()->map(fn (Professional $professional) => [
             'id' => $professional->id,
             'name' => $professional->name,
             'color' => $professional->color,
             'active' => $professional->active,
+            'login_id' => $logins[$professional->id] ?? null,
         ])->values()->all();
     }
 
