@@ -92,9 +92,13 @@ function chooseInactive(days) {
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-zinc-800 truncate">{{ customer.name }}</p>
                         <p class="text-xs text-zinc-500 truncate">{{ customer.phone }}</p>
+                        <p class="sm:hidden text-xs text-zinc-400 truncate">
+                            {{ customer.visits }} {{ customer.visits === 1 ? 'atendimento' : 'atendimentos' }}
+                            · {{ customer.last_visit ? `última visita ${customer.last_visit}` : 'ainda não veio' }}
+                        </p>
                     </div>
 
-                    <div class="text-right shrink-0">
+                    <div class="hidden sm:block text-right shrink-0">
                         <p class="text-sm font-bold text-zinc-700">
                             {{ customer.visits }} {{ customer.visits === 1 ? 'atendimento' : 'atendimentos' }}
                         </p>
