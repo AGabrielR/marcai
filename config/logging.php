@@ -1,5 +1,6 @@
 <?php
 
+use Monolog\Formatter\LineFormatter;
 use Monolog\Handler\NullHandler;
 use Monolog\Handler\StreamHandler;
 use Monolog\Handler\SyslogUdpHandler;
@@ -63,6 +64,17 @@ return [
             'path' => storage_path('logs/laravel.log'),
             'level' => env('LOG_LEVEL', 'debug'),
             'replace_placeholders' => true,
+        ],
+
+        'deploy' => [
+            'driver' => 'single',
+            'path' => storage_path('logs/deploy-report.log'),
+            'level' => 'info',
+            'formatter' => LineFormatter::class,
+            'formatter_with' => [
+                'format' => "%message% %context%\n",
+                'ignoreEmptyContextAndExtra' => true,
+            ],
         ],
 
         'daily' => [
