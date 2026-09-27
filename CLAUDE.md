@@ -1741,3 +1741,16 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   no build. O aviso é de propósito **fora da aplicação**: reaproveitar o Web Push faria o aviso
   de falha depender do container que acabou de falhar ao subir. Passo a passo de configuração
   em [docs/DEPLOY.md](docs/DEPLOY.md).
+- **O aviso de sucesso traz o relatório do deploy.** `deploy_report()` junta duas coisas depois do
+  health check: as migrations que rodaram (da saída do `migrate --force` no log do container, desde
+  o início daquele deploy) e o conteúdo de `storage/logs/deploy-report.log`, que ele esvazia depois
+  de ler. **Migration que mexe em dado existente escreve o resumo no canal `deploy`**:
+
+  ```php
+  Log::channel('deploy')->info('Clientes ligados aos agendamentos existentes.', $result);
+  ```
+
+  É assim que o resultado de um backfill em produção chega ao Telegram sem ninguém precisar ler o
+  banco de produção. O canal grava uma linha por registro (`mensagem {contexto}`), e o formato tem
+  teste (`DeployReportLogTest`) porque o `deploy.sh` depende dele. O token continua só no host: a
+  aplicação escreve num arquivo, quem envia é o script.

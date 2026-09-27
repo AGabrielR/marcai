@@ -62,9 +62,10 @@ main() {
 $(list_pending "$deployed" "$remote")"
     fi
 
-    local log="/tmp/marcai-deploy-last.log"
+    local log="/tmp/marcai-deploy-last.log" started_at
     : > "$log"
     : > "$STEP_FILE"
+    started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
     if ! deploy "$branch" "$compose" 2>&1 | tee "$log"; then
         attempts=$((attempts + 1))
@@ -102,7 +103,7 @@ journalctl -u marcai-deploy.service -n 80"
     echo "[$(date -Is)] no ar: $(git log --oneline -1)"
     notify "✅ Marcai no ar — $(count_pending "$deployed" "$remote")
 
-$(list_pending "$deployed" "$remote")"
+$(list_pending "$deployed" "$remote")$(deploy_report "$compose" "$started_at")"
 }
 
 count_pending() {
@@ -153,6 +154,25 @@ log_tail() {
     fi
 
     printf 'Ultimas linhas:\n%s' "$body"
+}
+
+deploy_report() {
+    local compose="$1" since="$2" migrations report
+
+    migrations="$($compose logs --no-log-prefix --since "$since" app 2>/dev/null \
+        | grep -E '^ *[0-9]{4}_[0-9]{2}_[0-9]{2}_[0-9]{6}_[a-z0-9_]+ .*DONE' \
+        | sed -E 's/^ *[0-9]{4}_[0-9]{2}_[0-9]{2}_([0-9]{6}_[a-z0-9_]+) .*/• \1/' || true)"
+
+    report="$($compose exec -T app sh -c 'f=storage/logs/deploy-report.log; [ -s "$f" ] || exit 0; cat "$f"; : > "$f"' 2>/dev/null \
+        | sed -E 's/[[:space:]]+$//' | head -c 1500 || true)"
+
+    if [ -n "$migrations" ]; then
+        printf '\n\nMigrations:\n%s' "$migrations"
+    fi
+
+    if [ -n "$report" ]; then
+        printf '\n\n%s' "$report"
+    fi
 }
 
 subject() {
