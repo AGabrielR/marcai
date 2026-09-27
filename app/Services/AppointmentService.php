@@ -14,12 +14,16 @@ use App\Support\WhatsAppMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AppointmentService
 {
-    public function __construct(protected AvailabilityService $availability) {}
+    public function __construct(
+        protected AvailabilityService $availability,
+        protected CustomerService $customers,
+    ) {}
 
     public function getAll(array $filters = []): Collection
     {
@@ -107,8 +111,14 @@ class AppointmentService
                 ]);
             }
 
-            $appointment = Appointment::create([
+            $appointment = DB::transaction(fn () => Appointment::create([
                 'tenant_id' => $tenant->id,
+                'customer_id' => $this->customers->resolve(
+                    $tenant,
+                    $data['customer_phone'],
+                    $data['customer_name'],
+                    $data['customer_email'] ?? null
+                )?->id,
                 'service_id' => $service->id,
                 'location_id' => $location?->id,
                 'professional_id' => $professional?->id,
@@ -123,7 +133,7 @@ class AppointmentService
                 'price' => $service->price,
                 'status' => AppointmentStatus::Pendente,
                 'notes' => $data['notes'] ?? null,
-            ]);
+            ]));
 
             $this->availability->forgetDate($tenant, $date);
 

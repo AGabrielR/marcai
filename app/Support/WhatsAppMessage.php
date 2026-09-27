@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\Appointment;
+use App\Models\Customer;
 use App\Models\Tenant;
 
 class WhatsAppMessage
@@ -123,6 +124,25 @@ class WhatsAppMessage
         }
 
         return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::cancellationMessage($appointment, $reason));
+    }
+
+    public static function comebackMessage(Customer $customer, Tenant $tenant): string
+    {
+        $first = strtok(trim($customer->name), ' ') ?: $customer->name;
+
+        return "Oi, {$first}! Aqui é da {$tenant->name}. Faz um tempinho que você não aparece por aqui "
+            .'e a gente sentiu sua falta. Quer marcar um horário? '.$tenant->url;
+    }
+
+    public static function comebackLink(Customer $customer, Tenant $tenant): ?string
+    {
+        $phone = self::normalizePhone($customer->phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::comebackMessage($customer, $tenant));
     }
 
     public static function rescheduledMessage(Appointment $appointment): string

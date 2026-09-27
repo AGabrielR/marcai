@@ -906,7 +906,7 @@ que tira a objeção "cinco barbeiros, uma senha só". Funcionário é `UserRole
 | Funcionário sem profissional (recepção) | as mesmas três telas, com a **agenda inteira** |
 | Dono | tudo, inclusive Equipe |
 
-Todo o resto — Serviços, Profissionais, Locais, A receber, Férias, Relatórios, Avaliações,
+Todo o resto — Clientes, Serviços, Profissionais, Locais, A receber, Férias, Relatórios, Avaliações,
 Configurações e a própria Equipe — está no grupo `tenant.owner` em `routes/web.php` e responde
 **403, nunca redirect**. Rota nova de painel que não seja agenda entra nesse grupo.
 
@@ -986,6 +986,105 @@ senha em uso. O funcionário troca a própria em `/painel/minha-conta`, com a se
 
 `TenantService::syncOwner()` continua procurando o **primeiro `Cliente`** do tenant. Funcionário
 tem outro papel e não interfere nesse caminho.
+
+## Clientes (quem agenda)
+
+`Customer` é a pessoa que agenda ou pede, **dentro de um negócio**. Antes dele, a mesma cliente de
+toda semana era 40 linhas soltas em `appointments`; agora ela tem histórico, total gasto e dá para
+saber quem parou de vir. É a fundação de um futuro clube de assinatura — que **não** existe ainda.
+
+### A chave é `Phone::normalize()`, dentro do negócio
+
+`customers.phone` guarda os dígitos de `Phone::normalize()` (mutator no model), e o índice é
+`unique(tenant_id, phone)`. Por isso `(67) 9999-0002`, `6799990002` e `(67) 99999-0002` são o
+**mesmo** cliente, e `(11) 3333-1010` continua um fixo de 10 dígitos.
+
+**Nunca** único na plataforma: quem corta cabelo na barbearia A e faz unha no salão B são dois
+clientes, um de cada negócio — é a divisão de LGPD de *Paginas legais*: o dado de quem agenda
+pertence ao negócio. E nunca reimplemente a normalização: variação nova entra no `Phone`.
+
+### O retrato fica, o vínculo entra ao lado
+
+`appointments.customer_id` e `appointment_series.customer_id` são anuláveis, com `nullOnDelete`.
+`customer_name`, `customer_phone` e `customer_email` **continuam** em `appointments`: são o retrato
+do que foi digitado naquele agendamento, e WhatsApp, lembrete, push, relatórios, avaliações e o
+payload do Reverb leem essas colunas. Editar o cliente não reescreve agendamento antigo.
+
+### Um lugar só para resolver o cliente
+
+`CustomerService::resolve($tenant, $phone, $name, $email)` é chamado em **todo** caminho que cria
+agendamento, dentro do lock/transação que já existia: `AppointmentService::book()`,
+`OrderService::place()` e `RecurrenceService::create()` (painel, com ou sem recorrência — liga a
+série e cada agendamento). Caminho novo de criação passa por ele.
+
+| Situação | O que o `resolve` faz |
+|---|---|
+| telefone novo no negócio | cria com o nome digitado |
+| cliente existente | **não** troca o nome (o dono pode ter corrigido "Ju" para "Juliana Alves"); só preenche e-mail vazio |
+| cliente removido (soft) | restaura com nome e e-mail recém-digitados e **apaga as observações** antigas |
+| telefone fora de 10–11 dígitos | não cria cliente; o agendamento nasce com `customer_id` nulo |
+
+Duas criações simultâneas do mesmo telefone em dias diferentes usam locks diferentes: a segunda
+toma `UniqueConstraintViolationException`, e o `resolve` busca de novo em vez de dar 500.
+
+### A página pública não pode vazar nada
+
+Ela **nunca** busca cliente pelo telefone, nem para preencher o nome. Qualquer um digita o telefone
+de outra pessoa; isso viraria consulta pública de "de quem é este número". A associação acontece só
+no servidor, depois do envio, e `AppointmentService::format()` — que alimenta a confirmação pública —
+**não** leva nada do cliente: mostra o retrato digitado. Dado do cliente vai para o painel pelo
+`CustomerController`, nunca pelo `format()`. `CustomerTest::test_the_public_pages_never_show_customer_data`
+trava isso com alguém digitando o telefone de outra pessoa.
+
+### Tela e regras de consulta
+
+`/painel/clientes` é **só do dono** (grupo `tenant.owner`): a base de clientes é o dado mais sensível
+do negócio, e o funcionário já vê nome e telefone de quem atende no próprio agendamento.
+
+| Conceito | Regra |
+|---|---|
+| visita | agendamento **não cancelado** com data **até hoje** (fuso do cliente) |
+| última / primeira visita | máximo / mínimo das visitas |
+| total gasto | soma do preço dos **concluídos** — mesma regra de `revenue` no `ReportService` |
+| sem vir há N dias (30/60/90) | tem visita, e **nenhum** agendamento não cancelado a partir de hoje − N — quem já está marcado para a semana que vem não "sumiu" |
+
+A busca procura no nome e, quando o termo parece telefone, no telefone pelos dígitos **e** pelo
+`normalize()` do termo — digitar o número antigo sem o 9 acha o cliente. O link de "chamar de volta"
+é `WhatsAppMessage::comebackLink()`.
+
+### Backfill: `CustomerBackfill`
+
+A migration 000039 roda o backfill no `migrate --force` do deploy. A mesma classe é usada pelo
+`DatabaseSeeder` (que cria agendamento direto, sem `book()`) e pelo comando `php artisan
+marcai:clientes`, que imprime o que fez.
+
+- agrupa por tenant + `Phone::normalize(customer_phone)`, **incluindo agendamentos apagados**
+- nome = o do agendamento mais recente; e-mail = o mais recente não vazio
+- telefone fora de 10–11 dígitos depois de normalizar fica com `customer_id` nulo e é contado em
+  `skipped` — não inventa cliente
+- liga também as `appointment_series`
+- idempotente: só toca linha com `customer_id` nulo e reaproveita cliente existente (inclusive o
+  apagado) pelo telefone
+
+Ele usa só `DB::table` e grava **só as colunas da 000039**. Coluna nova e obrigatória em `customers`
+precisa de default, senão a 000039 quebra num `migrate:fresh`.
+
+### Remover cliente (LGPD, art. 18)
+
+Remover é soft delete. `Customer` está no `marcai:purgar`, e **antes** do `forceDelete` o comando
+chama `CustomerService::anonymizeHistory()` — depois, o `nullOnDelete` apagaria o vínculo que diz
+quais agendamentos anonimizar:
+
+| Onde | Vira |
+|---|---|
+| `appointments` | `customer_name` = `Customer::REMOVED_NAME` ("Cliente removido"), `customer_phone` = `Customer::REMOVED_PHONE` ("Removido"), e-mail, `delivery_address` e `notes` nulos |
+| `appointment_series` | o mesmo, sem endereço |
+| `reviews` do cliente final | `author_name` nulo (nota e comentário ficam) |
+
+Preço, status e datas ficam: o faturamento não muda. `customer_name`/`customer_phone` continuam
+`NOT NULL` de propósito — anular exigiria revisar todo leitor dessas colunas. "Removido" passa pelo
+mutator (`Phone::format()` devolve o próprio texto quando não há dígito) e o `wa.me` não monta link
+para ele. **Não use string vazia**: o `format()` a transforma em `null` e o `NOT NULL` estoura.
 
 ## Agendar uma apresentação pela própria landing
 
@@ -1457,8 +1556,9 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
 3. **A política afirma que a exclusão vira definitiva em 90 dias, então isso precisa acontecer de
    verdade.** Soft delete sozinho não é eliminação (art. 18, VI). `marcai:purgar` roda todo dia às
    03:30 e apaga em definitivo o que passou da carência. **Se você mexer na carência do comando,
-   mexa no texto da política junto** — os dois números são o mesmo compromisso, e cinco testes
-   cobrem o comando porque ele é destrutivo.
+   mexa no texto da política junto** — os dois números são o mesmo compromisso, e dez testes
+   cobrem o comando porque ele é destrutivo (cinco deles são da anonimização do cliente — ver
+   *Clientes*).
 
 ## Regras Gerais
 
@@ -1514,6 +1614,7 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
 | Locais | tenant | `/painel/locais` | `Panel\LocationController` | `LocationService` |
 | Configurações | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
 | Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
+| Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |
 | Minha conta (funcionário) | tenant | `/painel/minha-conta` | `Panel\AccountController` | — |
 | Agendamento público | tenant (serviços) | `/`, `/agendar` | `PublicSite\BookingController` | `AvailabilityService`, `AppointmentService` |
 | Pedido público | tenant (produtos) | `/`, `/pedido` | `PublicSite\BookingController` | `AvailabilityService`, `OrderService` |
@@ -1579,7 +1680,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **12 links**, `--brand` chega na tela, as 11 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, e o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono |
+| `panel.spec.js` | o menu lateral do dono tem **13 links**, `--brand` chega na tela, as 12 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, e o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono |
 | `admin.spec.js` | as 5 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta) |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
 

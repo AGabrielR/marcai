@@ -47,7 +47,10 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
             </p>
             <ul>
                 <li>tratar esses dados de forma lícita e apenas para o atendimento</li>
-                <li>atender os pedidos de acesso, correção e exclusão que seus clientes fizerem</li>
+                <li>
+                    atender os pedidos de acesso, correção e exclusão que seus clientes fizerem — a tela Clientes do
+                    painel mostra o histórico de cada pessoa, permite corrigir o cadastro e removê-lo
+                </li>
                 <li>não usar a base para finalidade estranha ao atendimento, como disparo de propaganda</li>
             </ul>
             <p>Os detalhes estão na Política de Privacidade.</p>

@@ -17,6 +17,7 @@ class Appointment extends Model
 
     protected $fillable = [
         'tenant_id',
+        'customer_id',
         'service_id',
         'location_id',
         'professional_id',
@@ -72,6 +73,11 @@ class Appointment extends Model
     public function items(): \Illuminate\Database\Eloquent\Relations\HasMany
     {
         return $this->hasMany(AppointmentItem::class);
+    }
+
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class)->withTrashed();
     }
 
     public function series(): BelongsTo

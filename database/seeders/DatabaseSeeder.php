@@ -27,6 +27,7 @@ use App\Enums\SubscriptionStatus;
 use App\Enums\CostRecurrence;
 use App\Services\ServiceService;
 use App\Services\TenantService;
+use App\Support\CustomerBackfill;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 use Illuminate\Validation\ValidationException;
@@ -106,6 +107,16 @@ class DatabaseSeeder extends Seeder
         }
 
         $this->seedBilling();
+
+        $linked = (new CustomerBackfill)->run();
+
+        $this->command?->info(sprintf(
+            'Clientes: %d criados, %d agendamentos e %d recorrências ligados, %d sem telefone válido.',
+            $linked['customers_created'],
+            $linked['appointments_linked'],
+            $linked['series_linked'],
+            $linked['skipped'],
+        ));
 
         app(AvailabilityService::class);
     }

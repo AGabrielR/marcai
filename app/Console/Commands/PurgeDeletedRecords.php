@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\CustomerService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,6 +13,7 @@ class PurgeDeletedRecords extends Command
     protected $description = 'Elimina definitivamente os registros excluídos há mais tempo que a carência';
 
     protected array $models = [
+        \App\Models\Customer::class,
         \App\Models\Appointment::class,
         \App\Models\AppointmentItem::class,
         \App\Models\AppointmentSeries::class,
@@ -34,6 +36,13 @@ class PurgeDeletedRecords extends Command
         $this->line(($simulating ? 'Simulando' : 'Eliminando')." o que foi excluído antes de {$cutoff->format('d/m/Y H:i')}");
 
         $total = 0;
+
+        $customers = $this->trashedBefore(\App\Models\Customer::class, $cutoff)->pluck('id')->all();
+
+        if ($customers !== [] && ! $simulating) {
+            $anonymized = app(CustomerService::class)->anonymizeHistory($customers);
+            $this->line("  Agendamentos anonimizados de clientes removidos: {$anonymized}");
+        }
 
         foreach ($this->models as $model) {
             $query = $this->trashedBefore($model, $cutoff);

@@ -17,7 +17,10 @@ use Illuminate\Validation\ValidationException;
 
 class RecurrenceService
 {
-    public function __construct(protected AvailabilityService $availability) {}
+    public function __construct(
+        protected AvailabilityService $availability,
+        protected CustomerService $customers,
+    ) {}
 
     public function dates(RecurrenceFrequency $frequency, string $startsOn, int $occurrences): array
     {
@@ -75,10 +78,17 @@ class RecurrenceService
 
         DB::transaction(function () use ($tenant, $data, $service, $location, $professional, $frequency, $occurrences, $time, $dates, &$created, &$skipped) {
             $series = null;
+            $customer = $this->customers->resolve(
+                $tenant,
+                $data['customer_phone'],
+                $data['customer_name'],
+                $data['customer_email'] ?? null
+            );
 
             if ($occurrences > 1) {
                 $series = AppointmentSeries::create([
                     'tenant_id' => $tenant->id,
+                    'customer_id' => $customer?->id,
                     'service_id' => $service->id,
                     'location_id' => $location?->id,
                     'professional_id' => $professional?->id,
@@ -105,6 +115,7 @@ class RecurrenceService
 
                 $created[] = Appointment::create([
                     'tenant_id' => $tenant->id,
+                    'customer_id' => $customer?->id,
                     'service_id' => $service->id,
                     'location_id' => $location?->id,
                     'professional_id' => $professional?->id,
