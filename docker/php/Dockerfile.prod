@@ -7,8 +7,8 @@ ENV PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
 RUN npm ci
 COPY vite.config.js ./
 COPY resources ./resources
-COPY scripts/test-contrast.mjs ./scripts/
-RUN npm run test:contrast && npm run build
+COPY scripts/test-contrast.mjs scripts/test-sentry-scrub.mjs ./scripts/
+RUN npm run test:contrast && npm run test:scrub && npm run build
 
 # ---------- 2. dependências PHP ----------
 FROM composer:2 AS vendor

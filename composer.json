@@ -11,7 +11,8 @@
         "laravel/framework": "^12.0",
         "laravel/reverb": "^1.11",
         "laravel/tinker": "^2.10.1",
-        "minishlink/web-push": "^11.0"
+        "minishlink/web-push": "^11.0",
+        "sentry/sentry-laravel": "^4.28"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",

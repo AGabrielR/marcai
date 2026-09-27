@@ -39,6 +39,7 @@ class LegalController extends Controller
                 'city' => config('app.legal.city'),
                 'phone' => config('app.contact_phone'),
                 'updated_at' => $this->updatedAt(),
+                'error_monitoring' => filled(config('sentry.dsn')) || filled(config('services.sentry_frontend.dsn')),
             ],
         ];
     }

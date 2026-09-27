@@ -35,6 +35,11 @@ class HandleInertiaRequests extends Middleware
                 'enabled' => (bool) config('webpush.enabled'),
                 'public_key' => config('webpush.public_key'),
             ],
+            'sentry' => config('services.sentry_frontend.dsn') ? [
+                'dsn' => config('services.sentry_frontend.dsn'),
+                'environment' => config('services.sentry_frontend.environment'),
+                'tenant' => $tenant?->slug,
+            ] : null,
             'centralUrl' => config('app.url'),
             'auth' => [
                 'user' => $user ? [
