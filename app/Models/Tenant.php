@@ -180,4 +180,9 @@ class Tenant extends Model
     {
         return $this->mode->labels();
     }
+
+    public function setPhoneAttribute($value): void
+    {
+        $this->attributes['phone'] = \App\Support\Phone::format($value);
+    }
 }

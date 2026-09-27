@@ -74,7 +74,7 @@ class StoreTeamMemberRequest extends FormRequest
     {
         $this->merge([
             'email' => filled($this->input('email')) ? trim((string) $this->input('email')) : null,
-            'phone' => Phone::digits($this->input('phone')),
+            'phone' => Phone::normalize($this->input('phone')),
             'professional_id' => filled($this->input('professional_id')) ? $this->input('professional_id') : null,
         ]);
     }

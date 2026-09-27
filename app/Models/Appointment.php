@@ -118,4 +118,9 @@ class Appointment extends Model
     {
         return $query->whereDate('scheduled_date', '>=', now()->toDateString());
     }
+
+    public function setCustomerPhoneAttribute($value): void
+    {
+        $this->attributes['customer_phone'] = \App\Support\Phone::format($value);
+    }
 }

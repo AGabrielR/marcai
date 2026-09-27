@@ -30,7 +30,7 @@ class LoginController extends Controller
         $tenant = $this->context->current();
 
         $field = Phone::looksLikePhone($login) ? 'phone' : 'email';
-        $value = $field === 'phone' ? Phone::digits($login) : $login;
+        $value = $field === 'phone' ? Phone::normalize($login) : $login;
 
         $credentials = [$field => $value, 'password' => $request->string('password')->toString()];
 

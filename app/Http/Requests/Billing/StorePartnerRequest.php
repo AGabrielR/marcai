@@ -18,7 +18,7 @@ class StorePartnerRequest extends FormRequest
     {
         foreach (['phone', 'seller_phone'] as $field) {
             if ($this->filled($field)) {
-                $this->merge([$field => Phone::digits($this->input($field))]);
+                $this->merge([$field => Phone::normalize($this->input($field))]);
             }
         }
     }

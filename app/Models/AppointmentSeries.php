@@ -58,4 +58,9 @@ class AppointmentSeries extends Model
     {
         return $this->hasMany(Appointment::class, 'series_id');
     }
+
+    public function setCustomerPhoneAttribute($value): void
+    {
+        $this->attributes['customer_phone'] = \App\Support\Phone::format($value);
+    }
 }

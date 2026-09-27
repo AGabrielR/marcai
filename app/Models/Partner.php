@@ -28,4 +28,9 @@ class Partner extends Model
     {
         return $this->hasOne(User::class)->where('role', \App\Enums\UserRole::Vendedor->value)->oldest('id');
     }
+
+    public function setPhoneAttribute($value): void
+    {
+        $this->attributes['phone'] = \App\Support\Phone::format($value);
+    }
 }

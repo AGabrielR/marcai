@@ -79,7 +79,7 @@ class WhatsAppMessage
             return null;
         }
 
-        $digits = preg_replace('/\D+/', '', $phone);
+        $digits = Phone::normalize($phone) ?? '';
 
         if (strlen($digits) < 10) {
             return null;

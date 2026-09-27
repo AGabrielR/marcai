@@ -47,7 +47,7 @@ class User extends Authenticatable
 
     public function setPhoneAttribute($value): void
     {
-        $this->attributes['phone'] = \App\Support\Phone::digits($value);
+        $this->attributes['phone'] = \App\Support\Phone::normalize($value);
     }
 
     public function isAdmin(): bool

@@ -98,7 +98,7 @@ class UpdateTenantRequest extends FormRequest
     {
         if ($this->has('owner_phone')) {
             $this->merge([
-                'owner_phone' => \App\Support\Phone::digits($this->input('owner_phone')),
+                'owner_phone' => \App\Support\Phone::normalize($this->input('owner_phone')),
             ]);
         }
     }

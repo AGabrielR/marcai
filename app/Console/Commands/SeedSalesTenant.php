@@ -29,7 +29,7 @@ class SeedSalesTenant extends Command
             'segment' => 'Apresentação do sistema',
             'mode' => TenantMode::Servicos->value,
             'email' => config('app.legal.email'),
-            'phone' => \App\Support\Phone::digits((string) config('app.contact_phone')),
+            'phone' => \App\Support\Phone::normalize((string) config('app.contact_phone')),
             'active' => true,
             'is_demo' => true,
             'primary_color' => '#0D9488',

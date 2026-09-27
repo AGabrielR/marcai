@@ -78,4 +78,9 @@ class Professional extends Model
                 ->orWhereDoesntHave('locations');
         });
     }
+
+    public function setPhoneAttribute($value): void
+    {
+        $this->attributes['phone'] = \App\Support\Phone::format($value);
+    }
 }

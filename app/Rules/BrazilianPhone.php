@@ -2,6 +2,7 @@
 
 namespace App\Rules;
 
+use App\Support\Phone;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 
@@ -9,7 +10,7 @@ class BrazilianPhone implements ValidationRule
 {
     public function validate(string $attribute, mixed $value, Closure $fail): void
     {
-        $digits = preg_replace('/\D/', '', (string) $value) ?? '';
+        $digits = Phone::normalize((string) $value) ?? '';
         $length = strlen($digits);
 
         if ($length !== 10 && $length !== 11) {
