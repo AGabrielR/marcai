@@ -67,6 +67,21 @@ class CommissionService
         return round($paid * $this->percentFor($partner) / 100, 2);
     }
 
+    public function outlookFor(Partner $partner): array
+    {
+        $clients = $this->activeClients($partner);
+        $current = $this->tierForClients($clients);
+        $withOneMore = $this->tierForClients($clients + 1);
+
+        return [
+            'clients' => $clients,
+            'percent' => (float) ($current?->percent ?? 0),
+            'tier' => $current?->name,
+            'next_percent' => (float) ($withOneMore?->percent ?? 0),
+            'next_tier' => $withOneMore?->name,
+        ];
+    }
+
     public function progressFor(Partner $partner): array
     {
         $clients = $this->activeClients($partner);

@@ -42,7 +42,6 @@ const form = useForm({
     partner_id: props.subscription?.partner_id ?? null,
     subscription_status: props.subscription?.status ?? 1,
     subscription_price: props.subscription?.price ?? null,
-    subscription_commission: props.subscription?.commission ?? null,
     started_on: props.subscription?.started_on ?? new Date().toISOString().slice(0, 10),
 })
 
@@ -66,7 +65,7 @@ function submit() {
         </template>
 
         <form @submit.prevent="submit">
-            <TenantForm :referral="tenant.referral" :form="form" :central-domain="centralDomain" :tenant-port="tenantPort" :modes="modes" :billing="billing" :quota="quota" is-edit />
+            <TenantForm :referral="tenant.referral" :form="form" :central-domain="centralDomain" :tenant-port="tenantPort" :modes="modes" :billing="billing" :quota="quota" :counted-partner-id="subscription?.counted_partner_id ?? null" is-edit />
 
             <div class="flex items-center gap-3 mt-6">
                 <button

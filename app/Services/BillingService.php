@@ -121,6 +121,7 @@ class BillingService
             ->get()
             ->map(function (Tenant $tenant) {
                 $subscription = $tenant->subscription;
+                $commission = $subscription?->status->billable() ? $this->commissions->commissionFor($subscription) : 0.0;
 
                 return [
                     'id' => $tenant->id,
@@ -136,8 +137,8 @@ class BillingService
                         'plan' => $subscription->plan?->name,
                         'partner' => $subscription->partner?->name,
                         'price' => (float) $subscription->price,
-                        'commission' => (float) $subscription->commission,
-                        'net' => round((float) $subscription->price - (float) $subscription->commission, 2),
+                        'commission' => $commission,
+                        'net' => round((float) $subscription->price - $commission, 2),
                         'status' => [
                             'value' => $subscription->status->value,
                             'label' => $subscription->status->label(),

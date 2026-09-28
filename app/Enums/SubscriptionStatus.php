@@ -42,7 +42,7 @@ enum SubscriptionStatus: int
     public static function options(): array
     {
         return array_map(
-            fn (self $case) => ['value' => $case->value, 'label' => $case->label(), 'color' => $case->color()],
+            fn (self $case) => ['value' => $case->value, 'label' => $case->label(), 'color' => $case->color(), 'billable' => $case->billable()],
             self::cases()
         );
     }
