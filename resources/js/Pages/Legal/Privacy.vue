@@ -50,8 +50,9 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 </li>
                 <li><strong>Avaliação</strong>, quando a pessoa escolhe responder — sempre opcional</li>
                 <li>
-                    <strong>Aparelho lembrado</strong>, quando a pessoa agenda ou pede pelo site: um código aleatório
-                    guardado num cookie do próprio navegador, para oferecer "repetir o da última vez" na próxima visita.
+                    <strong>Aparelho lembrado</strong>, quando a pessoa agenda ou pede pelo site, ou abre o link pessoal
+                    que o negócio enviou: um código aleatório guardado num cookie do próprio navegador, para oferecer
+                    "repetir o da última vez" na próxima visita.
                     Veja como funciona e como desligar na seção 7
                 </li>
             </ul>
@@ -162,7 +163,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 <li>
                     <strong>Link pessoal</strong> — o negócio pode incluir, na mensagem de WhatsApp que ele mesmo envia,
                     um link que faz o seu aparelho ser lembrado ao abrir. Ele funciona <strong>uma única vez</strong> e
-                    vence em 30 dias: se for encaminhado depois de usado, não reconhece mais ninguém.
+                    vence em 30 dias: se for encaminhado depois de usado, não reconhece mais ninguém. O aparelho
+                    lembrado por esse link vai além do que foi feito nele: mostra o nome do seu cadastro naquele
+                    negócio e oferece repetir o que você já agendou ou pediu lá, <strong>inclusive</strong> o que foi
+                    marcado pelo próprio negócio ou em outro aparelho. Continua sem mostrar telefone, e-mail, endereço
+                    ou datas antigas. Por isso, abra o link só no seu próprio aparelho.
                 </li>
                 <li>
                     <strong>Preferências no próprio navegador</strong> — tema claro ou escuro, som do aviso e as
