@@ -20,6 +20,7 @@ import painelEquipe from '@/../images/vitrine/painel-equipe.webp'
 import painelComunicados from '@/../images/vitrine/painel-comunicados.webp'
 import painelCobrancas from '@/../images/vitrine/painel-cobrancas.webp'
 import painelNovoAgendamento from '@/../images/vitrine/painel-novo-agendamento.webp'
+import painelClube from '@/../images/vitrine/painel-clube.webp'
 import servicoDeSempre from '@/../images/vitrine/servico-de-sempre.webp'
 import produtoDeSempre from '@/../images/vitrine/produto-de-sempre.webp'
 import videoMp4 from '@/../images/vitrine/agendamento.mp4'
@@ -52,6 +53,7 @@ const gestao = [
     { key: 'receber', label: 'A receber', body: 'O que já foi feito e ainda não foi pago, com o valor na frente. Cobre pelo WhatsApp com a mensagem pronta e marque o pagamento: Pix, dinheiro ou cartão.', image: painelCobrancas },
     { key: 'faturamento', label: 'Faturamento', body: 'Quanto entrou de verdade e quanto está previsto, no dia, na semana e no mês. Sem planilha e sem caderninho.', image: painelRelatorios },
     { key: 'historico', label: 'Histórico do cliente', body: 'Quantas vezes veio, quanto gastou, quando foi a última visita e o que já está marcado.', image: painelCliente },
+    { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120 ou barba à vontade. O sistema conta quantas vezes o cliente usou, cobre o atendimento sozinho e organiza a mensalidade. Sem pagamento em 5 dias, a assinatura se encerra.', image: painelClube },
 ]
 
 const regulars = [
@@ -244,9 +246,9 @@ const features = [
         icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
     },
     {
-        title: 'Números do seu negócio',
-        body: 'Atendimentos, cancelamentos e faturamento do dia, da semana e do mês. Sem planilha.',
-        icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
+        title: 'Clube de assinatura',
+        body: 'O cliente fiel paga por mês e usa sem pagar cada vez. Você sabe quanto vai entrar antes do mês começar.',
+        icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Zm10-2v14',
     },
     {
         title: 'O de sempre',
@@ -275,6 +277,7 @@ const modes = [
             'Pacote recorrente: a mesma pessoa, toda quinta, por 8 semanas',
             'Uma agenda para cada profissional e para cada unidade',
             'Quem volta repete o de sempre com um toque',
+            'Clube: pacote mensal, com o uso e a mensalidade controlados',
         ],
     },
     {
@@ -286,6 +289,7 @@ const modes = [
             'Janela de entrega com limite de pedidos, não horário travado',
             'Pedido chega no painel com alerta sonoro na hora',
             'Cliente repete o último pedido com um toque',
+            'Encomenda que chega por mensagem, anotada no painel com carrinho',
         ],
     },
 ]
