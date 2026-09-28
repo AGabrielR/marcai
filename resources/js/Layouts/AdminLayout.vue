@@ -60,6 +60,11 @@ const navigation = computed(() => isSeller.value ? [
         icon: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
     },
     {
+        label: 'Saúde do sistema',
+        href: '/admin/saude',
+        icon: 'M3 12h4l3-8 4 16 3-8h4',
+    },
+    {
         label: 'Minha conta',
         href: '/admin/minha-conta',
         icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',

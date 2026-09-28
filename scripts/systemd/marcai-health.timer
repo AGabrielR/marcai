@@ -1,0 +1,10 @@
+[Unit]
+Description=Procura erros novos do Marcai a cada 15 minutos
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=15min
+AccuracySec=1min
+
+[Install]
+WantedBy=timers.target
