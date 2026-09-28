@@ -63,7 +63,7 @@ defineProps({
             <div v-for="client in clients" :key="client.id" class="flex items-center gap-4 surface-row px-4 sm:px-5 py-4">
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <p class="font-semibold text-zinc-800 truncate">{{ client.name }}</p>
+                        <p class="font-semibold text-zinc-800 break-words">{{ client.name }}</p>
                         <StatusBadge :label="client.status.label" :color="client.status.color" />
                     </div>
                     <p class="text-xs text-zinc-400 mt-0.5">

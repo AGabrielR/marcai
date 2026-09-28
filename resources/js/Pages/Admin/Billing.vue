@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { ref } from 'vue'
 import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -178,7 +179,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
     <Head title="Financeiro" />
 
     <AdminLayout title="Financeiro" subtitle="Receita, comissões, custos e acessos">
-        <div class="flex gap-1 mb-6 surface-quiet p-1 rounded-full w-full sm:w-fit overflow-x-auto">
+        <HorizontalScroll class="mb-6 w-full sm:w-fit" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 v-for="item in tabs"
                 :key="item.key"
@@ -189,7 +190,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
             >
                 {{ item.label }}
             </button>
-        </div>
+        </HorizontalScroll>
 
         <section v-if="pendingChanges.length" class="surface p-5 sm:p-6 mb-6 ring-2 ring-amber-200">
             <h2 class="text-sm font-bold text-zinc-800 mb-1">
@@ -309,7 +310,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ tenant.name }}</p>
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ tenant.name }}</p>
                             <StatusBadge
                                 v-if="tenant.subscription"
                                 :label="tenant.subscription.status.label"
@@ -318,7 +319,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <span v-else class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Sem assinatura</span>
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">{{ tenant.mode }}</span>
                         </div>
-                        <p class="text-xs text-zinc-400 truncate">
+                        <p class="text-xs text-zinc-400 break-words">
                             {{ tenant.subscription?.plan || 'Nenhum plano' }}
                             <span v-if="tenant.subscription?.partner"> · vendido por {{ tenant.subscription.partner }}</span>
                             <span v-if="tenant.subscription?.started_on"> · desde {{ tenant.subscription.started_on }}</span>
@@ -554,15 +555,16 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
             </form>
 
             <div class="space-y-2.5">
-                <div v-for="partner in partners" :key="partner.id" class="flex items-center gap-4 surface-row px-4 sm:px-5 py-4">
+                <div v-for="partner in partners" :key="partner.id" class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 sm:gap-x-4 gap-y-2 surface-row px-4 sm:px-5 py-4">
                     <div class="w-11 h-11 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold shrink-0">
                         {{ partner.name.charAt(0).toUpperCase() }}
                     </div>
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-800 text-sm truncate">{{ partner.name }}</p>
-                        <p class="text-xs text-zinc-400 truncate">{{ partner.email || 'Sem e-mail' }} · {{ partner.phone || 'Sem telefone' }}</p>
+                        <p class="font-semibold text-zinc-800 text-sm break-words">{{ partner.name }}</p>
+                        <p class="text-xs text-zinc-400 break-all">{{ partner.email || 'Sem e-mail' }}</p>
+                        <p class="text-xs text-zinc-400">{{ partner.phone || 'Sem telefone' }}</p>
                     </div>
-                    <div class="flex gap-5 text-right shrink-0">
+                    <div class="flex gap-5 text-left sm:text-right shrink-0 max-sm:order-last max-sm:w-full max-sm:pt-2 max-sm:border-t max-sm:border-zinc-100">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ partner.clients }}</p>
                             <p class="text-[11px] text-zinc-400">clientes</p>
@@ -636,12 +638,12 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
             </form>
 
             <div class="space-y-2.5">
-                <div v-for="cost in costs" :key="cost.id" class="flex items-center gap-4 surface-row px-4 sm:px-5 py-4">
+                <div v-for="cost in costs" :key="cost.id" class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 sm:gap-x-4 gap-y-2 surface-row px-4 sm:px-5 py-4">
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-800 text-sm truncate">{{ cost.name }}</p>
-                        <p class="text-xs text-zinc-400">{{ cost.category || 'Sem categoria' }} · {{ cost.recurrence.label }}</p>
+                        <p class="font-semibold text-zinc-800 text-sm break-words">{{ cost.name }}</p>
+                        <p class="text-xs text-zinc-400 break-words">{{ cost.category || 'Sem categoria' }} · {{ cost.recurrence.label }}</p>
                     </div>
-                    <div class="flex gap-5 text-right shrink-0">
+                    <div class="flex gap-5 text-left sm:text-right shrink-0 max-sm:order-last max-sm:w-full max-sm:pt-2 max-sm:border-t max-sm:border-zinc-100">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ money(cost.amount) }}</p>
                             <p class="text-[11px] text-zinc-400">valor</p>

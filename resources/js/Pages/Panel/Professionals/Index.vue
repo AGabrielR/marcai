@@ -51,7 +51,7 @@ function destroy(professional) {
                 :key="professional.id"
                 class="surface-row px-4 sm:px-5 py-4"
             >
-                <div class="flex items-start sm:items-center gap-4">
+                <div class="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-4 gap-y-2">
                     <div
                         class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
                         :style="{ backgroundColor: professional.color, color: readableOn(professional.color) }"
@@ -60,14 +60,13 @@ function destroy(professional) {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <p class="font-semibold text-zinc-800 truncate">{{ professional.name }}</p>
+                        <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                            <p class="font-semibold text-zinc-800 break-words min-w-0">{{ professional.name }}</p>
                             <StatusBadge :label="professional.active ? 'Ativo' : 'Inativo'" :color="professional.active ? 'green' : 'zinc'" />
                         </div>
-                        <p class="text-xs text-zinc-500 truncate">
-                            {{ professional.role || 'Sem função' }}
-                            <span v-if="professional.locations?.length"> · {{ professional.locations.join(', ') }}</span>
-                            <span v-else> · Todas as unidades</span>
+                        <p class="text-xs text-zinc-500 break-words mt-0.5">{{ professional.role || 'Sem função' }}</p>
+                        <p class="text-xs text-zinc-400 break-words">
+                            {{ professional.locations?.length ? professional.locations.join(', ') : 'Todas as unidades' }}
                         </p>
                         <p class="text-xs text-zinc-400 mt-1 sm:hidden">{{ professional.appointments_count }} agendamentos</p>
                     </div>
@@ -77,7 +76,7 @@ function destroy(professional) {
                         <p class="text-xs text-zinc-400">agendamentos</p>
                     </div>
 
-                    <div class="flex items-center gap-1 shrink-0">
+                    <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                         <button
                             type="button"
                             @click="toggle(professional)"

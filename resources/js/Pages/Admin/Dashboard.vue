@@ -60,8 +60,8 @@ const cards = [
                             <span class="text-xs font-bold text-zinc-700">{{ appointment.start_time }}</span>
                         </div>
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ appointment.customer_name }}</p>
-                            <p class="text-xs text-zinc-500 truncate">
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ appointment.customer_name }}</p>
+                            <p class="text-xs text-zinc-500 break-words">
                                 {{ appointment.tenant }} · {{ appointment.service }} · {{ formatDate(appointment.scheduled_date) }}
                             </p>
                         </div>
@@ -95,7 +95,7 @@ const cards = [
                         <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-10 h-10 rounded-xl object-cover shrink-0" />
 
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ tenant.name }}</p>
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ tenant.name }}</p>
                             <p class="text-xs text-zinc-500">{{ tenant.appointments_count }} agendamentos</p>
                         </div>
                         <StatusBadge

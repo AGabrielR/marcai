@@ -42,7 +42,7 @@ const brandStyle = computed(() => ({
     <div class="min-h-screen bg-zinc-100 sm:py-8" :style="brandStyle">
         <div class="mx-auto w-full max-w-md bg-white min-h-screen sm:min-h-[44rem] sm:rounded-[32px] sm:shadow-xl sm:shadow-zinc-300/50 sm:overflow-hidden flex flex-col">
             <header class="sticky top-0 z-20 glass px-5 pt-5 pb-3">
-                <div class="flex items-center gap-3">
+                <div class="flex flex-wrap min-[360px]:flex-nowrap items-center gap-x-3 gap-y-2">
                     <button
                         v-if="showBack"
                         type="button"
@@ -64,9 +64,11 @@ const brandStyle = computed(() => ({
                     </div>
                     <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-10 h-10 rounded-2xl object-cover shrink-0" />
 
-                    <div class="min-w-0 flex-1">
-                        <p class="text-[15px] font-bold text-zinc-900 truncate leading-tight">{{ tenant?.name }}</p>
-                        <p v-if="tenant?.segment" class="text-xs text-zinc-400 truncate">{{ tenant.segment }}</p>
+                    <div class="flex-1 min-[360px]:hidden" />
+
+                    <div class="min-w-0 order-last basis-full min-[360px]:order-none min-[360px]:basis-auto min-[360px]:flex-1">
+                        <p class="text-[15px] font-bold text-zinc-900 break-words leading-tight line-clamp-2" :title="tenant?.name" data-truncate-ok>{{ tenant?.name }}</p>
+                        <p v-if="tenant?.segment" class="text-xs text-zinc-400 break-words">{{ tenant.segment }}</p>
                     </div>
 
                     <InstallAppButton variant="public" />

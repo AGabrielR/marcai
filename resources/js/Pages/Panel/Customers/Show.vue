@@ -58,8 +58,8 @@ function destroy() {
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <div v-for="card in cards" :key="card.label" class="surface px-4 sm:px-5 py-4">
-                <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">{{ card.label }}</p>
-                <p class="text-lg sm:text-xl font-bold text-zinc-900 mt-1 truncate">{{ card.value }}</p>
+                <p class="text-[11px] sm:text-xs font-semibold text-zinc-500 uppercase sm:tracking-wider break-words">{{ card.label }}</p>
+                <p class="text-lg sm:text-xl font-bold text-zinc-900 mt-1 break-words">{{ card.value }}</p>
             </div>
         </div>
 
@@ -76,21 +76,21 @@ function destroy() {
                 <div
                     v-for="appointment in history"
                     :key="appointment.id"
-                    class="surface-row px-4 sm:px-5 py-4 flex items-start sm:items-center gap-3 sm:gap-4"
+                    class="surface-row px-4 sm:px-5 py-4 flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 sm:gap-4"
                 >
-                    <div class="w-20 shrink-0">
+                    <div class="w-24 shrink-0">
                         <p class="text-sm font-bold text-zinc-700">{{ formatDate(appointment.scheduled_date) }}</p>
                         <p class="text-xs text-zinc-400">{{ appointment.start_time }}</p>
                     </div>
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-800 truncate">{{ whatWasBooked(appointment) }}</p>
-                        <p class="text-xs text-zinc-500 truncate">
+                        <p class="font-semibold text-zinc-800 break-words">{{ whatWasBooked(appointment) }}</p>
+                        <p class="text-xs text-zinc-500 break-words">
                             <span v-if="appointment.professional">{{ appointment.professional.name }}</span>
                             <span v-if="appointment.professional && appointment.location"> · </span>
                             <span v-if="appointment.location">{{ appointment.location.name }}</span>
                         </p>
                     </div>
-                    <div class="flex flex-col items-end gap-1 shrink-0">
+                    <div class="w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                         <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
                         <p class="text-xs font-semibold text-zinc-600">{{ formatMoney(appointment.price) }}</p>
                     </div>

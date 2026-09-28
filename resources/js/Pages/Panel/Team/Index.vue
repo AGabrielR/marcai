@@ -57,7 +57,7 @@ function avatarColor(member) {
             <div
                 v-for="member in members"
                 :key="member.id"
-                class="flex items-start sm:items-center gap-3 sm:gap-4 surface-row px-4 sm:px-5 py-4"
+                class="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 sm:gap-4 surface-row px-4 sm:px-5 py-4"
             >
                 <div
                     class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
@@ -67,14 +67,13 @@ function avatarColor(member) {
                 </div>
 
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <p class="font-semibold text-zinc-800 truncate">{{ member.name }}</p>
+                    <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                        <p class="font-semibold text-zinc-800 break-words min-w-0">{{ member.name }}</p>
                         <StatusBadge :label="member.active ? 'Ativo' : 'Desativado'" :color="member.active ? 'green' : 'zinc'" />
                     </div>
-                    <p class="text-xs text-zinc-500 truncate">
-                        {{ [member.email, member.phone].filter(Boolean).join(' · ') }}
-                    </p>
-                    <p class="text-xs text-zinc-400 truncate">
+                    <p v-if="member.email" class="text-xs text-zinc-500 break-all mt-0.5">{{ member.email }}</p>
+                    <p v-if="member.phone" class="text-xs text-zinc-500">{{ member.phone }}</p>
+                    <p class="text-xs text-zinc-400 break-words">
                         <template v-if="member.professional">
                             Vê só a agenda de {{ member.professional.name }}
                             <span v-if="member.professional.removed"> (profissional removido)</span>
@@ -83,7 +82,7 @@ function avatarColor(member) {
                     </p>
                 </div>
 
-                <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                     <button
                         type="button"
                         @click="toggle(member)"

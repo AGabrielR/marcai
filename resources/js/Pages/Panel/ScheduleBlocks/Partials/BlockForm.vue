@@ -234,7 +234,7 @@ watch(
                             :key="appointment.id"
                             class="surface-quiet px-3.5 py-2.5"
                         >
-                            <p class="text-sm font-semibold text-zinc-800 truncate">{{ appointment.customer_name }}</p>
+                            <p class="text-sm font-semibold text-zinc-800 break-words">{{ appointment.customer_name }}</p>
                             <p class="text-xs text-zinc-500">
                                 {{ appointment.scheduled_date }} às {{ appointment.start_time }} · {{ appointment.service }}
                             </p>

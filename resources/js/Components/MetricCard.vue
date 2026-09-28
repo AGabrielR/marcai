@@ -10,7 +10,7 @@ defineProps({
 <template>
     <div class="surface-row px-4 sm:px-5 py-4">
         <p
-            class="text-xl sm:text-2xl font-bold"
+            class="text-base min-[360px]:text-xl sm:text-2xl font-bold break-words"
             :class="{
                 'text-zinc-800': tone === 'zinc',
                 'text-green-600': tone === 'green',

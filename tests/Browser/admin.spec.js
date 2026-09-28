@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { central, tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectDrawerHidden } from './support.js'
+import { central, tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectDrawerHidden, expectNothingTruncated } from './support.js'
 
 const adminScreens = [
     '/admin/dashboard',
@@ -30,16 +30,19 @@ test.describe('area do administrador', () => {
         }
     })
 
-    test('as telas do administrador nao rolam para o lado no celular', async ({ page }) => {
-        await page.setViewportSize({ width: 375, height: 812 })
-        await signIn(page, central(), 'admin@agenda.local')
+    for (const width of [375, 320]) {
+        test(`as telas do administrador nao rolam para o lado nem cortam texto em ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 812 })
+            await signIn(page, central(), 'admin@agenda.local')
 
-        for (const path of adminScreens) {
-            await page.goto(central(path), { waitUntil: 'networkidle' })
-            await expectNoSideScroll(page)
-            await expectDrawerHidden(page)
-        }
-    })
+            for (const path of adminScreens) {
+                await page.goto(central(path), { waitUntil: 'networkidle' })
+                await expectNoSideScroll(page)
+                await expectDrawerHidden(page)
+                await expectNothingTruncated(page, `em ${path} a ${width}px`)
+            }
+        })
+    }
 })
 
 test.describe('saude do sistema', () => {
@@ -83,6 +86,19 @@ test.describe('area do vendedor', () => {
             await visit(page, central(path), errors)
         }
     })
+
+    for (const width of [375, 320]) {
+        test(`as telas do vendedor nao rolam para o lado nem cortam texto em ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 812 })
+            await signIn(page, central(), 'vendedor@agenda.local')
+
+            for (const path of sellerScreens) {
+                await page.goto(central(path), { waitUntil: 'networkidle' })
+                await expectNoSideScroll(page)
+                await expectNothingTruncated(page, `em ${path} a ${width}px`)
+            }
+        })
+    }
 
     test('o vendedor toma 403 no financeiro, sem tela preta', async ({ page }) => {
         await signIn(page, central(), 'vendedor@agenda.local')

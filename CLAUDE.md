@@ -1639,12 +1639,62 @@ O painel é usado no celular, no balcão. Regras:
 - A gaveta fechada sai com `-translate-x-[calc(100%+1rem)]`, não `-translate-x-full`: ela fica em
   `left-3`, e recuar só a própria largura deixava 12px escuros na borda esquerda de toda tela.
   `expectDrawerHidden()` no teste de fumaça trava isso.
-- Linha de card: `flex flex-col sm:flex-row` quando há ações. **Nunca** esconda ação em
-  `hidden sm:flex` — no celular ela fica inalcançável. Empilhe com `border-t` no mobile.
-- Cartões de número: `grid-cols-2 lg:grid-cols-4`, nunca `sm:grid-cols-2` sozinho.
-- Abas e seletores horizontais: `overflow-x-auto` + `whitespace-nowrap` + `shrink-0`.
+- Linha de card: `flex flex-col sm:flex-row` (ou `flex-wrap sm:flex-nowrap`) quando há ações.
+  **Nunca** esconda ação em `hidden sm:flex` — no celular ela fica inalcançável. As ações descem
+  para uma linha própria com `border-t` no mobile.
+- Cartões de número: `grid-cols-2 lg:grid-cols-4`, nunca `sm:grid-cols-2` sozinho. Valor em dinheiro
+  dentro deles usa `text-base min-[360px]:text-xl sm:text-2xl`: o `formatMoney` junta "R$" e o número
+  com espaço inquebrável, e em 320px um `text-xl` transborda o cartão.
+- Abas e seletores horizontais: **`HorizontalScroll.vue`**, não `overflow-x-auto` cru. Ele esmaece a
+  borda do lado em que ainda há itens (é a única indicação de que existe mais para arrastar) e rola o
+  item com `data-active="true"` para o meio ao abrir. Itens com `whitespace-nowrap shrink-0`; a largura
+  (`w-fit`, `max-w-full`) vai no componente, nunca em `inner-class` — senão a parte que rola cresce
+  com o conteúdo e a página estoura.
 - Botão do header: texto curto no mobile (`<span class="sm:hidden">Novo</span>`).
 - Padding: `p-4 sm:p-5 lg:p-8` no main, `px-4 sm:px-5` nos cards.
+
+#### Cabeçalho em duas faixas abaixo de `sm`
+
+O `<header>` de `PanelLayout` e `AdminLayout` é `flex flex-wrap`. Na faixa 1 ficam o hambúrguer, o
+título (quebra em até duas linhas, subtítulo inteiro embaixo) e só o `NotificationBell`. O slot
+`actions` vem num contêiner `w-full sm:w-auto` (`data-header-actions`), então no celular ele desce
+para a faixa 2, com alvo de toque de 40px, e a partir de `sm` volta para o fim da linha. Sem
+`actions`, a faixa 2 não existe (`v-if="$slots.actions"`). `ThemeToggle` e `InstallAppButton`
+(`variant="dock"`) ficam **dentro da gaveta** no mobile, perto do nome do usuário.
+
+Página com muita ação no cabeçalho tira do slot o que tiver lugar melhor no corpo: na Agenda do dia,
+←, Hoje e → são `hidden sm:flex` no cabeçalho e aparecem (`sm:hidden`) na mesma linha da fileira de
+dias. Só o `RefreshButton` fica na faixa 2. Antes disso, em 390px, o título aparecia como "A…".
+
+#### Dado principal nunca é cortado
+
+Nome de pessoa, telefone, serviço/produto, título, horário, valor e status **quebram linha**
+(`break-words`, e `min-w-0` no próprio item quando ele está numa linha `flex-wrap`), nunca `truncate`.
+Card de listagem no celular empilha: linha 1 com o nome e o badge (`flex-wrap`, o badge desce se não
+couber), depois **uma linha por informação** — serviço + horário; telefone; profissional/unidade — em
+vez de "a · b · c" numa linha só.
+
+`truncate` (ou `line-clamp-*`) só vale para texto **secundário que existe inteiro a um toque de
+distância**, e sempre com `title` e o atributo `data-truncate-ok`:
+
+| Onde | Por que pode |
+|---|---|
+| Trecho do comunicado na lista (`Panel/` e `Admin/Announcements/Index.vue`) | o texto inteiro abre no detalhe (e na modal de quem recebeu) |
+| Mensagem do erro na lista de `/admin/saude` (`line-clamp-2`) | a mensagem inteira e o stack estão no detalhe do grupo |
+| Nome do negócio no menu lateral e no `PublicLayout` (`line-clamp-2`) | duas linhas cabem "Barbearia Navalha de Ouro" com folga; o nome inteiro está no `title` e na página pública. Em menos de 360px o `PublicLayout` põe o nome numa linha própria, de largura inteira |
+
+```html
+<p class="text-sm text-zinc-500 truncate" :title="announcement.excerpt" data-truncate-ok>{{ announcement.excerpt }}</p>
+```
+
+`expectNothingTruncated()` do teste de fumaça falha em qualquer reticência sem `data-truncate-ok` e em
+qualquer texto que **transborda** a própria caixa (o valor em dinheiro que saía do cartão, a data que
+não cabia na coluna de 64px). Roda em 375px e 320px.
+
+> **`--sunken` era calculado no `:root`**, com o `--brand` do `:root` (teal). Variável que depende de
+> outra é resolvida onde é declarada e herdada já pronta: trocar `--brand` no layout não mudava nada, e
+> o `surface-sunken` ficava cinza-azulado mesmo com a marca rosa. Hoje o utilitário faz o
+> `color-mix(var(--brand) …)` no próprio elemento, com `--sunken-base` e `--sunken-mix` por tema.
 
 > **Cuidado com busca e troca em massa de classe.** Um `sed` de `slate-` → `zinc-` já transformou
 > `translate-x-full` em `tranzinc-x-full` e quebrou a gaveta no mobile sem erro nenhum no console.
@@ -1961,7 +2011,8 @@ docker compose exec app php artisan test
 > **No ambiente local a senha é sempre `password`** — é o que o `DatabaseSeeder` grava tanto para
 > `admin@agenda.local` quanto para o dono de cada cliente (`barbearia@`, `manicure@`, `cookies@`,
 > `personal@agenda.local`). Precisa entrar no painel para conferir alguma tela? Use essa senha.
-> A barbearia tem ainda um funcionário, `rodrigo@agenda.local`, ligado ao profissional Rodrigo Lima.
+> A barbearia tem ainda um funcionário, `rodrigo@agenda.local`, ligado ao profissional Rodrigo Lima,
+> e a plataforma tem um vendedor, `vendedor@agenda.local`, ligado à parceira Camila Ferraz.
 > **Não redefina senha para entrar**: além de ser desnecessário, deixa o ambiente diferente do que
 > o seeder promete e o dono do projeto descobre o descompasso por acidente.
 
@@ -2000,9 +2051,9 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **14 links**, `--brand` chega na tela, as 13 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px nem deixa a gaveta fechada aparecer na borda, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
-| `admin.spec.js` | as 8 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
-| `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
+| `panel.spec.js` | o menu lateral do dono tem **14 links**, `--brand` chega na tela, as 13 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
+| `admin.spec.js` | as 8 telas do administrador e as 3 do vendedor renderizam, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
+| `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 
 Quatro regras para não perder o valor dele:
 

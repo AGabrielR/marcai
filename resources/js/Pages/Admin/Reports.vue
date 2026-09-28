@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -53,18 +54,18 @@ const periods = [
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
                     <h2 class="text-sm font-bold text-zinc-700">Últimos 14 dias</h2>
 
-                    <div class="flex gap-1 surface-quiet p-1 rounded-full w-fit sm:ml-auto">
+                    <HorizontalScroll class="w-fit max-w-full sm:ml-auto" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
                         <button
                             v-for="option in metrics"
                             :key="option.key"
                             type="button"
                             @click="metric = option.key"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all"
+                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                             :class="metric === option.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                         >
                             {{ option.label }}
                         </button>
-                    </div>
+                    </HorizontalScroll>
                 </div>
 
                 <BarChart :series="report.daily_series" :metric="metric" />
@@ -106,7 +107,7 @@ const periods = [
                             <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-10 h-10 rounded-xl object-cover shrink-0" />
 
                             <div class="min-w-0 flex-1">
-                                <p class="font-semibold text-zinc-800 text-sm truncate">{{ tenant.name }}</p>
+                                <p class="font-semibold text-zinc-800 text-sm break-words">{{ tenant.name }}</p>
                                 <p class="text-xs text-zinc-400">{{ tenant.active ? 'Ativo' : 'Inativo' }}</p>
                             </div>
 
@@ -126,7 +127,7 @@ const periods = [
                             </div>
                         </div>
 
-                        <div class="sm:hidden grid grid-cols-3 gap-2 mt-3 pt-3 border-t border-zinc-100 text-center">
+                        <div class="sm:hidden grid grid-cols-2 min-[360px]:grid-cols-3 gap-2 mt-3 pt-3 border-t border-zinc-100 text-center">
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant[period].appointments }}</p>
                                 <p class="text-[11px] text-zinc-400">atend.</p>
@@ -135,7 +136,7 @@ const periods = [
                                 <p class="text-sm font-bold text-red-500">{{ tenant[period].cancellations }}</p>
                                 <p class="text-[11px] text-zinc-400">cancel.</p>
                             </div>
-                            <div>
+                            <div class="col-span-2 min-[360px]:col-span-1">
                                 <p class="text-sm font-bold text-green-600">{{ money(tenant[period].revenue) }}</p>
                                 <p class="text-[11px] text-zinc-400">fatur.</p>
                             </div>
@@ -165,7 +166,7 @@ const periods = [
                             {{ tenant.name.charAt(0).toUpperCase() }}
                         </div>
 
-                        <p class="font-semibold text-zinc-800 text-sm truncate flex-1 min-w-0">{{ tenant.name }}</p>
+                        <p class="font-semibold text-zinc-800 text-sm break-words flex-1 min-w-0">{{ tenant.name }}</p>
 
                         <div class="flex gap-6 text-right shrink-0">
                             <div>

@@ -118,8 +118,8 @@ function submit() {
                                 class="rounded border-zinc-300"
                             />
                             <span class="min-w-0">
-                                <span class="block text-sm font-semibold text-zinc-800 truncate">{{ member.name }}</span>
-                                <span v-if="member.professional" class="block text-xs text-zinc-500 truncate">{{ member.professional }}</span>
+                                <span class="block text-sm font-semibold text-zinc-800 break-words">{{ member.name }}</span>
+                                <span v-if="member.professional" class="block text-xs text-zinc-500 break-words">{{ member.professional }}</span>
                             </span>
                         </label>
                         <InputError :message="form.errors.user_ids || form.errors['user_ids.0']" />

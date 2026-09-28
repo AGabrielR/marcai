@@ -315,11 +315,11 @@ function toggleSound() {
                         </div>
                         <div class="min-w-0 flex-1">
                             <div class="flex items-baseline gap-2">
-                                <p class="text-sm font-semibold text-zinc-800 truncate">{{ item.title }}</p>
+                                <p class="text-sm font-semibold text-zinc-800 break-words">{{ item.title }}</p>
                                 <span class="text-[11px] text-zinc-400 shrink-0 ml-auto">{{ relative(item.at) }}</span>
                             </div>
-                            <p class="text-sm text-zinc-600 truncate">{{ item.name }}</p>
-                            <p v-if="item.detail" class="text-xs text-zinc-500 mt-0.5 line-clamp-2">{{ item.detail }}</p>
+                            <p class="text-sm text-zinc-600 break-words">{{ item.name }}</p>
+                            <p v-if="item.detail" class="text-xs text-zinc-500 mt-0.5">{{ item.detail }}</p>
                         </div>
                         <span
                             v-if="item.source === 'server' && !item.read"

@@ -194,8 +194,8 @@ function selectAllServices() {
                             <span v-else>?</span>
                         </div>
                         <div class="min-w-0">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ form.name || 'Nome do profissional' }}</p>
-                            <p class="text-xs text-zinc-500 truncate">{{ form.role || 'Sem função definida' }}</p>
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ form.name || 'Nome do profissional' }}</p>
+                            <p class="text-xs text-zinc-500 break-words">{{ form.role || 'Sem função definida' }}</p>
                         </div>
                     </div>
                 </div>

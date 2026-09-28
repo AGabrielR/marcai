@@ -131,7 +131,7 @@ function destroy(appointment) {
                         @click="details = appointment"
                         class="flex items-start gap-3 sm:gap-4 min-w-0 flex-1 text-left rounded-xl -m-1 p-1 hover:bg-zinc-50 transition-colors"
                     >
-                        <div class="w-16 sm:w-20 shrink-0">
+                        <div class="w-[4.75rem] sm:w-20 shrink-0">
                             <p class="text-sm font-bold text-zinc-700">{{ appointment.start_time }}</p>
                             <p class="text-xs text-zinc-400">{{ formatDate(appointment.scheduled_date) }}</p>
                         </div>
@@ -139,23 +139,24 @@ function destroy(appointment) {
                         <div class="w-1.5 self-stretch min-h-10 rounded-full shrink-0" :style="{ backgroundColor: appointment.service?.color || '#a1a1aa' }" />
 
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <p class="font-semibold text-zinc-800 truncate">{{ appointment.customer_name }}</p>
+                            <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                                <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                                 <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
                                 <span v-if="appointment.series_id" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     Recorrente
                                 </span>
                                 <span class="hidden sm:inline text-xs text-zinc-400 font-mono">{{ appointment.code }}</span>
                             </div>
-                            <p class="text-xs text-zinc-500 mt-0.5">
+                            <p class="text-xs text-zinc-600 mt-1 break-words">
                                 {{ appointment.service?.name }} ·
                                 {{ appointment.start_time }} às {{ appointment.end_time }}
                                 <span v-if="formatPrice(appointment.price)"> · {{ formatPrice(appointment.price) }}</span>
                             </p>
-                            <p class="text-xs text-zinc-400 mt-0.5">
-                                {{ appointment.customer_phone }}
-                                <span v-if="appointment.professional"> · {{ appointment.professional.name }}</span>
-                                <span v-if="appointment.location"> · {{ appointment.location.name }}</span>
+                            <p class="text-xs text-zinc-500 mt-0.5">{{ appointment.customer_phone }}</p>
+                            <p v-if="appointment.professional || appointment.location" class="text-xs text-zinc-400 mt-0.5 break-words">
+                                <span v-if="appointment.professional">{{ appointment.professional.name }}</span>
+                                <span v-if="appointment.professional && appointment.location"> · </span>
+                                <span v-if="appointment.location">{{ appointment.location.name }}</span>
                             </p>
                         </div>
                     </button>

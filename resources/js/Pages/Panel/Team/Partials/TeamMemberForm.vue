@@ -118,8 +118,8 @@ const avatarColor = computed(() => linked.value?.color || '#a1a1aa')
                             <span v-else>?</span>
                         </div>
                         <div class="min-w-0">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ form.name || 'Nome' }}</p>
-                            <p class="text-xs text-zinc-500 truncate">
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ form.name || 'Nome' }}</p>
+                            <p class="text-xs text-zinc-500 break-words">
                                 {{ linked ? `Vê só a agenda de ${linked.name}` : 'Vê a agenda inteira' }}
                             </p>
                         </div>

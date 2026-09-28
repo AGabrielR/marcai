@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
@@ -49,9 +50,10 @@ function chooseInactive(days) {
                 class="w-full lg:max-w-sm rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
             />
 
-            <div class="flex gap-1 surface-quiet p-1 rounded-full w-full lg:w-fit overflow-x-auto">
+            <HorizontalScroll class="w-full lg:w-fit" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
                 <button
                     type="button"
+                    :data-active="!inactive"
                     @click="chooseInactive(null)"
                     class="shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold rounded-full transition-all"
                     :class="!inactive ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
@@ -62,13 +64,14 @@ function chooseInactive(days) {
                     v-for="days in inactiveOptions"
                     :key="days"
                     type="button"
+                    :data-active="inactive === days"
                     @click="chooseInactive(days)"
                     class="shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold rounded-full transition-all"
                     :class="inactive === days ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                 >
                     Sem vir há {{ days }} dias
                 </button>
-            </div>
+            </HorizontalScroll>
         </div>
 
         <p v-if="inactive" class="text-sm text-zinc-500 mb-4">
@@ -90,11 +93,13 @@ function chooseInactive(days) {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-800 truncate">{{ customer.name }}</p>
-                        <p class="text-xs text-zinc-500 truncate">{{ customer.phone }}</p>
-                        <p class="sm:hidden text-xs text-zinc-400 truncate">
+                        <p class="font-semibold text-zinc-800 break-words">{{ customer.name }}</p>
+                        <p class="text-xs text-zinc-500 break-words">{{ customer.phone }}</p>
+                        <p class="sm:hidden text-xs text-zinc-400 mt-0.5">
                             {{ customer.visits }} {{ customer.visits === 1 ? 'atendimento' : 'atendimentos' }}
-                            · {{ customer.last_visit ? `última visita ${customer.last_visit}` : 'ainda não veio' }}
+                        </p>
+                        <p class="sm:hidden text-xs text-zinc-400">
+                            {{ customer.last_visit ? `Última visita ${customer.last_visit}` : 'Ainda não veio' }}
                         </p>
                     </div>
 
@@ -113,7 +118,7 @@ function chooseInactive(days) {
                     :href="customer.whatsapp_url"
                     target="_blank"
                     rel="noopener"
-                    class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 rounded-full text-sm font-semibold text-zinc-600 ring-1 ring-zinc-200 brand-hover transition-colors border-t sm:border-t-0 border-zinc-100"
+                    class="shrink-0 inline-flex items-center justify-center gap-2 px-4 py-2 min-h-10 rounded-full text-sm font-semibold text-zinc-600 ring-1 ring-zinc-200 brand-hover transition-colors"
                 >
                     WhatsApp
                 </a>

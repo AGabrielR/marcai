@@ -33,6 +33,7 @@ const monthNames = [
 const stepLabels = {
     service: 'Serviço',
     location: 'Local',
+    professional: 'Profissional',
     date: 'Data',
     time: 'Horário',
     details: 'Seus dados',
@@ -414,10 +415,10 @@ function submit() {
                     </span>
 
                     <span class="min-w-0 flex-1">
-                        <span class="block font-semibold text-[15px] truncate" :class="professionalId === person.id ? '' : 'text-zinc-900'">
+                        <span class="block font-semibold text-[15px] break-words" :class="professionalId === person.id ? '' : 'text-zinc-900'">
                             {{ person.name }}
                         </span>
-                        <span v-if="person.role" class="block text-xs truncate" :class="professionalId === person.id ? 'opacity-70' : 'text-zinc-400'">
+                        <span v-if="person.role" class="block text-xs break-words" :class="professionalId === person.id ? 'opacity-70' : 'text-zinc-400'">
                             {{ person.role }}
                         </span>
                     </span>
@@ -456,8 +457,8 @@ function submit() {
                     </span>
 
                     <span class="min-w-0 flex-1">
-                        <span class="block font-semibold text-zinc-900 text-[15px] truncate">{{ item.name }}</span>
-                        <span class="block text-xs text-zinc-400 truncate">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                        <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
+                        <span class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
                     </span>
 
                     <svg class="w-5 h-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">

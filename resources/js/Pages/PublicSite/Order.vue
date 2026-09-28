@@ -351,8 +351,8 @@ function submit() {
                     </span>
 
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-900 text-[15px] truncate">{{ product.name }}</p>
-                        <p v-if="product.description" class="text-xs text-zinc-400 truncate">{{ product.description }}</p>
+                        <p class="font-semibold text-zinc-900 text-[15px] break-words">{{ product.name }}</p>
+                        <p v-if="product.description" class="text-xs text-zinc-400 break-words">{{ product.description }}</p>
                         <p class="text-xs font-semibold text-zinc-600 mt-0.5">{{ money(product.price) }}</p>
                     </div>
 

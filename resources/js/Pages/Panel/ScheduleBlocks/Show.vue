@@ -124,7 +124,7 @@ function cancelAll() {
                         />
 
                         <div class="min-w-0 flex-1">
-                            <p class="font-semibold text-zinc-800 truncate">{{ appointment.customer_name }}</p>
+                            <p class="font-semibold text-zinc-800 break-words">{{ appointment.customer_name }}</p>
                             <p class="text-xs text-zinc-500 mt-0.5">
                                 {{ appointment.service?.name }} · {{ appointment.start_time }} às {{ appointment.end_time }}
                             </p>

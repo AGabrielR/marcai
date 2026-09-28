@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { ref, watch } from 'vue'
 import { Head, router, useForm } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
@@ -112,11 +113,11 @@ const toneClasses = {
             </button>
         </form>
 
-        <div class="flex gap-1 mb-5 surface-quiet p-1 rounded-full w-fit">
+        <HorizontalScroll class="mb-5 w-fit max-w-full" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 type="button"
                 @click="author = ''"
-                class="px-4 py-2 text-sm font-semibold rounded-full transition-all"
+                class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                 :class="author === '' ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
             >
                 Todas
@@ -126,12 +127,12 @@ const toneClasses = {
                 :key="option.value"
                 type="button"
                 @click="author = String(option.value)"
-                class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap"
+                class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                 :class="author === String(option.value) ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
             >
                 {{ option.label }}
             </button>
-        </div>
+        </HorizontalScroll>
 
         <div v-if="reviews.length" class="space-y-2.5">
             <div
@@ -149,7 +150,7 @@ const toneClasses = {
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ review.author_name || 'Anônimo' }}</p>
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ review.author_name || 'Anônimo' }}</p>
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">
                                 {{ review.author.label }}
                             </span>
