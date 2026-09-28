@@ -46,7 +46,7 @@ const matchingCustomers = computed(() => {
     const digits = term.replace(/\D/g, '')
 
     if (!term) {
-        return props.customers.slice(0, 8)
+        return []
     }
 
     return props.customers
@@ -268,7 +268,7 @@ function charged(charge) {
                                     <span class="text-sm font-semibold text-zinc-700 break-words min-w-0">{{ customer.name }}</span>
                                     <span class="text-xs text-zinc-400 shrink-0">{{ customer.phone }}</span>
                                 </button>
-                                <p v-if="!matchingCustomers.length" class="text-sm text-zinc-400 py-2">
+                                <p v-if="customerSearch.trim() && !matchingCustomers.length" class="text-sm text-zinc-400 py-2">
                                     Ninguém com esse nome. O cliente aparece aqui depois do primeiro agendamento.
                                 </p>
                             </div>
