@@ -525,25 +525,39 @@ sudo shutdown -h now
 
 ## 7. Backup
 
-O serviço `backup` do compose faz um dump comprimido por dia em `./backups` e apaga o que
-passa de 14 dias. Isso protege contra erro de operação, **não** contra perder o servidor.
+O backup roda **no host**, pelo `marcai-backup.timer` (todo dia às 03:10 de Brasília, antes da limpeza
+das 03:30). O `scripts/backup.sh`:
 
-Leve os dumps para fora da máquina:
+1. gera o dump do banco em `backups/marcai-AAAAMMDD-HHMM.sql.gz` e confere que ele termina em
+   `Dump completed` (um dump pela metade nunca vira arquivo final);
+2. copia `storage/app` (logos, fotos de produto, anexos de comunicado) para `backups/marcai-arquivos-*.tar.gz`;
+3. **restaura o dump num banco temporário** (`marcai_restore_check`), compara tabelas, negócios e
+   agendamentos com o banco em uso e apaga o temporário;
+4. apaga o que passou de 14 dias.
+
+Falhou em qualquer etapa: aviso no Telegram dizendo qual. Deu certo: silêncio, e um resumo toda
+segunda-feira. Para ver o resumo agora: `sudo BACKUP_NOTIFY=sempre bash scripts/backup.sh`.
+
+Instalação (uma vez):
 
 ```bash
-# no seu computador, via cron ou manualmente
-rsync -avz marcai@<IP>:~/app/backups/ ~/backups-marcai/
+sudo cp scripts/systemd/marcai-backup.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now marcai-backup.timer
 ```
+
+Isso protege contra erro de operação e dado corrompido, **não** contra perder o servidor: os
+backups ficam no mesmo disco. Para isso é preciso uma cópia fora da máquina (snapshot do disco ou
+armazenamento de objetos no provedor), que tem custo.
 
 Restaurar:
 
 ```bash
-gunzip -c backups/marcai-20260921-0300.sql.gz \
-  | docker compose -f docker-compose.prod.yml exec -T mysql mysql -u root -p"$DB_ROOT_PASSWORD" marcai
+gunzip -c backups/marcai-20260921-0610.sql.gz \
+  | docker compose -f docker-compose.prod.yml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root "$MYSQL_DATABASE"'
+docker run --rm --volumes-from marcai_app -v "$PWD/backups:/in" alpine \
+  tar xzf /in/marcai-arquivos-20260921-0610.tar.gz -C /var/www/html/storage
 ```
-
-E ative o **backup automático da Hetzner** (20% do valor do servidor, ~R$ 5/mês). É o único
-que salva quando o disco morre.
 
 ---
 

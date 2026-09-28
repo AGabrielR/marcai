@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup diario do Marcai, antes da limpeza das 03:30
+
+[Timer]
+OnCalendar=*-*-* 06:10:00 UTC
+Persistent=true
+RandomizedDelaySec=2min
+
+[Install]
+WantedBy=timers.target

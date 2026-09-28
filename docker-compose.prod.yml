@@ -132,25 +132,6 @@ services:
     networks:
       - marcai
 
-  backup:
-    image: mysql:8.0
-    container_name: marcai_backup
-    restart: unless-stopped
-    environment:
-      DB_DATABASE: ${DB_DATABASE}
-      DB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
-    volumes:
-      - ./backups:/backups
-    entrypoint:
-      - sh
-      - -c
-      - while true; do mysqldump -h mysql -u root -p"$$DB_ROOT_PASSWORD" --single-transaction "$$DB_DATABASE" | gzip > "/backups/marcai-$$(date +%Y%m%d-%H%M).sql.gz"; find /backups -name 'marcai-*.sql.gz' -mtime +14 -delete; sleep 86400; done
-    depends_on:
-      mysql:
-        condition: service_healthy
-    networks:
-      - marcai
-
 volumes:
   mysql_data:
   redis_data:

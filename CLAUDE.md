@@ -2170,6 +2170,11 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   banco de produção. O canal grava uma linha por registro (`mensagem {contexto}`), e o formato tem
   teste (`DeployReportLogTest`) porque o `deploy.sh` depende dele. O token continua só no host: a
   aplicação escreve num arquivo, quem envia é o script.
+- **O backup também roda no host.** `marcai-backup.timer` chama `scripts/backup.sh` às 03:10 (Brasília):
+  dump conferido, cópia de `storage/app` e **restauração de teste** num banco temporário, comparada com o
+  banco em uso. Falha avisa no Telegram na hora; sucesso, só um resumo às segundas. Já foi um loop dentro de
+  um container `backup` no compose, que gravava o dump mesmo quando o `mysqldump` falhava no meio, não
+  copiava as fotos e nunca tinha sido restaurado. Detalhes em [docs/DEPLOY.md](docs/DEPLOY.md).
 - **Erro novo também avisa no Telegram, pelo mesmo caminho.** O `marcai-health.timer` roda
   `scripts/health-alert.sh` a cada 15 minutos; o script chama `marcai:saude --novos` com
   `docker compose exec` e manda o que ele imprimir pelo `notify.sh`. Ver *Monitoramento de erros*.
