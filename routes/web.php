@@ -234,6 +234,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::delete('/clube/{plan}', [ClubController::class, 'destroy'])->whereNumber('plan')->name('club.destroy');
         Route::post('/clube/membros', [ClubController::class, 'storeMember'])->name('club.members.store');
         Route::patch('/clube/membros/{membership}', [ClubController::class, 'updateMember'])->name('club.members.update');
+        Route::put('/clube/membros/{membership}', [ClubController::class, 'editMember'])->name('club.members.edit');
         Route::patch('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'payCharge'])->name('club.charges.pay');
         Route::delete('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'undoCharge'])->name('club.charges.undo');
         Route::patch('/clube/mensalidades/{charge}/cobrado', [ClubController::class, 'chargedCharge'])->name('club.charges.charged');

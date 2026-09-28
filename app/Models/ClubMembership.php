@@ -22,6 +22,7 @@ class ClubMembership extends Model
         'price',
         'started_on',
         'cancelled_at',
+        'cancellation_reason',
     ];
 
     protected $casts = [

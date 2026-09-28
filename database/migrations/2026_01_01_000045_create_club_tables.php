@@ -37,6 +37,7 @@ return new class extends Migration
             $table->decimal('price', 10, 2);
             $table->date('started_on');
             $table->timestamp('cancelled_at')->nullable();
+            $table->string('cancellation_reason')->nullable();
             $table->timestamps();
             $table->softDeletes();
             $table->index(['customer_id', 'status']);

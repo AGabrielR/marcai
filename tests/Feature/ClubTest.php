@@ -237,6 +237,7 @@ class ClubTest extends TenantTestCase
 
         $this->artisan('clube:mensalidades')->assertSuccessful();
         $this->assertSame(1, ClubCharge::count());
+        $this->clubs()->confirmCharge(ClubCharge::firstOrFail());
 
         $this->travelTo(CarbonImmutable::parse('2026-11-02 12:00', $tenant->timezone));
         $this->artisan('clube:mensalidades')->assertSuccessful();
@@ -347,5 +348,72 @@ class ClubTest extends TenantTestCase
         $this->actingAs($this->makeOwner($other))
             ->get($this->tenantUrl($other, "/painel/clube/{$plan->id}/editar"))
             ->assertNotFound();
+    }
+
+    public function test_a_fee_unpaid_for_more_than_five_days_ends_the_membership(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00', $tenant->timezone));
+        $membership = $this->clubs()->enroll($customer, $this->plan($manicure));
+        $upcoming = $this->visit($tenant, $customer, $manicure, '2026-10-20');
+        $this->assertNotNull($upcoming->club_membership_id);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-06 09:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        $this->assertSame(ClubMembershipStatus::Ativa, $membership->refresh()->status);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-07 09:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+
+        $membership->refresh();
+        $this->assertSame(ClubMembershipStatus::Cancelada, $membership->status);
+        $this->assertSame(ClubService::UNPAID_REASON, $membership->cancellation_reason);
+        $this->assertNull($upcoming->refresh()->club_membership_id);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->get($this->tenantUrl($tenant, '/painel/clube?aba=membros'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('members.0.status.value', ClubMembershipStatus::Cancelada->value)
+                ->where('members.0.cancellation_reason', ClubService::UNPAID_REASON)
+            );
+    }
+
+    public function test_a_paid_fee_keeps_the_membership_and_the_renewal_charges_the_next_month(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00', $tenant->timezone));
+        $membership = $this->clubs()->enroll($customer, $this->plan($manicure));
+        $this->clubs()->confirmCharge(ClubCharge::firstOrFail());
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 09:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        $this->assertSame(ClubMembershipStatus::Ativa, $membership->refresh()->status);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-01 09:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        $this->assertSame(2, ClubCharge::count());
+        $this->assertSame(ClubMembershipStatus::Ativa, $membership->refresh()->status);
+    }
+
+    public function test_the_owner_edits_a_membership_plan_and_price(): void
+    {
+        [$tenant, $manicure, $pedicure, $customer] = $this->salon();
+        $membership = $this->clubs()->enroll($customer, $this->plan($manicure));
+        $feet = $this->clubs()->create(['name' => 'Pé em dia', 'price' => 90, 'uses_per_cycle' => null, 'active' => true, 'service_ids' => [$pedicure->id]]);
+        $hands = $this->visit($tenant, $customer, $manicure, CarbonImmutable::now($tenant->timezone)->addDays(2)->toDateString());
+        $feetVisit = $this->visit($tenant, $customer, $pedicure, CarbonImmutable::now($tenant->timezone)->addDays(3)->toDateString());
+        $this->assertNotNull($hands->club_membership_id);
+        $this->assertNull($feetVisit->club_membership_id);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->put($this->tenantUrl($tenant, "/painel/clube/membros/{$membership->id}"), ['club_plan_id' => $feet->id, 'price' => 80])
+            ->assertSessionHasNoErrors();
+
+        $membership->refresh();
+        $this->assertSame($feet->id, $membership->club_plan_id);
+        $this->assertEquals(80, (float) $membership->price);
+        $this->assertEquals(80, (float) ClubCharge::where('club_membership_id', $membership->id)->firstOrFail()->amount);
+        $this->assertNull($hands->refresh()->club_membership_id);
+        $this->assertSame($membership->id, $feetVisit->refresh()->club_membership_id);
     }
 }

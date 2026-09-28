@@ -20,6 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 class ClubService
 {
+    public const GRACE_DAYS = 5;
+
+    public const UNPAID_REASON = 'Mensalidade sem pagamento registrado em 5 dias';
+
     public function getAll(): Collection
     {
         return ClubPlan::query()
@@ -274,7 +278,43 @@ class ClubService
         return $membership->refresh();
     }
 
-    public function changeStatus(ClubMembership $membership, ClubMembershipStatus $status): ClubMembership
+    public function updateMembership(ClubMembership $membership, array $data): ClubMembership
+    {
+        $tenant = Tenant::query()->findOrFail($membership->tenant_id);
+        $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
+        $planChanged = isset($data['club_plan_id']) && (int) $data['club_plan_id'] !== $membership->club_plan_id;
+
+        if ($planChanged && ClubMembership::query()
+            ->where('customer_id', $membership->customer_id)
+            ->where('club_plan_id', $data['club_plan_id'])
+            ->whereKeyNot($membership->id)
+            ->open()
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'club_plan_id' => 'Este cliente já está nesse clube.',
+            ]);
+        }
+
+        DB::transaction(function () use ($membership, $data, $planChanged) {
+            $membership->update(array_filter([
+                'club_plan_id' => $planChanged ? (int) $data['club_plan_id'] : null,
+                'price' => $data['price'] ?? null,
+            ], fn ($value) => $value !== null));
+
+            if (isset($data['price'])) {
+                $membership->charges()->unpaid()->update(['amount' => $data['price']]);
+            }
+        });
+
+        if ($planChanged && $membership->status->covers() && $membership->customer) {
+            $this->releaseUpcoming($membership, $today);
+            $this->coverUpcoming($membership->customer, $today);
+        }
+
+        return $membership->refresh();
+    }
+
+    public function changeStatus(ClubMembership $membership, ClubMembershipStatus $status, ?string $reason = null): ClubMembership
     {
         $tenant = Tenant::query()->findOrFail($membership->tenant_id);
         $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
@@ -282,6 +322,7 @@ class ClubService
         $membership->update([
             'status' => $status,
             'cancelled_at' => $status === ClubMembershipStatus::Cancelada ? now() : null,
+            'cancellation_reason' => $status === ClubMembershipStatus::Cancelada ? $reason : null,
         ]);
 
         if ($status->covers()) {
@@ -347,6 +388,32 @@ class ClubService
         return $created;
     }
 
+    public function cancelOverdue(): int
+    {
+        $cancelled = 0;
+
+        ClubCharge::query()
+            ->withoutGlobalScope('tenant')
+            ->unpaid()
+            ->whereHas('membership', fn ($query) => $query->withoutGlobalScope('tenant')->covering())
+            ->with(['membership' => fn ($query) => $query->withoutGlobalScope('tenant')->with('tenant')])
+            ->get()
+            ->each(function (ClubCharge $charge) use (&$cancelled) {
+                $membership = $charge->membership;
+                $today = CarbonImmutable::now($membership->tenant?->timezone ?? config('app.timezone'))->startOfDay();
+                $deadline = CarbonImmutable::parse($charge->period_start->toDateString())->addDays(self::GRACE_DAYS);
+
+                if ($today->lessThanOrEqualTo($deadline) || ! $membership->status->covers()) {
+                    return;
+                }
+
+                $this->changeStatus($membership, ClubMembershipStatus::Cancelada, self::UNPAID_REASON);
+                $cancelled++;
+            });
+
+        return $cancelled;
+    }
+
     public function findChargeOrFail(int $id): ClubCharge
     {
         return ClubCharge::query()->findOrFail($id);
@@ -378,10 +445,12 @@ class ClubService
         return $charge->refresh();
     }
 
-    public function memberships(): Collection
+    public function memberships(?Tenant $tenant = null): Collection
     {
+        $recent = now()->subDays(30);
+
         return ClubMembership::query()
-            ->open()
+            ->where(fn ($query) => $query->open()->orWhere('cancelled_at', '>=', $recent))
             ->with(['customer', 'plan'])
             ->orderBy('status')
             ->latest('started_on')
@@ -529,10 +598,13 @@ class ClubService
                 'color' => $membership->status->color(),
             ],
             'price' => (float) $membership->price,
+            'plan_id' => $membership->club_plan_id,
             'started_on' => BrazilianDate::date($membership->started_on),
             'used' => $period ? $this->used($membership, $today) : 0,
             'period' => $period ? BrazilianDate::date($period[0]).' a '.BrazilianDate::date($period[1]) : null,
             'renews_on' => $period ? BrazilianDate::date($period[1]->addDay()) : BrazilianDate::date($membership->started_on),
+            'cancelled_at' => BrazilianDate::date($membership->cancelled_at),
+            'cancellation_reason' => $membership->cancellation_reason,
         ];
     }
 
@@ -555,6 +627,7 @@ class ClubService
                 'name' => $membership->customer->name,
             ] : null,
             'plan' => $membership?->plan?->name,
+            'membership_status' => $membership?->status?->value,
             'whatsapp_url' => WhatsAppMessage::clubChargeLink($charge),
         ];
     }

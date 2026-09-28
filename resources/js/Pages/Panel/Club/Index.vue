@@ -99,6 +99,29 @@ function setStatus(member, status, question) {
     router.patch(`/painel/clube/membros/${member.id}`, { status }, { preserveScroll: true })
 }
 
+const editingId = ref(null)
+const editForm = useForm({ club_plan_id: null, price: null })
+
+function startEdit(member) {
+    editingId.value = member.id
+    editForm.clearErrors()
+    editForm.club_plan_id = member.plan_id
+    editForm.price = member.price
+}
+
+function plansFor(member) {
+    return props.plans.filter((plan) => plan.active || plan.id === member.plan_id)
+}
+
+function saveEdit(member) {
+    editForm.put(`/painel/clube/membros/${member.id}`, {
+        preserveScroll: true,
+        onSuccess: () => {
+            editingId.value = null
+        },
+    })
+}
+
 function usage(member) {
     if (member.plan?.uses_per_cycle === null || member.plan?.uses_per_cycle === undefined) {
         return `À vontade · ${member.used} ${member.used === 1 ? 'uso' : 'usos'} neste mês, contando os já marcados`
@@ -217,7 +240,10 @@ function charged(charge) {
         <div v-show="activeTab === 'membros'" class="space-y-6">
             <section v-if="activePlans.length" class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">Adicionar ao clube</h2>
-                <p class="text-xs text-zinc-500 mb-5">Os próximos agendamentos desse cliente nos serviços do clube já entram cobertos.</p>
+                <p class="text-xs text-zinc-500 mb-5">
+                    Os próximos agendamentos desse cliente nos serviços do clube já entram cobertos. A mensalidade vence
+                    no primeiro dia de cada mês do clube; sem pagamento registrado em 5 dias, a assinatura é encerrada sozinha.
+                </p>
 
                 <form @submit.prevent="addMember" class="grid gap-5 sm:grid-cols-2">
                     <div class="sm:col-span-2">
@@ -307,9 +333,49 @@ function charged(charge) {
                         <p class="text-sm text-zinc-600 mt-0.5 break-words">{{ member.plan?.name }} · {{ formatMoney(member.price) }} por mês</p>
                         <p class="text-xs text-zinc-500 mt-0.5">{{ usage(member) }}<template v-if="member.period"> · mês de {{ member.period }}</template></p>
                         <p class="text-xs text-zinc-400">Desde {{ member.started_on }}<template v-if="member.customer"> · {{ member.customer.phone }}</template></p>
+                        <p v-if="member.status.value === 3" class="text-xs font-semibold text-red-600 mt-1" data-club-cancelled>
+                            Encerrada em {{ member.cancelled_at }}<template v-if="member.cancellation_reason">: {{ member.cancellation_reason }}</template>
+                        </p>
+
+                        <form v-if="editingId === member.id" @submit.prevent="saveEdit(member)" class="grid gap-3 sm:grid-cols-2 mt-4 pt-4 border-t border-zinc-100" data-club-member-edit>
+                            <div>
+                                <InputLabel value="Clube" />
+                                <select
+                                    v-model.number="editForm.club_plan_id"
+                                    class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                                >
+                                    <option v-for="plan in plansFor(member)" :key="plan.id" :value="plan.id">{{ plan.name }} · {{ formatMoney(plan.price) }}</option>
+                                </select>
+                                <InputError :message="editForm.errors.club_plan_id" />
+                            </div>
+                            <div>
+                                <InputLabel value="Mensalidade combinada" />
+                                <MoneyInput v-model="editForm.price" placeholder="120,00" />
+                                <InputError :message="editForm.errors.price" />
+                            </div>
+                            <p class="sm:col-span-2 text-xs text-zinc-500">
+                                O valor novo vale para as próximas mensalidades e atualiza a que está em aberto. Trocar de clube recalcula os próximos atendimentos.
+                            </p>
+                            <div class="sm:col-span-2 flex gap-2">
+                                <button type="submit" :disabled="editForm.processing" class="px-4 py-2 rounded-full text-xs font-semibold brand-solid disabled:opacity-60">
+                                    Salvar
+                                </button>
+                                <button type="button" @click="editingId = null" class="px-4 py-2 rounded-full text-xs font-semibold text-zinc-600 ring-1 ring-zinc-200">
+                                    Voltar
+                                </button>
+                            </div>
+                        </form>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-2 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
+                    <div v-if="editingId !== member.id" class="flex flex-wrap items-center gap-2 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
+                        <button
+                            v-if="member.status.value !== 3"
+                            type="button"
+                            @click="startEdit(member)"
+                            class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition-colors"
+                        >
+                            Editar
+                        </button>
                         <button
                             v-if="member.status.value === 1"
                             type="button"
@@ -327,6 +393,7 @@ function charged(charge) {
                             Reativar
                         </button>
                         <button
+                            v-if="member.status.value !== 3"
                             type="button"
                             @click="setStatus(member, 3, `Cancelar a assinatura de ${member.customer?.name || 'este cliente'}?`)"
                             class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-600 hover:text-red-600 hover:bg-red-50 transition-colors"
@@ -353,7 +420,8 @@ function charged(charge) {
             </div>
 
             <section>
-                <h2 class="text-sm font-bold text-zinc-800 mb-3">Em aberto</h2>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Em aberto</h2>
+                <p class="text-xs text-zinc-500 mb-3">Sem pagamento registrado em 5 dias do início do mês do clube, a assinatura é encerrada sozinha.</p>
                 <div v-if="charges.unpaid.length" class="space-y-2.5">
                     <div
                         v-for="charge in charges.unpaid"
@@ -363,6 +431,7 @@ function charged(charge) {
                     >
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-bold text-amber-600">{{ formatMoney(charge.amount) }}</p>
+                            <p v-if="charge.membership_status === 3" class="text-xs font-semibold text-red-600">Assinatura encerrada</p>
                             <p class="font-semibold text-zinc-800 break-words mt-0.5">{{ charge.customer?.name || 'Cliente removido' }}</p>
                             <p class="text-xs text-zinc-500 mt-0.5 break-words">{{ charge.plan }} · {{ charge.period }}</p>
                             <p v-if="charge.charged_at" class="text-xs text-zinc-400">Cobrança enviada em {{ charge.charged_at }}</p>

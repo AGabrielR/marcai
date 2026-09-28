@@ -1233,6 +1233,19 @@ O negócio vende um plano mensal ao cliente dele: "4 manicures por R$ 120" ou "b
 "Usos do mês" são os atendimentos cobertos e não cancelados **dentro desse período**, inclusive os já
 marcados para a frente. Cancelar devolve o uso sozinho, porque a contagem ignora cancelados.
 
+### Renovação e falta de pagamento
+
+Não há ação de renovar: `clube:mensalidades` (06:00) cria a mensalidade quando começa um novo mês do
+clube, e a cobertura segue. **Antes** disso, ele encerra (`Cancelada`, `cancellation_reason =
+ClubService::UNPAID_REASON`) a assinatura ativa com mensalidade **sem pagamento registrado 5 dias depois
+do início do mês** (`GRACE_DAYS`), liberando os atendimentos futuros. A lista de membros mostra os
+encerrados dos últimos 30 dias com o motivo; a mensalidade continua em aberto para o dono cobrar.
+Ativar de novo gera a mensalidade do mês e cobre os próximos atendimentos.
+
+Editar a assinatura troca **clube e mensalidade combinada** — o valor novo atualiza também a mensalidade
+em aberto, e trocar de clube recalcula a cobertura dos próximos atendimentos. A data de início não se
+edita: mudaria os meses do clube e as mensalidades já geradas.
+
 ### Cobertura: automática, no servidor, e o preço não muda
 
 `ClubService::cover()` roda em **todo** caminho de criação — `AppointmentService::book()` (dentro da

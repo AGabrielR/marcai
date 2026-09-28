@@ -123,6 +123,26 @@ class ClubController extends Controller
         return back()->with('success', 'Cliente adicionado ao clube. A primeira mensalidade já está em Mensalidades.');
     }
 
+    public function editMember(Request $request, ClubMembership $membership): RedirectResponse
+    {
+        $this->guard();
+
+        $tenantId = $this->context->currentOrFail()->id;
+
+        $data = $request->validate([
+            'club_plan_id' => ['required', 'integer', Rule::exists('club_plans', 'id')->where('tenant_id', $tenantId)->whereNull('deleted_at')],
+            'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],
+        ], [
+            'club_plan_id.required' => 'Escolha o clube.',
+            'club_plan_id.exists' => 'Clube inválido.',
+            'price.required' => 'Informe a mensalidade combinada.',
+        ]);
+
+        $this->clubs->updateMembership($membership, $data);
+
+        return back()->with('success', 'Assinatura atualizada. A mensalidade em aberto já está com o valor novo.');
+    }
+
     public function updateMember(Request $request, ClubMembership $membership): RedirectResponse
     {
         $this->guard();
