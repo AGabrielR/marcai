@@ -39,4 +39,14 @@ class Customer extends Model
     {
         return $this->hasMany(AppointmentSeries::class);
     }
+
+    public function devices(): HasMany
+    {
+        return $this->hasMany(CustomerDevice::class);
+    }
+
+    public function firstName(): string
+    {
+        return strtok(trim((string) $this->name), ' ') ?: (string) $this->name;
+    }
 }

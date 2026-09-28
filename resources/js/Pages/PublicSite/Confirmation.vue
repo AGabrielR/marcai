@@ -1,13 +1,28 @@
 <script setup>
-import { computed } from 'vue'
-import { Head, Link, usePage } from '@inertiajs/vue3'
+import { computed, ref } from 'vue'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { clearContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatPrice } from '@/format'
 
 const props = defineProps({
     appointment: { type: Object, required: true },
     canReview: { type: Boolean, default: false },
+    remembered: { type: Boolean, default: false },
 })
+
+const forgotten = ref(false)
+
+function forgetDevice() {
+    clearContact()
+
+    router.post('/este-aparelho/esquecer', {}, {
+        preserveScroll: true,
+        onSuccess: () => {
+            forgotten.value = true
+        },
+    })
+}
 
 const page = usePage()
 const isOrder = computed(() => page.props.tenant?.sells_products === true)
@@ -117,6 +132,24 @@ const longDate = computed(() => {
                 </div>
             </dl>
         </div>
+
+        <div v-if="remembered" class="flex items-center gap-3 rounded-3xl surface-sunken px-5 py-4 mt-4" data-device-notice>
+            <p class="text-xs text-zinc-600 flex-1">
+                Da próxima vez, este aparelho lembra de você e oferece repetir este {{ isOrder ? 'pedido' : 'agendamento' }}.
+                <a href="/privacidade" target="_blank" rel="noopener" class="underline">Saiba mais</a>
+            </p>
+            <button
+                type="button"
+                @click="forgetDevice"
+                class="text-xs font-semibold text-zinc-600 underline underline-offset-2 shrink-0"
+                data-forget-device
+            >
+                Não lembrar
+            </button>
+        </div>
+        <p v-else-if="forgotten" class="text-xs text-zinc-500 text-center mt-4">
+            Pronto: este aparelho não vai lembrar de você.
+        </p>
 
         <Link
             v-if="canReview"

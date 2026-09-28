@@ -49,6 +49,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     quem agenda em dois lugares tem dois cadastros, e um negócio não vê o do outro
                 </li>
                 <li><strong>Avaliação</strong>, quando a pessoa escolhe responder — sempre opcional</li>
+                <li>
+                    <strong>Aparelho lembrado</strong>, quando a pessoa agenda ou pede pelo site: um código aleatório
+                    guardado num cookie do próprio navegador, para oferecer "repetir o da última vez" na próxima visita.
+                    Veja como funciona e como desligar na seção 7
+                </li>
             </ul>
             <p>De quem usa o painel:</p>
             <ul>
@@ -141,18 +146,38 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
 
         <section>
             <h2>7. Cookies</h2>
-            <p>O Marcaí usa apenas o necessário para funcionar:</p>
+            <p>O Marcaí usa apenas cookies próprios, de quem você está acessando:</p>
             <ul>
                 <li><strong>Cookie de sessão</strong> — mantém quem entrou no painel conectado</li>
                 <li><strong>Cookie de segurança (CSRF)</strong> — impede que outro site envie formulários em seu nome</li>
+                <li>
+                    <strong>Cookie que lembra o aparelho</strong> — é o único que não é estritamente necessário, e
+                    existe só por conveniência. Depois de agendar ou pedir pelo site de um negócio, o navegador guarda
+                    um código aleatório; o nosso servidor guarda só uma versão embaralhada dele (um <em>hash</em>), que
+                    não permite refazer o código. Na próxima visita ao <strong>mesmo</strong> negócio, no
+                    <strong>mesmo</strong> aparelho, a página mostra o seu primeiro nome e oferece repetir o que foi
+                    agendado ou pedido naquele aparelho. Ela nunca mostra telefone, e-mail, endereço nem datas antigas,
+                    e o cookie de um negócio não vale em outro. Ele vence em 180 dias.
+                </li>
+                <li>
+                    <strong>Link pessoal</strong> — o negócio pode incluir, na mensagem de WhatsApp que ele mesmo envia,
+                    um link que faz o seu aparelho ser lembrado ao abrir. Ele funciona <strong>uma única vez</strong> e
+                    vence em 30 dias: se for encaminhado depois de usado, não reconhece mais ninguém.
+                </li>
                 <li>
                     <strong>Preferências no próprio navegador</strong> — tema claro ou escuro, som do aviso e as
                     últimas notificações. Isso fica só no seu aparelho e nunca chega ao nosso servidor.
                 </li>
             </ul>
             <p>
-                <strong>Não há cookie de publicidade, rastreamento ou análise de terceiros.</strong> É por isso que
-                você não vê aqui aquele aviso de cookies pedindo permissão: não temos o que pedir.
+                <strong>Não há cookie de publicidade, rastreamento ou análise de terceiros.</strong> Nenhum cookie
+                acompanha você entre sites nem entre negócios.
+            </p>
+            <p>
+                <strong>Para desligar o aparelho lembrado:</strong> toque em "Não lembrar" na tela de confirmação, ou em
+                "Não é você?" na página de agendamento. O código é apagado do nosso servidor e do navegador na hora.
+                Isso importa em aparelho compartilhado, como o tablet de uma recepção. Quando o negócio remove o seu
+                cadastro, todos os aparelhos lembrados deixam de valer no mesmo instante.
             </p>
         </section>
 

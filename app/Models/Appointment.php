@@ -18,6 +18,7 @@ class Appointment extends Model
     protected $fillable = [
         'tenant_id',
         'customer_id',
+        'customer_device_id',
         'service_id',
         'location_id',
         'professional_id',
