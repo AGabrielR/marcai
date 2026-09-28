@@ -1,0 +1,54 @@
+<script setup>
+import { Head, Link, useForm } from '@inertiajs/vue3'
+import PanelLayout from '@/Layouts/PanelLayout.vue'
+import PlanForm from './Partials/PlanForm.vue'
+
+const props = defineProps({
+    plan: { type: Object, required: true },
+    services: { type: Array, default: () => [] },
+})
+
+const form = useForm({
+    name: props.plan.name,
+    description: props.plan.description || '',
+    price: props.plan.price,
+    limited: props.plan.uses_per_cycle !== null,
+    uses_per_cycle: props.plan.uses_per_cycle,
+    active: props.plan.active,
+    service_ids: props.plan.services.map((service) => service.id),
+})
+
+function submit() {
+    form.put(`/painel/clube/${props.plan.id}`)
+}
+</script>
+
+<template>
+    <Head title="Editar clube" />
+
+    <PanelLayout title="Editar clube" :subtitle="plan.name">
+        <form @submit.prevent="submit">
+            <PlanForm :form="form" :services="services" />
+
+            <p class="text-xs text-zinc-500 mt-4">
+                Mudar a mensalidade não altera o que já foi combinado com quem é membro: cada assinatura guarda o valor do dia em que entrou.
+            </p>
+
+            <div class="flex items-center gap-3 mt-6">
+                <button
+                    type="submit"
+                    :disabled="form.processing"
+                    class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                >
+                    {{ form.processing ? 'Salvando...' : 'Salvar clube' }}
+                </button>
+                <Link
+                    href="/painel/clube"
+                    class="px-5 py-2.5 bg-white hover:bg-zinc-50 text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 transition-colors"
+                >
+                    Cancelar
+                </Link>
+            </div>
+        </form>
+    </PanelLayout>
+</template>

@@ -17,6 +17,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AnnouncementController;
 use App\Http\Controllers\Panel\AppointmentController;
+use App\Http\Controllers\Panel\ClubController;
 use App\Http\Controllers\Panel\OrderController as PanelOrderController;
 use App\Http\Controllers\Panel\CustomerController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
@@ -223,6 +224,21 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+
+        Route::get('/clube', [ClubController::class, 'index'])->name('club.index');
+        Route::get('/clube/novo', [ClubController::class, 'create'])->name('club.create');
+        Route::post('/clube', [ClubController::class, 'store'])->name('club.store');
+        Route::get('/clube/{plan}/editar', [ClubController::class, 'edit'])->whereNumber('plan')->name('club.edit');
+        Route::put('/clube/{plan}', [ClubController::class, 'update'])->whereNumber('plan')->name('club.update');
+        Route::patch('/clube/{plan}/toggle', [ClubController::class, 'toggle'])->whereNumber('plan')->name('club.toggle');
+        Route::delete('/clube/{plan}', [ClubController::class, 'destroy'])->whereNumber('plan')->name('club.destroy');
+        Route::post('/clube/membros', [ClubController::class, 'storeMember'])->name('club.members.store');
+        Route::patch('/clube/membros/{membership}', [ClubController::class, 'updateMember'])->name('club.members.update');
+        Route::put('/clube/membros/{membership}', [ClubController::class, 'editMember'])->name('club.members.edit');
+        Route::patch('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'payCharge'])->name('club.charges.pay');
+        Route::delete('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'undoCharge'])->name('club.charges.undo');
+        Route::patch('/clube/mensalidades/{charge}/cobrado', [ClubController::class, 'chargedCharge'])->name('club.charges.charged');
+        Route::patch('/agendamentos/{appointment}/clube', [ClubController::class, 'coverage'])->name('club.coverage');
 
         Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/clientes/{customer}', [CustomerController::class, 'show'])->name('customers.show');

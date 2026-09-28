@@ -1,14 +1,15 @@
 <script setup>
 import { computed } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatDate, formatMoney } from '@/format'
+import { brandStyleFor } from '@/brand'
 
 const props = defineProps({
     appointment: { type: Object, default: null },
 })
 
-defineEmits(['close'])
+const emit = defineEmits(['close'])
 
 const page = usePage()
 const labels = computed(() => page.props.tenant?.labels || {})
@@ -21,11 +22,22 @@ const itemsTotal = computed(() =>
 )
 
 const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
+
+const brandStyle = computed(() => brandStyleFor(page.props.tenant))
+const isOwner = computed(() => page.props.auth?.user && !page.props.auth.user.is_staff)
+const canToggleClub = computed(() => isOwner.value && !sellsProducts.value && (props.appointment?.club || props.appointment?.can_use_club))
+
+function setClub(covered) {
+    router.patch(`/painel/agendamentos/${props.appointment.id}/clube`, { covered }, {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+    })
+}
 </script>
 
 <template>
     <Teleport to="body">
-        <div v-if="appointment" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0">
+        <div v-if="appointment" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-4 sm:pb-0" :style="brandStyle">
             <div class="absolute inset-0 bg-black/50" @click="$emit('close')" />
 
             <div class="relative surface w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 sm:p-6">
@@ -144,9 +156,12 @@ const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
                         </p>
                         <p class="flex justify-between gap-3 text-sm font-bold text-zinc-900">
                             <span>Total</span>
-                            <span>{{ formatMoney(appointment.price) }}</span>
+                            <span :class="appointment.club ? 'line-through text-zinc-400 font-semibold' : ''">{{ formatMoney(appointment.price) }}</span>
                         </p>
-                        <p class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
+                        <p v-if="appointment.club" class="text-xs mt-1 font-semibold brand-text" data-club-covered>
+                            Coberto pelo {{ appointment.club.plan }}: não entra em A receber.
+                        </p>
+                        <p v-else class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
                             <template v-if="appointment.paid_at">
                                 Pago em {{ appointment.paid_at }}
                                 <template v-if="appointment.payment_method">
@@ -155,6 +170,14 @@ const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
                             </template>
                             <template v-else>Pagamento em aberto</template>
                         </p>
+                        <button
+                            v-if="canToggleClub"
+                            type="button"
+                            @click="setClub(!appointment.club)"
+                            class="mt-2 text-xs font-semibold underline underline-offset-2 text-zinc-500 hover:text-zinc-800"
+                        >
+                            {{ appointment.club ? 'Cobrar este atendimento normalmente' : 'Usar o clube do cliente neste atendimento' }}
+                        </button>
                     </div>
                 </dl>
             </div>

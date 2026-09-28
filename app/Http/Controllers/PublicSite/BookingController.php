@@ -131,6 +131,7 @@ class BookingController extends Controller
             ],
             'returning' => $returning,
             'claimPending' => $claimPending,
+            'clubs' => app(\App\Services\ClubService::class)->publicPlans($tenant),
         ]);
     }
 

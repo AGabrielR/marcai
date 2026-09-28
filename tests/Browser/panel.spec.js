@@ -7,6 +7,7 @@ const screens = [
     ['/painel/dashboard', 'Agenda do dia'],
     ['/painel/agendamentos', 'Agendamentos'],
     ['/painel/clientes', 'Clientes'],
+    ['/painel/clube', 'Clube'],
     ['/painel/comunicados', 'Comunicados'],
     ['/painel/servicos', 'Serviços'],
     ['/painel/profissionais', 'Profissionais'],
@@ -21,6 +22,8 @@ const screens = [
 
 const ownerOnly = [
     '/painel/clientes',
+    '/painel/clube',
+    '/painel/clube/novo',
     '/painel/comunicados',
     '/painel/comunicados/novo',
     '/painel/servicos',
@@ -45,9 +48,9 @@ test.describe('painel do cliente', () => {
         await expect(
             links,
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
-        ).toHaveCount(14)
+        ).toHaveCount(15)
 
-        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Comunicados']) {
+        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Clube', 'Comunicados']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
         }
 

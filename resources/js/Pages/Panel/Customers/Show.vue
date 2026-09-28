@@ -1,6 +1,6 @@
 <script setup>
-import { computed } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { computed, ref } from 'vue'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
@@ -10,7 +10,38 @@ const props = defineProps({
     customer: { type: Object, required: true },
     summary: { type: Object, required: true },
     history: { type: Array, default: () => [] },
+    clubs: { type: Array, default: null },
+    clubPlans: { type: Array, default: () => [] },
+    today: { type: String, default: '' },
 })
+
+const availablePlans = computed(() => props.clubPlans.filter((plan) => !(props.clubs || []).some((membership) => membership.plan?.id === plan.id)))
+
+const clubForm = useForm({
+    customer_id: props.customer.id,
+    club_plan_id: null,
+    started_on: props.today,
+})
+
+const addingClub = ref(false)
+
+function addToClub() {
+    clubForm.post('/painel/clube/membros', {
+        preserveScroll: true,
+        onSuccess: () => {
+            addingClub.value = false
+            clubForm.reset('club_plan_id')
+        },
+    })
+}
+
+function clubUsage(membership) {
+    if (membership.plan?.uses_per_cycle === null || membership.plan?.uses_per_cycle === undefined) {
+        return `À vontade · ${membership.used} ${membership.used === 1 ? 'uso' : 'usos'} neste mês, contando os já marcados`
+    }
+
+    return `${membership.used} de ${membership.plan.uses_per_cycle} usos do mês, contando os já marcados`
+}
 
 const page = usePage()
 const labels = computed(() => page.props.tenant?.labels || {})
@@ -92,7 +123,8 @@ function destroy() {
                     </div>
                     <div class="w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                         <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
-                        <p class="text-xs font-semibold text-zinc-600">{{ formatMoney(appointment.price) }}</p>
+                        <p v-if="appointment.club" class="text-xs font-semibold brand-text" :title="appointment.club.plan">Clube</p>
+                        <p v-else class="text-xs font-semibold text-zinc-600">{{ formatMoney(appointment.price) }}</p>
                     </div>
                 </div>
 
@@ -103,6 +135,54 @@ function destroy() {
             </div>
 
             <div class="space-y-6">
+                <section v-if="clubs !== null && (clubs.length || clubPlans.length)" class="surface p-5 sm:p-6" data-customer-club>
+                    <div class="flex items-center justify-between gap-3 mb-3">
+                        <h2 class="text-sm font-bold text-zinc-800">Clube</h2>
+                        <Link href="/painel/clube?aba=membros" class="text-xs font-semibold brand-text">Ver todos</Link>
+                    </div>
+
+                    <div v-for="membership in clubs" :key="membership.id" class="surface-quiet px-4 py-3 mb-2.5">
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <p class="text-sm font-semibold text-zinc-800 break-words">{{ membership.plan?.name }}</p>
+                            <StatusBadge :label="membership.status.label" :color="membership.status.color" />
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-1">{{ clubUsage(membership) }}</p>
+                        <p class="text-xs text-zinc-400">{{ formatMoney(membership.price) }} por mês · desde {{ membership.started_on }}</p>
+                    </div>
+
+                    <p v-if="!clubs.length" class="text-sm text-zinc-500 mb-3">Não faz parte de nenhum clube.</p>
+
+                    <template v-if="availablePlans.length">
+                        <button
+                            v-if="!addingClub"
+                            type="button"
+                            @click="addingClub = true; clubForm.club_plan_id = availablePlans[0].id"
+                            class="w-full px-4 py-2.5 rounded-full text-sm font-semibold brand-soft transition-colors"
+                        >
+                            Adicionar ao clube
+                        </button>
+                        <form v-else @submit.prevent="addToClub" class="space-y-3">
+                            <select
+                                v-model.number="clubForm.club_plan_id"
+                                class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                            >
+                                <option v-for="plan in availablePlans" :key="plan.id" :value="plan.id">
+                                    {{ plan.name }} · {{ formatMoney(plan.price) }} · {{ plan.uses_label }}
+                                </option>
+                            </select>
+                            <p v-if="clubForm.errors.club_plan_id" class="text-sm text-red-600">{{ clubForm.errors.club_plan_id }}</p>
+                            <div class="flex gap-2">
+                                <button type="submit" :disabled="clubForm.processing" class="flex-1 px-4 py-2.5 rounded-full text-sm font-semibold brand-solid disabled:opacity-60">
+                                    Começar hoje
+                                </button>
+                                <button type="button" @click="addingClub = false" class="px-4 py-2.5 rounded-full text-sm font-semibold text-zinc-600 ring-1 ring-zinc-200">
+                                    Voltar
+                                </button>
+                            </div>
+                        </form>
+                    </template>
+                </section>
+
                 <section class="surface p-5 sm:p-6 space-y-4">
                     <h2 class="text-sm font-bold text-zinc-800">Contato</h2>
                     <div>

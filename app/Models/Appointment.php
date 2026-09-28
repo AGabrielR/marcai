@@ -19,6 +19,7 @@ class Appointment extends Model
         'tenant_id',
         'customer_id',
         'customer_device_id',
+        'club_membership_id',
         'service_id',
         'location_id',
         'professional_id',
@@ -55,6 +56,11 @@ class Appointment extends Model
         'fulfillment' => FulfillmentType::class,
         'delivery_fee' => 'decimal:2',
     ];
+
+    public function clubMembership(): BelongsTo
+    {
+        return $this->belongsTo(ClubMembership::class)->withoutGlobalScope('tenant');
+    }
 
     public function service(): BelongsTo
     {

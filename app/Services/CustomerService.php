@@ -143,7 +143,11 @@ class CustomerService
             'visits' => $visits()->count(),
             'first_visit' => $visits()->min('scheduled_date'),
             'last_visit' => $visits()->max('scheduled_date'),
-            'spent' => (float) (clone $appointments)->where('status', AppointmentStatus::Concluido->value)->sum('price'),
+            'spent' => round((float) (clone $appointments)->where('status', AppointmentStatus::Concluido->value)->whereNull('club_membership_id')->sum('price')
+                + (float) \App\Models\ClubCharge::query()
+                    ->whereNotNull('paid_at')
+                    ->whereHas('membership', fn ($query) => $query->where('customer_id', $customer->id))
+                    ->sum('amount'), 2),
             'cancellations' => (clone $appointments)->where('status', AppointmentStatus::Cancelado->value)->count(),
             'upcoming' => (clone $appointments)->blocking()->whereDate('scheduled_date', '>', $today)->count(),
         ];
@@ -153,7 +157,7 @@ class CustomerService
     {
         return Appointment::query()
             ->where('customer_id', $customer->id)
-            ->with(['service', 'location', 'professional', 'items'])
+            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan'])
             ->orderByDesc('scheduled_date')
             ->orderByDesc('start_time')
             ->get();

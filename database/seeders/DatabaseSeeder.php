@@ -122,6 +122,8 @@ class DatabaseSeeder extends Seeder
             $linked['skipped'],
         ));
 
+        $this->call(ClubDemoSeeder::class);
+
         app(AvailabilityService::class);
     }
 
