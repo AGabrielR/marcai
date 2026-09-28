@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\AnnouncementService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -64,6 +65,9 @@ class HandleInertiaRequests extends Middleware
                 'sells_products' => $tenant->sellsProducts(),
                 'labels' => $tenant->labels(),
             ] : null,
+            'inbox' => $tenant && $user && $user->tenant_id === $tenant->id
+                ? fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado'))
+                : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),
                 'error' => fn () => $request->session()->get('error'),

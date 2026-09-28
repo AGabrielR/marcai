@@ -57,6 +57,18 @@ class WebPushService
         );
     }
 
+    public function sendToUsers(array $userIds, array $payload): int
+    {
+        if ($userIds === []) {
+            return 0;
+        }
+
+        return $this->send(
+            PushSubscription::whereIn('user_id', $userIds)->get(),
+            $payload
+        );
+    }
+
     public function sendToOwners(Tenant $tenant, array $payload): int
     {
         return $this->send(

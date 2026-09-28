@@ -12,6 +12,7 @@ import {
     soundEnabled,
     playChime,
 } from '@/notifications'
+import { openAnnouncement } from '@/announcements'
 
 const page = usePage()
 
@@ -23,13 +24,38 @@ const busy = ref(false)
 const showSettings = ref(false)
 
 const pushAvailable = computed(() => Boolean(page.props.push?.enabled && page.props.push?.public_key))
-const unread = computed(() => history.value.filter((item) => !item.read).length)
+const announcements = computed(() => page.props.inbox?.items || [])
+const unread = computed(() => history.value.filter((item) => !item.read).length + (page.props.inbox?.unread || 0))
+const entries = computed(() => [
+    ...history.value.map((item) => ({ ...item, source: 'local' })),
+    ...announcements.value.map((item) => ({
+        key: `announcement-${item.id}`,
+        kind: 'announcement',
+        source: 'server',
+        title: item.title,
+        name: item.sender,
+        detail: item.body,
+        at: item.published_at,
+        read: item.read,
+        announcement: item,
+    })),
+].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()))
 const needsSetup = computed(() => status.value !== 'granted')
 
 const icons = {
     created: 'M12 6v6l4 2',
     reminder: 'M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0',
     payment: 'M3 10h18M7 15h4',
+    announcement: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
+}
+
+function openEntry(entry) {
+    if (entry.source !== 'server') {
+        return
+    }
+
+    close()
+    openAnnouncement(entry.announcement)
 }
 
 function relative(at) {
@@ -261,7 +287,7 @@ function toggleSound() {
                 </div>
 
                 <div class="overflow-y-auto flex-1 px-3 py-3">
-                    <div v-if="!history.length" class="text-center px-4 py-10">
+                    <div v-if="!entries.length" class="text-center px-4 py-10">
                         <div class="w-12 h-12 rounded-2xl brand-soft flex items-center justify-center mx-auto mb-3">
                             <svg class="w-6 h-6 brand-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9" />
@@ -269,14 +295,18 @@ function toggleSound() {
                         </div>
                         <p class="text-sm font-semibold text-zinc-700">Nada por aqui ainda</p>
                         <p class="text-xs text-zinc-500 mt-1">
-                            Pedidos e agendamentos novos aparecem nesta lista assim que chegarem.
+                            Pedidos, agendamentos e comunicados novos aparecem nesta lista assim que chegarem.
                         </p>
                     </div>
 
-                    <div
-                        v-for="item in history"
+                    <component
+                        :is="item.source === 'server' ? 'button' : 'div'"
+                        v-for="item in entries"
                         :key="item.key"
-                        class="flex items-start gap-3 px-3 py-3 rounded-2xl hover:bg-zinc-50 transition-colors"
+                        :type="item.source === 'server' ? 'button' : undefined"
+                        :data-announcement="item.source === 'server' ? item.announcement.id : undefined"
+                        @click="openEntry(item)"
+                        class="w-full text-left flex items-start gap-3 px-3 py-3 rounded-2xl hover:bg-zinc-50 transition-colors"
                     >
                         <div class="w-9 h-9 rounded-xl brand-soft flex items-center justify-center shrink-0 mt-0.5">
                             <svg class="w-4 h-4 brand-text" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -291,7 +321,12 @@ function toggleSound() {
                             <p class="text-sm text-zinc-600 truncate">{{ item.name }}</p>
                             <p v-if="item.detail" class="text-xs text-zinc-500 mt-0.5 line-clamp-2">{{ item.detail }}</p>
                         </div>
-                    </div>
+                        <span
+                            v-if="item.source === 'server' && !item.read"
+                            class="w-2 h-2 rounded-full bg-red-500 shrink-0 mt-2"
+                            aria-label="Não lido"
+                        />
+                    </component>
                 </div>
             </div>
         </Teleport>

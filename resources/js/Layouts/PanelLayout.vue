@@ -4,6 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import FlashMessage from '@/Components/FlashMessage.vue'
 import NotificationCenter from '@/Components/NotificationCenter.vue'
+import AnnouncementModal from '@/Components/AnnouncementModal.vue'
 import NotificationBell from '@/Components/NotificationBell.vue'
 import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
@@ -51,6 +52,11 @@ const navigation = computed(() => [
         label: 'Profissionais',
         href: '/painel/profissionais',
         icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+    },
+    {
+        label: 'Comunicados',
+        href: '/painel/comunicados',
+        icon: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
     },
     {
         label: 'Equipe',
@@ -248,5 +254,6 @@ watch(currentPath, () => {
         </div>
 
         <NotificationCenter />
+        <AnnouncementModal />
     </div>
 </template>
