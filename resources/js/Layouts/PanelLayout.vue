@@ -141,7 +141,7 @@ watch(currentPath, () => {
 
         <aside
             class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
-            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'"
             :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-muted)' }"
         >
             <div class="flex items-center gap-3 px-5 pt-5 pb-4">

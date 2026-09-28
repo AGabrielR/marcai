@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { central, signIn, watchForErrors, visit, expectNoSideScroll } from './support.js'
+import { central, signIn, watchForErrors, visit, expectNoSideScroll, expectDrawerHidden } from './support.js'
 
 const adminScreens = [
     '/admin/dashboard',
@@ -34,6 +34,7 @@ test.describe('area do administrador', () => {
         for (const path of adminScreens) {
             await page.goto(central(path), { waitUntil: 'networkidle' })
             await expectNoSideScroll(page)
+            await expectDrawerHidden(page)
         }
     })
 })

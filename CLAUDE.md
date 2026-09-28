@@ -1348,6 +1348,9 @@ O painel é usado no celular, no balcão. Regras:
 
 - O layout tem sidebar fixa em `lg:` e gaveta com backdrop abaixo disso. A gaveta fecha sozinha ao
   navegar (`watch(currentPath)`).
+- A gaveta fechada sai com `-translate-x-[calc(100%+1rem)]`, não `-translate-x-full`: ela fica em
+  `left-3`, e recuar só a própria largura deixava 12px escuros na borda esquerda de toda tela.
+  `expectDrawerHidden()` no teste de fumaça trava isso.
 - Linha de card: `flex flex-col sm:flex-row` quando há ações. **Nunca** esconda ação em
   `hidden sm:flex` — no celular ela fica inalcançável. Empilhe com `border-t` no mobile.
 - Cartões de número: `grid-cols-2 lg:grid-cols-4`, nunca `sm:grid-cols-2` sozinho.
@@ -1680,7 +1683,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **13 links**, `--brand` chega na tela, as 12 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, e o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono |
+| `panel.spec.js` | o menu lateral do dono tem **13 links**, `--brand` chega na tela, as 12 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px nem deixa a gaveta fechada aparecer na borda, o modo produtos troca o vocabulário, e o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono |
 | `admin.spec.js` | as 5 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta) |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
 
