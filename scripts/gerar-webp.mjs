@@ -1,32 +1,31 @@
-// Converte as capturas de docs/screenshots para as imagens WebP da landing.
-//
-// Roda avulso, porque o sharp NAO e dependencia do projeto: instalar um modulo nativo
-// so para gerar imagem deixaria o estagio de assets do build de producao mais pesado
-// sem nenhum ganho em tempo de execucao. As .webp ficam versionadas em
-// resources/images/vitrine e o Vite as emite com hash.
-//
-//   docker compose run --rm node sh -c "npm install sharp --no-save --silent; node scripts/gerar-webp.mjs"
-//
-// Depois de rodar, confira se algum nome mudou em Pages/Central/Welcome.vue.
-
 import sharp from 'sharp'
-import { readdir } from 'node:fs/promises'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const SRC = '/var/www/html/docs/screenshots'
-const OUT = '/var/www/html/resources/images/vitrine'
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const SRC = `${ROOT}/docs/screenshots`
+const OUT = `${ROOT}/resources/images/vitrine`
 
 const jobs = [
     ['12-servico-catalogo', 'wizard-1-servico', 780],
     ['13-servico-calendario', 'wizard-2-data', 780],
     ['14-servico-horarios', 'wizard-3-horario', 780],
     ['15-servico-dados', 'wizard-4-dados', 780],
+    ['16-servico-de-sempre', 'servico-de-sempre', 780],
     ['20-produto-catalogo', 'produto-1-catalogo', 780],
     ['21-produto-carrinho', 'produto-2-carrinho', 780],
     ['24-produto-resumo', 'produto-3-resumo', 780],
+    ['25-produto-de-sempre', 'produto-de-sempre', 780],
     ['30-painel-agenda', 'painel-agenda', 1800],
     ['33-painel-relatorios', 'painel-relatorios', 1800],
-    ['41-pedidos-lista', 'painel-pedidos', 1800],
     ['36-painel-mobile', 'painel-mobile', 780],
+    ['41-pedidos-lista', 'painel-pedidos', 1800],
+    ['45-painel-clientes', 'painel-clientes', 1800],
+    ['46-painel-cliente', 'painel-cliente', 1800],
+    ['47-painel-equipe', 'painel-equipe', 1800],
+    ['48-painel-comunicados', 'painel-comunicados', 1800],
+    ['52-painel-cobrancas', 'painel-cobrancas', 1800],
+    ['53-painel-novo-agendamento', 'painel-novo-agendamento', 1800],
 ]
 
 let total = 0

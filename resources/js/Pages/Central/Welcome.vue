@@ -14,6 +14,14 @@ import painelAgenda from '@/../images/vitrine/painel-agenda.webp'
 import painelRelatorios from '@/../images/vitrine/painel-relatorios.webp'
 import painelPedidos from '@/../images/vitrine/painel-pedidos.webp'
 import painelMobile from '@/../images/vitrine/painel-mobile.webp'
+import painelClientes from '@/../images/vitrine/painel-clientes.webp'
+import painelCliente from '@/../images/vitrine/painel-cliente.webp'
+import painelEquipe from '@/../images/vitrine/painel-equipe.webp'
+import painelComunicados from '@/../images/vitrine/painel-comunicados.webp'
+import painelCobrancas from '@/../images/vitrine/painel-cobrancas.webp'
+import painelNovoAgendamento from '@/../images/vitrine/painel-novo-agendamento.webp'
+import servicoDeSempre from '@/../images/vitrine/servico-de-sempre.webp'
+import produtoDeSempre from '@/../images/vitrine/produto-de-sempre.webp'
 import videoMp4 from '@/../images/vitrine/agendamento.mp4'
 import videoWebm from '@/../images/vitrine/agendamento.webm'
 import videoPoster from '@/../images/vitrine/agendamento-poster.webp'
@@ -34,7 +42,21 @@ const orderSteps = [
 const panels = [
     { key: 'agenda', label: 'Agenda do dia', body: 'Quem vem, a que horas e com quem. O dia inteiro numa tela.', image: painelAgenda },
     { key: 'pedidos', label: 'Pedidos', body: 'Cada pedido com os itens, o total e o endereço da entrega.', image: painelPedidos },
-    { key: 'relatorios', label: 'Relatórios', body: 'Atendimentos, cancelamentos e faturamento, sem planilha.', image: painelRelatorios },
+    { key: 'clientes', label: 'Clientes', body: 'Cada cliente com o histórico e quanto já gastou. Veja quem não vem há 30, 60 ou 90 dias e chame no WhatsApp com um toque.', image: painelClientes },
+    { key: 'equipe', label: 'Equipe', body: 'Cada pessoa com o próprio acesso. O barbeiro vê só a agenda dele, a recepção vê o dia inteiro, e configuração e dinheiro ficam só com você.', image: painelEquipe },
+    { key: 'comunicados', label: 'Comunicados', body: 'Recado para a equipe inteira ou para quem você escolher, com foto. Chega no celular de cada um, e você vê quem já leu.', image: painelComunicados },
+]
+
+const gestao = [
+    { key: 'agendar', label: 'Agenda pelo painel', body: 'Cliente pediu pelo WhatsApp ou no balcão? Você agenda em segundos, até pacote recorrente: toda quinta, por 8 semanas, pulando o que já está ocupado.', image: painelNovoAgendamento },
+    { key: 'receber', label: 'A receber', body: 'O que já foi feito e ainda não foi pago, com o valor na frente. Cobre pelo WhatsApp com a mensagem pronta e marque o pagamento: Pix, dinheiro ou cartão.', image: painelCobrancas },
+    { key: 'faturamento', label: 'Faturamento', body: 'Quanto entrou de verdade e quanto está previsto, no dia, na semana e no mês. Sem planilha e sem caderninho.', image: painelRelatorios },
+    { key: 'historico', label: 'Histórico do cliente', body: 'Quantas vezes veio, quanto gastou, quando foi a última visita e o que já está marcado.', image: painelCliente },
+]
+
+const regulars = [
+    { label: 'Por horário', image: servicoDeSempre },
+    { label: 'Sob encomenda', image: produtoDeSempre },
 ]
 
 const MOMENTOS = [0, 1.0, 2.2, 3.8]
@@ -79,11 +101,13 @@ const demoPoints = [
 const mode = ref('servicos')
 const stepIndex = ref(0)
 const panelKey = ref('agenda')
+const gestaoKey = ref('agendar')
 const paused = ref(false)
 
 const flow = computed(() => (mode.value === 'servicos' ? steps : orderSteps))
 const currentStep = computed(() => flow.value[Math.min(stepIndex.value, flow.value.length - 1)])
 const currentPanel = computed(() => panels.find((item) => item.key === panelKey.value) || panels[0])
+const currentGestao = computed(() => gestao.find((item) => item.key === gestaoKey.value) || gestao[0])
 
 let timer = null
 let observer = null
@@ -216,13 +240,28 @@ const features = [
     },
     {
         title: 'Cada pessoa com sua agenda',
-        body: 'Cinco barbeiros na mesma loja? Cada um com a própria agenda, sem um esbarrar no horário do outro.',
+        body: 'Cinco barbeiros na mesma loja? Cada um com a própria agenda e o próprio acesso, vendo só os horários dele.',
         icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
     },
     {
         title: 'Números do seu negócio',
         body: 'Atendimentos, cancelamentos e faturamento do dia, da semana e do mês. Sem planilha.',
         icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
+    },
+    {
+        title: 'O de sempre',
+        body: 'Quem volta repete o último atendimento ou pedido com um toque. Menos passos até confirmar, mais gente voltando.',
+        icon: 'M4 4v5h5M20 20v-5h-5M5.5 15a7 7 0 0 0 12.4 2.1M18.5 9A7 7 0 0 0 6.1 6.9',
+    },
+    {
+        title: 'Quem sumiu, você chama',
+        body: 'Veja quem não vem há 30, 60 ou 90 dias e chame no WhatsApp antes que vire cliente do concorrente.',
+        icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 10.5-4M18 15v3l2 1.5M22 18a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
+    },
+    {
+        title: 'Recado para a equipe',
+        body: 'Escala do feriado, preço novo, aviso importante: chega no celular de cada um, e você vê quem já leu.',
+        icon: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
     },
 ]
 
@@ -235,6 +274,7 @@ const modes = [
             'Horário de funcionamento por dia, com intervalo de almoço',
             'Pacote recorrente: a mesma pessoa, toda quinta, por 8 semanas',
             'Uma agenda para cada profissional e para cada unidade',
+            'Quem volta repete o de sempre com um toque',
         ],
     },
     {
@@ -245,6 +285,7 @@ const modes = [
             'Retirada ou entrega, com taxa e endereço',
             'Janela de entrega com limite de pedidos, não horário travado',
             'Pedido chega no painel com alerta sonoro na hora',
+            'Cliente repete o último pedido com um toque',
         ],
     },
 ]
@@ -457,6 +498,50 @@ const modes = [
         </section>
 
         <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
+            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10 grid lg:grid-cols-[1fr_auto] gap-10 items-center">
+                <div class="min-w-0">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Quem volta</p>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">O de sempre, com um toque</h2>
+                    <p class="text-zinc-400 mt-3 leading-relaxed">
+                        Na segunda vez, o seu cliente não começa do zero. O site lembra do aparelho e oferece
+                        o de sempre ou o da última vez: um toque escolhe tudo, e falta só o horário.
+                    </p>
+                    <ul class="mt-6 space-y-3">
+                        <li v-for="item in ['Sem senha e sem criar conta, como na primeira vez', 'Serviço, profissional e unidade, ou o carrinho inteiro, sempre com o preço de hoje', 'Aparelho compartilhado? Um toque em “Não é você?” e ele esquece']" :key="item" class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                            </svg>
+                            <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="flex gap-4 sm:gap-6 justify-center">
+                        <figure class="text-center">
+                            <div class="w-[140px] sm:w-[190px] rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
+                                <div class="rounded-[1.75rem] bg-black p-1">
+                                    <div class="overflow-hidden rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
+                                        <img :src="regulars[0].image" :alt="'O de sempre: ' + 'Por horário'" loading="lazy" class="w-full h-full object-cover object-top" />
+                                    </div>
+                                </div>
+                            </div>
+                            <figcaption class="text-xs text-zinc-500 mt-3">Por horário</figcaption>
+                        </figure>
+                        <figure class="text-center">
+                            <div class="w-[140px] sm:w-[190px] rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
+                                <div class="rounded-[1.75rem] bg-black p-1">
+                                    <div class="overflow-hidden rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
+                                        <img :src="regulars[1].image" :alt="'O de sempre: ' + 'Sob encomenda'" loading="lazy" class="w-full h-full object-cover object-top" />
+                                    </div>
+                                </div>
+                            </div>
+                            <figcaption class="text-xs text-zinc-500 mt-3">Sob encomenda</figcaption>
+                        </figure>
+                </div>
+            </div>
+        </section>
+
+        <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
             <div class="text-center max-w-2xl mx-auto mb-8">
                 <h2 class="text-2xl sm:text-3xl font-bold text-white">E do seu lado, um painel só</h2>
                 <p class="text-zinc-400 mt-2">{{ currentPanel.body }}</p>
@@ -499,6 +584,62 @@ const modes = [
             <p class="text-xs text-zinc-500 text-center mt-4 lg:hidden">
                 Arraste a imagem para o lado para ver a tela inteira.
             </p>
+        </section>
+
+        <section id="gestao" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Também é gestão</p>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Seu cliente ainda marca pelo WhatsApp? Tudo bem.</h2>
+                <p class="text-zinc-400 mt-3 leading-relaxed">
+                    Você agenda pelo painel e o Marcaí organiza o resto: a agenda de cada pessoa, quem ainda
+                    não pagou e quanto entrou no mês. O link para o cliente agendar sozinho fica para quando
+                    você quiser.
+                </p>
+            </div>
+
+            <div class="grid lg:grid-cols-[300px_1fr] gap-6 lg:gap-8 items-start">
+                <div class="space-y-2">
+                    <button
+                        v-for="item in gestao"
+                        :key="item.key"
+                        type="button"
+                        @click="gestaoKey = item.key"
+                        class="w-full text-left px-5 py-4 rounded-2xl border transition-all"
+                        :class="gestaoKey === item.key
+                            ? 'border-teal-500/60 bg-teal-500/10'
+                            : 'border-white/10 bg-transparent hover:bg-white/5'"
+                    >
+                        <span class="block font-bold text-white">{{ item.label }}</span>
+                        <span class="block text-sm text-zinc-400 mt-1 leading-relaxed">{{ item.body }}</span>
+                    </button>
+                </div>
+
+                <div class="min-w-0">
+                    <div class="overflow-x-auto lg:overflow-visible -mx-5 px-5 lg:mx-0 lg:px-0">
+                        <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50 min-w-[700px] lg:min-w-0">
+                            <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
+                                <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                                <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                                <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                            </div>
+                            <div class="relative aspect-[1400/875] bg-zinc-950">
+                                <img
+                                    v-for="item in gestao"
+                                    :key="item.key"
+                                    :src="item.image"
+                                    :alt="item.label"
+                                    loading="lazy"
+                                    class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500"
+                                    :class="gestaoKey === item.key ? 'opacity-100' : 'opacity-0'"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-xs text-zinc-500 text-center mt-4 lg:hidden">
+                        Arraste a imagem para o lado para ver a tela inteira.
+                    </p>
+                </div>
+            </div>
         </section>
 
         <section id="como-funciona" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
