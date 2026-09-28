@@ -6,13 +6,19 @@ use App\Enums\AnnouncementAudience;
 use App\Enums\UserRole;
 use App\Events\AnnouncementPublished;
 use App\Models\Announcement;
+use App\Models\AnnouncementAttachment;
 use App\Models\AnnouncementRecipient;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Support\BrazilianDate;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class AnnouncementService
 {
@@ -27,6 +33,7 @@ class AnnouncementService
             ->withCount([
                 'recipients',
                 'recipients as read_count' => fn ($query) => $query->whereNotNull('read_at'),
+                'attachments',
             ])
             ->orderByDesc('published_at')
             ->orderByDesc('id')
@@ -39,6 +46,7 @@ class AnnouncementService
             ->withCount([
                 'recipients',
                 'recipients as read_count' => fn ($query) => $query->whereNotNull('read_at'),
+                'attachments',
             ])
             ->findOrFail($id);
     }
@@ -53,33 +61,43 @@ class AnnouncementService
         $audience = AnnouncementAudience::from((int) $data['audience']);
         $recipients = $this->recipientsFor($tenant, $audience, $data);
 
-        $announcement = DB::transaction(function () use ($author, $tenant, $audience, $data, $recipients) {
-            $announcement = Announcement::create([
-                'tenant_id' => $tenant?->id,
-                'author_id' => $author->id,
-                'audience' => $audience,
-                'mode' => $tenant ? null : ($data['mode'] ?? null),
-                'title' => $data['title'],
-                'body' => $data['body'],
-                'link_url' => $data['link_url'] ?? null,
-                'link_label' => filled($data['link_url'] ?? null) ? ($data['link_label'] ?? null) : null,
-                'highlight' => (bool) ($data['highlight'] ?? false),
-                'published_at' => now(),
-            ]);
+        $stored = [];
 
-            $now = now();
+        try {
+            $announcement = DB::transaction(function () use ($author, $tenant, $audience, $data, $recipients, &$stored) {
+                $announcement = Announcement::create([
+                    'tenant_id' => $tenant?->id,
+                    'author_id' => $author->id,
+                    'audience' => $audience,
+                    'mode' => $tenant ? null : ($data['mode'] ?? null),
+                    'title' => $data['title'],
+                    'body' => $data['body'],
+                    'link_url' => $data['link_url'] ?? null,
+                    'link_label' => filled($data['link_url'] ?? null) ? ($data['link_label'] ?? null) : null,
+                    'highlight' => (bool) ($data['highlight'] ?? false),
+                    'published_at' => now(),
+                ]);
 
-            foreach ($recipients->chunk(500) as $chunk) {
-                AnnouncementRecipient::insert($chunk->map(fn ($recipient) => [
-                    'announcement_id' => $announcement->id,
-                    'user_id' => $recipient->id,
-                    'created_at' => $now,
-                    'updated_at' => $now,
-                ])->all());
-            }
+                $now = now();
 
-            return $announcement;
-        });
+                foreach ($recipients->chunk(500) as $chunk) {
+                    AnnouncementRecipient::insert($chunk->map(fn ($recipient) => [
+                        'announcement_id' => $announcement->id,
+                        'user_id' => $recipient->id,
+                        'created_at' => $now,
+                        'updated_at' => $now,
+                    ])->all());
+                }
+
+                $this->storeAttachments($announcement, $data['attachments'] ?? [], $stored);
+
+                return $announcement;
+            });
+        } catch (Throwable $e) {
+            Storage::disk(AnnouncementAttachment::DISK)->delete($stored);
+
+            throw $e;
+        }
 
         if ($recipients->isNotEmpty()) {
             AnnouncementPublished::dispatch(
@@ -95,6 +113,84 @@ class AnnouncementService
     public function delete(Announcement $announcement): void
     {
         $announcement->delete();
+    }
+
+    public function attachment(Announcement $announcement, int $id): AnnouncementAttachment
+    {
+        return $announcement->attachments()->whereKey($id)->firstOrFail();
+    }
+
+    public function attachmentResponse(AnnouncementAttachment $attachment): StreamedResponse
+    {
+        $disk = Storage::disk(AnnouncementAttachment::DISK);
+
+        abort_unless($disk->exists($attachment->path), 404);
+
+        return $disk->response($attachment->path, $attachment->original_name, [
+            'Content-Type' => $attachment->mime,
+            'Cache-Control' => 'private, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    public function formatAttachments(Announcement $announcement, string $prefix): array
+    {
+        return $announcement->attachments
+            ->map(fn (AnnouncementAttachment $attachment) => [
+                'id' => $attachment->id,
+                'name' => $attachment->original_name,
+                'mime' => $attachment->mime,
+                'url' => $prefix.'/'.$announcement->id.'/anexos/'.$attachment->id,
+            ])
+            ->values()
+            ->all();
+    }
+
+    public function purgeOrphanFiles(): int
+    {
+        $disk = Storage::disk(AnnouncementAttachment::DISK);
+        $ids = collect($disk->directories('announcements'))
+            ->map(fn (string $directory) => basename($directory))
+            ->filter(fn (string $id) => ctype_digit($id))
+            ->map(fn (string $id) => (int) $id);
+
+        if ($ids->isEmpty()) {
+            return 0;
+        }
+
+        $existing = Announcement::withTrashed()->whereKey($ids->all())->pluck('id')->all();
+        $orphans = $ids->diff($existing);
+
+        foreach ($orphans as $id) {
+            $disk->deleteDirectory($this->directory($id));
+        }
+
+        return $orphans->count();
+    }
+
+    protected function storeAttachments(Announcement $announcement, array $files, array &$stored): void
+    {
+        foreach (array_values($files) as $position => $file) {
+            if (! $file instanceof UploadedFile) {
+                continue;
+            }
+
+            $path = $file->store($this->directory($announcement->id), AnnouncementAttachment::DISK);
+            $stored[] = $path;
+
+            $announcement->attachments()->create([
+                'path' => $path,
+                'original_name' => Str::limit(basename((string) $file->getClientOriginalName()), 200, ''),
+                'mime' => (string) $file->getMimeType(),
+                'size' => (int) $file->getSize(),
+                'position' => $position,
+            ]);
+        }
+    }
+
+    protected function directory(int $announcementId): string
+    {
+        return 'announcements/'.$announcementId;
     }
 
     public function recipientsFor(?Tenant $tenant, AnnouncementAudience $audience, array $data = []): Collection
@@ -139,7 +235,7 @@ class AnnouncementService
     public function inbox(User $user, int $limit = self::INBOX_LIMIT): Collection
     {
         return $this->received($user)
-            ->with('tenant')
+            ->with(['tenant', 'attachments'])
             ->orderByDesc('announcements.published_at')
             ->orderByDesc('announcements.id')
             ->limit($limit)
@@ -153,7 +249,7 @@ class AnnouncementService
 
     public function findForRecipient(User $user, int $id): Announcement
     {
-        return $this->received($user)->with('tenant')->where('announcements.id', $id)->firstOrFail();
+        return $this->received($user)->with(['tenant', 'attachments'])->where('announcements.id', $id)->firstOrFail();
     }
 
     public function markRead(User $user, int $id): Announcement
@@ -172,7 +268,7 @@ class AnnouncementService
     public function highlightFor(User $user): ?Announcement
     {
         return $this->received($user)
-            ->with('tenant')
+            ->with(['tenant', 'attachments'])
             ->where('announcements.highlight', true)
             ->whereNull('announcement_recipients.read_at')
             ->orderByDesc('announcements.published_at')
@@ -184,7 +280,7 @@ class AnnouncementService
         $open = null;
 
         if (is_numeric($requested)) {
-            $open = $this->received($user)->with('tenant')->where('announcements.id', (int) $requested)->first();
+            $open = $this->received($user)->with(['tenant', 'attachments'])->where('announcements.id', (int) $requested)->first();
         }
 
         return [
@@ -208,6 +304,7 @@ class AnnouncementService
             'published_at' => $announcement->published_at?->toIso8601String(),
             'published_label' => BrazilianDate::dateTime($announcement->published_at),
             'read' => $announcement->getAttribute('read_at') !== null,
+            'attachments' => $this->formatAttachments($announcement, '/painel/avisos'),
         ];
     }
 

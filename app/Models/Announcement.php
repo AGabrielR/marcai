@@ -50,6 +50,11 @@ class Announcement extends Model
         return $this->hasMany(AnnouncementRecipient::class);
     }
 
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(AnnouncementAttachment::class)->orderBy('position')->orderBy('id');
+    }
+
     public function scopePlatform(Builder $query): Builder
     {
         return $query->whereNull('tenant_id');

@@ -1161,6 +1161,38 @@ Corpo em texto puro com `whitespace-pre-line` — **nunca** `v-html`, que abriri
 O link passa por `App\Rules\SafeLink`: caminho relativo (`/painel/...`, sem `//` nem `/\`) ou
 `https://`. Relativo vira `<Link>` do Inertia; `https` abre em outra aba com `rel="noopener noreferrer"`.
 
+### Imagens anexadas
+
+Até **4 imagens** por comunicado — JPG, PNG, WEBP ou GIF (print de tela, foto, GIF animado), **4 MB
+cada** (`StoreAnnouncementRequest::MAX_ATTACHMENTS` / `MAX_ATTACHMENT_KB`). Os números cabem no
+`post_max_size = 20M` do `php.prod.ini`; aumentar um sem o outro faz o upload morrer antes do Laravel.
+Tabela `announcement_attachments`, componente `AttachmentPicker.vue` no formulário e
+`AnnouncementAttachments.vue` na modal e nos detalhes.
+
+- **O arquivo fica no disco `local` (privado), nunca no `public`.** Print de tela de um negócio é dado
+  dele; em `/storage/...` qualquer um com o link abriria. Três rotas servem o arquivo, cada uma com a
+  mesma pergunta de acesso da tela correspondente:
+
+  | Rota | Quem | Confere |
+  |---|---|---|
+  | `/painel/avisos/{id}/anexos/{anexo}` | quem recebeu | `findForRecipient()` — 404 para quem não é destinatário |
+  | `/painel/comunicados/{id}/anexos/{anexo}` | o dono que enviou | `findOrFail($id, $tenant)` |
+  | `/admin/comunicados/{id}/anexos/{anexo}` | o administrador | grupo `admin` (vendedor 403) |
+
+  O anexo é buscado **dentro** do comunicado (`attachment($announcement, $id)`): o id de um anexo de
+  outro comunicado dá 404.
+- **SVG não entra** (`mimes`, não `image`): SVG carrega script. A resposta leva o `mime` detectado pelo
+  conteúdo no upload, `X-Content-Type-Options: nosniff` e `Cache-Control: private`.
+- Comunicado removido (soft) some com as imagens para quem recebeu, porque `received()` respeita o soft
+  delete. **O `marcai:purgar` apaga os arquivos** varrendo `announcements/{id}` cujo comunicado não existe
+  mais (`purgeOrphanFiles()`) — assim cobre tanto o comunicado purgado quanto o que sumiu em cascata
+  quando um **negócio** foi apagado em definitivo, caso em que nenhum evento de model roda.
+- Se a gravação falhar no meio do `publish()`, os arquivos já salvos são apagados antes de relançar o erro.
+- Push e toast **não** levam imagem: o aviso chama para abrir, e a modal carrega do servidor.
+
+`\n` digitado (barra e n) vira quebra de linha em `prepareForValidation()`. Pelo formulário a quebra
+sempre foi real; a barra literal aparece quando o texto vem colado de outro lugar ou de script.
+
 ## Agendar uma apresentação pela própria landing
 
 O interessado marca a demonstração **usando o sistema**, não um formulário: a landing aponta para
@@ -1758,7 +1790,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **14 links**, `--brand` chega na tela, as 13 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar |
+| `panel.spec.js` | o menu lateral do dono tem **14 links**, `--brand` chega na tela, as 13 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
 | `admin.spec.js` | as 7 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta) |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
 

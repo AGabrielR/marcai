@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { closeAnnouncement, currentAnnouncement, openOnce } from '@/announcements'
+import AnnouncementAttachments from '@/Components/AnnouncementAttachments.vue'
 
 const page = usePage()
 const announcement = computed(() => currentAnnouncement.value)
@@ -95,6 +96,7 @@ onBeforeUnmount(() => {
 
                 <div class="overflow-y-auto px-5 sm:px-6 pb-4">
                     <p class="text-sm text-zinc-700 leading-relaxed whitespace-pre-line break-words">{{ announcement.body }}</p>
+                    <AnnouncementAttachments :attachments="announcement.attachments || []" class="mt-4" />
                 </div>
 
                 <div class="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 px-5 sm:px-6 py-4 border-t border-zinc-100 shrink-0">

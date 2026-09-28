@@ -5,6 +5,7 @@ import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
+import AttachmentPicker from '@/Components/AttachmentPicker.vue'
 
 const props = defineProps({
     audiences: { type: Array, default: () => [] },
@@ -19,6 +20,7 @@ const form = useForm({
     link_url: '',
     link_label: '',
     highlight: false,
+    attachments: [],
 })
 
 function submit() {
@@ -62,6 +64,11 @@ function submit() {
                             <TextInput v-model="form.link_label" maxlength="40" placeholder="Ex: Conhecer" />
                             <InputError :message="form.errors.link_label" />
                         </div>
+                    </div>
+
+                    <div>
+                        <InputLabel value="Imagens (opcional)" />
+                        <AttachmentPicker v-model="form.attachments" :errors="form.errors" />
                     </div>
                 </section>
             </div>

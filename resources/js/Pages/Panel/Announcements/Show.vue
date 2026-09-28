@@ -2,6 +2,7 @@
 import { Head, Link } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import AnnouncementAttachments from '@/Components/AnnouncementAttachments.vue'
 
 defineProps({
     announcement: { type: Object, required: true },
@@ -19,6 +20,7 @@ defineProps({
                 <p v-if="announcement.link_url" class="text-xs text-zinc-500 mt-4 break-all">
                     Botão "{{ announcement.link_label || 'Abrir' }}" → {{ announcement.link_url }}
                 </p>
+                <AnnouncementAttachments :attachments="announcement.attachments" class="mt-5" />
             </section>
 
             <section class="space-y-2.5">

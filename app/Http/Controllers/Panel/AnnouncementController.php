@@ -16,6 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AnnouncementController extends Controller
 {
@@ -67,6 +68,7 @@ class AnnouncementController extends Controller
                 'body' => $announcement->body,
                 'link_url' => $announcement->link_url,
                 'link_label' => $announcement->link_label,
+                'attachments' => $this->announcements->formatAttachments($announcement, '/painel/comunicados'),
             ],
             'readers' => $this->announcements->readers($announcement)->map(fn (AnnouncementRecipient $recipient) => [
                 'id' => $recipient->id,
@@ -74,6 +76,13 @@ class AnnouncementController extends Controller
                 'read_at' => BrazilianDate::dateTime($recipient->read_at),
             ])->values(),
         ]);
+    }
+
+    public function attachment(int $announcement, int $attachment): StreamedResponse
+    {
+        $found = $this->announcements->findOrFail($announcement, $this->context->currentOrFail());
+
+        return $this->announcements->attachmentResponse($this->announcements->attachment($found, $attachment));
     }
 
     public function destroy(int $announcement): RedirectResponse
@@ -96,6 +105,7 @@ class AnnouncementController extends Controller
             'published_at' => BrazilianDate::dateTime($announcement->published_at),
             'recipients' => (int) $announcement->recipients_count,
             'read' => (int) $announcement->read_count,
+            'attachments_count' => (int) $announcement->attachments_count,
         ];
     }
 }

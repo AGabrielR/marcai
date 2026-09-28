@@ -49,6 +49,7 @@ function destroy(announcement) {
                     <p class="text-xs text-zinc-400 mt-0.5">
                         {{ announcement.audience }}<span v-if="announcement.mode"> · só {{ announcement.mode.toLowerCase() }}</span>
                         · {{ announcement.published_at }}
+                        <span v-if="announcement.attachments_count"> · {{ announcement.attachments_count === 1 ? '1 imagem' : `${announcement.attachments_count} imagens` }}</span>
                     </p>
                 </Link>
 

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Services\AnnouncementService;
 use App\Services\CustomerService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ class PurgeDeletedRecords extends Command
     protected array $models = [
         \App\Models\Customer::class,
         \App\Models\AnnouncementRecipient::class,
+        \App\Models\AnnouncementAttachment::class,
         \App\Models\Announcement::class,
         \App\Models\Appointment::class,
         \App\Models\AppointmentItem::class,
@@ -59,6 +61,14 @@ class PurgeDeletedRecords extends Command
 
             if (! $simulating) {
                 $query->forceDelete();
+            }
+        }
+
+        if (! $simulating) {
+            $folders = app(AnnouncementService::class)->purgeOrphanFiles();
+
+            if ($folders > 0) {
+                $this->line("  Pastas de anexos de comunicados apagados: {$folders}");
             }
         }
 

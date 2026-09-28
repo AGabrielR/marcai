@@ -83,6 +83,7 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::get('/comunicados/novo', [AdminAnnouncementController::class, 'create'])->name('announcements.create');
     Route::post('/comunicados', [AdminAnnouncementController::class, 'store'])->name('announcements.store');
     Route::get('/comunicados/{announcement}', [AdminAnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
+    Route::get('/comunicados/{announcement}/anexos/{attachment}', [AdminAnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.attachment');
     Route::delete('/comunicados/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy');
 
     Route::post('/clientes/{tenant}/entrar', [ImpersonationController::class, 'start'])->name('tenants.impersonate');
@@ -154,6 +155,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
 
     Route::get('/avisos/{announcement}', [ReceivedAnnouncementController::class, 'open'])->whereNumber('announcement')->name('announcements.open');
     Route::post('/avisos/{announcement}/lido', [ReceivedAnnouncementController::class, 'read'])->whereNumber('announcement')->name('announcements.read');
+    Route::get('/avisos/{announcement}/anexos/{attachment}', [ReceivedAnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.received.attachment');
 
     Route::middleware('tenant.owner')->group(function () {
         Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
@@ -215,6 +217,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/comunicados/novo', [AnnouncementController::class, 'create'])->name('announcements.create');
         Route::post('/comunicados', [AnnouncementController::class, 'store'])->name('announcements.store');
         Route::get('/comunicados/{announcement}', [AnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
+        Route::get('/comunicados/{announcement}/anexos/{attachment}', [AnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.attachment');
         Route::delete('/comunicados/{announcement}', [AnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy');
 
         Route::get('/equipe', [TeamController::class, 'index'])->name('team.index');

@@ -138,6 +138,49 @@ test.describe('painel do cliente', () => {
         expect(errors).toEqual([])
     })
 
+    test('o dono anexa imagens e o funcionario as ve na modal', async ({ page, browser }) => {
+        const title = `Print de teste ${Math.random().toString(36).slice(2, 8)}`
+        const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64')
+        const gif = Buffer.from('R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', 'base64')
+
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/comunicados/novo'), { waitUntil: 'networkidle' })
+        await page.getByPlaceholder(/Ex:/).first().fill(title)
+        await page.locator('textarea').fill('Linha um\nLinha dois')
+        await page.locator('[data-attachment-input]').setInputFiles([
+            { name: 'tabela.png', mimeType: 'image/png', buffer: png },
+            { name: 'animacao.gif', mimeType: 'image/gif', buffer: gif },
+        ])
+        await expect(page.locator('[data-attachment-preview]')).toHaveCount(2)
+        await page.getByRole('button', { name: 'Enviar', exact: true }).click()
+        await expect(page).toHaveURL(/\/painel\/comunicados$/)
+
+        const staff = await browser.newContext({ viewport: { width: 375, height: 812 } })
+        const staffPage = await staff.newPage()
+        const errors = watchForErrors(staffPage)
+
+        await signIn(staffPage, tenant('barbearia'), 'rodrigo@agenda.local')
+        await staffPage.locator('header button[title*="otificações"]').click()
+        await staffPage.locator('[data-announcement]').filter({ hasText: title }).click()
+
+        const images = staffPage.locator('[data-announcement-modal] [data-announcement-attachments] img')
+
+        await expect(images).toHaveCount(2)
+
+        for (const image of await images.all()) {
+            await expect.poll(() => image.evaluate((node) => node.complete && node.naturalWidth), 'a imagem do anexo nao carregou').toBeGreaterThan(0)
+        }
+
+        await expect(staffPage.locator('[data-announcement-modal]')).toContainText('Linha dois')
+        await expectNoSideScroll(staffPage)
+        expect(errors).toEqual([])
+        await staff.close()
+
+        page.once('dialog', (dialog) => dialog.accept())
+        await page.locator('.surface-row').filter({ hasText: title }).getByTitle('Remover comunicado').click()
+        await expect(page.getByText(title)).toHaveCount(0)
+    })
+
     test('o funcionario toma 403 nas telas do dono, sem redirect', async ({ page }) => {
         await signIn(page, tenant('barbearia'), 'rodrigo@agenda.local')
 
