@@ -1,7 +1,9 @@
 <script setup>
 import PhoneInput from '@/Components/PhoneInput.vue'
-import { computed, ref, watch } from 'vue'
-import { Head, useForm } from '@inertiajs/vue3'
+import { computed, onMounted, ref, watch } from 'vue'
+import { Head, router, useForm } from '@inertiajs/vue3'
+import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
+import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatPrice } from '@/format'
 import { readableOn } from '@/contrast'
@@ -17,6 +19,8 @@ const props = defineProps({
     selectedService: { type: Number, default: null },
     selectedDate: { type: String, default: '' },
     schedule: { type: Object, default: () => ({}) },
+    returning: { type: Object, default: null },
+    claimPending: { type: Boolean, default: false },
 })
 
 const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -297,8 +301,69 @@ watch(date, (value) => {
     }
 })
 
+async function applyShortcut(shortcut) {
+    if (shortcut.location) {
+        locationId.value = shortcut.location.id
+        form.location_id = shortcut.location.id
+    }
+
+    if (shortcut.professional) {
+        professionalId.value = shortcut.professional.id
+        form.professional_id = shortcut.professional.id
+    } else if (team.value.length === 1) {
+        professionalId.value = team.value[0].id
+        form.professional_id = team.value[0].id
+    }
+
+    serviceId.value = shortcut.service.id
+    form.service_id = shortcut.service.id
+    date.value = ''
+    form.scheduled_date = ''
+    form.start_time = ''
+    slots.value = []
+
+    await loadCalendar(shortcut.service.id)
+
+    const missing = flow.value.find((key) =>
+        (key === 'location' && !locationId.value) || (key === 'professional' && !professionalId.value)
+    )
+
+    step.value = flow.value.indexOf(missing || 'date') + 1
+}
+
+function prefillContact() {
+    if (!props.returning) {
+        clearContact()
+
+        return
+    }
+
+    const contact = loadContact()
+
+    if (contact) {
+        form.customer_name = contact.name
+        form.customer_phone = contact.phone
+        form.customer_email = contact.email
+    }
+}
+
+onMounted(() => {
+    prefillContact()
+
+    if (props.claimPending) {
+        router.post('/atalho/confirmar', {}, { preserveScroll: true, onSuccess: prefillContact })
+    }
+})
+
 function submit() {
-    form.post('/agendar', { preserveScroll: true })
+    form.post('/agendar', {
+        preserveScroll: true,
+        onSuccess: () => saveContact({
+            name: form.customer_name,
+            phone: form.customer_phone,
+            email: form.customer_email,
+        }),
+    })
 }
 </script>
 
@@ -327,6 +392,8 @@ function submit() {
         </div>
 
         <template v-else>
+            <ReturningShortcuts v-if="step === 1 && returning" :returning="returning" @apply="applyShortcut" />
+
             <section v-if="stepKey === 'professional'" class="pt-5 space-y-2.5">
                 <p class="text-sm text-zinc-400 pb-1">Com quem você quer ser atendido?</p>
 
@@ -592,7 +659,7 @@ function submit() {
                 </button>
 
                 <p class="text-[11px] text-zinc-400 text-center mt-3 leading-relaxed">
-                    Seus dados são usados só para este atendimento.
+                    Seus dados são usados para este atendimento, e este aparelho passa a lembrar de você.
                     <a href="/privacidade" target="_blank" rel="noopener" class="underline hover:text-zinc-600">Como tratamos seus dados</a>.
                 </p>
             </div>

@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Services\AnnouncementService;
+use App\Services\CustomerDeviceService;
 use App\Services\CustomerService;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Model;
@@ -40,6 +41,14 @@ class PurgeDeletedRecords extends Command
         $this->line(($simulating ? 'Simulando' : 'Eliminando')." o que foi excluído antes de {$cutoff->format('d/m/Y H:i')}");
 
         $total = 0;
+
+        if (! $simulating) {
+            $devices = app(CustomerDeviceService::class)->purgeExpired();
+
+            if ($devices > 0) {
+                $this->line("  Aparelhos lembrados vencidos ou de clientes removidos: {$devices}");
+            }
+        }
 
         $customers = $this->trashedBefore(\App\Models\Customer::class, $cutoff)->pluck('id')->all();
 

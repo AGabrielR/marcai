@@ -47,6 +47,70 @@ test.describe('telas publicas', () => {
         expect(errors).toEqual([])
     })
 
+    test('quem volta no mesmo aparelho repete o da ultima vez', async ({ page, browser }) => {
+        const errors = watchForErrors(page)
+        const name = `Fumaca ${Math.random().toString(36).slice(2, 7)}`
+        const hasSlots = async () => /\b\d{2}:\d{2}\b/.test(await page.locator('main').innerText())
+        const pickSlotAndContinue = async () => {
+            await page.locator('main button:not([disabled])').filter({ hasText: /^\s*\d{2}:\d{2}\s*$/ }).first().click()
+            await page.getByRole('button', { name: 'Continuar' }).click()
+        }
+
+        await page.setViewportSize({ width: 375, height: 812 })
+        await page.goto(tenant('barbearia', '/'), { waitUntil: 'networkidle' })
+        await expect(page.locator('[data-returning]')).toHaveCount(0)
+
+        for (let step = 0; step < 6 && !(await hasSlots()); step++) {
+            await page.locator('main button:not([disabled])').first().click()
+            await page.waitForTimeout(700)
+        }
+
+        await pickSlotAndContinue()
+
+        const service = (await page.locator('main section p.font-semibold').first().innerText()).trim()
+
+        await page.locator('input[autocomplete="name"]').fill(name)
+        await page.locator('input[autocomplete="tel"]').fill('67991234567')
+        await page.getByRole('button', { name: 'Confirmar agendamento' }).click()
+
+        await expect(page).toHaveURL(/\/agendamento\//)
+        await expect(page.locator('[data-device-notice]')).toBeVisible()
+
+        await page.goto(tenant('barbearia', '/'), { waitUntil: 'networkidle' })
+
+        const shortcut = page.locator('[data-shortcut="last"]')
+
+        await expect(shortcut, 'o aparelho que acabou de agendar nao foi reconhecido').toBeVisible()
+        await expect(page.locator('[data-returning]')).toContainText(`Oi, ${name.split(' ')[0]}!`)
+        await expect(shortcut).toContainText(service)
+
+        await shortcut.click()
+        await expect(page.getByText('Data', { exact: true }), 'o atalho nao levou direto para a escolha do dia').toBeVisible()
+
+        await page.locator('main .grid button:not([disabled])').first().click()
+        await expect.poll(hasSlots, { message: 'o atalho nao chegou a oferecer horario' }).toBe(true)
+        await pickSlotAndContinue()
+
+        await expect(page.locator('main section p.font-semibold').first()).toHaveText(service)
+        await expect(page.locator('input[autocomplete="name"]')).toHaveValue(name)
+        await expect(page.locator('input[autocomplete="tel"]')).toHaveValue('(67) 99123-4567')
+        await expectNoSideScroll(page)
+
+        const stranger = await browser.newContext({ viewport: { width: 375, height: 812 } })
+        const other = await stranger.newPage()
+
+        await other.goto(tenant('barbearia', '/'), { waitUntil: 'networkidle' })
+        await expectRendered(other)
+        await expect(other.locator('[data-returning]'), 'outro aparelho, sem cookie, viu o atalho').toHaveCount(0)
+        await stranger.close()
+
+        await page.goto(tenant('barbearia', '/'), { waitUntil: 'networkidle' })
+        await page.locator('[data-forget-device]').click()
+        await expect(page.locator('[data-returning]'), '"Nao e voce?" nao esqueceu o aparelho').toHaveCount(0)
+
+        expect(errors).toEqual([])
+    })
+
     test('as paginas legais abrem nos dois contextos', async ({ page }) => {
         for (const url of [central('/termos'), central('/privacidade'), tenant('barbearia', '/privacidade')]) {
             const response = await page.goto(url, { waitUntil: 'networkidle' })

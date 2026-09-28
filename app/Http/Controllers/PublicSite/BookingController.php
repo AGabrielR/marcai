@@ -6,14 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Enums\FulfillmentType;
 use App\Http\Requests\Appointment\StoreAppointmentRequest;
 use App\Http\Requests\Order\StoreOrderRequest;
+use App\Models\Appointment;
 use App\Models\Location;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\Tenant;
 use App\Services\AppointmentService;
 use App\Services\LocationService;
 use App\Services\OrderService;
 use App\Services\ProfessionalService;
 use App\Services\AvailabilityService;
+use App\Services\CustomerDeviceService;
 use App\Services\ServiceService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +35,7 @@ class BookingController extends Controller
         protected AvailabilityService $availability,
         protected AppointmentService $appointments,
         protected OrderService $orders,
+        protected CustomerDeviceService $devices,
     ) {}
 
     public function index(Request $request): Response
@@ -50,6 +54,10 @@ class BookingController extends Controller
         $professional = $team->count() === 1 ? $team->first() : null;
 
         $date = $request->string('date')->toString() ?: now($tenant->timezone)->toDateString();
+
+        $device = $this->devices->recognize($tenant, $request->cookie(CustomerDeviceService::COOKIE));
+        $returning = $device ? $this->devices->welcome($tenant, $device) : null;
+        $claimPending = $request->session()->has(DeviceController::CLAIM_KEY);
 
         if ($tenant->sellsProducts()) {
             return Inertia::render('PublicSite/Order', [
@@ -80,6 +88,8 @@ class BookingController extends Controller
                     'min_notice_minutes' => $tenant->min_notice_minutes,
                     'max_advance_days' => $tenant->max_advance_days,
                 ],
+                'returning' => $returning,
+                'claimPending' => $claimPending,
             ]);
         }
 
@@ -119,6 +129,8 @@ class BookingController extends Controller
                 'min_notice_minutes' => $tenant->min_notice_minutes,
                 'max_advance_days' => $tenant->max_advance_days,
             ],
+            'returning' => $returning,
+            'claimPending' => $claimPending,
         ]);
     }
 
@@ -159,13 +171,13 @@ class BookingController extends Controller
 
     public function store(StoreAppointmentRequest $request): RedirectResponse
     {
-        abort_if($this->context->currentOrFail()->sellsProducts(), 404);
+        $tenant = $this->context->currentOrFail();
 
-        $appointment = $this->appointments->create($request->validated());
+        abort_if($tenant->sellsProducts(), 404);
 
-        return redirect()
-            ->route('booking.confirmation', $appointment->code)
-            ->with('success', 'Agendamento confirmado!');
+        $appointment = $this->appointments->book($tenant, $request->validated());
+
+        return $this->confirmed($request, $tenant, $appointment, 'Agendamento confirmado!');
     }
 
     public function storeOrder(StoreOrderRequest $request): RedirectResponse
@@ -174,9 +186,7 @@ class BookingController extends Controller
 
         $order = $this->orders->place($tenant, $request->validated());
 
-        return redirect()
-            ->route('booking.confirmation', $order->code)
-            ->with('success', 'Pedido recebido!');
+        return $this->confirmed($request, $tenant, $order, 'Pedido recebido!');
     }
 
     public function confirmation(string $code): Response
@@ -190,6 +200,22 @@ class BookingController extends Controller
         return Inertia::render('PublicSite/Confirmation', [
             'appointment' => $this->appointments->format($appointment),
             'canReview' => $this->context->currentOrFail()->usesReviews() && ! $appointment->review()->exists(),
+            'remembered' => $this->devices->remembers(
+                $this->context->currentOrFail(),
+                request()->cookie(CustomerDeviceService::COOKIE),
+                $appointment
+            ),
         ]);
+    }
+
+    protected function confirmed(Request $request, Tenant $tenant, Appointment $appointment, string $message): RedirectResponse
+    {
+        $response = redirect()
+            ->route('booking.confirmation', $appointment->code)
+            ->with('success', $message);
+
+        $cookie = $this->devices->rememberBooking($tenant, $appointment, $request->cookie(CustomerDeviceService::COOKIE));
+
+        return $cookie ? $response->withCookie($cookie) : $response;
     }
 }

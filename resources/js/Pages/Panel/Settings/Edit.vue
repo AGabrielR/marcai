@@ -23,6 +23,7 @@ const props = defineProps({
 
 const page = usePage()
 const businessName = computed(() => page.props.tenant?.name || 'seu negócio')
+const shortcutOrigin = typeof window === 'undefined' ? '' : window.location.origin
 
 const activeTab = ref('hours')
 
@@ -43,6 +44,7 @@ const whatsappPreview = computed(() => {
         '{hora}': '14:00',
         '{local}': 'Unidade Centro',
         '{codigo}': 'IA80VEKL',
+        '{atalho}': `${shortcutOrigin}/atalho/123?v=0&expires=...`,
     }
 
     return Object.entries(values)

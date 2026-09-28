@@ -85,7 +85,7 @@ return [
         'document' => env('APP_LEGAL_DOCUMENT'),
         'email' => env('APP_LEGAL_EMAIL'),
         'city' => env('APP_LEGAL_CITY'),
-        'updated_at' => env('APP_LEGAL_UPDATED_AT', '2026-09-25'),
+        'updated_at' => env('APP_LEGAL_UPDATED_AT', '2026-09-28'),
     ],
 
     /*

@@ -31,6 +31,7 @@ use App\Http\Controllers\Panel\ServiceController;
 use App\Http\Controllers\Panel\SettingsController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\PublicSite\BookingController;
+use App\Http\Controllers\PublicSite\DeviceController;
 use App\Http\Controllers\PublicSite\ReviewController as PublicReviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -135,6 +136,9 @@ Route::middleware('tenant')->group(function () {
     Route::post('/agendar', [BookingController::class, 'store'])->name('booking.store');
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->name('order.store');
     Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->name('booking.confirmation');
+    Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:20,1')->name('device.forget');
+    Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:20,1')->name('shortcut.link');
+    Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:20,1')->name('shortcut.claim');
     Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->name('review.create');
     Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->name('review.store');
 });

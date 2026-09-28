@@ -55,6 +55,7 @@ class CustomerService
     public function delete(Customer $customer): void
     {
         $customer->delete();
+        app(CustomerDeviceService::class)->revokeFor($customer);
     }
 
     public function resolve(Tenant $tenant, ?string $phone, ?string $name, ?string $email = null): ?Customer

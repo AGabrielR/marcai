@@ -110,6 +110,9 @@ public function delete(Model $m): void
 - **`ErrorReport` também não usa `SoftDeletes`**, pelo mesmo motivo do índice (`fingerprint` é
   `unique`) e porque a retenção de 30 dias precisa apagar de verdade. Registro de erro é dado
   operacional, não de negócio. Ver *Monitoramento de erros*.
+- **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
+  ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
+  navegador, como o push. Ver *O de sempre*.
 - Enums direto no `$casts`
 - Slugs gerados no Service via `Str::slug()`, com desambiguação por sufixo numérico. Nunca exponha
   campo de slug editável para o usuário final — só o administrador escolhe o subdomínio do cliente.
@@ -323,7 +326,7 @@ quem envia é o dono do negócio, com um toque. Zero custo, zero aprovação de 
 | `linkFor($appointment)` | `https://wa.me/<telefone>?text=<mensagem>` ou `null` |
 
 Placeholders aceitos: `{cliente}`, `{negocio}`, `{servico}`, `{data}`, `{hora}`, `{local}`,
-`{codigo}`. Ao adicionar um novo, atualize **três** lugares: a constante `PLACEHOLDERS`, o
+`{codigo}`, `{atalho}` (link pessoal, ver *O de sempre*). Ao adicionar um novo, atualize **três** lugares: a constante `PLACEHOLDERS`, o
 `forAppointment()` e o `whatsappPreview` de `Settings/Edit.vue` — a pré-visualização é calculada no
 front e precisa bater com o back.
 
@@ -1041,6 +1044,9 @@ no servidor, depois do envio, e `AppointmentService::format()` — que alimenta 
 `CustomerController`, nunca pelo `format()`. `CustomerTest::test_the_public_pages_never_show_customer_data`
 trava isso com alguém digitando o telefone de outra pessoa.
 
+O único reconhecimento que a página pública faz é **pelo aparelho** (cookie), nunca pelo telefone — e
+mesmo o aparelho só enxerga o que foi agendado **nele**. Ver *O de sempre*.
+
 ### Tela e regras de consulta
 
 `/painel/clientes` é **só do dono** (grupo `tenant.owner`): a base de clientes é o dado mais sensível
@@ -1090,6 +1096,89 @@ Preço, status e datas ficam: o faturamento não muda. `customer_name`/`customer
 `NOT NULL` de propósito — anular exigiria revisar todo leitor dessas colunas. "Removido" passa pelo
 mutator (`Phone::format()` devolve o próprio texto quando não há dígito) e o `wa.me` não monta link
 para ele. **Não use string vazia**: o `format()` a transforma em `null` e o `NOT NULL` estoura.
+
+## O de sempre (aparelho lembrado)
+
+Quem volta para agendar ou pedir **no mesmo aparelho** vê, no primeiro passo do assistente, até dois
+atalhos: **"Repetir o da última vez"** (o último não cancelado) e **"O de sempre"** (a combinação mais
+frequente entre os últimos 10, só se aconteceu 2+ vezes e é diferente do último). Um toque preenche
+serviço, profissional e unidade — ou o carrinho com as quantidades e a unidade — e pula para a data
+(ou para "Como receber", quando o negócio entrega: o endereço nunca é lembrado). **A ordem dos passos
+não muda**, e quem é novo não vê nada diferente.
+
+| Peça | Papel |
+|---|---|
+| `customer_devices` | `customer_id`, `token_hash` (sha256, `unique`), `trusted`, `last_used_at`, `expires_at` |
+| `appointments.customer_device_id` | de qual aparelho veio o agendamento (`nullOnDelete`) |
+| `customers.shortcut_link_version` | torna o link pessoal de uso único |
+| `CustomerDeviceService` | emitir, reconhecer, esquecer, montar os atalhos, link pessoal |
+| `PublicSite\DeviceController` | "Não é você?" e as duas rotas do link pessoal |
+| `ReturningShortcuts.vue` | os atalhos no primeiro passo de `Booking.vue` e `Order.vue` |
+| `resources/js/remembered.js` | nome, telefone e e-mail no `localStorage` do próprio aparelho |
+
+### A regra que não pode quebrar: o aparelho só vê o que foi feito nele
+
+O cookie é emitido depois de `book()`/`place()` pelo site, para o cliente resolvido **pelo telefone
+digitado**. Se o atalho mostrasse o histórico inteiro desse cliente, bastaria agendar com o telefone de
+outra pessoa para ganhar um aparelho "reconhecido" como ela e ver o primeiro nome e o que ela contrata.
+Por isso existem dois tipos de aparelho:
+
+| Aparelho | Como nasce | Atalhos e nome vêm de |
+|---|---|---|
+| `trusted = false` | agendamento ou pedido pelo site | **só** os agendamentos com `customer_device_id` deste aparelho; nome = o digitado neles |
+| `trusted = true` | link pessoal que o **dono** mandou pelo WhatsApp | o histórico do cliente naquele negócio; nome = o do cadastro |
+
+`CustomerDeviceTest::test_typing_someone_elses_phone_never_reveals_their_history` trava isso. Não troque
+o filtro por `customer_id` sozinho.
+
+### Cookie e token
+
+- `marcai_aparelho`: `httpOnly`, `secure`, `SameSite=Lax`, 180 dias, **por host** (domínio nulo; o
+  `SESSION_DOMAIN` vazio garante que cada negócio tem o seu). O servidor guarda **só o hash**.
+- `recognize()` confere validade **e** que o cliente do token é do tenant do `TenantContext`: cookie de
+  outro negócio nunca vale, nem para ser esquecido.
+- O token é emitido **no controller público** (`BookingController::confirmed()`), não dentro do
+  `book()`: criação pelo painel (`RecurrenceService`) nunca emite. Caminho novo de criação pelo site
+  precisa chamar `rememberBooking()`.
+- Mesmo cliente de novo: renova o prazo do mesmo token. Telefone de outra pessoa no mesmo aparelho:
+  o token anterior é apagado e nasce outro — aparelho compartilhado fica com quem agendou por último.
+- Remover o cliente (`CustomerService::delete`) apaga os aparelhos na hora. O `marcai:purgar` apaga os
+  vencidos e os de cliente removido.
+
+### O que vai para o navegador
+
+A prop `returning` leva **só** `first_name` e, em cada atalho, `service`/`professional`/`location`
+(id e nome) ou `items` (id, nome, quantidade), com o **preço de hoje** e `warnings`. Nunca telefone,
+e-mail, datas, observações nem histórico. Nome e telefone chegam preenchidos no passo de dados porque
+o **próprio navegador** guardou o que a pessoa digitou (`remembered.js`, `localStorage`); o servidor não
+devolve esses dados. Sem `returning`, o front apaga o que tiver guardado.
+
+Item que não existe mais ou está inativo cai fora com um aviso curto; sem serviço (ou sem nenhum
+produto) o atalho some. Profissional que não faz mais o serviço (catálogo, "lista vazia = tudo") ou não
+atende mais na unidade também cai fora. O atalho **só preenche escolhas**: dia e horário continuam
+vindo do `AvailabilityService` pelo fluxo de sempre, e o `book()` reconfere tudo dentro do lock.
+
+### Recusa: esquecer depois, não desmarcar antes
+
+Não há checkbox no formulário — a mesma razão de não haver checkbox de consentimento no agendamento
+(*Paginas legais e LGPD*), e quem é novo não pode perceber diferença. A confirmação avisa
+("Da próxima vez, este aparelho lembra de você") com **"Não lembrar"**, e o primeiro passo tem **"Não
+é você?"**. Os dois apagam o token no servidor, o cookie e o `localStorage` na hora.
+
+### Link pessoal: `{atalho}`, de uso único
+
+Para quem foi agendado pelo painel e nunca usou o site. O placeholder monta
+`/atalho/{customer}?v={versão}&expires=…&signature=…` (assinatura **relativa**, 30 dias), só quando o
+modelo do negócio usa `{atalho}` — senão nem consulta o cliente. **Não está no modelo padrão**: o dono
+decide se manda.
+
+- **Uso único**: abrir incrementa `customers.shortcut_link_version`, e todos os links já enviados para
+  aquele cliente morrem. Link encaminhado depois de usado não reconhece ninguém.
+- **Dois passos por causa da prévia do WhatsApp.** O aplicativo do dono busca a URL para montar a
+  prévia; se o GET gastasse o link, ele chegaria morto. O GET só guarda o pedido na **sessão** e
+  redireciona para `/`; a página, **com JavaScript**, faz `POST /atalho/confirmar`, e só aí o aparelho
+  é emitido (`trusted`). Robô de prévia não roda JavaScript nem compartilha a sessão.
+- Link inválido, vencido, de outro negócio ou já usado: redireciona para `/` sem dizer nada.
 
 ## Comunicados
 
@@ -1822,6 +1911,7 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
 | Comunicados (plataforma) | central (admin) | `/admin/comunicados` | `Admin\AnnouncementController` | `AnnouncementService` |
+| O de sempre (aparelho lembrado) | tenant (público) | `/este-aparelho/esquecer`, `/atalho/{id}`, `/atalho/confirmar` | `PublicSite\DeviceController` | `CustomerDeviceService` |
 | Minha conta (funcionário) | tenant | `/painel/minha-conta` | `Panel\AccountController` | — |
 | Agendamento público | tenant (serviços) | `/`, `/agendar` | `PublicSite\BookingController` | `AvailabilityService`, `AppointmentService` |
 | Pedido público | tenant (produtos) | `/`, `/pedido` | `PublicSite\BookingController` | `AvailabilityService`, `OrderService` |
@@ -1889,7 +1979,7 @@ O que ele cobre:
 |---|---|
 | `panel.spec.js` | o menu lateral do dono tem **14 links**, `--brand` chega na tela, as 13 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px nem deixa a gaveta fechada aparecer na borda, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
 | `admin.spec.js` | as 8 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
-| `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
+| `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 
 Quatro regras para não perder o valor dele:
 

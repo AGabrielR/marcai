@@ -5,9 +5,12 @@ namespace App\Support;
 use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Tenant;
+use App\Services\CustomerDeviceService;
 
 class WhatsAppMessage
 {
+    public const PREVIEW_SHORTCUT = '/atalho/123?v=0&expires=...';
+
     public const PLACEHOLDERS = [
         '{cliente}' => 'Nome de quem agendou',
         '{negocio}' => 'Nome do seu negócio',
@@ -16,6 +19,7 @@ class WhatsAppMessage
         '{hora}' => 'Horário de início',
         '{local}' => 'Nome da unidade (vazio se não houver)',
         '{codigo}' => 'Código do agendamento',
+        '{atalho}' => 'Link pessoal para agendar de novo (vale uma vez, por 30 dias)',
     ];
 
     public static function defaultTemplate(bool $withLocation = false): string
@@ -50,7 +54,12 @@ class WhatsAppMessage
             return '';
         }
 
-        return self::render(self::templateFor($tenant), [
+        $template = self::templateFor($tenant);
+
+        return self::render($template, [
+            '{atalho}' => str_contains($template, '{atalho}')
+                ? (app(CustomerDeviceService::class)->linkFor($appointment) ?? '')
+                : '',
             '{cliente}' => $appointment->customer_name,
             '{negocio}' => $tenant->name,
             '{servico}' => $appointment->service?->name ?? '',
@@ -71,6 +80,7 @@ class WhatsAppMessage
             '{hora}' => '14:00',
             '{local}' => 'Unidade Centro',
             '{codigo}' => 'IA80VEKL',
+            '{atalho}' => $tenant->url.self::PREVIEW_SHORTCUT,
         ]);
     }
 
