@@ -1925,6 +1925,10 @@ python3 scripts/apresentacoes/animate.py docs/Marcai-Agendamentos.pptx docs/Marc
 soffice --headless --convert-to pdf --outdir docs docs/Marcai-Agendamentos.pptx docs/Marcai-Pedidos.pptx docs/Marcai-Planos.pptx
 ```
 
+Os prints de celular (fluxo público, painel, funcionário e comunicados) saem de
+`node scripts/prints-celular.mjs`; os atalhos do "o de sempre" (16 e 25) só são refeitos com
+`MARCAI_DEVICE_COOKIES` apontando para um JSON com o cookie de aparelho de cada negócio.
+
 A cartilha de treinamento dos vendedores (`docs/Marcai-Cartilha-do-Vendedor.pdf`) também é gerada:
 `scripts/cartilha/cartilha.html` é o conteúdo, `node scripts/cartilha/gerar.mjs` imprime o PDF pelo Chrome, e
 `node scripts/cartilha/prints.mjs <pedido> <agendamento> <avaliação>` refaz os prints 60 a 73 (vendedor, funcionário,
