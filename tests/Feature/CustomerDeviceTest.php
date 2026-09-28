@@ -532,7 +532,7 @@ class CustomerDeviceTest extends TenantTestCase
         $this->assertSame(0, CustomerDevice::count());
     }
 
-    public function test_the_new_placeholder_lives_in_the_three_places(): void
+    public function test_the_new_placeholder_lives_in_every_place(): void
     {
         $this->assertArrayHasKey('{atalho}', WhatsAppMessage::PLACEHOLDERS);
 
@@ -545,12 +545,14 @@ class CustomerDeviceTest extends TenantTestCase
 
         $this->assertSame('Oi Sem Cadastro', WhatsAppMessage::forAppointment($appointment->load('tenant')));
 
-        $this->assertStringContainsString("'{atalho}'", file_get_contents(resource_path('js/Pages/Panel/Settings/Edit.vue')));
+        $this->assertArrayHasKey('{atalho}', WhatsAppMessage::ORDER_PLACEHOLDERS);
+        $this->assertArrayHasKey('{atalho}', WhatsAppMessage::exampleValues($tenant));
 
         $this->actingAs($this->makeOwner($tenant))
             ->get($this->tenantUrl($tenant, '/painel/configuracoes'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('whatsappPlaceholders', fn ($items) => collect($items)->contains('token', '{atalho}')));
+                ->where('whatsappPlaceholders', fn ($items) => collect($items)->contains('token', '{atalho}'))
+                ->where('whatsappExample', fn ($values) => str_contains($values['{atalho}'], '/atalho/')));
     }
 
     public function test_the_placeholder_costs_nothing_when_unused(): void

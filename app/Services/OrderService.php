@@ -71,7 +71,7 @@ class OrderService
         ];
     }
 
-    public function place(Tenant $tenant, array $data): Appointment
+    public function place(Tenant $tenant, array $data, bool $fromPanel = false): Appointment
     {
         abort_unless($tenant->sellsProducts(), 404);
 
@@ -133,7 +133,7 @@ class OrderService
                 ]);
             }
 
-            $order = DB::transaction(function () use ($tenant, $data, $items, $reference, $location, $fulfillment, $totals, $date, $time) {
+            $order = DB::transaction(function () use ($tenant, $data, $items, $reference, $location, $fulfillment, $totals, $date, $time, $fromPanel) {
                 $order = Appointment::create([
                     'tenant_id' => $tenant->id,
                     'customer_id' => $this->customers->resolve(
@@ -154,7 +154,7 @@ class OrderService
                     'end_time' => $this->availability->endTimeFor($tenant, $reference, $time),
                     'slots' => 1,
                     'price' => $totals['total'],
-                    'status' => AppointmentStatus::Pendente,
+                    'status' => $fromPanel ? AppointmentStatus::Confirmado : AppointmentStatus::Pendente,
                     'notes' => $data['notes'] ?? null,
                     'fulfillment' => $fulfillment,
                     'delivery_address' => $fulfillment->requiresAddress() ? $data['delivery_address'] : null,
@@ -172,7 +172,9 @@ class OrderService
 
             $order->load(['service', 'location', 'items', 'tenant']);
 
-            AppointmentCreated::dispatch($order);
+            if (! $fromPanel) {
+                AppointmentCreated::dispatch($order);
+            }
 
             return $order;
         } finally {

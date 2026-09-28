@@ -326,9 +326,23 @@ quem envia é o dono do negócio, com um toque. Zero custo, zero aprovação de 
 | `linkFor($appointment)` | `https://wa.me/<telefone>?text=<mensagem>` ou `null` |
 
 Placeholders aceitos: `{cliente}`, `{negocio}`, `{servico}`, `{data}`, `{hora}`, `{local}`,
-`{codigo}`, `{atalho}` (link pessoal, ver *O de sempre*). Ao adicionar um novo, atualize **três** lugares: a constante `PLACEHOLDERS`, o
-`forAppointment()` e o `whatsappPreview` de `Settings/Edit.vue` — a pré-visualização é calculada no
-front e precisa bater com o back.
+`{codigo}`, `{atalho}` (link pessoal, ver *O de sempre*) e, só em modo produtos, `{recebimento}`
+("Retirada em Ateliê" ou "Entrega em Rua X"). Ao adicionar um novo, atualize as duas listas
+(`PLACEHOLDERS` e `ORDER_PLACEHOLDERS`), o `forAppointment()` e o `exampleValues()`. A pré-visualização
+de `Settings/Edit.vue` **não** tem valores próprios: ela troca os tokens pelo `whatsappExample` que vem
+do servidor, montado com o catálogo e as unidades do próprio negócio. Já esteve fixa em "Corte Masculino,
+Unidade Centro" e aparecia assim na tela de uma confeitaria.
+
+### O texto muda com o modo
+
+Em modo produtos, o padrão fala de **pedido** (`defaultTemplate(forOrders: true)`), `{servico}` vira a lista
+de itens ("4x Cookie Belga, 2x Cookie Pistache") e `{hora}` é o início da janela. As mensagens prontas de
+cancelamento, remarcação, "chamar de volta" e cobrança também trocam "horário/atendimento" por "pedido".
+
+O formulário de Configurações sempre envia o texto, então salvar qualquer coisa gravava o padrão no banco
+e o negócio deixava de acompanhar melhorias do padrão. `TenantService::update()` grava **nulo** quando o
+texto é igual a um dos padrões (`WhatsAppMessage::isDefault()`), e a migration 000044 fez o mesmo com o
+que já estava gravado — foi assim que as confeitarias saíram do texto de barbearia.
 
 O link entra em `AppointmentService::format()` (`whatsapp_url`) e no payload do
 `AppointmentReminder`, então aparece na lista, na agenda e no toast de lembrete.
@@ -499,6 +513,18 @@ Consequências a respeitar:
 - `appointments.price` é o **total** do pedido (itens + taxa de entrega), não o preço unitário.
 - Produto sempre ocupa **um** bloco. `ServiceService::normalizeSlots()` força `slots = 1` em modo
   produtos; a janela de entrega não deve variar com o tamanho do pedido.
+
+### Pedido pelo painel
+
+A encomenda que chega por mensagem é anotada em `/painel/pedidos/novo` (`Panel\OrderController`), com
+carrinho, retirada ou entrega e a janela — o mesmo que o cliente faz no site. Ela passa por
+`OrderService::place($tenant, $data, fromPanel: true)`: mesmo lock, mesmo limite de pedidos por janela,
+mesmo `CustomerService::resolve()`. A diferença é que nasce **Confirmado** e **não** dispara
+`AppointmentCreated` (o dono não precisa ser avisado do que ele mesmo digitou). Recepção também lança.
+
+`/painel/agendamentos/novo` redireciona para cá em modo produtos, e `POST /painel/agendamentos` dá 404 —
+o formulário de serviço gravaria um "pedido" de um produto só, sem itens. `StorePanelOrderRequest`
+aborta com 404 em modo serviços **no `authorize()`**, antes da validação.
 
 ### As duas rotas se recusam mutuamente
 
@@ -2004,6 +2030,7 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Comunicados (plataforma) | central (admin) | `/admin/comunicados` | `Admin\AnnouncementController` | `AnnouncementService` |
 | O de sempre (aparelho lembrado) | tenant (público) | `/este-aparelho/esquecer`, `/atalho/{id}`, `/atalho/confirmar` | `PublicSite\DeviceController` | `CustomerDeviceService` |
 | Minha conta (funcionário) | tenant | `/painel/minha-conta` | `Panel\AccountController` | — |
+| Pedido pelo painel | tenant (produtos) | `/painel/pedidos/novo` | `Panel\OrderController` | `OrderService` |
 | Agendamento público | tenant (serviços) | `/`, `/agendar` | `PublicSite\BookingController` | `AvailabilityService`, `AppointmentService` |
 | Pedido público | tenant (produtos) | `/`, `/pedido` | `PublicSite\BookingController` | `AvailabilityService`, `OrderService` |
 

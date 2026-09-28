@@ -2,7 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Enums\FulfillmentType;
+use App\Enums\TenantMode;
 use App\Models\Appointment;
+use App\Models\AppointmentItem;
+use App\Models\Customer;
 use App\Models\Location;
 use App\Support\WhatsAppMessage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -135,5 +139,133 @@ class WhatsAppMessageTest extends TenantTestCase
             ->assertInertia(fn ($page) => $page
                 ->component('Panel/Appointments/Index')
                 ->where('appointments.0.whatsapp_url', fn ($url) => str_starts_with($url, 'https://wa.me/55')));
+    }
+
+    protected function makeOrder(array $tenantAttributes = [], array $attributes = []): Appointment
+    {
+        $tenant = $this->makeTenant(array_merge(['mode' => TenantMode::Produtos, 'delivery_enabled' => true], $tenantAttributes));
+        $belga = $this->makeService($tenant, 1, ['name' => 'Cookie Belga', 'price' => 12]);
+        $pistache = $this->makeService($tenant, 1, ['name' => 'Cookie Pistache', 'price' => 16]);
+
+        $order = Appointment::factory()->create(array_merge([
+            'tenant_id' => $tenant->id,
+            'service_id' => $belga->id,
+            'code' => 'PED12345',
+            'customer_name' => 'Juliana Alves',
+            'customer_phone' => '(11) 98765-4321',
+            'scheduled_date' => '2026-09-30',
+            'start_time' => '15:00:00',
+            'fulfillment' => FulfillmentType::Entrega,
+            'delivery_address' => 'Rua das Acácias, 120',
+        ], $attributes));
+
+        foreach ([[$belga, 4], [$pistache, 2]] as [$product, $quantity]) {
+            AppointmentItem::query()->create([
+                'appointment_id' => $order->id,
+                'service_id' => $product->id,
+                'name' => $product->name,
+                'unit_price' => $product->price,
+                'quantity' => $quantity,
+                'total' => $product->price * $quantity,
+            ]);
+        }
+
+        return $order->load(['tenant', 'service', 'location', 'items']);
+    }
+
+    public function test_an_order_gets_an_order_message_with_items_and_delivery(): void
+    {
+        $message = WhatsAppMessage::forAppointment($this->makeOrder());
+
+        $this->assertStringContainsString('seu pedido', $message);
+        $this->assertStringContainsString('4x Cookie Belga, 2x Cookie Pistache', $message);
+        $this->assertStringContainsString('Entrega em Rua das Acácias, 120', $message);
+        $this->assertStringContainsString('30/09/2026 a partir das 15:00', $message);
+        $this->assertStringNotContainsString('horário', $message);
+    }
+
+    public function test_a_pickup_order_names_the_pickup_unit(): void
+    {
+        $order = $this->makeOrder(['locations_enabled' => true], ['fulfillment' => FulfillmentType::Retirada, 'delivery_address' => null]);
+        $location = Location::factory()->create(['tenant_id' => $order->tenant_id, 'name' => 'Ateliê']);
+        $order->update(['location_id' => $location->id]);
+
+        $message = WhatsAppMessage::forAppointment($order->fresh()->load(['tenant', 'location', 'items']));
+
+        $this->assertStringContainsString('Retirada em Ateliê, dia 30/09/2026', $message);
+    }
+
+    public function test_saving_the_default_text_keeps_following_the_default(): void
+    {
+        $tenant = $this->makeTenant(['whatsapp_template' => 'Texto antigo {cliente}']);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->put($this->tenantUrl($tenant, '/painel/configuracoes'), [
+                'slot_interval_minutes' => 30,
+                'min_notice_minutes' => 0,
+                'max_advance_days' => 30,
+                'reminder_minutes_before' => 20,
+                'whatsapp_template' => WhatsAppMessage::defaultTemplate(),
+                'timezone' => 'America/Sao_Paulo',
+            ])
+            ->assertRedirect();
+
+        $this->assertNull($tenant->fresh()->whatsapp_template);
+        $this->assertTrue(WhatsAppMessage::isDefault(WhatsAppMessage::defaultTemplate(true)));
+        $this->assertFalse(WhatsAppMessage::isDefault('Bom dia {cliente}'));
+    }
+
+    public function test_a_shop_that_saved_the_old_service_text_gets_the_order_text(): void
+    {
+        $order = $this->makeOrder(['whatsapp_template' => WhatsAppMessage::defaultTemplate()]);
+        $migration = require database_path('migrations/2026_01_01_000044_reset_default_whatsapp_templates.php');
+        $migration->up();
+
+        $message = WhatsAppMessage::forAppointment($order->fresh()->load(['tenant', 'items']));
+
+        $this->assertNull($order->tenant->fresh()->whatsapp_template);
+        $this->assertStringContainsString('seu pedido', $message);
+    }
+
+    public function test_the_settings_preview_uses_the_shops_own_catalog(): void
+    {
+        $order = $this->makeOrder();
+        $tenant = $order->tenant;
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->get($this->tenantUrl($tenant, '/painel/configuracoes'))
+            ->assertInertia(fn ($page) => $page
+                ->where('whatsappExample.{servico}', '2x Cookie Belga, 1x Cookie Pistache')
+                ->where('whatsappExample.{recebimento}', 'Entrega em Rua das Flores, 120')
+                ->where('whatsappPlaceholders', fn ($items) => collect($items)->pluck('token')->contains('{recebimento}'))
+                ->where('settings.whatsapp_template', WhatsAppMessage::defaultTemplate(false, true))
+            );
+    }
+
+    public function test_a_service_business_preview_uses_its_first_service_and_no_delivery_token(): void
+    {
+        $appointment = $this->makeAppointment();
+
+        $this->actingAs($this->makeOwner($appointment->tenant))
+            ->get($this->tenantUrl($appointment->tenant, '/painel/configuracoes'))
+            ->assertInertia(fn ($page) => $page
+                ->where('whatsappExample.{servico}', 'Corte Masculino')
+                ->where('whatsappPlaceholders', fn ($items) => ! collect($items)->pluck('token')->contains('{recebimento}'))
+            );
+    }
+
+    public function test_the_other_ready_messages_speak_about_orders_in_a_shop(): void
+    {
+        $order = $this->makeOrder(['slug' => 'cookies']);
+        $appointment = $this->makeAppointment();
+        $customer = Customer::query()->withoutGlobalScopes()->create(['tenant_id' => $order->tenant_id, 'phone' => '11987654321', 'name' => 'Juliana Alves']);
+
+        $this->assertStringContainsString('o seu pedido das 15:00', WhatsAppMessage::cancellationMessage($order));
+        $this->assertStringContainsString('Seu pedido foi remarcado', WhatsAppMessage::rescheduledMessage($order));
+        $this->assertStringContainsString('Quer fazer um pedido?', WhatsAppMessage::comebackMessage($customer, $order->tenant));
+        $this->assertStringContainsString('referente ao pedido', WhatsAppMessage::chargeMessage($order));
+
+        $this->assertStringContainsString('o seu horário das 14:00', WhatsAppMessage::cancellationMessage($appointment));
+        $this->assertStringContainsString('referente ao atendimento', WhatsAppMessage::chargeMessage($appointment));
     }
 }

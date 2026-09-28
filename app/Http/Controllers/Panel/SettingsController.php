@@ -52,7 +52,8 @@ class SettingsController extends Controller
                 'logo_url' => $tenant->logo_url,
             ],
             'businessHours' => $this->businessHours->groupedByWeekday($tenant),
-            'whatsappPlaceholders' => collect(WhatsAppMessage::PLACEHOLDERS)
+            'whatsappExample' => WhatsAppMessage::exampleValues($tenant),
+            'whatsappPlaceholders' => collect(WhatsAppMessage::placeholdersFor($tenant))
                 ->map(fn (string $label, string $token) => ['token' => $token, 'label' => $label])
                 ->values(),
             'locationsCount' => $tenant->locations()->where('active', true)->count(),
