@@ -1851,6 +1851,29 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
    cobrem o comando porque ele é destrutivo (cinco deles são da anonimização do cliente — ver
    *Clientes*).
 
+## Material comercial (landing, prints e apresentações)
+
+Os prints ficam em `docs/screenshots/` (PNG) e a landing usa as versões WEBP em
+`resources/images/vitrine/`. Celular é **390×844 com densidade 2**; desktop, **1440×900 com densidade 2**.
+Depois de trocar um PNG, `node scripts/gerar-webp.mjs` (precisa de `npm install --no-save sharp`)
+regera os WEBP — a lista de quais PNG viram qual WEBP está no próprio script.
+
+As apresentações de venda (`docs/Marcai-Agendamentos`, `Marcai-Pedidos` e `Marcai-Planos`, em `.pptx`
+e `.pdf`) são **geradas**, não editadas à mão:
+
+```bash
+npm install --no-save --no-package-lock pptxgenjs
+node scripts/apresentacoes/deck.mjs
+node scripts/apresentacoes/deck-planos.mjs
+python3 scripts/apresentacoes/animate.py docs/Marcai-Agendamentos.pptx docs/Marcai-Pedidos.pptx docs/Marcai-Planos.pptx
+soffice --headless --convert-to pdf --outdir docs docs/Marcai-Agendamentos.pptx docs/Marcai-Pedidos.pptx docs/Marcai-Planos.pptx
+```
+
+Cada slide é um objeto no array `slides` do `deck.mjs` (etiqueta, `shot: 'phone'` ou `'screen'`, os
+nomes dos PNG, título, texto, pontos ou citação, e as notas do apresentador). O `animate.py` roda
+**depois** do gerador: ele acrescenta as transições e a entrada dos prints. Mudou produto que aparece
+em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o PDF.
+
 ## Regras Gerais
 
 - **Data é sempre `d/m/Y`, e com hora é `d/m/Y H:i:s`.** Use `App\Support\BrazilianDate::date()`
