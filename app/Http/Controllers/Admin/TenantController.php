@@ -48,6 +48,9 @@ class TenantController extends Controller
 
     protected function planOptions(): array
     {
+        $sellerPartnerId = $this->sellerPartnerId();
+        $commissions = app(\App\Services\CommissionService::class);
+
         return [
             'plans' => Plan::active()->ordered()->get()->map(fn (Plan $plan) => [
                 'id' => $plan->id,
@@ -58,8 +61,17 @@ class TenantController extends Controller
                 'max_locations' => $plan->max_locations,
                 'description' => $plan->description,
             ])->values(),
-            'partners' => Partner::active()->orderBy('name')->get(['id', 'name'])
-                ->map(fn ($partner) => ['id' => $partner->id, 'name' => $partner->name])->values(),
+            'partners' => Partner::active()
+                ->when($sellerPartnerId !== null, fn ($query) => $query->whereKey($sellerPartnerId))
+                ->orderBy('name')
+                ->get(['id', 'name'])
+                ->map(fn (Partner $partner) => [
+                    'id' => $partner->id,
+                    'name' => $partner->name,
+                    'commission' => $commissions->outlookFor($partner),
+                ])
+                ->values(),
+            'seller_partner_id' => $sellerPartnerId,
             'statuses' => SubscriptionStatus::options(),
             'referrers' => Tenant::query()
                 ->counted()
@@ -205,6 +217,7 @@ class TenantController extends Controller
             'price' => (float) $subscription->price,
             'commission' => (float) $subscription->commission,
             'started_on' => $subscription->started_on?->toDateString(),
+            'counted_partner_id' => ! $tenant->is_demo && $subscription->status->billable() ? $subscription->partner_id : null,
         ];
     }
 

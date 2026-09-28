@@ -654,6 +654,12 @@ Quatro regras:
    cliente em vez de pagar comissão.
 4. `subscriptions.commission` continua na tabela como histórico, mas **não é mais lido** para
    calcular. Não volte a somar essa coluna.
+   Nem a **exibir**: o Financeiro mostra `commissionFor()` por cliente (zero fora de `billable()`),
+   e o cadastro do cliente não tem mais campo de comissão. No lugar, uma prévia calculada com
+   `CommissionService::outlookFor()` — a faixa atual do parceiro e a faixa com um cliente a mais,
+   porque a venda nova entra na conta quando a assinatura fica ativa. `subscription.counted_partner_id`
+   diz se o cliente em edição já está na contagem. O vendedor não vê "Vendido por" e
+   `billing.partners` chega para ele só com o próprio parceiro: a carteira dos outros não é dado dele.
 
 ### Desconto por indicação
 

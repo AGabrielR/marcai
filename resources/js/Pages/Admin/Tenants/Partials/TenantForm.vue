@@ -35,6 +35,7 @@ const props = defineProps({
     },
     billing: { type: Object, default: () => ({ plans: [], partners: [], statuses: [] }) },
     quota: { type: Object, default: null },
+    countedPartnerId: { type: Number, default: null },
 })
 
 const selectedPlan = computed(() => props.billing.plans.find((item) => item.id === props.form.plan_id) || null)
@@ -46,12 +47,56 @@ function applyPlan(planId) {
 
     if (plan) {
         props.form.subscription_price = plan.price
-        props.form.subscription_commission = plan.commission
     }
 }
 
 function limitLabel(value) {
     return value === null || value === undefined ? 'ilimitado' : value
+}
+
+function countLabel(value, one, many, unlimited) {
+    if (value === null || value === undefined) {
+        return unlimited
+    }
+
+    return value === 1 ? `1 ${one}` : `${value} ${many}`
+}
+
+const isSeller = computed(() => props.billing.seller_partner_id !== null && props.billing.seller_partner_id !== undefined)
+
+const salesPartner = computed(() => {
+    const id = isSeller.value ? props.billing.seller_partner_id : props.form.partner_id
+
+    return props.billing.partners.find((item) => item.id === id) || null
+})
+
+const selectedStatus = computed(() => props.billing.statuses.find((item) => item.value === props.form.subscription_status) || null)
+
+const commissionPreview = computed(() => {
+    const partner = salesPartner.value
+
+    if (!partner?.commission) {
+        return null
+    }
+
+    const outlook = partner.commission
+    const alreadyCounted = props.countedPartnerId === partner.id
+    const percent = alreadyCounted ? outlook.percent : outlook.next_percent
+    const discount = Number(props.referral?.percent || 0)
+    const paid = Math.round(Number(props.form.subscription_price || 0) * (100 - discount)) / 100
+
+    return {
+        percent,
+        tier: alreadyCounted ? outlook.tier : outlook.next_tier,
+        paid,
+        discount,
+        amount: Math.round(paid * percent) / 100,
+        billable: Boolean(selectedStatus.value?.billable),
+    }
+})
+
+function percentLabel(value) {
+    return `${Number(value).toLocaleString('pt-BR')}%`
 }
 
 
@@ -224,7 +269,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">Plano contratado</h2>
                 <p class="text-xs text-zinc-500 mb-5">
-                    O plano define os limites de profissionais e unidades que este cliente pode cadastrar.
+                    O plano define quantas pessoas a equipe pode ter e quantas unidades este cliente pode cadastrar.
                 </p>
 
                 <div class="grid gap-2.5 sm:grid-cols-3 mb-5">
@@ -241,7 +286,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                         </span>
                         <span class="block text-lg font-bold text-zinc-900 mt-0.5">{{ money(plan.price) }}</span>
                         <span class="block text-[11px] text-zinc-500 mt-1">
-                            {{ limitLabel(plan.max_professionals) }} profissional(is) · {{ limitLabel(plan.max_locations) }} unidade(s)
+                            {{ countLabel(plan.max_professionals, 'pessoa', 'pessoas', 'Pessoas ilimitadas') }} · {{ countLabel(plan.max_locations, 'unidade', 'unidades', 'unidades ilimitadas') }}
                         </span>
                     </button>
                 </div>
@@ -260,7 +305,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                         <InputError :message="form.errors.subscription_status" />
                     </div>
 
-                    <div>
+                    <div v-if="!isSeller">
                         <InputLabel value="Vendido por" />
                         <select
                             v-model="form.partner_id"
@@ -284,15 +329,34 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     </div>
 
                     <div>
-                        <InputLabel value="Comissão (R$)" />
-                        <MoneyInput v-model="form.subscription_commission" />
-                        <InputError :message="form.errors.subscription_commission" />
-                    </div>
-
-                    <div>
                         <InputLabel value="Início da assinatura" />
                         <TextInput v-model="form.started_on" type="date" />
                         <InputError :message="form.errors.started_on" />
+                    </div>
+
+                    <div class="sm:col-span-2 surface-sunken border-0 px-4 py-3.5" data-commission-preview>
+                        <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
+                            {{ isSeller ? 'Sua comissão' : 'Comissão do vendedor' }}
+                        </p>
+                        <p v-if="form.is_demo" class="text-sm text-zinc-600 mt-1">Cliente de demonstração não gera comissão.</p>
+                        <p v-else-if="!commissionPreview" class="text-sm text-zinc-600 mt-1">Venda direta: sem comissão.</p>
+                        <template v-else>
+                            <p class="text-lg font-bold text-zinc-900 mt-1">
+                                {{ money(commissionPreview.billable ? commissionPreview.amount : 0) }}
+                                <span class="text-sm font-medium text-zinc-500">por mês</span>
+                            </p>
+                            <p v-if="commissionPreview.billable" class="text-xs text-zinc-500 mt-1">
+                                {{ percentLabel(commissionPreview.percent) }}<template v-if="commissionPreview.tier">, faixa {{ commissionPreview.tier }},</template>
+                                sobre {{ money(commissionPreview.paid) }}<template v-if="commissionPreview.discount"> (já com o desconto de indicação)</template>.
+                            </p>
+                            <p v-else class="text-xs text-zinc-500 mt-1">
+                                Nada enquanto a assinatura estiver {{ (selectedStatus?.label || '').toLowerCase() }}. Quando ficar ativa:
+                                {{ money(commissionPreview.amount) }} por mês ({{ percentLabel(commissionPreview.percent) }}<template v-if="commissionPreview.tier">, faixa {{ commissionPreview.tier }}</template>).
+                            </p>
+                            <p class="text-xs text-zinc-400 mt-1">
+                                A faixa vale para {{ isSeller ? 'toda a sua carteira' : `toda a carteira de ${salesPartner.name}` }} e muda quando ela cresce ou diminui.
+                            </p>
+                        </template>
                     </div>
                 </div>
 
