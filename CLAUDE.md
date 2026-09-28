@@ -1869,6 +1869,11 @@ python3 scripts/apresentacoes/animate.py docs/Marcai-Agendamentos.pptx docs/Marc
 soffice --headless --convert-to pdf --outdir docs docs/Marcai-Agendamentos.pptx docs/Marcai-Pedidos.pptx docs/Marcai-Planos.pptx
 ```
 
+A cartilha de treinamento dos vendedores (`docs/Marcai-Cartilha-do-Vendedor.pdf`) também é gerada:
+`scripts/cartilha/cartilha.html` é o conteúdo, `node scripts/cartilha/gerar.mjs` imprime o PDF pelo Chrome, e
+`node scripts/cartilha/prints.mjs <pedido> <agendamento> <avaliação>` refaz os prints 60 a 73 (vendedor, funcionário,
+confirmações), com os códigos de um pedido com entrega, de um agendamento futuro e de um concluído sem avaliação.
+
 Cada slide é um objeto no array `slides` do `deck.mjs` (etiqueta, `shot: 'phone'` ou `'screen'`, os
 nomes dos PNG, título, texto, pontos ou citação, e as notas do apresentador). O `animate.py` roda
 **depois** do gerador: ele acrescenta as transições e a entrada dos prints. Mudou produto que aparece
