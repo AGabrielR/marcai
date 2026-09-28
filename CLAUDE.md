@@ -1212,6 +1212,61 @@ decide se manda.
   é emitido (`trusted`). Robô de prévia não roda JavaScript nem compartilha a sessão.
 - Link inválido, vencido, de outro negócio ou já usado: redireciona para `/` sem dizer nada.
 
+## Clube (assinatura do cliente do negócio)
+
+O negócio vende um plano mensal ao cliente dele: "4 manicures por R$ 120" ou "barba à vontade". Só em
+**modo serviços** por enquanto (em produtos, as rotas dão 404 e o menu esconde o item). Quem inscreve é
+**o dono, pelo painel** (`/painel/clube` ou a ficha do cliente); a página pública só **apresenta** o clube.
+
+| Peça | Papel |
+|---|---|
+| `club_plans` + `club_plan_service` | o plano: preço, `uses_per_cycle` (nulo = à vontade) e os serviços cobertos |
+| `club_memberships` | cliente ↔ plano, `ClubMembershipStatus` (Ativa, Pausada, Cancelada), **preço congelado**, `started_on` |
+| `club_charges` | uma mensalidade por mês do clube, `unique(membership, period_start)`, pago/forma/cobrado como no A receber |
+| `appointments.club_membership_id` | o atendimento coberto |
+| `ClubService` | período, uso, cobertura, inscrição, mensalidades, formatação |
+| `clube:mensalidades` | scheduler às 06:00: cria a mensalidade do mês que começou |
+
+### O mês do clube conta do dia em que o cliente entrou
+
+`periodFor()` usa `started_on` com `addMonthsNoOverflow` (entrou dia 31 → o mês seguinte começa dia 28/02).
+"Usos do mês" são os atendimentos cobertos e não cancelados **dentro desse período**, inclusive os já
+marcados para a frente. Cancelar devolve o uso sozinho, porque a contagem ignora cancelados.
+
+### Cobertura: automática, no servidor, e o preço não muda
+
+`ClubService::cover()` roda em **todo** caminho de criação — `AppointmentService::book()` (dentro da
+transação), `RecurrenceService::create()` (cada data) — e `reapply()` na remarcação. Caminho novo de
+criação chama `cover()`. A inscrição cobre os agendamentos futuros já marcados; pausar ou cancelar os
+**libera**; reativar cobre de novo. O dono ainda pode tirar ou pôr um atendimento no clube pelo detalhe.
+
+O atendimento coberto **guarda o preço normal** e só ganha `club_membership_id`. Quem desconta é quem soma:
+
+| Onde | Regra |
+|---|---|
+| `ReportService` | faturamento e previsto ignoram cobertos; o painel soma as mensalidades pagas (`club_revenue`) e as do período |
+| `PaymentService` (A receber) | coberto não entra em aberto nem em recebido |
+| `CustomerService::summary()` | total gasto = concluídos não cobertos + mensalidades pagas |
+
+Guardar preço zero parecia mais simples e é o erro: a confirmação **pública** mostraria "Gratuito", e
+qualquer um digitando o telefone de outra pessoa descobriria que ela é assinante. Por isso o `format()`
+(público) não leva nada do clube, e o painel usa `formatForPanel()` (`club`, `can_use_club`).
+`ClubTest::test_a_public_booking_by_a_member_is_covered_but_the_public_page_shows_nothing_of_it` trava isso.
+
+### Na página pública
+
+`BookingController` manda `clubs` (`ClubService::publicPlans()`): nome, preço, usos, descrição, ids de
+serviço e `join_url` — o `wa.me` do negócio com "quero assinar". **Nunca** membros nem contagem. Ao escolher
+um serviço coberto, `ClubOffer.vue` aparece uma vez por serviço, avisando que quem já é do clube pode seguir.
+
+### Duas armadilhas
+
+1. **Modal teleportada perde a cor da marca.** `--brand` é definida no elemento raiz do layout; o
+   `<Teleport to="body">` sai dele e cai no teal do `:root`. `ClubOffer` e `AppointmentDetails` aplicam
+   `brandStyleFor(tenant)` (`resources/js/brand.js`) no próprio contêiner. Modal nova com `brand-*` faz o mesmo.
+2. **`club_memberships.customer_id` é `nullOnDelete`.** O `marcai:purgar` apaga o cliente em definitivo; a
+   assinatura e as mensalidades pagas ficam (é faturamento do negócio), com "Cliente removido" na tela.
+
 ## Comunicados
 
 Dois remetentes, o mesmo formato:
@@ -2025,6 +2080,7 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
 | Erros do navegador | central+tenant | `POST /erros-do-navegador` | `BrowserErrorController` | `ErrorReportService` |
 | Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |
+| Clube | tenant (dono, serviços) | `/painel/clube` | `Panel\ClubController` | `ClubService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
 | Comunicados (plataforma) | central (admin) | `/admin/comunicados` | `Admin\AnnouncementController` | `AnnouncementService` |
@@ -2096,7 +2152,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **14 links**, `--brand` chega na tela, as 13 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
+| `panel.spec.js` | o menu lateral do dono tem **15 links**, `--brand` chega na tela, as 14 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
 | `admin.spec.js` | as 8 telas do administrador e as 3 do vendedor renderizam, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 

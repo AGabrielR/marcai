@@ -48,6 +48,7 @@ class PaymentService
             ->where('tenant_id', $tenant->id)
             ->where('status', AppointmentStatus::Concluido)
             ->whereNull('paid_at')
+            ->whereNull('club_membership_id')
             ->with(['service', 'location', 'professional', 'items'])
             ->orderBy('scheduled_date')
             ->orderBy('start_time');
@@ -80,6 +81,7 @@ class PaymentService
             ->withoutGlobalScope('tenant')
             ->where('tenant_id', $tenant->id)
             ->whereNotNull('paid_at')
+            ->whereNull('club_membership_id')
             ->whereDate('scheduled_date', '>=', $from)
             ->whereDate('scheduled_date', '<=', $to)
             ->sum('price');

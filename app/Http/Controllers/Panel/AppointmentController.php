@@ -49,7 +49,7 @@ class AppointmentController extends Controller
         $scope = $request->user()->agendaProfessionalId();
 
         return Inertia::render('Panel/Appointments/Index', [
-            'appointments' => $this->appointments->formatCollection($this->appointments->getAll(
+            'appointments' => $this->appointments->formatCollectionForPanel($this->appointments->getAll(
                 $scope === null ? $filters : array_merge($filters, ['professional_id' => $scope])
             )),
             'filters' => $filters,

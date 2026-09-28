@@ -48,20 +48,40 @@ class ReportService
     {
         $periods = [];
 
+        $clubs = app(ClubService::class);
+
         foreach ($this->periods($tenant->timezone) as $key => $period) {
-            $periods[$key] = $period + $this->totals(
+            $totals = $this->totals(
                 Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id),
                 $period['from'],
                 $period['to']
             );
+            $clubPaid = $clubs->paidBetween($tenant, $period['from'], $period['to']);
+            $clubExpected = $clubs->expectedBetween($tenant, $period['from'], $period['to']);
+
+            $periods[$key] = $period + array_merge($totals, [
+                'revenue' => round($totals['revenue'] + $clubPaid, 2),
+                'expected' => round($totals['expected'] + $clubExpected, 2),
+                'club_revenue' => $clubPaid,
+            ]);
+        }
+
+        $series = $this->dailySeries(
+            Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id),
+            $tenant->timezone
+        );
+
+        if ($series !== []) {
+            $paidByDay = $clubs->paidByDay($tenant, $series[0]['date'], end($series)['date']);
+
+            $series = array_map(fn (array $day) => array_merge($day, [
+                'revenue' => round($day['revenue'] + (float) ($paidByDay[$day['date']] ?? 0), 2),
+            ]), $series);
         }
 
         return [
             'periods' => array_values($periods),
-            'daily_series' => $this->dailySeries(
-                Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id),
-                $tenant->timezone
-            ),
+            'daily_series' => $series,
         ];
     }
 
@@ -127,7 +147,7 @@ class ReportService
     {
         $rows = (clone $query)
             ->betweenDates($from, $to)
-            ->get(['status', 'price']);
+            ->get(['status', 'price', 'club_membership_id']);
 
         $cancelled = $rows->where('status', AppointmentStatus::Cancelado);
         $concluded = $rows->where('status', AppointmentStatus::Concluido);
@@ -137,8 +157,8 @@ class ReportService
             'appointments' => $booked->count(),
             'cancellations' => $cancelled->count(),
             'concluded' => $concluded->count(),
-            'revenue' => round((float) $concluded->sum('price'), 2),
-            'expected' => round((float) $booked->sum('price'), 2),
+            'revenue' => round((float) $concluded->whereNull('club_membership_id')->sum('price'), 2),
+            'expected' => round((float) $booked->whereNull('club_membership_id')->sum('price'), 2),
         ];
     }
 
@@ -149,7 +169,7 @@ class ReportService
 
         $rows = (clone $query)
             ->betweenDates($from->toDateString(), $today->toDateString())
-            ->get(['scheduled_date', 'status', 'price']);
+            ->get(['scheduled_date', 'status', 'price', 'club_membership_id']);
 
         $grouped = $rows->groupBy(fn (Appointment $appointment) => $appointment->scheduled_date->toDateString());
 
@@ -168,7 +188,7 @@ class ReportService
                 'label_full' => BrazilianDate::date($day),
                 'appointments' => $items->count() - $cancelled->count(),
                 'cancellations' => $cancelled->count(),
-                'revenue' => round((float) $concluded->sum('price'), 2),
+                'revenue' => round((float) $concluded->whereNull('club_membership_id')->sum('price'), 2),
             ];
         }
 

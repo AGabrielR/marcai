@@ -30,6 +30,11 @@ class Customer extends Model
         $this->attributes['phone'] = Phone::normalize($value);
     }
 
+    public function clubMemberships(): HasMany
+    {
+        return $this->hasMany(ClubMembership::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);

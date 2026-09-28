@@ -145,12 +145,16 @@ function destroy(appointment) {
                                 <span v-if="appointment.series_id" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     Recorrente
                                 </span>
+                                <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.club.plan">
+                                    Clube
+                                </span>
                                 <span class="hidden sm:inline text-xs text-zinc-400 font-mono">{{ appointment.code }}</span>
                             </div>
                             <p class="text-xs text-zinc-600 mt-1 break-words">
                                 {{ appointment.service?.name }} ·
                                 {{ appointment.start_time }} às {{ appointment.end_time }}
-                                <span v-if="formatPrice(appointment.price)"> · {{ formatPrice(appointment.price) }}</span>
+                                <span v-if="appointment.club"> · coberto pelo {{ appointment.club.plan }}</span>
+                                <span v-else-if="formatPrice(appointment.price)"> · {{ formatPrice(appointment.price) }}</span>
                             </p>
                             <p class="text-xs text-zinc-500 mt-0.5">{{ appointment.customer_phone }}</p>
                             <p v-if="appointment.professional || appointment.location" class="text-xs text-zinc-400 mt-0.5 break-words">

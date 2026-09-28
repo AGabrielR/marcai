@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Enums\FulfillmentType;
 use App\Models\Appointment;
+use App\Models\ClubCharge;
 use App\Models\Customer;
 use App\Models\Tenant;
 use App\Services\CustomerDeviceService;
@@ -256,6 +257,44 @@ class WhatsAppMessage
         return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
             ."Passando para lembrar do pagamento de R$ {$valor} referente ao ".($tenant?->sellsProducts() ? 'pedido' : 'atendimento')." do dia {$data}. "
             .'Consegue acertar por aqui? Qualquer dúvida é só chamar.';
+    }
+
+    public static function clubInterestLink(Tenant $tenant, string $planName): ?string
+    {
+        $phone = self::normalizePhone($tenant->phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        $message = "Olá! Vi o {$planName} na página de agendamento da {$tenant->name} e quero saber como assinar.";
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode($message);
+    }
+
+    public static function clubChargeMessage(ClubCharge $charge): string
+    {
+        $membership = $charge->membership;
+        $customer = $membership?->customer;
+        $tenant = Tenant::query()->find($charge->tenant_id);
+        $first = strtok(trim((string) $customer?->name), ' ') ?: (string) $customer?->name;
+        $valor = number_format((float) $charge->amount, 2, ',', '.');
+
+        return "Oi, {$first}! Aqui é da {$tenant?->name}. Passando para lembrar da mensalidade do "
+            .($membership?->plan?->name ?? 'clube').", de R$ {$valor}, referente a "
+            .$charge->period_start->format('d/m').' a '.$charge->period_end->format('d/m').'. '
+            .'Consegue acertar por aqui? Qualquer dúvida é só chamar.';
+    }
+
+    public static function clubChargeLink(ClubCharge $charge): ?string
+    {
+        $phone = self::normalizePhone($charge->membership?->customer?->phone);
+
+        if (! $phone) {
+            return null;
+        }
+
+        return 'https://wa.me/'.$phone.'?text='.rawurlencode(self::clubChargeMessage($charge));
     }
 
     public static function chargeLink(Appointment $appointment): ?string

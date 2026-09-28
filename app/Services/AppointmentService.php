@@ -23,12 +23,13 @@ class AppointmentService
     public function __construct(
         protected AvailabilityService $availability,
         protected CustomerService $customers,
+        protected ClubService $clubs,
     ) {}
 
     public function getAll(array $filters = []): Collection
     {
         return Appointment::query()
-            ->with(['service', 'location', 'professional', 'items'])
+            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan'])
             ->when(isset($filters['professional_id']), fn ($query) => $query->where('professional_id', $filters['professional_id']))
             ->when($filters['date'] ?? null, fn ($query, $date) => $query->onDate($date))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('scheduled_date', '>=', $from))
@@ -111,7 +112,7 @@ class AppointmentService
                 ]);
             }
 
-            $appointment = DB::transaction(fn () => Appointment::create([
+            $appointment = DB::transaction(fn () => tap(Appointment::create([
                 'tenant_id' => $tenant->id,
                 'customer_id' => $this->customers->resolve(
                     $tenant,
@@ -133,7 +134,7 @@ class AppointmentService
                 'price' => $service->price,
                 'status' => AppointmentStatus::Pendente,
                 'notes' => $data['notes'] ?? null,
-            ]));
+            ]), fn (Appointment $created) => $this->clubs->cover($created)));
 
             $this->availability->forgetDate($tenant, $date);
 
@@ -210,6 +211,7 @@ class AppointmentService
 
             $this->availability->forgetDate($tenant, $date);
             $this->availability->forgetDate($tenant, $previousDate);
+            $this->clubs->reapply($appointment->refresh());
 
             return $appointment->refresh()->load(['service', 'location', 'professional', 'items', 'tenant']);
         } finally {
@@ -262,7 +264,7 @@ class AppointmentService
                 });
             })
             ->when($professional, fn ($query) => $query->where('professional_id', $professional->id))
-            ->with(['service', 'location', 'professional', 'items'])
+            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan'])
             ->orderBy('start_time')
             ->get()
             ->groupBy(fn (Appointment $appointment) => substr($appointment->start_time, 0, 5));
@@ -294,7 +296,7 @@ class AppointmentService
 
                 $rows[] = [
                     'time' => $time,
-                    'appointments' => $atSlot->map(fn (Appointment $appointment) => $this->format($appointment))->values()->all(),
+                    'appointments' => $atSlot->map(fn (Appointment $appointment) => $this->formatForPanel($appointment))->values()->all(),
                     'capacity' => $capacity ?: null,
                     'remaining' => $capacity ? max(0, $capacity - $atSlot->count()) : null,
                 ];
@@ -393,6 +395,24 @@ class AppointmentService
     public function formatCollection(Collection $appointments): array
     {
         return $appointments->map(fn (Appointment $appointment) => $this->format($appointment))->all();
+    }
+
+    public function formatForPanel(Appointment $appointment): array
+    {
+        $membership = $appointment->club_membership_id ? $appointment->clubMembership : null;
+
+        return $this->format($appointment) + [
+            'club' => $membership ? [
+                'membership_id' => $membership->id,
+                'plan' => $membership->plan?->name,
+            ] : null,
+            'can_use_club' => ! $membership && $appointment->customer_id !== null,
+        ];
+    }
+
+    public function formatCollectionForPanel(Collection $appointments): array
+    {
+        return $appointments->map(fn (Appointment $appointment) => $this->formatForPanel($appointment))->all();
     }
 
     protected function generateCode(): string

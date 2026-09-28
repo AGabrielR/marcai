@@ -1,8 +1,9 @@
 <script setup>
 import PhoneInput from '@/Components/PhoneInput.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { Head, router, useForm } from '@inertiajs/vue3'
+import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
+import ClubOffer from '@/Components/ClubOffer.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatPrice } from '@/format'
@@ -21,7 +22,25 @@ const props = defineProps({
     schedule: { type: Object, default: () => ({}) },
     returning: { type: Object, default: null },
     claimPending: { type: Boolean, default: false },
+    clubs: { type: Array, default: () => [] },
 })
+
+const clubOffer = ref(null)
+const clubOffered = new Set()
+const businessName = computed(() => usePage().props.tenant?.name || '')
+
+function offerClub(serviceIdToOffer) {
+    if (clubOffered.has(serviceIdToOffer)) {
+        return
+    }
+
+    const plans = props.clubs.filter((plan) => plan.service_ids.includes(serviceIdToOffer))
+
+    if (plans.length) {
+        clubOffered.add(serviceIdToOffer)
+        clubOffer.value = plans
+    }
+}
 
 const weekdayInitials = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 const weekdayNames = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -226,6 +245,7 @@ async function chooseService(item) {
     await loadCalendar(item.id)
 
     step.value += 1
+    offerClub(item.id)
 }
 
 function resetSelection() {
@@ -665,5 +685,7 @@ function submit() {
                 </p>
             </div>
         </template>
+
+        <ClubOffer :plans="clubOffer" :business-name="businessName" @close="clubOffer = null" />
     </PublicLayout>
 </template>
