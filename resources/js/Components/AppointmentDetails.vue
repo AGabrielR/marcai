@@ -31,7 +31,7 @@ const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
             <div class="relative surface w-full max-w-lg max-h-[85vh] overflow-y-auto p-5 sm:p-6">
                 <div class="flex items-start gap-3 mb-5">
                     <div class="min-w-0 flex-1">
-                        <p class="text-base font-bold text-zinc-900 truncate">{{ appointment.customer_name }}</p>
+                        <p class="text-base font-bold text-zinc-900 break-words">{{ appointment.customer_name }}</p>
                         <p class="text-xs text-zinc-400 mt-0.5">
                             Código {{ appointment.code }}
                         </p>

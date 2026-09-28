@@ -29,7 +29,7 @@ defineProps({
                     <p class="text-xs text-zinc-500">{{ announcement.read }} de {{ announcement.recipients }}</p>
                 </div>
                 <div v-for="reader in readers" :key="reader.id" class="surface-row px-4 py-3 flex items-center gap-3">
-                    <p class="text-sm font-semibold text-zinc-800 truncate flex-1 min-w-0">{{ reader.name }}</p>
+                    <p class="text-sm font-semibold text-zinc-800 break-words flex-1 min-w-0">{{ reader.name }}</p>
                     <StatusBadge
                         :label="reader.read_at ? `Leu ${reader.read_at}` : 'Ainda não leu'"
                         :color="reader.read_at ? 'green' : 'zinc'"

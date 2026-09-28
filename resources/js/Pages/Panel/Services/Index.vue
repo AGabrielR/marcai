@@ -63,7 +63,7 @@ function destroy(service) {
             <div
                 v-for="service in services"
                 :key="service.id"
-                class="flex items-start sm:items-center gap-3 sm:gap-4 surface-row px-4 sm:px-5 py-4"
+                class="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 sm:gap-4 surface-row px-4 sm:px-5 py-4"
             >
                 <img
                     v-if="service.image_url"
@@ -81,17 +81,15 @@ function destroy(service) {
                 </div>
 
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <p class="font-semibold text-zinc-800 truncate">{{ service.name }}</p>
+                    <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                        <p class="font-semibold text-zinc-800 break-words min-w-0">{{ service.name }}</p>
                         <StatusBadge :label="service.active ? 'Ativo' : 'Inativo'" :color="service.active ? 'green' : 'zinc'" />
                         <span v-if="!isOrders" class="px-2.5 py-1 rounded-full text-xs font-semibold brand-soft whitespace-nowrap">
                             {{ service.slots }}x · {{ durationLabel(service.slots) }}
                         </span>
                     </div>
-                    <p class="text-xs text-zinc-500 truncate">
-                        {{ formatPrice(service.price) }}
-                        <span v-if="service.description"> · {{ service.description }}</span>
-                    </p>
+                    <p class="text-xs font-semibold text-zinc-600 mt-0.5">{{ formatPrice(service.price) }}</p>
+                    <p v-if="service.description" class="text-xs text-zinc-500 break-words">{{ service.description }}</p>
                 </div>
 
                 <div class="hidden lg:flex flex-col items-end shrink-0 mr-2">
@@ -99,7 +97,7 @@ function destroy(service) {
                     <p class="text-xs text-zinc-400">agendamentos</p>
                 </div>
 
-                <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                     <button
                         type="button"
                         @click="toggle(service)"

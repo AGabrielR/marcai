@@ -97,7 +97,7 @@ onMounted(loadSlots)
                 <div class="flex items-start justify-between gap-4 mb-5">
                     <div class="min-w-0">
                         <h2 class="text-base font-bold text-zinc-900">Remarcar agendamento</h2>
-                        <p class="text-xs text-zinc-500 mt-0.5 truncate">
+                        <p class="text-xs text-zinc-500 mt-0.5 break-words">
                             {{ appointment.customer_name }} · {{ appointment.service?.name }}
                         </p>
                     </div>

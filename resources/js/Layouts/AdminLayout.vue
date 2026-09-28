@@ -122,8 +122,11 @@ watch(currentPath, () => {
             </nav>
 
             <div class="px-4 pb-4 pt-3">
-                <p class="text-sm font-semibold text-white">{{ user?.name }}</p>
-                <p class="text-xs text-zinc-400 mb-3">{{ user?.email }}</p>
+                <div class="sm:hidden flex items-center gap-1 -ml-2 mb-2">
+                    <ThemeToggle variant="dock" />
+                </div>
+                <p class="text-sm font-semibold text-white break-words">{{ user?.name }}</p>
+                <p class="text-xs text-zinc-400 mb-3 break-all">{{ user?.email }}</p>
                 <button
                     type="button"
                     @click="logout"
@@ -135,18 +138,24 @@ watch(currentPath, () => {
         </aside>
 
         <div class="lg:pl-[272px]">
-            <header class="sticky top-0 z-20 flex items-center gap-3 sm:gap-4 min-h-[72px] py-4 px-4 sm:px-6 lg:px-9 glass">
+            <header class="sticky top-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-4 min-h-[72px] py-3 sm:py-4 px-4 sm:px-6 lg:px-9 glass">
                 <button type="button" class="lg:hidden text-zinc-600 shrink-0 -ml-1 p-1" @click="sidebarOpen = !sidebarOpen">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>
                 </button>
                 <div class="min-w-0 flex-1">
-                    <h1 class="text-lg sm:text-2xl font-bold text-zinc-900 truncate tracking-tight">{{ title }}</h1>
-                    <p v-if="subtitle" class="text-xs text-zinc-500 truncate">{{ subtitle }}</p>
+                    <h1 class="text-lg sm:text-2xl font-bold text-zinc-900 leading-tight break-words tracking-tight">{{ title }}</h1>
+                    <p v-if="subtitle" class="text-xs text-zinc-500 break-words mt-0.5">{{ subtitle }}</p>
                 </div>
-                <div class="flex items-center gap-1 shrink-0">
+                <div class="hidden sm:flex items-center gap-1 shrink-0">
                     <ThemeToggle />
+                </div>
+                <div
+                    v-if="$slots.actions"
+                    class="w-full sm:w-auto flex flex-wrap items-center gap-2 sm:gap-1 max-sm:[&_button]:min-h-10 max-sm:[&_a]:min-h-10 max-sm:[&_button]:min-w-10"
+                    data-header-actions
+                >
                     <slot name="actions" />
                 </div>
             </header>

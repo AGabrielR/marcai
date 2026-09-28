@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test'
-import { central, tenant, watchForErrors, expectNoSideScroll, expectRendered } from './support.js'
+import { central, tenant, watchForErrors, expectNoSideScroll, expectNothingTruncated, expectRendered } from './support.js'
 
 test.describe('telas publicas', () => {
     test('a landing comercial abre inteira', async ({ page }) => {
@@ -110,6 +110,23 @@ test.describe('telas publicas', () => {
 
         expect(errors).toEqual([])
     })
+
+    for (const slug of ['barbearia', 'cookies']) {
+        test(`a pagina publica de ${slug} nao corta nem rola para o lado em 320px`, async ({ page }) => {
+            await page.setViewportSize({ width: 320, height: 700 })
+            await page.goto(tenant(slug, '/'), { waitUntil: 'networkidle' })
+            await expectRendered(page)
+            await expectNoSideScroll(page)
+            await expectNothingTruncated(page, `na pagina publica de ${slug} a 320px`)
+
+            if (slug === 'barbearia') {
+                await page.locator('main button:not([disabled])').first().click()
+                await page.waitForTimeout(700)
+                await expectNoSideScroll(page)
+                await expectNothingTruncated(page, `no segundo passo de ${slug} a 320px`)
+            }
+        })
+    }
 
     test('as paginas legais abrem nos dois contextos', async ({ page }) => {
         for (const url of [central('/termos'), central('/privacidade'), tenant('barbearia', '/privacidade')]) {

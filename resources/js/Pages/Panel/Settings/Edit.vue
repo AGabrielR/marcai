@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import PasswordForm from '@/Components/PasswordForm.vue'
 import { computed, ref } from 'vue'
 import { Head, useForm, usePage } from '@inertiajs/vue3'
@@ -207,7 +208,7 @@ function submitAppearance() {
     <Head title="Configurações" />
 
     <PanelLayout title="Configurações" subtitle="Defina como sua agenda funciona e como ela aparece">
-        <div class="flex gap-1 mb-6 surface-quiet p-1 rounded-full w-full sm:w-fit overflow-x-auto">
+        <HorizontalScroll class="mb-6 w-full sm:w-fit" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 v-for="tab in tabs"
                 :key="tab.key"
@@ -225,7 +226,7 @@ function submitAppearance() {
                     {{ tab.count }}
                 </span>
             </button>
-        </div>
+        </HorizontalScroll>
 
         <form v-show="activeTab === 'hours'" @submit.prevent="submitHours">
             <p class="text-sm text-zinc-500 mb-4">
@@ -253,22 +254,22 @@ function submitAppearance() {
 
                         <span v-if="!day.active" class="text-sm text-zinc-400">Fechado</span>
 
-                        <div v-else class="flex flex-wrap items-center gap-2 flex-1">
+                        <div v-else class="flex flex-wrap items-center gap-2 flex-1 min-w-0 basis-full sm:basis-auto">
                             <div
                                 v-for="(range, rangeIndex) in day.ranges"
                                 :key="rangeIndex"
-                                class="flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2"
+                                class="flex items-center gap-2 bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 w-full sm:w-auto min-w-0"
                             >
                                 <input
                                     v-model="range.opens_at"
                                     type="time"
-                                    class="rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                                    class="min-w-0 flex-1 sm:flex-none rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                                 />
                                 <span class="text-xs text-zinc-400">até</span>
                                 <input
                                     v-model="range.closes_at"
                                     type="time"
-                                    class="rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                                    class="min-w-0 flex-1 sm:flex-none rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                                 />
                                 <button
                                     type="button"

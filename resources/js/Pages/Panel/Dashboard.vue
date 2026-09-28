@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { readableOn } from '@/contrast'
 
 const props = defineProps({
@@ -71,9 +72,12 @@ function updateStatus(appointment, status) {
         <template #actions>
             <div class="flex items-center gap-1.5">
                 <RefreshButton :only="['agenda', 'metrics']" />
+            </div>
+            <div class="hidden sm:flex items-center gap-1.5">
                 <button
                     type="button"
                     @click="goToDate(navigation.previous)"
+                    title="Dia anterior"
                     class="p-2 rounded-lg border border-zinc-300 text-zinc-500 brand-hover transition-colors"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -90,6 +94,7 @@ function updateStatus(appointment, status) {
                 <button
                     type="button"
                     @click="goToDate(navigation.next)"
+                    title="Próximo dia"
                     class="p-2 rounded-lg border border-zinc-300 text-zinc-500 brand-hover transition-colors"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -106,11 +111,12 @@ function updateStatus(appointment, status) {
             </div>
         </div>
 
-        <div v-if="professionals.length" class="flex gap-2 mb-4 overflow-x-auto pb-1">
+        <HorizontalScroll v-if="professionals.length" class="mb-4" inner-class="flex gap-2 pb-1">
             <button
                 v-for="person in professionals"
                 :key="person.id"
                 type="button"
+                :data-active="selectedProfessional === person.id"
                 @click="goToProfessional(person.id)"
                 class="flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-semibold transition-all whitespace-nowrap shrink-0"
                 :class="selectedProfessional === person.id
@@ -130,28 +136,42 @@ function updateStatus(appointment, status) {
                 </span>
                 {{ person.name }}
             </button>
-        </div>
+        </HorizontalScroll>
 
-        <div v-if="locations.length" class="flex gap-1 mb-5 surface-quiet p-1 rounded-full w-fit max-w-full overflow-x-auto">
+        <HorizontalScroll v-if="locations.length" class="mb-5 w-fit max-w-full" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 v-for="item in locations"
                 :key="item.id"
                 type="button"
+                :data-active="selectedLocation === item.id"
                 @click="goToLocation(item.id)"
-                class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap"
+                class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                 :class="selectedLocation === item.id ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
             >
                 {{ item.name }}
             </button>
-        </div>
+        </HorizontalScroll>
 
-        <div class="flex gap-2 overflow-x-auto pb-2 mb-6">
+        <div class="flex items-center gap-1.5 sm:gap-2 mb-6">
+            <button
+                type="button"
+                @click="goToDate(navigation.previous)"
+                title="Dia anterior"
+                aria-label="Dia anterior"
+                class="sm:hidden w-8 h-11 shrink-0 flex items-center justify-center rounded-xl border border-zinc-300 text-zinc-500 brand-hover transition-colors"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m15 19-7-7 7-7" />
+                </svg>
+            </button>
+            <HorizontalScroll class="flex-1" inner-class="flex gap-1.5 sm:gap-2 py-0.5">
             <button
                 v-for="day in week"
                 :key="day.date"
                 type="button"
+                :data-active="day.date === agenda.date"
                 @click="goToDate(day.date)"
-                class="flex flex-col items-center gap-0.5 min-w-16 px-4 py-3 rounded-2xl border transition-all"
+                class="flex flex-col items-center gap-0.5 shrink-0 min-w-12 px-2.5 sm:min-w-16 sm:px-4 py-2.5 sm:py-3 rounded-2xl border transition-all"
                 :class="day.date === agenda.date
                     ? 'border-transparent'
                     : 'bg-white border-zinc-200 text-zinc-600 hover:border-zinc-300'"
@@ -161,6 +181,25 @@ function updateStatus(appointment, status) {
             >
                 <span class="text-xs font-semibold opacity-80">{{ weekdayNames[day.weekday] }}</span>
                 <span class="text-lg font-bold leading-none">{{ day.day }}</span>
+            </button>
+            </HorizontalScroll>
+            <button
+                type="button"
+                @click="goToDate(navigation.next)"
+                title="Próximo dia"
+                aria-label="Próximo dia"
+                class="sm:hidden w-8 h-11 shrink-0 flex items-center justify-center rounded-xl border border-zinc-300 text-zinc-500 brand-hover transition-colors"
+            >
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
+                </svg>
+            </button>
+            <button
+                type="button"
+                @click="goToDate(navigation.today)"
+                class="sm:hidden h-11 px-2.5 shrink-0 rounded-xl border border-zinc-300 text-xs font-semibold text-zinc-600 brand-hover transition-colors"
+            >
+                Hoje
             </button>
         </div>
 
@@ -212,31 +251,35 @@ function updateStatus(appointment, status) {
                         <div class="w-1.5 self-stretch min-h-10 rounded-full shrink-0" :style="{ backgroundColor: appointment.service?.color || '#a1a1aa' }" />
 
                         <div class="min-w-0 flex-1">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <p class="font-semibold text-zinc-800 truncate">{{ appointment.customer_name }}</p>
+                            <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                                <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                                 <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
                                 <span v-if="appointment.fulfillment" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     {{ appointment.fulfillment.label }}
                                 </span>
                             </div>
 
-                            <p v-if="appointment.items.length" class="text-xs text-zinc-500 mt-0.5">
-                                <span v-for="item in appointment.items" :key="item.id">{{ item.quantity }}x {{ item.name }} </span>
+                            <p v-if="appointment.items.length" class="text-xs text-zinc-600 mt-1 break-words">
+                                <span v-for="item in appointment.items" :key="item.id" class="block">{{ item.quantity }}x {{ item.name }}</span>
                             </p>
-                            <p v-else class="text-xs text-zinc-500 mt-0.5">
+                            <p v-else class="text-xs text-zinc-600 mt-1 break-words">
                                 {{ appointment.service?.name }} · {{ appointment.start_time }} às {{ appointment.end_time }}
                             </p>
 
-                            <p class="text-xs text-zinc-400 mt-0.5">
-                                {{ appointment.customer_phone }}
-                                <span v-if="appointment.professional"> · {{ appointment.professional.name }}</span>
-                                <span v-if="appointment.delivery_address"> · {{ appointment.delivery_address }}</span>
-                                <span v-else-if="appointment.location"> · {{ appointment.location.name }}</span>
+                            <p class="text-xs text-zinc-500 mt-0.5">{{ appointment.customer_phone }}</p>
+                            <p
+                                v-if="appointment.professional || appointment.delivery_address || appointment.location"
+                                class="text-xs text-zinc-400 mt-0.5 break-words"
+                            >
+                                <span v-if="appointment.professional">{{ appointment.professional.name }}</span>
+                                <span v-if="appointment.professional && (appointment.delivery_address || appointment.location)"> · </span>
+                                <span v-if="appointment.delivery_address">{{ appointment.delivery_address }}</span>
+                                <span v-else-if="appointment.location">{{ appointment.location.name }}</span>
                             </p>
                         </div>
                     </div>
 
-                    <div class="flex flex-wrap items-center gap-1.5 mt-3 sm:justify-end">
+                    <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-zinc-100 sm:pt-0 sm:border-t-0 sm:justify-end">
                         <a
                             v-if="appointment.whatsapp_url"
                             :href="appointment.whatsapp_url"

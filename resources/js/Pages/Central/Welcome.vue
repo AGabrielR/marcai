@@ -702,8 +702,8 @@ const modes = [
                     <img v-else :src="tenant.logo_url" :alt="tenant.name" class="w-11 h-11 rounded-xl object-cover shrink-0" />
 
                     <div class="min-w-0">
-                        <p class="font-semibold text-white text-sm truncate">{{ tenant.name }}</p>
-                        <p class="text-xs text-zinc-500 truncate">{{ tenant.segment || tenant.slug }}</p>
+                        <p class="font-semibold text-white text-sm break-words">{{ tenant.name }}</p>
+                        <p class="text-xs text-zinc-500 break-words">{{ tenant.segment || tenant.slug }}</p>
                     </div>
                 </a>
             </div>

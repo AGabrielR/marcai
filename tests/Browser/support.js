@@ -74,6 +74,52 @@ export async function expectDrawerHidden(page) {
     expect(box.x + box.width, 'a gaveta do menu fechada aparece na borda da tela').toBeLessThanOrEqual(0)
 }
 
+export async function collectTruncated(page) {
+    return page.evaluate(() => {
+        const found = []
+
+        for (const element of document.querySelectorAll('body *')) {
+            if (element.closest('[data-truncate-ok]') || ['INPUT', 'TEXTAREA', 'SELECT', 'OPTION'].includes(element.tagName)) {
+                continue
+            }
+
+            const style = getComputedStyle(element)
+
+            if (style.display === 'none' || style.visibility === 'hidden') {
+                continue
+            }
+
+            const rect = element.getBoundingClientRect()
+
+            if (rect.width === 0 || rect.height === 0) {
+                continue
+            }
+
+            const ellipsis = style.textOverflow === 'ellipsis' && element.scrollWidth > element.clientWidth + 1
+            const clamp = style.webkitLineClamp && style.webkitLineClamp !== 'none' && element.scrollHeight > element.clientHeight + 1
+            const ownText = [...element.childNodes].some((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim() !== '')
+            const spills = ownText
+                && style.overflowX === 'visible'
+                && style.display !== 'inline'
+                && element.scrollWidth > element.clientWidth + 1
+
+            if (ellipsis || clamp || spills) {
+                const kind = spills ? 'transborda' : 'cortado'
+
+                found.push(`${kind}: "${element.textContent.trim().replace(/\s+/g, ' ').slice(0, 80)}" <${element.tagName.toLowerCase()} class="${element.className}">`)
+            }
+        }
+
+        return found
+    })
+}
+
+export async function expectNothingTruncated(page, label = '') {
+    const found = await collectTruncated(page)
+
+    expect(found, `texto cortado ou transbordando ${label} (dado principal quebra linha; secundário cortado precisa de data-truncate-ok)`).toEqual([])
+}
+
 export async function visit(page, url, errors) {
     const response = await page.goto(url, { waitUntil: 'networkidle' })
 

@@ -441,8 +441,8 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                             <span v-else>?</span>
                         </div>
                         <div class="min-w-0">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ form.name || 'Nome do cliente' }}</p>
-                            <p class="text-xs text-zinc-500 truncate">{{ form.segment || 'Sem segmento' }}</p>
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ form.name || 'Nome do cliente' }}</p>
+                            <p class="text-xs text-zinc-500 break-words">{{ form.segment || 'Sem segmento' }}</p>
                         </div>
                     </div>
                 </div>

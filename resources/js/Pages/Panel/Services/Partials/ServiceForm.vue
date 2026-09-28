@@ -212,8 +212,8 @@ const durationLabel = computed(() => {
                             <span v-else>?</span>
                         </div>
                         <div class="min-w-0">
-                            <p class="font-semibold text-zinc-800 text-sm truncate">{{ form.name || 'Nome do serviço' }}</p>
-                            <p class="text-xs text-zinc-500 truncate">{{ durationLabel }} · {{ form.description || 'Sem descrição' }}</p>
+                            <p class="font-semibold text-zinc-800 text-sm break-words">{{ form.name || 'Nome do serviço' }}</p>
+                            <p class="text-xs text-zinc-500 break-words">{{ durationLabel }} · {{ form.description || 'Sem descrição' }}</p>
                         </div>
                     </div>
                 </div>

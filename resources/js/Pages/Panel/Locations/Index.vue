@@ -39,7 +39,7 @@ function destroy(location) {
             <div
                 v-for="location in locations"
                 :key="location.id"
-                class="flex items-start sm:items-center gap-3 sm:gap-4 surface-row px-4 sm:px-5 py-4"
+                class="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 sm:gap-4 surface-row px-4 sm:px-5 py-4"
             >
                 <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl brand-soft flex items-center justify-center shrink-0">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -49,14 +49,12 @@ function destroy(location) {
                 </div>
 
                 <div class="min-w-0 flex-1">
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <p class="font-semibold text-zinc-800 truncate">{{ location.name }}</p>
+                    <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                        <p class="font-semibold text-zinc-800 break-words min-w-0">{{ location.name }}</p>
                         <StatusBadge :label="location.active ? 'Ativo' : 'Inativo'" :color="location.active ? 'green' : 'zinc'" />
                     </div>
-                    <p class="text-xs text-zinc-500 truncate">
-                        {{ location.address || 'Sem endereço' }}
-                        <span v-if="location.reference"> · {{ location.reference }}</span>
-                    </p>
+                    <p class="text-xs text-zinc-500 break-words mt-0.5">{{ location.address || 'Sem endereço' }}</p>
+                    <p v-if="location.reference" class="text-xs text-zinc-400 break-words">{{ location.reference }}</p>
                 </div>
 
                 <div class="hidden lg:flex flex-col items-end shrink-0 mr-2">
@@ -64,7 +62,7 @@ function destroy(location) {
                     <p class="text-xs text-zinc-400">agendamentos</p>
                 </div>
 
-                <div class="flex items-center gap-0.5 sm:gap-1 shrink-0">
+                <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                     <button
                         type="button"
                         @click="toggle(location)"

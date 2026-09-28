@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import axios from 'axios'
@@ -89,13 +90,13 @@ function destroy(tenant) {
         </template>
 
         <div class="flex flex-col sm:flex-row gap-3 mb-6">
-            <div class="flex gap-1 surface-quiet p-1 rounded-full w-full sm:w-fit overflow-x-auto">
+            <HorizontalScroll class="w-full sm:w-fit" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
                 <button
                     v-for="tab in tabs"
                     :key="tab.value"
                     type="button"
                     @click="status = tab.value"
-                    class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full transition-all"
+                    class="shrink-0 flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full transition-all"
                     :class="status === tab.value ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                 >
                     {{ tab.label }}
@@ -107,7 +108,7 @@ function destroy(tenant) {
                         {{ metrics[tab.key] ?? 0 }}
                     </span>
                 </button>
-            </div>
+            </HorizontalScroll>
 
             <input
                 v-model="search"
@@ -134,7 +135,7 @@ function destroy(tenant) {
 
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-2 flex-wrap">
-                        <p class="font-semibold text-zinc-800 truncate">{{ tenant.name }}</p>
+                        <p class="font-semibold text-zinc-800 break-words">{{ tenant.name }}</p>
                         <StatusBadge :label="tenant.active ? 'Ativo' : 'Inativo'" :color="tenant.active ? 'green' : 'zinc'" />
                         <StatusBadge v-if="tenant.is_demo" label="Demonstração" color="blue" />
                         <span v-if="tenant.segment" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">

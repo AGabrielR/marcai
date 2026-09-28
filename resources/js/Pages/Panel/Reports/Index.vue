@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { ref } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
@@ -45,18 +46,18 @@ const metrics = [
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-5">
                     <h2 class="text-sm font-bold text-zinc-700">Últimos 14 dias</h2>
 
-                    <div class="flex gap-1 surface-quiet p-1 rounded-full w-fit sm:ml-auto">
+                    <HorizontalScroll class="w-fit max-w-full sm:ml-auto" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
                         <button
                             v-for="option in metrics"
                             :key="option.key"
                             type="button"
                             @click="metric = option.key"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all"
+                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                             :class="metric === option.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                         >
                             {{ option.label }}
                         </button>
-                    </div>
+                    </HorizontalScroll>
                 </div>
 
                 <BarChart :series="report.daily_series" :metric="metric" />

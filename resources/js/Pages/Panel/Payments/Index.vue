@@ -56,19 +56,19 @@ function markCharged(appointment) {
         </template>
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-            <div class="surface px-5 py-4">
-                <p class="text-2xl font-bold text-zinc-900">{{ summary.count || 0 }}</p>
+            <div class="surface px-4 sm:px-5 py-4">
+                <p class="text-xl sm:text-2xl font-bold text-zinc-900">{{ summary.count || 0 }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">Em aberto</p>
             </div>
-            <div class="surface px-5 py-4">
-                <p class="text-2xl font-bold text-amber-600">{{ money(summary.total) }}</p>
+            <div class="surface px-4 sm:px-5 py-4">
+                <p class="text-base min-[360px]:text-xl sm:text-2xl font-bold text-amber-600 break-words">{{ money(summary.total) }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">Total a receber</p>
             </div>
-            <div class="surface px-5 py-4">
-                <p class="text-2xl font-bold text-zinc-900">{{ summary.overdue || 0 }}</p>
+            <div class="surface px-4 sm:px-5 py-4">
+                <p class="text-xl sm:text-2xl font-bold text-zinc-900">{{ summary.overdue || 0 }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">De dias anteriores</p>
             </div>
-            <div class="surface px-5 py-4">
+            <div class="surface px-4 sm:px-5 py-4">
                 <p class="text-2xl font-bold text-zinc-900">{{ alerts.enabled ? `${alerts.hours}h` : 'Off' }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">Aviso automático</p>
             </div>
@@ -83,8 +83,8 @@ function markCharged(appointment) {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <p class="font-semibold text-zinc-800 truncate">{{ appointment.customer_name }}</p>
+                        <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
+                            <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                             <span
                                 v-if="appointment.charged_at"
                                 class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700"
@@ -92,16 +92,17 @@ function markCharged(appointment) {
                                 Cobrado em {{ appointment.charged_at }}
                             </span>
                         </div>
-                        <p class="text-xs text-zinc-500 mt-0.5">
+                        <p class="text-xs text-zinc-600 mt-1 break-words">
                             <template v-if="appointment.items?.length">
                                 {{ appointment.items.map((item) => `${item.quantity}x ${item.name}`).join(', ') }}
                             </template>
                             <template v-else>{{ appointment.service?.name }}</template>
                         </p>
-                        <p class="text-xs text-zinc-400 mt-0.5">
-                            {{ appointment.customer_phone }}
-                            <span v-if="appointment.fulfillment"> · {{ appointment.fulfillment.label }}</span>
-                            <span v-if="appointment.professional"> · {{ appointment.professional.name }}</span>
+                        <p class="text-xs text-zinc-500 mt-0.5">{{ appointment.customer_phone }}</p>
+                        <p v-if="appointment.fulfillment || appointment.professional" class="text-xs text-zinc-400 break-words">
+                            <span v-if="appointment.fulfillment">{{ appointment.fulfillment.label }}</span>
+                            <span v-if="appointment.fulfillment && appointment.professional"> · </span>
+                            <span v-if="appointment.professional">{{ appointment.professional.name }}</span>
                         </p>
                     </div>
 

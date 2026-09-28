@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test'
-import { tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectDrawerHidden, expectRendered } from './support.js'
+import { tenant, signIn, watchForErrors, visit, expectNoSideScroll, expectDrawerHidden, expectNothingTruncated, expectRendered } from './support.js'
+
+const phones = [375, 320]
 
 const screens = [
     ['/painel/dashboard', 'Agenda do dia'],
@@ -75,15 +77,48 @@ test.describe('painel do cliente', () => {
         }
     })
 
-    test('o painel nao rola para o lado no celular', async ({ page }) => {
-        await page.setViewportSize({ width: 375, height: 812 })
-        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+    for (const width of phones) {
+        test(`o painel nao rola para o lado nem corta texto em ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 812 })
+            await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
 
-        for (const [path] of screens) {
-            await page.goto(tenant('barbearia', path), { waitUntil: 'networkidle' })
-            await expectNoSideScroll(page)
-            await expectDrawerHidden(page)
-        }
+            for (const [path] of screens) {
+                await page.goto(tenant('barbearia', path), { waitUntil: 'networkidle' })
+                await expectNoSideScroll(page)
+                await expectDrawerHidden(page)
+                await expectNothingTruncated(page, `em ${path} a ${width}px`)
+            }
+        })
+
+        test(`as telas do funcionario nao cortam texto em ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 812 })
+            await signIn(page, tenant('barbearia'), 'rodrigo@agenda.local')
+
+            for (const path of ['/painel/dashboard', '/painel/agendamentos', '/painel/minha-conta']) {
+                await page.goto(tenant('barbearia', path), { waitUntil: 'networkidle' })
+                await expectNoSideScroll(page)
+                await expectNothingTruncated(page, `em ${path} a ${width}px`)
+            }
+        })
+    }
+
+    test('a agenda do dia mostra o titulo inteiro em 390px', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/dashboard'), { waitUntil: 'networkidle' })
+
+        const title = page.locator('header h1')
+
+        await expect(title).toHaveText('Agenda do dia')
+
+        const fits = await title.evaluate((node) => {
+            const box = node.getBoundingClientRect()
+
+            return node.scrollWidth <= node.clientWidth && box.left >= 0 && box.right <= window.innerWidth
+        })
+
+        expect(fits, 'o titulo da agenda nao cabe inteiro no cabecalho').toBe(true)
+        await expectNothingTruncated(page, 'na agenda do dia a 390px')
     })
 
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {

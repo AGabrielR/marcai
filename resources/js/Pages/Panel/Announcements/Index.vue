@@ -42,10 +42,10 @@ function destroy(announcement) {
                     class="min-w-0 flex-1 rounded-xl -m-1 p-1 hover:bg-zinc-50 transition-colors"
                 >
                     <div class="flex items-center gap-2 flex-wrap">
-                        <p class="font-semibold text-zinc-800 truncate">{{ announcement.title }}</p>
+                        <p class="font-semibold text-zinc-800 break-words min-w-0">{{ announcement.title }}</p>
                         <StatusBadge v-if="announcement.highlight" label="Destaque" color="blue" />
                     </div>
-                    <p class="text-sm text-zinc-500 truncate">{{ announcement.excerpt }}</p>
+                    <p class="text-sm text-zinc-500 truncate" :title="announcement.excerpt" data-truncate-ok>{{ announcement.excerpt }}</p>
                     <p class="text-xs text-zinc-400 mt-0.5">
                         {{ announcement.audience }} · {{ announcement.published_at }}
                         <span v-if="announcement.attachments_count"> · {{ announcement.attachments_count === 1 ? '1 imagem' : `${announcement.attachments_count} imagens` }}</span>

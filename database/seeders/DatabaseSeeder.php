@@ -243,6 +243,15 @@ class DatabaseSeeder extends Seeder
             'active' => true,
         ]);
 
+        User::create([
+            'name' => 'Camila Ferraz',
+            'email' => 'vendedor@agenda.local',
+            'password' => 'password',
+            'role' => UserRole::Vendedor,
+            'partner_id' => $partner->id,
+            'active' => true,
+        ]);
+
         foreach ([
             ['VM no Google Cloud (e2-small)', 'Infraestrutura', 135.00, CostRecurrence::Mensal],
             ['Domínio marcaionline.com.br', 'Domínio', 40.00, CostRecurrence::Anual],

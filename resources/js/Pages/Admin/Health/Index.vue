@@ -1,4 +1,5 @@
 <script setup>
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { computed, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -34,7 +35,7 @@ function shortClass(name) {
     <Head title="Saúde do sistema" />
 
     <AdminLayout title="Saúde do sistema" subtitle="Erros do servidor e do navegador, agrupados pela origem">
-        <div class="flex gap-1 surface-quiet p-1 rounded-full w-full sm:w-fit overflow-x-auto mb-6">
+        <HorizontalScroll class="w-full sm:w-fit mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 v-for="tab in tabs"
                 :key="tab.key"
@@ -51,7 +52,7 @@ function shortClass(name) {
                     {{ tab.count }}
                 </span>
             </button>
-        </div>
+        </HorizontalScroll>
 
         <div v-if="groups.length" class="space-y-2.5" data-error-groups>
             <Link
@@ -74,7 +75,7 @@ function shortClass(name) {
                     <span class="ml-auto text-xs font-bold text-zinc-500">{{ report.occurrences }}×</span>
                 </div>
 
-                <p class="mt-1.5 text-sm text-zinc-600 break-words line-clamp-2">{{ report.message }}</p>
+                <p class="mt-1.5 text-sm text-zinc-600 break-words line-clamp-2" :title="report.message" data-truncate-ok>{{ report.message }}</p>
 
                 <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
                     <span v-if="report.location" class="break-all">{{ report.location }}</span>
@@ -103,7 +104,7 @@ function shortClass(name) {
                         <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-zinc-100 text-zinc-500">{{ job.queue }}</span>
                         <span class="ml-auto text-xs text-zinc-400">{{ job.failed_at }}</span>
                     </div>
-                    <p class="mt-1.5 text-sm text-zinc-600 break-words line-clamp-2">{{ job.error }}</p>
+                    <p class="mt-1.5 text-sm text-zinc-600 break-words">{{ job.error }}</p>
                 </div>
             </div>
 
