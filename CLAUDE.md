@@ -107,6 +107,9 @@ public function delete(Model $m): void
   descartável do navegador, não dado de negócio. Todo o resto, inclusive `AppointmentItem` (as
   linhas do pedido), usa soft delete: é o que o cliente comprou e precisa sobreviver a um clique
   errado.
+- **`ErrorReport` também não usa `SoftDeletes`**, pelo mesmo motivo do índice (`fingerprint` é
+  `unique`) e porque a retenção de 30 dias precisa apagar de verdade. Registro de erro é dado
+  operacional, não de negócio. Ver *Monitoramento de erros*.
 - Enums direto no `$casts`
 - Slugs gerados no Service via `Str::slug()`, com desambiguação por sufixo numérico. Nunca exponha
   campo de slug editável para o usuário final — só o administrador escolhe o subdomínio do cliente.
@@ -1086,6 +1089,95 @@ Preço, status e datas ficam: o faturamento não muda. `customer_name`/`customer
 mutator (`Phone::format()` devolve o próprio texto quando não há dígito) e o `wa.me` não monta link
 para ele. **Não use string vazia**: o `format()` a transforma em `null` e o `NOT NULL` estoura.
 
+## Monitoramento de erros (interno)
+
+O Marcaí registra os próprios erros **no MySQL que já existe**, sem serviço de fora. O Sentry
+chegou a ser integrado e foi removido por ser externo; não proponha outro SaaS, conta ou container.
+
+| Peça | Papel |
+|---|---|
+| `bootstrap/app.php` → `withExceptions()` | todo erro **reportado** vai para `ErrorReportService::recordException()` |
+| `resources/js/error-reporter.js` | `window` `error`/`unhandledrejection` e `app.config.errorHandler`, **antes** do `mount` |
+| `POST /erros-do-navegador` | `BrowserErrorController`, nos dois domínios, sem login, `throttle:browser-errors` (10/min por IP) |
+| `error_reports` | um registro **por grupo**, com contagem, primeira e última ocorrência |
+| `/admin/saude` | `Admin\SystemHealthController`: grupos de 24h e 7 dias, detalhe com stack, resolver, jobs que falharam |
+| `marcai:saude` | `--novos` para o Telegram (host), `--limpar` para a retenção (scheduler, 03:45) |
+
+### Agrupamento
+
+A impressão digital é `sha1(origem + classe + arquivo + linha)`. O arquivo e a linha são os do
+**primeiro frame fora de `vendor/`** (e fora de `artisan` e `public/index.php`): toda
+`QueryException` nasce na mesma linha do `Connection.php`, e agrupar por ela juntaria erros que não
+têm nada a ver. Só quando o stack inteiro é do framework o local fica o do framework. No navegador,
+sem arquivo no stack, a mensagem entra na impressão digital.
+
+O grupo guarda a **última** mensagem, URL, cliente (slug), id e papel do usuário. **Resolvido que volta
+a acontecer reabre**: `resolved_at` vai para nulo, `reopened_at` é preenchido e `notified_at` zera,
+para o Telegram avisar de novo.
+
+### Gravar erro nunca pode gerar outro erro
+
+- `recordException()` e `recordBrowser()` têm `try/catch` em volta de tudo e devolvem `null`.
+- Um guarda estático (`$recording`) impede que um erro dentro da gravação seja gravado de novo.
+- Se a exceção é de **conexão perdida** com o banco (`DetectsLostConnections`), nem tenta: o banco
+  está fora e a tentativa só somaria outro timeout. O log em arquivo do Laravel continua valendo,
+  porque o `report()` do `withExceptions` não chama `stop()`.
+- `ErrorMonitoringTest::test_a_failing_write_never_breaks_the_request_or_the_report` apaga a
+  tabela e confere que a requisição continua respondendo o 500 normal.
+
+### Dado pessoal não entra
+
+O dado de quem agenda é do negócio (ver *Paginas legais e LGPD*), e erro não é lugar para ele. A
+limpeza existe **nos dois lados**, com a mesma regra, e tem teste nos dois:
+
+| Onde | Arquivo | Teste |
+|---|---|---|
+| PHP | `App\Support\ErrorScrubber` | `ErrorMonitoringTest` |
+| navegador | `resources/js/error-scrub.js` | `npm run test:scrub`, **no build de produção** ao lado do `test:contrast` |
+
+- **Nunca** grava corpo da requisição nem query string: não existe coluna para corpo, e a URL passa
+  por `withoutQuery()`.
+- `QueryException` traz o SQL com os valores: o trecho `, SQL: ...)` vira `, SQL: [removido])`, e
+  `Duplicate entry '...'` perde o valor. **A regex é `, SQL: .*\)$`, não `Connection: x, SQL:`** — o
+  Laravel 12 põe `Host`, `Port` e `Database` entre os dois, e a versão antiga (do Sentry) não casava
+  com o MySQL real.
+- E-mail, telefone e número de 8+ dígitos viram `[e-mail]`, `[telefone]` e `[número]` na mensagem e
+  no stack.
+- O stack do PHP é montado frame a frame, **sem argumentos**, com caminho relativo.
+- No navegador, rejeição com objeto vira `[object Object]`: nunca serializa o objeto.
+
+Nome digitado **não** é pego pela máscara — não há regex para nome. Por isso a mensagem **não vai
+para o Telegram**: o resumo leva origem, classe, contagem, slug do cliente e arquivo:linha. A
+mensagem fica só no banco, na tela do administrador. A política de privacidade não mudou: tudo fica
+no servidor no Brasil, e para o Telegram não sai dado pessoal.
+
+### Navegador
+
+- `installErrorReporter()` roda **antes** do `createInertiaApp`, e `attachErrorReporter(app)` antes do
+  `mount`. O erro da primeira renderização é o que mais importa: foi o caso da tela preta do vendedor.
+- O `errorHandler` do Vue **continua chamando `console.error`**. Sem isso o Vue deixaria de
+  imprimir o erro, e o `watchForErrors()` do teste de fumaça ficaria cego para quebra de render.
+- Não repete em laço: o mesmo erro (nome + mensagem + arquivo + linha) sai uma vez por carga de página,
+  e no máximo 10 por carga. Falha no envio é engolida e nunca vira outro relatório.
+- O endpoint fica fora do CSRF (`validateCsrfTokens(except:)`): erro costuma vir junto de sessão
+  vencida, e um 419 ali esconderia exatamente o erro que interessa. O tenant vem do host
+  (`TenantContext`), nunca do payload — `tenant_slug` enviado é ignorado.
+- "Script error." (script de outra origem, sem detalhe nenhum) é descartado.
+
+### Telegram: o aviso sai do host
+
+O token mora só no `.env.deploy`, que nenhum container vê. Então a aplicação só **imprime**:
+`marcai:saude --novos` lista os grupos abertos com `notified_at` nulo e os marca como avisados, e o
+`scripts/health-alert.sh` (timer `marcai-health.timer`, 15 min) manda pelo `notify.sh`. Sem nada
+novo, o comando não imprime nada e o script não manda nada. Instalação em
+[docs/DEPLOY.md](docs/DEPLOY.md).
+
+### Retenção
+
+`marcai:saude --limpar` roda às 03:45 no `scheduler` e apaga grupos **resolvidos há mais de 30 dias
+ou sem ocorrência há mais de 30 dias** (`ErrorReportService::RETENTION_DAYS`). É apagamento de
+verdade, por isso o model não tem `SoftDeletes`.
+
 ## Agendar uma apresentação pela própria landing
 
 O interessado marca a demonstração **usando o sistema**, não um formulário: a landing aponta para
@@ -1614,6 +1706,8 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
 | Locais | tenant | `/painel/locais` | `Panel\LocationController` | `LocationService` |
 | Configurações | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
 | Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
+| Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
+| Erros do navegador | central+tenant | `POST /erros-do-navegador` | `BrowserErrorController` | `ErrorReportService` |
 | Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |
 | Minha conta (funcionário) | tenant | `/painel/minha-conta` | `Panel\AccountController` | — |
 | Agendamento público | tenant (serviços) | `/`, `/agendar` | `PublicSite\BookingController` | `AvailabilityService`, `AppointmentService` |
@@ -1681,7 +1775,7 @@ O que ele cobre:
 | Arquivo | Garante |
 |---|---|
 | `panel.spec.js` | o menu lateral do dono tem **13 links**, `--brand` chega na tela, as 12 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado em 375px, o modo produtos troca o vocabulário, e o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono |
-| `admin.spec.js` | as 5 telas do administrador e as 3 do vendedor renderizam, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta) |
+| `admin.spec.js` | as 6 telas do administrador e as 3 do vendedor renderizam, o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, e `/termos` e `/privacidade` abrem nos dois contextos |
 
 Quatro regras para não perder o valor dele:
@@ -1754,3 +1848,6 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   banco de produção. O canal grava uma linha por registro (`mensagem {contexto}`), e o formato tem
   teste (`DeployReportLogTest`) porque o `deploy.sh` depende dele. O token continua só no host: a
   aplicação escreve num arquivo, quem envia é o script.
+- **Erro novo também avisa no Telegram, pelo mesmo caminho.** O `marcai-health.timer` roda
+  `scripts/health-alert.sh` a cada 15 minutos; o script chama `marcai:saude --novos` com
+  `docker compose exec` e manda o que ele imprimir pelo `notify.sh`. Ver *Monitoramento de erros*.

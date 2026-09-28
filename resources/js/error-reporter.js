@@ -1,0 +1,68 @@
+import { buildReport, reportKey } from './error-scrub'
+
+const ENDPOINT = '/erros-do-navegador'
+const MAX_REPORTS = 10
+
+const sent = new Set()
+let installed = false
+
+function currentUrl() {
+    try {
+        return window.location.href
+    } catch {
+        return null
+    }
+}
+
+export function reportError(error, context = {}) {
+    try {
+        const report = buildReport(error, { url: currentUrl(), ...context })
+        const key = reportKey(report)
+
+        if (sent.has(key) || sent.size >= MAX_REPORTS) {
+            return
+        }
+
+        sent.add(key)
+
+        fetch(ENDPOINT, {
+            method: 'POST',
+            keepalive: true,
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                Accept: 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+            },
+            body: JSON.stringify(report),
+        }).catch(() => {})
+    } catch {
+    }
+}
+
+export function installErrorReporter() {
+    if (installed || typeof window === 'undefined') {
+        return
+    }
+
+    installed = true
+
+    window.addEventListener('error', (event) => {
+        if (!event.error && (!event.message || event.message === 'Script error.')) {
+            return
+        }
+
+        reportError(event.error ?? event.message, { file: event.filename, line: event.lineno })
+    })
+
+    window.addEventListener('unhandledrejection', (event) => {
+        reportError(event.reason, { name: 'UnhandledRejection' })
+    })
+}
+
+export function attachErrorReporter(app) {
+    app.config.errorHandler = (error, instance, info) => {
+        reportError(error, { name: 'VueError' })
+        console.error(error, info)
+    }
+}

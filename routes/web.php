@@ -6,7 +6,9 @@ use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SalesController;
 use App\Http\Controllers\Admin\TenantController;
+use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\AppManifestController;
+use App\Http\Controllers\BrowserErrorController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
@@ -56,6 +58,10 @@ Route::get('/tls-check', function (\Illuminate\Http\Request $request) {
     return response('ok');
 })->name('tls-check');
 
+Route::post('/erros-do-navegador', [BrowserErrorController::class, 'store'])
+    ->middleware('throttle:browser-errors')
+    ->name('browser-errors.store');
+
 Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
 Route::get('/app-icon-{size}.png', [AppManifestController::class, 'icon'])
     ->whereNumber('size')
@@ -75,6 +81,10 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/relatorios', [AdminReportController::class, 'index'])->name('reports');
+
+    Route::get('/saude', [SystemHealthController::class, 'index'])->name('health');
+    Route::get('/saude/{report}', [SystemHealthController::class, 'show'])->whereNumber('report')->name('health.show');
+    Route::post('/saude/{report}/resolver', [SystemHealthController::class, 'resolve'])->whereNumber('report')->name('health.resolve');
 
     Route::post('/clientes/{tenant}/entrar', [ImpersonationController::class, 'start'])->name('tenants.impersonate');
 

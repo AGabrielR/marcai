@@ -9,6 +9,7 @@ use App\Http\Middleware\EnsureTenantUser;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PurgeLegacySessionCookie;
 use App\Http\Middleware\ResolveTenant;
+use App\Services\ErrorReportService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -35,6 +36,8 @@ return Application::configure(basePath: dirname(__DIR__))
             ],
         );
 
+        $middleware->validateCsrfTokens(except: ['erros-do-navegador']);
+
         $middleware->alias([
             'tenant' => EnsureTenant::class,
             'central' => EnsureCentral::class,
@@ -59,5 +62,10 @@ return Application::configure(basePath: dirname(__DIR__))
         });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        $exceptions->report(function (Throwable $e): void {
+            try {
+                app(ErrorReportService::class)->recordException($e);
+            } catch (Throwable) {
+            }
+        });
     })->create();

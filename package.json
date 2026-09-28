@@ -6,7 +6,8 @@
         "build": "vite build",
         "dev": "vite",
         "test:contrast": "node scripts/test-contrast.mjs",
-        "test:smoke": "playwright test"
+        "test:smoke": "playwright test",
+        "test:scrub": "node scripts/test-error-scrub.mjs"
     },
     "devDependencies": {
         "@playwright/test": "^1.63.0",

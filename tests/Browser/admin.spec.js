@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test'
-import { central, signIn, watchForErrors, visit, expectNoSideScroll } from './support.js'
+import { central, tenant, signIn, watchForErrors, visit, expectNoSideScroll } from './support.js'
 
 const adminScreens = [
     '/admin/dashboard',
     '/admin/tenants',
     '/admin/financeiro',
     '/admin/relatorios',
+    '/admin/saude',
     '/admin/minha-conta',
 ]
 
@@ -35,6 +36,36 @@ test.describe('area do administrador', () => {
             await page.goto(central(path), { waitUntil: 'networkidle' })
             await expectNoSideScroll(page)
         }
+    })
+})
+
+test.describe('saude do sistema', () => {
+    test('um erro provocado na pagina publica aparece em /admin/saude', async ({ page }) => {
+        const message = `erro de fumaca ${Math.random().toString(36).slice(2, 8)}`
+
+        await page.goto(tenant('barbearia'), { waitUntil: 'networkidle' })
+
+        const sent = page.waitForResponse((response) => response.url().endsWith('/erros-do-navegador'))
+
+        await page.evaluate((text) => {
+            setTimeout(() => {
+                throw new Error(text)
+            })
+        }, message)
+
+        expect((await sent).status(), 'o endpoint de erros do navegador precisa aceitar sem login').toBe(204)
+
+        await signIn(page, central(), 'admin@agenda.local')
+        await page.goto(central('/admin/saude'), { waitUntil: 'networkidle' })
+
+        const row = page.locator('[data-error-groups] a', { hasText: message })
+
+        await expect(row).toBeVisible()
+        await expect(row).toContainText('Navegador')
+        await expect(row).toContainText('barbearia')
+
+        await row.click()
+        await expect(page.locator('[data-error-message]')).toHaveText(message)
     })
 })
 

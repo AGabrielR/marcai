@@ -432,6 +432,59 @@ Três garantias que o script dá:
    quem lê é o script no host, não o `env_file` do compose. Rebuild do servidor a partir do
    repositório **não** recria esse arquivo.
 
+### Aviso de erro novo no Telegram (monitoramento interno)
+
+A aplicação grava os próprios erros — do servidor e do navegador — na tabela `error_reports`, e o
+administrador vê tudo em `/admin/saude`. O aviso no Telegram sai **do host**, pelo mesmo
+`notify.sh` do deploy, porque o token mora só no `.env.deploy` e nenhum container pode vê-lo.
+
+| Peça | Papel |
+|---|---|
+| `php artisan marcai:saude --novos` | imprime os grupos de erro novos ou reabertos desde a última checagem e marca como avisados; sem nada novo, não imprime nada |
+| `scripts/health-alert.sh` | roda o comando via `docker compose exec` e, se veio texto, manda pelo `notify.sh` |
+| `marcai-health.timer` | chama o script a cada 15 minutos |
+
+**Pré-requisito:** o aviso de deploy no Telegram já configurado (seção acima). Sem `.env.deploy`,
+o script roda e não avisa ninguém — igual ao deploy.
+
+**Instalar no servidor** (uma vez, depois que o deploy com o monitoramento estiver no ar):
+
+```bash
+cd ~/app
+./scripts/health-alert.sh            # tem que imprimir "nenhum erro novo" ou a lista
+sudo cp ~/app/scripts/systemd/marcai-health.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now marcai-health.timer
+systemctl list-timers marcai-health.timer     # quando roda de novo
+journalctl -u marcai-health.service -n 30     # o que a última checagem fez
+```
+
+Para ver chegar uma mensagem de verdade, provoque um erro e rode o script na mão:
+
+```bash
+docker compose -f docker-compose.prod.yml exec -T app php artisan tinker --execute="report(new RuntimeException('teste do monitoramento'));"
+./scripts/health-alert.sh
+```
+
+Depois marque o grupo como resolvido em `/admin/saude`.
+
+**O que chega no Telegram:** a origem (Servidor ou Navegador), a classe do erro, quantas vezes
+aconteceu, o subdomínio do cliente e o arquivo e a linha — **nunca a mensagem do erro**. Mesmo
+limpa, uma mensagem pode carregar um nome digitado por quem agendou, e o Telegram é de fora. A
+mensagem fica só no banco, na tela `/admin/saude`.
+
+Três coisas para saber:
+
+1. **Avisar e enviar são dois passos.** O comando marca o grupo como avisado ao imprimir; se o
+   Telegram falhar naquele instante, aquele lote não é reenviado. O erro continua na tela.
+2. **Grupo resolvido que volta a acontecer é avisado de novo**, com "(reaberto)". Grupo aberto
+   que só repete **não** avisa de novo — é o que evita receber o mesmo erro a cada 15 minutos.
+3. **Durante o deploy a checagem pode falhar** (o container está reiniciando). O script só
+   registra no `journalctl` e tenta no ciclo seguinte.
+
+A limpeza (grupos resolvidos ou parados há mais de 30 dias) roda no container `scheduler`, às
+03:45, com `marcai:saude --limpar`. Não precisa de nada no host.
+
 ## Desligar o servidor fora do horário
 
 Faz sentido enquanto o sistema ainda é demonstração, mas tem armadilha. O que **não** é problema:

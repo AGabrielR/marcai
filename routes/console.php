@@ -19,3 +19,7 @@ Schedule::command('payments:alert')
 Schedule::command('marcai:purgar')
     ->dailyAt('03:30')
     ->onOneServer();
+
+Schedule::command('marcai:saude --limpar')
+    ->dailyAt('03:45')
+    ->onOneServer();
