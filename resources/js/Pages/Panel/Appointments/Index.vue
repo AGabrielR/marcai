@@ -84,10 +84,10 @@ function destroy(appointment) {
             <RefreshButton :only="['appointments']" />
 
             <Link
-                href="/painel/agendamentos/novo"
+                :href="labels.booking === 'Pedidos' ? '/painel/pedidos/novo' : '/painel/agendamentos/novo'"
                 class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
-                <span class="hidden sm:inline">Novo agendamento</span>
+                <span class="hidden sm:inline">{{ labels.new_booking || 'Novo agendamento' }}</span>
                 <span class="sm:hidden">Novo</span>
             </Link>
         </template>

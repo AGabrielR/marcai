@@ -17,6 +17,7 @@ use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AnnouncementController;
 use App\Http\Controllers\Panel\AppointmentController;
+use App\Http\Controllers\Panel\OrderController as PanelOrderController;
 use App\Http\Controllers\Panel\CustomerController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
 use App\Http\Controllers\Panel\LocationController;
@@ -157,6 +158,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::post('/agendamentos', [AppointmentController::class, 'store'])->name('appointments.store');
     Route::get('/agendamentos/disponibilidade', [AppointmentController::class, 'availability'])->name('appointments.availability');
     Route::post('/agendamentos/previsao', [AppointmentController::class, 'preview'])->name('appointments.preview');
+    Route::get('/pedidos/novo', [PanelOrderController::class, 'create'])->name('orders.create');
+    Route::post('/pedidos', [PanelOrderController::class, 'store'])->name('orders.store');
     Route::delete('/recorrencias/{series}', [AppointmentController::class, 'destroySeries'])->name('appointments.series.destroy');
     Route::patch('/agendamentos/{appointment}/reagendar', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
     Route::patch('/agendamentos/{appointment}', [AppointmentController::class, 'update'])->name('appointments.update');

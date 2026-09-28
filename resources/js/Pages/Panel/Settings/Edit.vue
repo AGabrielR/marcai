@@ -18,13 +18,13 @@ const props = defineProps({
     businessHours: { type: Array, default: () => [] },
     timezones: { type: Array, default: () => [] },
     whatsappPlaceholders: { type: Array, default: () => [] },
+    whatsappExample: { type: Object, default: () => ({}) },
     locationsCount: { type: Number, default: 0 },
     professionalsCount: { type: Number, default: 0 },
 })
 
 const page = usePage()
 const businessName = computed(() => page.props.tenant?.name || 'seu negócio')
-const shortcutOrigin = typeof window === 'undefined' ? '' : window.location.origin
 
 const activeTab = ref('hours')
 
@@ -37,16 +37,7 @@ const tabs = computed(() => [
 ])
 
 const whatsappPreview = computed(() => {
-    const values = {
-        '{cliente}': 'Marina Alves',
-        '{negocio}': businessName.value,
-        '{servico}': 'Corte Masculino',
-        '{data}': '23/09/2026',
-        '{hora}': '14:00',
-        '{local}': 'Unidade Centro',
-        '{codigo}': 'IA80VEKL',
-        '{atalho}': `${shortcutOrigin}/atalho/123?v=0&expires=...`,
-    }
+    const values = { ...props.whatsappExample, '{negocio}': businessName.value }
 
     return Object.entries(values)
         .reduce((text, [token, value]) => text.split(token).join(value), settingsForm.whatsapp_template || '')

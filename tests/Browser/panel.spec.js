@@ -237,4 +237,42 @@ test.describe('painel do cliente', () => {
         await expect(page.locator('aside nav').getByText('Pedidos do dia', { exact: true })).toBeVisible()
         expect(errors).toEqual([])
     })
+
+    test('a confeitaria anota um pedido pelo painel, com carrinho', async ({ page }) => {
+        const errors = watchForErrors(page)
+
+        await signIn(page, tenant('cookies'), 'cookies@agenda.local')
+        await page.goto(tenant('cookies', '/painel/agendamentos'), { waitUntil: 'networkidle' })
+        await page.getByRole('link', { name: /Novo pedido|^Novo$/ }).first().click()
+        await page.waitForURL(/\/painel\/pedidos\/novo/)
+        await expectRendered(page)
+
+        const plus = page.getByRole('button', { name: 'Adicionar um' })
+        await plus.nth(0).click()
+        await plus.nth(0).click()
+        await plus.nth(1).click()
+        await expect(page.locator('[data-order-summary]')).toContainText('2x')
+
+        const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+        await page.locator('input[type=date]').fill(tomorrow)
+        await page.locator('button:not([disabled])').filter({ hasText: /^\s*\d{2}:\d{2}/ }).first().click()
+        await page.getByPlaceholder('Nome de quem pediu').fill('Pedido do teste de fumaça')
+        await page.locator('input[type=tel], input[inputmode=tel]').first().fill('11987650000')
+        await page.getByRole('button', { name: 'Criar pedido' }).click()
+
+        await page.waitForURL(/\/painel\/agendamentos$/)
+        await expect(page.getByText(/Pedido \w{8} criado/)).toBeVisible()
+        expect(errors).toEqual([])
+    })
+
+    for (const width of [375, 320]) {
+        test(`o pedido pelo painel nao corta nem rola para o lado em ${width}px`, async ({ page }) => {
+            await page.setViewportSize({ width, height: 844 })
+            await signIn(page, tenant('cookies'), 'cookies@agenda.local')
+            await page.goto(tenant('cookies', '/painel/pedidos/novo'), { waitUntil: 'networkidle' })
+            await expectRendered(page)
+            await expectNoSideScroll(page)
+            await expectNothingTruncated(page, `em /painel/pedidos/novo (${width}px)`)
+        })
+    }
 })

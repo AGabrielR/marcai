@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\UserRole;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\WhatsAppMessage;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -94,6 +95,10 @@ class TenantService
     {
         if (isset($data['slug'])) {
             $data['slug'] = $this->uniqueSlug($data['slug'], $tenant->id);
+        }
+
+        if (array_key_exists('whatsapp_template', $data) && WhatsAppMessage::isDefault($data['whatsapp_template'])) {
+            $data['whatsapp_template'] = null;
         }
 
         $tenant->update($data);

@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\FulfillmentType;
 use App\Models\Appointment;
 use App\Models\Customer;
 use App\Models\Tenant;
@@ -22,8 +23,29 @@ class WhatsAppMessage
         '{atalho}' => 'Link pessoal para agendar de novo (vale uma vez, por 30 dias)',
     ];
 
-    public static function defaultTemplate(bool $withLocation = false): string
+    public const ORDER_PLACEHOLDERS = [
+        '{cliente}' => 'Nome de quem pediu',
+        '{negocio}' => 'Nome do seu negócio',
+        '{servico}' => 'Itens do pedido, com as quantidades',
+        '{recebimento}' => 'Retirada ou entrega, com o endereço',
+        '{data}' => 'Data no formato 23/09/2026',
+        '{hora}' => 'Início da janela de retirada ou entrega',
+        '{local}' => 'Nome da unidade (vazio se não houver)',
+        '{codigo}' => 'Código do pedido',
+        '{atalho}' => 'Link pessoal para pedir de novo (vale uma vez, por 30 dias)',
+    ];
+
+    public static function placeholdersFor(Tenant $tenant): array
     {
+        return $tenant->sellsProducts() ? self::ORDER_PLACEHOLDERS : self::PLACEHOLDERS;
+    }
+
+    public static function defaultTemplate(bool $withLocation = false, bool $forOrders = false): string
+    {
+        if ($forOrders) {
+            return 'Olá {cliente}! Passando para lembrar do seu pedido na {negocio}: {servico}. {recebimento}, dia {data} a partir das {hora}. Código {codigo}. Até logo!';
+        }
+
         if ($withLocation) {
             return 'Olá {cliente}! Passando para lembrar do seu horário na {negocio}: {servico}, dia {data} às {hora}, na unidade {local}. Código {codigo}. Até logo!';
         }
@@ -33,7 +55,15 @@ class WhatsAppMessage
 
     public static function templateFor(Tenant $tenant): string
     {
-        return $tenant->whatsapp_template ?: self::defaultTemplate($tenant->usesLocations());
+        return $tenant->whatsapp_template ?: self::defaultTemplate($tenant->usesLocations(), $tenant->sellsProducts());
+    }
+
+    public static function isDefault(?string $template): bool
+    {
+        $template = trim((string) $template);
+
+        return $template === ''
+            || in_array($template, [self::defaultTemplate(), self::defaultTemplate(true), self::defaultTemplate(false, true)], true);
     }
 
     public static function render(string $template, array $values): string
@@ -62,7 +92,8 @@ class WhatsAppMessage
                 : '',
             '{cliente}' => $appointment->customer_name,
             '{negocio}' => $tenant->name,
-            '{servico}' => $appointment->service?->name ?? '',
+            '{servico}' => $tenant->sellsProducts() ? self::itemsSummary($appointment) : ($appointment->service?->name ?? ''),
+            '{recebimento}' => $tenant->sellsProducts() ? self::fulfillmentSummary($appointment) : '',
             '{data}' => $appointment->scheduled_date->format('d/m/Y'),
             '{hora}' => substr($appointment->start_time, 0, 5),
             '{local}' => $appointment->location?->name ?? '',
@@ -70,18 +101,60 @@ class WhatsAppMessage
         ]);
     }
 
-    public static function preview(Tenant $tenant, string $template): string
+    public static function itemsSummary(Appointment $appointment): string
     {
-        return self::render($template, [
+        $items = $appointment->items;
+
+        if ($items->isEmpty()) {
+            return $appointment->service?->name ?? '';
+        }
+
+        return $items->map(fn ($item) => $item->quantity.'x '.$item->name)->implode(', ');
+    }
+
+    public static function fulfillmentSummary(Appointment $appointment): string
+    {
+        if ($appointment->fulfillment === FulfillmentType::Entrega) {
+            return trim('Entrega em '.($appointment->delivery_address ?? ''));
+        }
+
+        return $appointment->location ? 'Retirada em '.$appointment->location->name : 'Retirada';
+    }
+
+    public static function exampleValues(Tenant $tenant): array
+    {
+        $catalog = $tenant->services()->where('active', true)->orderBy('id')->limit(2)->pluck('name');
+        $location = $tenant->usesLocations()
+            ? $tenant->locations()->where('active', true)->orderBy('id')->value('name')
+            : null;
+        $items = '';
+        $fulfillment = '';
+
+        if ($tenant->sellsProducts()) {
+            $items = $catalog->isEmpty()
+                ? '2x Bolo de pote'
+                : $catalog->values()->map(fn ($name, $index) => ($index === 0 ? 2 : 1).'x '.$name)->implode(', ');
+            $fulfillment = $tenant->usesDelivery()
+                ? 'Entrega em Rua das Flores, 120'
+                : ($location ? 'Retirada em '.$location : 'Retirada');
+        }
+
+        return [
             '{cliente}' => 'Marina Alves',
             '{negocio}' => $tenant->name,
-            '{servico}' => 'Corte Masculino',
-            '{data}' => '23/09/2026',
+            '{servico}' => $tenant->sellsProducts() ? $items : ($catalog->first() ?? 'Corte de cabelo'),
+            '{recebimento}' => $tenant->sellsProducts() ? $fulfillment : '',
+            '{data}' => now($tenant->timezone)->addDays(2)->format('d/m/Y'),
             '{hora}' => '14:00',
-            '{local}' => 'Unidade Centro',
+            '{local}' => $location ?? '',
             '{codigo}' => 'IA80VEKL',
             '{atalho}' => $tenant->url.self::PREVIEW_SHORTCUT,
-        ]);
+        ];
+    }
+
+    public static function preview(Tenant $tenant, string $template): string
+    {
+        return self::render($template, self::exampleValues($tenant));
     }
 
     public static function normalizePhone(?string $phone): ?string
@@ -118,10 +191,13 @@ class WhatsAppMessage
     {
         $tenant = $appointment->tenant;
         $motivo = $reason ? " ({$reason})" : '';
+        $what = $tenant?->sellsProducts()
+            ? 'o seu pedido das '.substr($appointment->start_time, 0, 5)
+            : 'o seu horário das '.substr($appointment->start_time, 0, 5);
 
         return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
             ."Infelizmente vamos estar fechados no dia {$appointment->scheduled_date->format('d/m/Y')}{$motivo}, "
-            ."e o seu horário das ".substr($appointment->start_time, 0, 5)." precisa ser remarcado. "
+            ."e {$what} precisa ser remarcado. "
             .'Qual outro dia fica bom para você?';
     }
 
@@ -139,6 +215,11 @@ class WhatsAppMessage
     public static function comebackMessage(Customer $customer, Tenant $tenant): string
     {
         $first = strtok(trim($customer->name), ' ') ?: $customer->name;
+
+        if ($tenant->sellsProducts()) {
+            return "Oi, {$first}! Aqui é da {$tenant->name}. Faz um tempinho que você não pede com a gente "
+                .'e a gente sentiu sua falta. Quer fazer um pedido? '.$tenant->url;
+        }
 
         return "Oi, {$first}! Aqui é da {$tenant->name}. Faz um tempinho que você não aparece por aqui "
             .'e a gente sentiu sua falta. Quer marcar um horário? '.$tenant->url;
@@ -159,8 +240,10 @@ class WhatsAppMessage
     {
         $tenant = $appointment->tenant;
 
+        $what = $tenant?->sellsProducts() ? 'Seu pedido' : 'Seu horário';
+
         return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
-            ."Seu horário foi remarcado para {$appointment->scheduled_date->format('d/m/Y')} às "
+            ."{$what} foi remarcado para {$appointment->scheduled_date->format('d/m/Y')} às "
             .substr($appointment->start_time, 0, 5).'. Qualquer coisa é só avisar por aqui.';
     }
 
@@ -171,7 +254,7 @@ class WhatsAppMessage
         $data = $appointment->scheduled_date->format('d/m/Y');
 
         return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
-            ."Passando para lembrar do pagamento de R$ {$valor} referente ao pedido do dia {$data}. "
+            ."Passando para lembrar do pagamento de R$ {$valor} referente ao ".($tenant?->sellsProducts() ? 'pedido' : 'atendimento')." do dia {$data}. "
             .'Consegue acertar por aqui? Qualquer dúvida é só chamar.';
     }
 

@@ -57,9 +57,13 @@ class AppointmentController extends Controller
         ]);
     }
 
-    public function create(Request $request): Response
+    public function create(Request $request): Response|RedirectResponse
     {
         $tenant = $this->context->currentOrFail();
+
+        if ($tenant->sellsProducts()) {
+            return redirect()->route('panel.orders.create');
+        }
         $scope = $request->user()->agendaProfessionalId();
 
         return Inertia::render('Panel/Appointments/Create', [
@@ -96,6 +100,8 @@ class AppointmentController extends Controller
     public function store(StorePanelAppointmentRequest $request): RedirectResponse
     {
         $tenant = $this->context->currentOrFail();
+
+        abort_if($tenant->sellsProducts(), 404);
 
         $result = $this->recurrences->create($tenant, $this->withinAgenda($request, $request->validated()));
 
