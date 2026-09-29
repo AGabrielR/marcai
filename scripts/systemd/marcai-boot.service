@@ -1,0 +1,15 @@
+[Unit]
+Description=Aviso no Telegram quando o servidor do Marcai reinicia
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/app
+ExecStart=/bin/bash /home/ubuntu/app/scripts/boot-notify.sh
+TimeoutStartSec=10min
+
+[Install]
+WantedBy=multi-user.target
