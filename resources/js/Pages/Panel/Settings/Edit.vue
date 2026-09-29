@@ -677,7 +677,7 @@ function submitAppearance() {
                         <div class="flex flex-col gap-2">
                             <label class="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 cursor-pointer transition-colors">
                                 Escolher imagem
-                                <input type="file" accept="image/*" class="hidden" @change="onLogoChange" />
+                                <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onLogoChange" />
                             </label>
                             <button
                                 v-if="logoPreview"

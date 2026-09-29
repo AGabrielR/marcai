@@ -9,6 +9,7 @@ use App\Events\PaymentPending;
 use App\Listeners\SendAppointmentPush;
 use App\Listeners\SendClubAlertPush;
 use App\Listeners\SendPaymentAlertPush;
+use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -34,5 +35,19 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(ClubAlert::class, SendClubAlertPush::class);
 
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
+
+        RateLimiter::for('public-booking', function (Request $request) {
+            $refuse = fn () => back()->withErrors([
+                'start_time' => 'Muitos agendamentos seguidos daqui. Espere alguns minutos e tente de novo.',
+            ]);
+            $tenantId = app(TenantContext::class)->current()?->id ?? 0;
+            $phone = Phone::normalize((string) $request->input('customer_phone')) ?? 'sem-telefone';
+
+            return [
+                Limit::perMinutes(10, 8)->by('booking-ip:'.$tenantId.':'.$request->ip())->response($refuse),
+                Limit::perDay(30)->by('booking-ip-day:'.$tenantId.':'.$request->ip())->response($refuse),
+                Limit::perHour(5)->by('booking-phone:'.$tenantId.':'.$phone)->response($refuse),
+            ];
+        });
     }
 }

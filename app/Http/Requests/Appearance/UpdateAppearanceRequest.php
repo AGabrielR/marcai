@@ -16,7 +16,7 @@ class UpdateAppearanceRequest extends FormRequest
         return [
             'primary_color' => ['required', 'string', 'max:9'],
             'secondary_color' => ['required', 'string', 'max:9'],
-            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,svg', 'max:2048'],
+            'logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'remove_logo' => ['boolean'],
         ];
     }
@@ -27,7 +27,7 @@ class UpdateAppearanceRequest extends FormRequest
             'primary_color.required' => 'Escolha a cor principal.',
             'secondary_color.required' => 'Escolha a cor secundária.',
             'logo.image' => 'O arquivo enviado deve ser uma imagem.',
-            'logo.mimes' => 'Formatos aceitos: JPG, PNG, WEBP ou SVG.',
+            'logo.mimes' => 'Formatos aceitos: JPG, PNG ou WEBP.',
             'logo.max' => 'A imagem deve ter no máximo 2 MB.',
         ];
     }

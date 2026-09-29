@@ -10,7 +10,9 @@ use App\Models\SubscriptionChangeRequest;
 use App\Models\TelegramNotice;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
+use App\Support\LoginThrottle;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Cache;
 
 class PlatformDigestService
 {
@@ -75,6 +77,8 @@ class PlatformDigestService
 
     public function alerts(): array
     {
+        $lockouts = $this->lockoutAlerts();
+
         $candidates = [
             ...$this->newTenantAlerts(),
             ...$this->changeRequestAlerts(),
@@ -86,11 +90,11 @@ class PlatformDigestService
                 TelegramNotice::query()->create(['key' => $key]);
             }
 
-            return ['Alertas de negócio ligados. Daqui em diante aviso cliente novo, pedido de aprovação de vendedor e negócio parado há '.self::IDLE_DAYS.' dias.'];
+            return [...$lockouts, 'Alertas de negócio ligados. Daqui em diante aviso cliente novo, pedido de aprovação de vendedor e negócio parado há '.self::IDLE_DAYS.' dias.'];
         }
 
         $known = TelegramNotice::query()->whereIn('key', array_keys($candidates))->pluck('key')->all();
-        $messages = [];
+        $messages = $lockouts;
 
         foreach ($candidates as $key => $message) {
             if (in_array($key, $known, true)) {
@@ -102,6 +106,15 @@ class PlatformDigestService
         }
 
         return $messages;
+    }
+
+    protected function lockoutAlerts(): array
+    {
+        return array_map(
+            fn (array $event) => 'Login bloqueado por senha errada: '.$event['login'].' (endereço '.$event['ip'].'), '
+                .$event['count'].'ª vez nas últimas 24 horas. Bloqueado por '.$event['minutes'].' min.',
+            Cache::pull(LoginThrottle::EVENTS_KEY, []),
+        );
     }
 
     protected function newTenantAlerts(): array

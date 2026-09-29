@@ -29,6 +29,7 @@ class StoreAppointmentRequest extends FormRequest
             'customer_email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string', 'max:500'],
             'coupon' => ['nullable', 'string', 'max:40'],
+            'website' => ['prohibited'],
         ];
     }
 
@@ -48,6 +49,7 @@ class StoreAppointmentRequest extends FormRequest
             'customer_phone.required' => 'Informe seu telefone.',
             'customer_email.email' => 'Informe um e-mail válido.',
             'notes.max' => 'A observação deve ter no máximo 500 caracteres.',
+            'website.prohibited' => 'Não foi possível concluir. Recarregue a página e tente de novo.',
         ];
     }
 
