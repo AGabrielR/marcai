@@ -425,6 +425,12 @@ class AppointmentService
             'club' => $membership ? [
                 'membership_id' => $membership->id,
                 'plan' => $membership->plan?->name,
+                'schedule' => $membership->plan?->scheduleLabel(),
+                'outside_schedule' => $membership->plan !== null && ! $membership->plan->allows(
+                    CarbonImmutable::parse($appointment->scheduled_date->toDateString()),
+                    $appointment->start_time,
+                    $appointment->end_time,
+                ),
             ] : null,
             'can_use_club' => ! $membership && $appointment->customer_id !== null,
         ];

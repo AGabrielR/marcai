@@ -1276,6 +1276,27 @@ qualquer um digitando o telefone de outra pessoa descobriria que ela é assinant
 (público) não leva nada do clube, e o painel usa `formatForPanel()` (`club`, `can_use_club`).
 `ClubTest::test_a_public_booking_by_a_member_is_covered_but_the_public_page_shows_nothing_of_it` trava isso.
 
+### Dias e horários do clube
+
+`club_plans.weekdays` (JSON, nulo = todos os dias) e `starts_at`/`ends_at` (nulos = o dia todo) limitam
+**quando** o clube cobre — "barba à vontade de terça a quinta, das 09:00 às 16:00", para encher os
+horários vazios. Quem decide é `ClubPlan::allows($data, $início, $fim)`: o dia da semana precisa estar
+na lista e o atendimento precisa **começar e terminar** dentro da faixa.
+
+- Fora da regra, o `cover()` pula o plano: o cliente agenda normalmente e paga avulso, e o uso do mês
+  não é gasto. **Não existe bloqueio de agendamento para assinante** — isso exigiria a página pública
+  reconhecer o assinante pelo telefone, que é justamente o vazamento que o clube evita.
+- O dono ainda pode pôr à mão um atendimento fora da regra (`setCoverage()` chama
+  `cover($appointment, anyTime: true)`). O detalhe do atendimento avisa (`club.outside_schedule`).
+  Remarcar passa pelo `reapply()`, que volta a respeitar a regra.
+- Mudar dias ou horários no `update()` recalcula os atendimentos futuros de quem está no clube
+  (`recoverPlan()`), como a troca de clube de uma assinatura.
+- O controller grava `weekdays` nulo quando os 7 dias vêm marcados; o Form Request recusa "restrito"
+  com os 7 dias e sem horário, porque isso não restringe nada.
+- `scheduleLabel()` escreve a regra do jeito falado ("Terça a quinta, das 09:00 às 16:00",
+  "Segunda, quarta e sexta") e vai para a lista de clubes, a ficha do cliente e o convite público
+  (`schedule_label`). A prévia do formulário usa `resources/js/clubSchedule.js`, com a mesma regra.
+
 ### Na página pública
 
 `BookingController` manda `clubs` (`ClubService::publicPlans()`): nome, preço, usos, descrição, ids de

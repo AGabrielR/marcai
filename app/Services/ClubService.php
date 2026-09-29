@@ -58,6 +58,7 @@ class ClubService
     public function update(ClubPlan $plan, array $data): ClubPlan
     {
         $serviceIds = array_key_exists('service_ids', $data) ? $this->pullServiceIds($data) : null;
+        $before = $this->scheduleOf($plan);
 
         DB::transaction(function () use ($plan, $data, $serviceIds) {
             $plan->update($data);
@@ -67,7 +68,38 @@ class ClubService
             }
         });
 
-        return $plan->refresh()->load('services');
+        $plan->refresh();
+
+        if ($before !== $this->scheduleOf($plan)) {
+            $this->recoverPlan($plan);
+        }
+
+        return $plan->load('services');
+    }
+
+    protected function scheduleOf(ClubPlan $plan): array
+    {
+        $weekdays = $plan->weekdays === null ? null : array_map('intval', $plan->weekdays);
+
+        if ($weekdays !== null) {
+            sort($weekdays);
+        }
+
+        return [$weekdays, $plan->startsAt(), $plan->endsAt()];
+    }
+
+    protected function recoverPlan(ClubPlan $plan): void
+    {
+        $tenant = Tenant::query()->findOrFail($plan->tenant_id);
+        $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
+
+        $plan->memberships()->covering()->with('customer')->get()->each(function (ClubMembership $membership) use ($today) {
+            $this->releaseUpcoming($membership, $today);
+
+            if ($membership->customer) {
+                $this->coverUpcoming($membership->customer, $today);
+            }
+        });
     }
 
     public function delete(ClubPlan $plan): void
@@ -139,7 +171,7 @@ class ClubService
             ->count();
     }
 
-    public function cover(Appointment $appointment): ?ClubMembership
+    public function cover(Appointment $appointment, bool $anyTime = false): ?ClubMembership
     {
         if (! $appointment->customer_id || ! $appointment->service_id || $appointment->status === AppointmentStatus::Cancelado) {
             return null;
@@ -170,6 +202,10 @@ class ClubService
 
         foreach ($memberships as $membership) {
             $plan = $membership->plan;
+
+            if (! $anyTime && ! $plan->allows($date, $appointment->start_time, $appointment->end_time)) {
+                continue;
+            }
 
             if ($plan->isUnlimited() || $this->used($membership, $date, $appointment->id) < $plan->uses_per_cycle) {
                 $appointment->forceFill(array_merge(
@@ -211,7 +247,7 @@ class ClubService
             return $appointment->refresh();
         }
 
-        if (! $this->cover($appointment)) {
+        if (! $this->cover($appointment, anyTime: true)) {
             throw ValidationException::withMessages([
                 'club' => 'Nenhum clube deste cliente cobre este atendimento agora: sem plano com este serviço, assinatura parada ou usos do mês esgotados.',
             ]);
@@ -578,6 +614,7 @@ class ClubService
                 'description' => $plan->description,
                 'price' => (float) $plan->price,
                 'uses_label' => $plan->usesLabel(),
+                'schedule_label' => $plan->scheduleLabel(),
                 'service_ids' => $plan->services->pluck('id')->values()->all(),
                 'join_url' => WhatsAppMessage::clubInterestLink($tenant, $plan->name),
             ])
@@ -606,6 +643,10 @@ class ClubService
             'price' => (float) $plan->price,
             'uses_per_cycle' => $plan->uses_per_cycle,
             'uses_label' => $plan->usesLabel(),
+            'weekdays' => $plan->weekdays === null ? null : array_map('intval', $plan->weekdays),
+            'starts_at' => $plan->startsAt(),
+            'ends_at' => $plan->endsAt(),
+            'schedule_label' => $plan->scheduleLabel(),
             'active' => $plan->active,
             'members_count' => $plan->members_count ?? null,
             'services' => $plan->relationLoaded('services')
@@ -628,7 +669,7 @@ class ClubService
                 'name' => $membership->customer->name,
                 'phone' => \App\Support\Phone::format($membership->customer->phone),
             ] : null,
-            'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle] : null,
+            'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle, 'schedule_label' => $plan->scheduleLabel()] : null,
             'status' => [
                 'value' => $membership->status->value,
                 'label' => $membership->status->label(),

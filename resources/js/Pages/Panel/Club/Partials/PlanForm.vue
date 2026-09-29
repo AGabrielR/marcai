@@ -7,6 +7,7 @@ import NumberInput from '@/Components/NumberInput.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 import { formatMoney, formatPrice } from '@/format'
+import { WEEKDAYS, scheduleLabel } from '@/clubSchedule'
 
 const props = defineProps({
     form: { type: Object, required: true },
@@ -35,6 +36,25 @@ const fullPrice = computed(() => {
 
     return cheapest * Number(props.form.uses_per_cycle || 0)
 })
+
+const restricted = computed({
+    get: () => props.form.restricted,
+    set: (value) => {
+        props.form.restricted = value
+
+        if (value && !props.form.weekdays.length) {
+            props.form.weekdays = [1, 2, 3, 4, 5]
+        }
+    },
+})
+
+const schedule = computed(() => (props.form.restricted ? scheduleLabel(props.form.weekdays, props.form.starts_at, props.form.ends_at) : null))
+
+function toggleDay(day) {
+    props.form.weekdays = props.form.weekdays.includes(day)
+        ? props.form.weekdays.filter((item) => item !== day)
+        : [...props.form.weekdays, day]
+}
 
 function toggleService(id) {
     props.form.service_ids = props.form.service_ids.includes(id)
@@ -108,6 +128,69 @@ function toggleService(id) {
                 </div>
             </section>
 
+            <section class="surface p-5 sm:p-6" data-club-schedule>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Quando o clube vale</h2>
+                <p class="text-xs text-zinc-500 mb-5">
+                    Fora dos dias e horários escolhidos, o cliente agenda normalmente e paga o atendimento avulso.
+                </p>
+
+                <div class="grid gap-2.5 sm:grid-cols-2">
+                    <button
+                        type="button"
+                        @click="restricted = false"
+                        class="text-left px-4 py-3 rounded-xl border transition-all"
+                        :class="!restricted ? 'brand-solid' : 'bg-white border-zinc-300 hover:border-zinc-400'"
+                    >
+                        <span class="block text-sm font-semibold">Qualquer dia e horário</span>
+                        <span class="block text-xs opacity-80 mt-0.5">Vale sempre que o negócio estiver aberto</span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="restricted = true"
+                        class="text-left px-4 py-3 rounded-xl border transition-all"
+                        :class="restricted ? 'brand-solid' : 'bg-white border-zinc-300 hover:border-zinc-400'"
+                    >
+                        <span class="block text-sm font-semibold">Só em dias e horários escolhidos</span>
+                        <span class="block text-xs opacity-80 mt-0.5">Ex: terça a quinta, das 09:00 às 16:00</span>
+                    </button>
+                </div>
+
+                <div v-if="restricted" class="mt-5 space-y-5">
+                    <div>
+                        <InputLabel value="Dias" required />
+                        <div class="flex flex-wrap gap-2">
+                            <button
+                                v-for="day in WEEKDAYS"
+                                :key="day.value"
+                                type="button"
+                                @click="toggleDay(day.value)"
+                                class="w-12 h-10 rounded-xl border text-sm font-semibold transition-all"
+                                :class="form.weekdays.includes(day.value) ? 'brand-solid' : 'bg-white border-zinc-300 text-zinc-600 hover:border-zinc-400'"
+                            >
+                                {{ day.short }}
+                            </button>
+                        </div>
+                        <InputError :message="form.errors.weekdays" />
+                    </div>
+
+                    <div class="grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <InputLabel value="A partir de" />
+                            <TextInput v-model="form.starts_at" type="time" />
+                            <InputError :message="form.errors.starts_at" />
+                        </div>
+                        <div>
+                            <InputLabel value="Até" />
+                            <TextInput v-model="form.ends_at" type="time" />
+                            <InputError :message="form.errors.ends_at" />
+                        </div>
+                        <p class="sm:col-span-2 text-xs text-zinc-500">
+                            O atendimento precisa começar e terminar dentro desse horário. Em branco, vale o dia todo.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">Serviços cobertos</h2>
                 <p class="text-xs text-zinc-500 mb-5">
@@ -151,6 +234,7 @@ function toggleService(id) {
                     {{ unlimited ? 'À vontade' : `${form.uses_per_cycle || 0} vezes por mês` }}
                     <template v-if="chosen.length"> · {{ chosen.map((item) => item.name).join(', ') }}</template>
                 </p>
+                <p v-if="schedule" class="text-xs font-semibold brand-text mt-1 break-words">Vale: {{ schedule }}</p>
                 <p v-if="fullPrice" class="text-xs text-zinc-400 mt-2">
                     Avulso, sairia a partir de {{ formatMoney(fullPrice) }} por mês.
                 </p>

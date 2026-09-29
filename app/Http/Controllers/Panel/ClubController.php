@@ -216,7 +216,14 @@ class ClubController extends Controller
     protected function withUses(array $data): array
     {
         $data['uses_per_cycle'] = $data['limited'] ? (int) $data['uses_per_cycle'] : null;
-        unset($data['limited']);
+        $restricted = (bool) ($data['restricted'] ?? false);
+        $days = array_values(array_unique(array_map('intval', $data['weekdays'] ?? [])));
+        sort($days);
+
+        $data['weekdays'] = $restricted && count($days) < 7 ? $days : null;
+        $data['starts_at'] = $restricted && ! empty($data['starts_at']) ? $data['starts_at'] : null;
+        $data['ends_at'] = $restricted && ! empty($data['ends_at']) ? $data['ends_at'] : null;
+        unset($data['limited'], $data['restricted']);
 
         return $data;
     }
