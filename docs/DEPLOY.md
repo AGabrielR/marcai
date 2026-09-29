@@ -574,6 +574,32 @@ sudo systemctl enable --now marcai-daily.timer
 
 Para ver o resumo agora: `bash scripts/daily-summary.sh`.
 
+## 7.2 Atualização do sistema e reinício
+
+O `unattended-upgrades` aplica sozinho as correções de segurança, mas **kernel e `containerd` só
+valem depois de reiniciar** (`/var/run/reboot-required` existe). Reinício é às **03:00 de
+Brasília (06:00 UTC)**: antes do backup (03:10) e da limpeza (03:30), e com a agenda vazia.
+
+Os containers sobem sozinhos (`restart: unless-stopped`), e o `marcai-boot.service` avisa no
+Telegram quando o `/login` volta a responder 200 — ou avisa que **não** voltou em 5 minutos:
+
+```bash
+sudo cp scripts/systemd/marcai-boot.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable marcai-boot.service
+```
+
+Para agendar a atualização com reinício na próxima madrugada:
+
+```bash
+sudo systemd-run --unit=marcai-manutencao --on-calendar='AAAA-MM-DD 06:00:00 UTC' \
+    /bin/sh -c 'apt-get update; DEBIAN_FRONTEND=noninteractive apt-get -y -o Dpkg::Options::=--force-confold upgrade; /sbin/shutdown -r now'
+```
+
+A atualização roda **junto** com o reinício de propósito: atualizar o `containerd` reinicia os
+containers no meio do dia. `systemctl list-timers marcai-manutencao` confere o agendamento;
+`sudo systemctl stop marcai-manutencao.timer` cancela.
+
 ---
 
 ## 8. Checklist pós-deploy
