@@ -1,0 +1,11 @@
+[Unit]
+Description=Resumo diario do Marcai no Telegram
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+User=ubuntu
+WorkingDirectory=/home/ubuntu/app
+ExecStart=/bin/bash /home/ubuntu/app/scripts/daily-summary.sh
+TimeoutStartSec=5min

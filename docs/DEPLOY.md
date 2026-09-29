@@ -561,6 +561,21 @@ docker run --rm --volumes-from marcai_app -v "$PWD/backups:/in" alpine \
 
 ---
 
+## 7.1 Resumo diário e alertas no Telegram
+
+Os alertas de negócio (cliente novo, pedido de aprovação, negócio parado) saem pelo mesmo
+`marcai-health.timer` dos erros novos: nada a instalar. O resumo da manhã tem timer próprio:
+
+```bash
+sudo cp scripts/systemd/marcai-daily.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now marcai-daily.timer
+```
+
+Para ver o resumo agora: `bash scripts/daily-summary.sh`.
+
+---
+
 ## 8. Checklist pós-deploy
 
 - [ ] `https://marcaionline.com.br` abre a landing com cadeado

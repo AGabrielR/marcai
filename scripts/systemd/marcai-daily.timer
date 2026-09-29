@@ -1,0 +1,9 @@
+[Unit]
+Description=Resumo diario do Marcai as 08:00 de Brasilia
+
+[Timer]
+OnCalendar=*-*-* 11:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

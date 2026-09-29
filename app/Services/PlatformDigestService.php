@@ -1,0 +1,177 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\AppointmentStatus;
+use App\Models\Appointment;
+use App\Models\ClubMembership;
+use App\Models\ErrorReport;
+use App\Models\SubscriptionChangeRequest;
+use App\Models\TelegramNotice;
+use App\Models\Tenant;
+use App\Support\BrazilianDate;
+use Carbon\CarbonImmutable;
+
+class PlatformDigestService
+{
+    public const IDLE_DAYS = 7;
+
+    public function __construct(
+        protected BillingService $billing,
+        protected SubscriptionChangeService $changes,
+    ) {}
+
+    protected function timezone(): string
+    {
+        return config('app.timezone');
+    }
+
+    protected function countedIds(): array
+    {
+        return Tenant::query()->counted()->pluck('id')->all();
+    }
+
+    public function summary(?CarbonImmutable $day = null): string
+    {
+        $day ??= CarbonImmutable::now($this->timezone())->subDay()->startOfDay();
+        $from = $day->startOfDay()->utc();
+        $to = $day->endOfDay()->utc();
+        $ids = $this->countedIds();
+        $billing = $this->billing->summary();
+
+        $live = Tenant::query()->counted()->where('active', true)->count();
+        $newTenants = Tenant::query()->counted()->whereBetween('created_at', [$from, $to])->orderBy('name')->pluck('name');
+
+        $appointments = fn () => Appointment::query()->withoutGlobalScope('tenant')->whereIn('tenant_id', $ids);
+        $created = $appointments()->whereBetween('created_at', [$from, $to])->count();
+        $scheduled = $appointments()->whereDate('scheduled_date', $day->toDateString())->get(['status']);
+        $concluded = $scheduled->where('status', AppointmentStatus::Concluido)->count();
+        $cancelled = $scheduled->where('status', AppointmentStatus::Cancelado)->count();
+
+        $clubs = ClubMembership::query()->withoutGlobalScope('tenant')->whereIn('tenant_id', $ids)->covering();
+        $clubCount = (clone $clubs)->count();
+        $clubMonthly = (float) (clone $clubs)->sum('price');
+
+        $pending = SubscriptionChangeRequest::query()->pending()->count();
+        $errors = ErrorReport::query()->open()->count();
+        $newErrors = ErrorReport::query()->whereBetween('first_seen_at', [$from, $to])->count();
+
+        $lines = [
+            'Marcaí · resumo de '.$day->format('d/m'),
+            '',
+            "Negócios: {$live} no ar, {$billing['active']} pagando, {$billing['trial']} em teste."
+                .($newTenants->isNotEmpty() ? ' Novos: '.$newTenants->implode(', ').'.' : ''),
+            "Agendamentos e pedidos: {$created} ".($created === 1 ? 'criado' : 'criados')
+                ." no dia; na agenda do dia, {$concluded} ".($concluded === 1 ? 'concluído' : 'concluídos')
+                ." e {$cancelled} ".($cancelled === 1 ? 'cancelado' : 'cancelados').'.',
+            'Receita mensal: '.$this->money($billing['mrr']).' · comissões '.$this->money($billing['commissions']).'.',
+            "Clubes: {$clubCount} ".($clubCount === 1 ? 'assinatura ativa' : 'assinaturas ativas').', '.$this->money($clubMonthly).' por mês.',
+            'Aprovações pendentes: '.$pending.'.',
+            "Erros abertos: {$errors}".($newErrors ? " ({$newErrors} ".($newErrors === 1 ? 'novo' : 'novos').' no dia)' : '').'.',
+        ];
+
+        return implode("\n", $lines);
+    }
+
+    public function alerts(): array
+    {
+        $candidates = [
+            ...$this->newTenantAlerts(),
+            ...$this->changeRequestAlerts(),
+            ...$this->idleAlerts(),
+        ];
+
+        if (! TelegramNotice::query()->exists()) {
+            foreach (array_keys($candidates) as $key) {
+                TelegramNotice::query()->create(['key' => $key]);
+            }
+
+            return ['Alertas de negócio ligados. Daqui em diante aviso cliente novo, pedido de aprovação de vendedor e negócio parado há '.self::IDLE_DAYS.' dias.'];
+        }
+
+        $known = TelegramNotice::query()->whereIn('key', array_keys($candidates))->pluck('key')->all();
+        $messages = [];
+
+        foreach ($candidates as $key => $message) {
+            if (in_array($key, $known, true)) {
+                continue;
+            }
+
+            TelegramNotice::query()->create(['key' => $key]);
+            $messages[] = $message;
+        }
+
+        return $messages;
+    }
+
+    protected function newTenantAlerts(): array
+    {
+        $alerts = [];
+
+        Tenant::query()
+            ->with(['subscription.plan', 'subscription.partner'])
+            ->where('created_at', '>=', now()->subDays(30))
+            ->get()
+            ->each(function (Tenant $tenant) use (&$alerts) {
+                $subscription = $tenant->subscription;
+                $details = array_filter([
+                    $subscription?->plan ? 'plano '.$subscription->plan->name : 'sem plano',
+                    $subscription?->partner ? 'vendido por '.$subscription->partner->name : 'venda direta',
+                    $tenant->is_demo ? 'demonstração' : null,
+                ]);
+
+                $alerts['tenant:'.$tenant->id] = 'Novo cliente: '.$tenant->name.' ('.implode(', ', $details).').';
+            });
+
+        return $alerts;
+    }
+
+    protected function changeRequestAlerts(): array
+    {
+        $alerts = [];
+
+        foreach ($this->changes->pending() as $request) {
+            $described = $this->changes->describe($request);
+            $what = collect($described['lines'])
+                ->map(fn (array $line) => "{$line['label']}: {$line['from']} → {$line['to']}")
+                ->implode('; ');
+
+            $alerts['change:'.$request->id] = 'Aprovação pendente: '.($described['requested_by'] ?? 'um vendedor')
+                .' pediu para '.($described['tenant']['name'] ?? 'um cliente').' — '.$what.'. Aprove em Financeiro.';
+        }
+
+        return $alerts;
+    }
+
+    protected function idleAlerts(): array
+    {
+        $alerts = [];
+        $limit = CarbonImmutable::now($this->timezone())->subDays(self::IDLE_DAYS);
+
+        Tenant::query()
+            ->counted()
+            ->where('active', true)
+            ->where('created_at', '<=', $limit->utc())
+            ->get()
+            ->each(function (Tenant $tenant) use (&$alerts, $limit) {
+                $last = Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->max('created_at');
+                $lastActivity = CarbonImmutable::parse($last ?? $tenant->created_at)->setTimezone($this->timezone());
+
+                if ($lastActivity->greaterThan($limit)) {
+                    return;
+                }
+
+                $days = (int) $lastActivity->startOfDay()->diffInDays(CarbonImmutable::now($this->timezone())->startOfDay());
+
+                $alerts['idle:'.$tenant->id.':'.$lastActivity->toDateString()] = $tenant->name.' está há '.$days.' dias sem agendamento ou pedido novo'
+                    .($last ? ' (o último entrou em '.BrazilianDate::date($lastActivity).')' : ' desde o cadastro').'. Vale uma ligação.';
+            });
+
+        return $alerts;
+    }
+
+    protected function money(float $value): string
+    {
+        return 'R$ '.number_format($value, 2, ',', '.');
+    }
+}
