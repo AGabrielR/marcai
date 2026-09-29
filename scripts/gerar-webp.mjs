@@ -27,6 +27,7 @@ const jobs = [
     ['52-painel-cobrancas', 'painel-cobrancas', 1800],
     ['53-painel-novo-agendamento', 'painel-novo-agendamento', 1800],
     ['76-clube-mensalidades', 'painel-clube', 1800],
+    ['78-painel-promocoes', 'painel-promocoes', 1800],
 ]
 
 let total = 0

@@ -21,6 +21,7 @@ import painelComunicados from '@/../images/vitrine/painel-comunicados.webp'
 import painelCobrancas from '@/../images/vitrine/painel-cobrancas.webp'
 import painelNovoAgendamento from '@/../images/vitrine/painel-novo-agendamento.webp'
 import painelClube from '@/../images/vitrine/painel-clube.webp'
+import painelPromocoes from '@/../images/vitrine/painel-promocoes.webp'
 import servicoDeSempre from '@/../images/vitrine/servico-de-sempre.webp'
 import produtoDeSempre from '@/../images/vitrine/produto-de-sempre.webp'
 import videoMp4 from '@/../images/vitrine/agendamento.mp4'
@@ -54,6 +55,7 @@ const gestao = [
     { key: 'faturamento', label: 'Faturamento', body: 'Quanto entrou de verdade e quanto está previsto, no dia, na semana e no mês. Sem planilha e sem caderninho.', image: painelRelatorios },
     { key: 'historico', label: 'Histórico do cliente', body: 'Quantas vezes veio, quanto gastou, quando foi a última visita e o que já está marcado.', image: painelCliente },
     { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120 ou barba à vontade. O sistema conta quantas vezes o cliente usou, cobre o atendimento sozinho e organiza a mensalidade. Sem pagamento em 5 dias, a assinatura se encerra.', image: painelClube },
+    { key: 'promocoes', label: 'Promoções', body: 'Dia das Mães, Black Friday, Natal: desconto percentual ou fixo, automático ou com cupom, para quem agenda no período ou para quem marca para o período. A página mostra o preço riscado sozinha.', image: painelPromocoes },
 ]
 
 const regulars = [
@@ -278,6 +280,7 @@ const modes = [
             'Uma agenda para cada profissional e para cada unidade',
             'Quem volta repete o de sempre com um toque',
             'Clube: pacote mensal, com o uso e a mensalidade controlados',
+            'Promoção de data comemorativa, automática ou com cupom',
         ],
     },
     {
@@ -290,6 +293,7 @@ const modes = [
             'Pedido chega no painel com alerta sonoro na hora',
             'Cliente repete o último pedido com um toque',
             'Encomenda que chega por mensagem, anotada no painel com carrinho',
+            'Promoção de data comemorativa, automática ou com cupom',
         ],
     },
 ]
