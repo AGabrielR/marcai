@@ -25,6 +25,7 @@ const refreshable = {
     'Panel/Appointments/Index': ['appointments'],
     'Panel/Reports/Index': ['report', 'reviews'],
     'Panel/Payments/Index': ['pending', 'summary'],
+    'Panel/Club/Index': ['members', 'charges', 'plans'],
 }
 
 function refreshCurrentPage() {
@@ -135,6 +136,23 @@ function onPaymentPending(payload) {
     )
 }
 
+function onClubAlert(payload) {
+    push({
+        key: `club-${payload.title}-${payload.body}`,
+        kind: 'club',
+        title: 'Clube',
+        name: payload.title,
+        detail: payload.body,
+        extra: null,
+        phone: null,
+        whatsapp: null,
+    })
+
+    refreshCurrentPage()
+
+    showNotification(payload.title, payload.body, 'club-alert', () => router.get('/painel/clube?aba=mensalidades'))
+}
+
 function openAnnouncementFrom(id) {
     dismiss(`announcement-${id}`)
     openAnnouncementById(id, page.props.inbox?.items || [])
@@ -184,6 +202,7 @@ onMounted(() => {
 
     if (!user.value.is_staff) {
         channel.listen('.payment.pending', onPaymentPending)
+        channel.listen('.club.alert', onClubAlert)
     }
 
     echo.private(announcementChannel.value).listen('.announcement.published', onAnnouncement)
@@ -263,6 +282,15 @@ onBeforeUnmount(() => {
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold brand-soft transition-colors"
                         >
                             Ler comunicado
+                        </button>
+
+                        <button
+                            v-else-if="alert.kind === 'club'"
+                            type="button"
+                            @click="router.get('/painel/clube?aba=mensalidades')"
+                            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold brand-soft transition-colors"
+                        >
+                            Abrir o clube
                         </button>
 
                         <button

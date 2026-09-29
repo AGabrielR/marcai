@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Events\ClubAlert;
 use App\Services\ClubService;
 use Illuminate\Console\Command;
 
@@ -13,11 +14,19 @@ class GenerateClubCharges extends Command
 
     public function handle(ClubService $clubs): int
     {
-        $cancelled = $clubs->cancelOverdue();
-        $created = $clubs->generateCharges();
+        $digests = $clubs->daily();
 
-        $this->info("Assinaturas encerradas por falta de pagamento: {$cancelled}");
-        $this->info("Mensalidades criadas: {$created}");
+        foreach ($digests as $digest) {
+            if ($digest['tenant']) {
+                ClubAlert::dispatch($digest['tenant'], $digest['cancelled'], $digest['ending'], $digest['created']);
+            }
+        }
+
+        $sum = fn (string $list) => array_sum(array_map(fn ($digest) => count($digest[$list]), $digests));
+
+        $this->info("Assinaturas encerradas por falta de pagamento: {$sum('cancelled')}");
+        $this->info("Assinaturas que encerram amanhã: {$sum('ending')}");
+        $this->info("Mensalidades criadas: {$sum('created')}");
 
         return self::SUCCESS;
     }

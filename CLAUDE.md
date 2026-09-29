@@ -1201,8 +1201,11 @@ Não há checkbox no formulário — a mesma razão de não haver checkbox de co
 
 Para quem foi agendado pelo painel e nunca usou o site. O placeholder monta
 `/atalho/{customer}?v={versão}&expires=…&signature=…` (assinatura **relativa**, 30 dias), só quando o
-modelo do negócio usa `{atalho}` — senão nem consulta o cliente. **Não está no modelo padrão**: o dono
-decide se manda.
+modelo do negócio usa `{atalho}` — senão nem consulta o cliente. **Está no modelo padrão**, no fim, como
+"Para marcar de novo com um toque: {atalho}" (ou "Para pedir de novo…" em pedidos,
+`WhatsAppMessage::SHORTCUT_SENTENCES`). Sem cliente ligado ao agendamento não há link, e a frase inteira sai
+da mensagem (`withoutEmptyShortcut()`), para não sobrar "com um toque:" vazio. Os padrões antigos, sem a
+frase, continuam reconhecidos por `isDefault()`.
 
 - **Uso único**: abrir incrementa `customers.shortcut_link_version`, e todos os links já enviados para
   aquele cliente morrem. Link encaminhado depois de usado não reconhece ninguém.
@@ -1234,6 +1237,11 @@ O negócio vende um plano mensal ao cliente dele: "4 manicures por R$ 120" ou "b
 marcados para a frente. Cancelar devolve o uso sozinho, porque a contagem ignora cancelados.
 
 ### Renovação e falta de pagamento
+
+O dono é avisado pelo mesmo caminho do pagamento em aberto: `clube:mensalidades` junta por negócio quem
+**encerra amanhã** (último dia da carência), quem **foi encerrado** e quem ganhou **mensalidade nova**, e dispara
+`ClubAlert` (canal do tenant, `.club.alert`, toast só para quem não é funcionário) e `SendClubAlertPush`
+(`sendToOwners`). Sem nada a dizer, não dispara.
 
 Não há ação de renovar: `clube:mensalidades` (06:00) cria a mensalidade quando começa um novo mês do
 clube, e a cobertura segue. **Antes** disso, ele encerra (`Cancelada`, `cancellation_reason =

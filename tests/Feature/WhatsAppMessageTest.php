@@ -268,4 +268,33 @@ class WhatsAppMessageTest extends TenantTestCase
         $this->assertStringContainsString('o seu horário das 14:00', WhatsAppMessage::cancellationMessage($appointment));
         $this->assertStringContainsString('referente ao atendimento', WhatsAppMessage::chargeMessage($appointment));
     }
+
+    public function test_the_default_message_carries_the_personal_link_when_there_is_a_customer(): void
+    {
+        $appointment = $this->makeAppointment();
+        $customer = Customer::query()->withoutGlobalScopes()->create(['tenant_id' => $appointment->tenant_id, 'phone' => '11988112233', 'name' => 'Marina Alves']);
+        $appointment->update(['customer_id' => $customer->id]);
+
+        $message = WhatsAppMessage::forAppointment($appointment->fresh()->load(['tenant', 'service']));
+
+        $this->assertStringContainsString('Para marcar de novo com um toque: ', $message);
+        $this->assertStringContainsString('/atalho/'.$customer->id, $message);
+    }
+
+    public function test_without_a_customer_the_link_sentence_disappears_whole(): void
+    {
+        $message = WhatsAppMessage::forAppointment($this->makeAppointment());
+
+        $this->assertStringNotContainsString('com um toque', $message);
+        $this->assertStringEndsWith('Até logo!', $message);
+    }
+
+    public function test_the_old_default_without_the_link_still_counts_as_default(): void
+    {
+        $legacy = 'Olá {cliente}! Passando para lembrar do seu horário na {negocio}: {servico}, dia {data} às {hora}. Código {codigo}. Até logo!';
+
+        $this->assertTrue(WhatsAppMessage::isDefault($legacy));
+        $this->assertTrue(WhatsAppMessage::isDefault(WhatsAppMessage::defaultTemplate()));
+        $this->assertStringEndsWith('{atalho}', WhatsAppMessage::defaultTemplate(false, true));
+    }
 }

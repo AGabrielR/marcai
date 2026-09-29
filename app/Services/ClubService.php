@@ -367,20 +367,21 @@ class ClubService
         ]);
     }
 
-    public function generateCharges(): int
+    public function generateCharges(?callable $onCreated = null): int
     {
         $created = 0;
 
         ClubMembership::query()
             ->withoutGlobalScope('tenant')
             ->covering()
-            ->with('tenant')
+            ->with(['tenant', 'customer'])
             ->get()
-            ->each(function (ClubMembership $membership) use (&$created) {
+            ->each(function (ClubMembership $membership) use (&$created, $onCreated) {
                 $today = CarbonImmutable::now($membership->tenant?->timezone ?? config('app.timezone'))->startOfDay();
                 $charge = $this->ensureChargeFor($membership, $today);
 
                 if ($charge && $charge->wasRecentlyCreated) {
+                    $onCreated && $onCreated($membership);
                     $created++;
                 }
             });
@@ -388,7 +389,25 @@ class ClubService
         return $created;
     }
 
-    public function cancelOverdue(): int
+    public function daily(): array
+    {
+        $digest = [];
+
+        $note = function (ClubMembership $membership, string $list) use (&$digest) {
+            $digest[$membership->tenant_id] ??= ['tenant' => $membership->tenant, 'cancelled' => [], 'ending' => [], 'created' => []];
+            $digest[$membership->tenant_id][$list][] = $membership->customer?->name ?? 'Cliente removido';
+        };
+
+        $this->cancelOverdue(
+            onCancelled: fn (ClubMembership $membership) => $note($membership, 'cancelled'),
+            onEnding: fn (ClubMembership $membership) => $note($membership, 'ending'),
+        );
+        $this->generateCharges(onCreated: fn (ClubMembership $membership) => $note($membership, 'created'));
+
+        return array_values($digest);
+    }
+
+    public function cancelOverdue(?callable $onCancelled = null, ?callable $onEnding = null): int
     {
         $cancelled = 0;
 
@@ -396,18 +415,29 @@ class ClubService
             ->withoutGlobalScope('tenant')
             ->unpaid()
             ->whereHas('membership', fn ($query) => $query->withoutGlobalScope('tenant')->covering())
-            ->with(['membership' => fn ($query) => $query->withoutGlobalScope('tenant')->with('tenant')])
+            ->with(['membership' => fn ($query) => $query->withoutGlobalScope('tenant')->with(['tenant', 'customer'])])
             ->get()
-            ->each(function (ClubCharge $charge) use (&$cancelled) {
+            ->each(function (ClubCharge $charge) use (&$cancelled, $onCancelled, $onEnding) {
                 $membership = $charge->membership;
                 $today = CarbonImmutable::now($membership->tenant?->timezone ?? config('app.timezone'))->startOfDay();
                 $deadline = CarbonImmutable::parse($charge->period_start->toDateString())->addDays(self::GRACE_DAYS);
 
-                if ($today->lessThanOrEqualTo($deadline) || ! $membership->status->covers()) {
+                if (! $membership->status->covers()) {
+                    return;
+                }
+
+                if ($today->equalTo($deadline)) {
+                    $onEnding && $onEnding($membership);
+
+                    return;
+                }
+
+                if ($today->lessThan($deadline)) {
                     return;
                 }
 
                 $this->changeStatus($membership, ClubMembershipStatus::Cancelada, self::UNPAID_REASON);
+                $onCancelled && $onCancelled($membership);
                 $cancelled++;
             });
 

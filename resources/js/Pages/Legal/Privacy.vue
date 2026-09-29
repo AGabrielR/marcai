@@ -48,6 +48,15 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     histórico e as observações que o próprio negócio anotar. O cadastro é separado por negócio:
                     quem agenda em dois lugares tem dois cadastros, e um negócio não vê o do outro
                 </li>
+                <li>
+                    <strong>Pagamentos</strong> que o negócio registra: se foi pago, quando e por qual forma (Pix,
+                    dinheiro, cartão). O Marcaí não recebe nem processa pagamento; só guarda o que o negócio anotou
+                </li>
+                <li>
+                    <strong>Clube</strong>, quando o negócio inscreve a pessoa num plano mensal: o plano, a mensalidade
+                    combinada, as mensalidades com os pagamentos registrados e quais atendimentos o plano cobriu. Quem
+                    inscreve e encerra é o negócio; sem pagamento registrado em 5 dias, a assinatura é encerrada sozinha
+                </li>
                 <li><strong>Avaliação</strong>, quando a pessoa escolhe responder — sempre opcional</li>
                 <li>
                     <strong>Aparelho lembrado</strong>, quando a pessoa agenda ou pede pelo site, ou abre o link pessoal
