@@ -154,6 +154,10 @@ function setClub(covered) {
                             <span>Entrega</span>
                             <span>{{ formatMoney(deliveryFee) }}</span>
                         </p>
+                        <p v-if="appointment.promotion" class="flex justify-between gap-3 text-xs font-semibold brand-text" data-promotion-line>
+                            <span class="break-words min-w-0">{{ appointment.promotion }}</span>
+                            <span class="shrink-0">-{{ formatMoney(appointment.discount) }}</span>
+                        </p>
                         <p class="flex justify-between gap-3 text-sm font-bold text-zinc-900">
                             <span>Total</span>
                             <span :class="appointment.club ? 'line-through text-zinc-400 font-semibold' : ''">{{ formatMoney(appointment.price) }}</span>

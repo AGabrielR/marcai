@@ -18,6 +18,7 @@ use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AnnouncementController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\ClubController;
+use App\Http\Controllers\Panel\PromotionController;
 use App\Http\Controllers\Panel\OrderController as PanelOrderController;
 use App\Http\Controllers\Panel\CustomerController;
 use App\Http\Controllers\Panel\DashboardController as PanelDashboardController;
@@ -34,6 +35,7 @@ use App\Http\Controllers\Panel\SettingsController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\PublicSite\BookingController;
 use App\Http\Controllers\PublicSite\DeviceController;
+use App\Http\Controllers\PublicSite\PromotionQuoteController;
 use App\Http\Controllers\PublicSite\ReviewController as PublicReviewController;
 use Illuminate\Support\Facades\Route;
 
@@ -139,6 +141,7 @@ Route::middleware('tenant')->group(function () {
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->name('order.store');
     Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->name('booking.confirmation');
     Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:20,1')->name('device.forget');
+    Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:30,1')->name('promotion.quote');
     Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:20,1')->name('shortcut.link');
     Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:20,1')->name('shortcut.claim');
     Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->name('review.create');
@@ -225,6 +228,13 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
 
+        Route::get('/promocoes', [PromotionController::class, 'index'])->name('promotions.index');
+        Route::get('/promocoes/nova', [PromotionController::class, 'create'])->name('promotions.create');
+        Route::post('/promocoes', [PromotionController::class, 'store'])->name('promotions.store');
+        Route::get('/promocoes/{promotion}/editar', [PromotionController::class, 'edit'])->whereNumber('promotion')->name('promotions.edit');
+        Route::put('/promocoes/{promotion}', [PromotionController::class, 'update'])->whereNumber('promotion')->name('promotions.update');
+        Route::patch('/promocoes/{promotion}/toggle', [PromotionController::class, 'toggle'])->whereNumber('promotion')->name('promotions.toggle');
+        Route::delete('/promocoes/{promotion}', [PromotionController::class, 'destroy'])->whereNumber('promotion')->name('promotions.destroy');
         Route::get('/clube', [ClubController::class, 'index'])->name('club.index');
         Route::get('/clube/novo', [ClubController::class, 'create'])->name('club.create');
         Route::post('/clube', [ClubController::class, 'store'])->name('club.store');

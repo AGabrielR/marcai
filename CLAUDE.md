@@ -1290,6 +1290,41 @@ um serviço coberto, `ClubOffer.vue` aparece uma vez por serviço, avisando que 
 2. **`club_memberships.customer_id` é `nullOnDelete`.** O `marcai:purgar` apaga o cliente em definitivo; a
    assinatura e as mensalidades pagas ficam (é faturamento do negócio), com "Cliente removido" na tela.
 
+## Promoções
+
+Desconto por período, nos dois modos (`/painel/promocoes`, só o dono). `Promotion` tem nome, desconto
+(`PromotionDiscountType`: percentual ou valor fixo), período, os serviços ou produtos que entram
+(`promotion_service`; **lista vazia = tudo**), `max_uses` opcional e `code` opcional.
+
+| Campo | Regra |
+|---|---|
+| `applies_by` = `Agendamento` | "quem agenda no período": o dia de **hoje** (fuso do negócio) está entre `starts_on` e `ends_on` |
+| `applies_by` = `Atendimento` | "quem marca para o período": o `scheduled_date` está entre as datas |
+| `code` nulo | automática, para todo mundo que se encaixa |
+| `code` preenchido | só com o cupom digitado; guardado em maiúsculas, `unique(tenant_id, code)` |
+| `max_uses` | conta agendamentos não cancelados com `promotion_id`; esgotou, some da página |
+
+### Um lugar para calcular
+
+`PromotionService::apply()` é chamado dentro da transação de **todo** caminho de criação:
+`AppointmentService::book()` (via `withPromotion()`), `RecurrenceService::create()` (data por data, só
+automáticas) e `OrderService::place()` (sobre os itens elegíveis; a taxa de entrega nunca tem desconto).
+Cupom informado e inválido derruba com `coupon => PromotionService::INVALID_COUPON`. Entre as promoções que
+valem, ganha a de **maior desconto** — o cupom não obriga a usar a própria promoção se uma automática der mais.
+
+O agendamento guarda `price` **já com desconto**, mais `discount` e `promotion_id`. Faturamento, A receber e
+total gasto continuam somando `price` sem regra nova. Valor fixo nunca passa do preço (fica em zero).
+
+**Clube vence promoção.** Se o `ClubService::cover()` cobre o atendimento, ele devolve o preço cheio e zera
+`promotion_id`/`discount` — o uso da promoção não é gasto em algo que o clube já pagou.
+
+### Na página pública
+
+`publicPromotions()` manda só as **automáticas** em vigor (as de "quem agenda" só depois de começarem),
+para o selo no catálogo. Cupom **nunca** vai para a página: `hasCoupons` só liga o campo "Tem cupom?".
+O valor final vem de `POST /promocao/previa` (`PromotionQuoteController`, `throttle:30,1` contra tentativa de
+adivinhar código), que calcula no servidor para o dia escolhido. A confirmação mostra a promoção e o desconto.
+
 ## Comunicados
 
 Dois remetentes, o mesmo formato:
@@ -2103,6 +2138,8 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
 | Erros do navegador | central+tenant | `POST /erros-do-navegador` | `BrowserErrorController` | `ErrorReportService` |
 | Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |
+| Promoções | tenant (dono) | `/painel/promocoes` | `Panel\PromotionController` | `PromotionService` |
+| Prévia de promoção | tenant (público) | `POST /promocao/previa` | `PublicSite\PromotionQuoteController` | `PromotionService` |
 | Clube | tenant (dono, serviços) | `/painel/clube` | `Panel\ClubController` | `ClubService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
@@ -2175,7 +2212,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **15 links**, `--brand` chega na tela, as 14 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
+| `panel.spec.js` | o menu lateral do dono tem **16 links**, `--brand` chega na tela, as 15 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
 | `admin.spec.js` | as 8 telas do administrador e as 3 do vendedor renderizam, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 

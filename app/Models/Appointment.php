@@ -20,6 +20,8 @@ class Appointment extends Model
         'customer_id',
         'customer_device_id',
         'club_membership_id',
+        'promotion_id',
+        'discount',
         'service_id',
         'location_id',
         'professional_id',
@@ -55,7 +57,13 @@ class Appointment extends Model
         'reminded_at' => 'datetime',
         'fulfillment' => FulfillmentType::class,
         'delivery_fee' => 'decimal:2',
+        'discount' => 'decimal:2',
     ];
+
+    public function promotion(): BelongsTo
+    {
+        return $this->belongsTo(Promotion::class)->withoutGlobalScope('tenant')->withTrashed();
+    }
 
     public function clubMembership(): BelongsTo
     {

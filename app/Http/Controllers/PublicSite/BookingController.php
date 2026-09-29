@@ -90,6 +90,8 @@ class BookingController extends Controller
                 ],
                 'returning' => $returning,
                 'claimPending' => $claimPending,
+                'promotions' => app(\App\Services\PromotionService::class)->publicPromotions($tenant),
+                'hasCoupons' => app(\App\Services\PromotionService::class)->hasCoupons($tenant),
             ]);
         }
 
@@ -132,6 +134,8 @@ class BookingController extends Controller
             'returning' => $returning,
             'claimPending' => $claimPending,
             'clubs' => app(\App\Services\ClubService::class)->publicPlans($tenant),
+            'promotions' => app(\App\Services\PromotionService::class)->publicPromotions($tenant),
+            'hasCoupons' => app(\App\Services\PromotionService::class)->hasCoupons($tenant),
         ]);
     }
 

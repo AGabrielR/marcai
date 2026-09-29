@@ -21,6 +21,7 @@ class RecurrenceService
         protected AvailabilityService $availability,
         protected CustomerService $customers,
         protected ClubService $clubs,
+        protected AppointmentService $appointments,
     ) {}
 
     public function dates(RecurrenceFrequency $frequency, string $startsOn, int $occurrences): array
@@ -114,7 +115,7 @@ class RecurrenceService
                     continue;
                 }
 
-                $created[] = $appointment = Appointment::create([
+                $created[] = $appointment = Appointment::create($this->appointments->withPromotion($tenant, $service, $date, null, [
                     'tenant_id' => $tenant->id,
                     'customer_id' => $customer?->id,
                     'service_id' => $service->id,
@@ -132,7 +133,7 @@ class RecurrenceService
                     'price' => $service->price,
                     'status' => AppointmentStatus::Confirmado,
                     'notes' => $data['notes'] ?? null,
-                ]);
+                ]));
 
                 $this->clubs->cover($appointment);
                 $this->availability->forgetDate($tenant, $date);

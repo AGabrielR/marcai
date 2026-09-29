@@ -24,6 +24,7 @@ class AppointmentService
         protected AvailabilityService $availability,
         protected CustomerService $customers,
         protected ClubService $clubs,
+        protected PromotionService $promotions,
     ) {}
 
     public function getAll(array $filters = []): Collection
@@ -112,7 +113,7 @@ class AppointmentService
                 ]);
             }
 
-            $appointment = DB::transaction(fn () => tap(Appointment::create([
+            $appointment = DB::transaction(fn () => tap(Appointment::create($this->withPromotion($tenant, $service, $date, $data['coupon'] ?? null, [
                 'tenant_id' => $tenant->id,
                 'customer_id' => $this->customers->resolve(
                     $tenant,
@@ -134,7 +135,7 @@ class AppointmentService
                 'price' => $service->price,
                 'status' => AppointmentStatus::Pendente,
                 'notes' => $data['notes'] ?? null,
-            ]), fn (Appointment $created) => $this->clubs->cover($created)));
+            ])), fn (Appointment $created) => $this->clubs->cover($created)));
 
             $this->availability->forgetDate($tenant, $date);
 
@@ -146,6 +147,23 @@ class AppointmentService
         } finally {
             $lock->release();
         }
+    }
+
+    public function withPromotion(Tenant $tenant, Service $service, string $date, ?string $coupon, array $attributes): array
+    {
+        $deal = $service->price === null
+            ? ($coupon ? $this->promotions->apply($tenant, [], $date, $coupon) : null)
+            : $this->promotions->apply($tenant, [['service_id' => $service->id, 'total' => (float) $service->price]], $date, $coupon);
+
+        if (! $deal) {
+            return $attributes;
+        }
+
+        return array_merge($attributes, [
+            'promotion_id' => $deal['promotion']->id,
+            'discount' => $deal['discount'],
+            'price' => round((float) $service->price - $deal['discount'], 2),
+        ]);
     }
 
     public function reschedule(Appointment $appointment, array $data): Appointment
@@ -343,6 +361,8 @@ class AppointmentService
             'end_time' => substr($appointment->end_time, 0, 5),
             'slots' => $appointment->slots,
             'price' => $appointment->price,
+            'discount' => $appointment->discount,
+            'promotion' => $appointment->promotion_id ? $appointment->promotion?->name : null,
             'notes' => $appointment->notes,
             'status' => [
                 'value' => $appointment->status->value,

@@ -6,7 +6,8 @@ import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
 import ClubOffer from '@/Components/ClubOffer.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
-import { formatPrice } from '@/format'
+import { formatMoney, formatPrice } from '@/format'
+import { promotionFor, quotePromotion } from '@/promotions'
 import { readableOn } from '@/contrast'
 
 const props = defineProps({
@@ -23,7 +24,13 @@ const props = defineProps({
     returning: { type: Object, default: null },
     claimPending: { type: Boolean, default: false },
     clubs: { type: Array, default: () => [] },
+    promotions: { type: Array, default: () => [] },
+    hasCoupons: { type: Boolean, default: false },
 })
+
+const quote = ref(null)
+const couponInput = ref('')
+const couponOpen = ref(false)
 
 const clubOffer = ref(null)
 const clubOffered = new Set()
@@ -77,7 +84,29 @@ const form = useForm({
     customer_phone: '',
     customer_email: '',
     notes: '',
+    coupon: '',
 })
+
+async function refreshQuote() {
+    if (!form.service_id || !form.scheduled_date) {
+        quote.value = null
+        return
+    }
+
+    quote.value = await quotePromotion({
+        service_id: form.service_id,
+        scheduled_date: form.scheduled_date,
+        coupon: form.coupon || null,
+    })
+}
+
+function applyCoupon() {
+    form.coupon = couponInput.value.trim()
+    form.clearErrors('coupon')
+    refreshQuote()
+}
+
+watch(() => [form.service_id, form.scheduled_date], refreshQuote)
 
 const team = computed(() => {
     if (!props.professionalsEnabled) {
@@ -479,6 +508,9 @@ function submit() {
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
                         <span class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                        <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
+                            {{ promotionFor(promotions, item.id).label }} · {{ promotionFor(promotions, item.id).period }}
+                        </span>
                     </span>
 
                     <svg class="w-5 h-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -601,7 +633,12 @@ function submit() {
                         </svg>
                         <span>{{ location.name }}<span v-if="location.address"> · {{ location.address }}</span></span>
                     </p>
-                    <p class="text-lg font-bold mt-2">{{ formatPrice(service?.price) }}</p>
+                    <p v-if="quote && quote.discount > 0" class="mt-2" data-promotion-price>
+                        <span class="text-sm line-through opacity-60 mr-1.5">{{ formatMoney(service?.price) }}</span>
+                        <span class="text-lg font-bold">{{ formatMoney(Number(service?.price || 0) - quote.discount) }}</span>
+                        <span class="block text-xs opacity-80 mt-0.5">{{ quote.promotion }}: -{{ formatMoney(quote.discount) }}</span>
+                    </p>
+                    <p v-else class="text-lg font-bold mt-2">{{ formatPrice(service?.price) }}</p>
                 </div>
 
                 <form id="booking-form" @submit.prevent="submit" class="space-y-4">
@@ -644,6 +681,28 @@ function submit() {
                             placeholder="Algo que a gente precise saber?"
                         />
                         <p v-if="form.errors.notes" class="text-sm text-red-600 mt-1.5">{{ form.errors.notes }}</p>
+                    </div>
+
+                    <div v-if="hasCoupons" data-coupon>
+                        <button v-if="!couponOpen" type="button" @click="couponOpen = true" class="text-sm font-semibold brand-text">
+                            Tem cupom?
+                        </button>
+                        <template v-else>
+                            <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Cupom</label>
+                            <div class="flex gap-2">
+                                <input
+                                    v-model="couponInput"
+                                    type="text"
+                                    autocapitalize="characters"
+                                    class="min-w-0 flex-1 rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] uppercase text-zinc-900 placeholder-zinc-300 brand-ring transition"
+                                    placeholder="Digite o código"
+                                />
+                                <button type="button" @click="applyCoupon" class="shrink-0 px-4 rounded-2xl text-sm font-bold brand-soft">Aplicar</button>
+                            </div>
+                            <p v-if="quote?.code_valid === true" class="text-sm font-semibold text-green-700 mt-1.5">Cupom aplicado.</p>
+                            <p v-else-if="quote?.code_valid === false" class="text-sm text-red-600 mt-1.5">{{ quote.message }}</p>
+                            <p v-if="form.errors.coupon" class="text-sm text-red-600 mt-1.5">{{ form.errors.coupon }}</p>
+                        </template>
                     </div>
 
                     <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
