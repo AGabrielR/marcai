@@ -2,6 +2,7 @@
 set -euo pipefail
 
 main() {
+    export TZ="America/Sao_Paulo"
     local root compose summary latest backup_line files files_part
     root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     compose="docker compose -f docker-compose.prod.yml"
