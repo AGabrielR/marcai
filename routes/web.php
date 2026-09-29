@@ -136,16 +136,16 @@ Route::middleware('tenant')->group(function () {
         ->middleware('signed:relative')
         ->name('panel.impersonate');
 
-    Route::get('/disponibilidade', [BookingController::class, 'availability'])->name('booking.availability');
-    Route::post('/agendar', [BookingController::class, 'store'])->name('booking.store');
-    Route::post('/pedido', [BookingController::class, 'storeOrder'])->name('order.store');
-    Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->name('booking.confirmation');
+    Route::get('/disponibilidade', [BookingController::class, 'availability'])->middleware('throttle:120,1')->name('booking.availability');
+    Route::post('/agendar', [BookingController::class, 'store'])->middleware('throttle:public-booking')->name('booking.store');
+    Route::post('/pedido', [BookingController::class, 'storeOrder'])->middleware('throttle:public-booking')->name('order.store');
+    Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->middleware('throttle:60,1')->name('booking.confirmation');
     Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:20,1')->name('device.forget');
     Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:30,1')->name('promotion.quote');
     Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:20,1')->name('shortcut.link');
     Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:20,1')->name('shortcut.claim');
-    Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->name('review.create');
-    Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->name('review.store');
+    Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->middleware('throttle:60,1')->name('review.create');
+    Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->middleware('throttle:10,1')->name('review.store');
 });
 
 Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('panel.')->group(function () {

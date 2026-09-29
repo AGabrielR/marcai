@@ -85,6 +85,7 @@ const form = useForm({
     customer_email: '',
     notes: '',
     coupon: '',
+    website: '',
 })
 
 async function refreshQuote() {
@@ -707,6 +708,9 @@ function submit() {
 
                     <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
                     <p v-if="form.errors.location_id" class="text-sm text-red-600">{{ form.errors.location_id }}</p>
+                    <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+                        <label>Site<input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+                    </div>
                 </form>
             </section>
         </template>

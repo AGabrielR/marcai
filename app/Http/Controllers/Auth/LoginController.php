@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Support\LoginThrottle;
 use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -15,7 +16,10 @@ use Inertia\Response;
 
 class LoginController extends Controller
 {
-    public function __construct(protected TenantContext $context) {}
+    public function __construct(
+        protected TenantContext $context,
+        protected LoginThrottle $throttle,
+    ) {}
 
     public function create(): Response
     {
@@ -34,11 +38,18 @@ class LoginController extends Controller
 
         $credentials = [$field => $value, 'password' => $request->string('password')->toString()];
 
+        $this->throttle->ensureAllowed((string) $value, (string) $request->ip());
+
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+            $this->throttle->failed((string) $value, (string) $request->ip());
+            $this->throttle->ensureAllowed((string) $value, (string) $request->ip());
+
             throw ValidationException::withMessages([
                 'login' => 'Estas credenciais não conferem com nossos registros.',
             ]);
         }
+
+        $this->throttle->succeeded((string) $value, (string) $request->ip());
 
         $user = Auth::user();
 

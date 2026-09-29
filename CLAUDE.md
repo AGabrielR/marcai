@@ -1430,6 +1430,46 @@ Tabela `announcement_attachments`, componente `AttachmentPicker.vue` no formulá
 `\n` digitado (barra e n) vira quebra de linha em `prepareForValidation()`. Pelo formulário a quebra
 sempre foi real; a barra literal aparece quando o texto vem colado de outro lugar ou de script.
 
+## Limites contra abuso
+
+Três portas abertas sem login recebem freio. Cada um tem teste em `SecurityLimitsTest`.
+
+### Login: `App\Support\LoginThrottle`
+
+| Regra | Valor |
+|---|---|
+| Senha errada por login + IP | 5, depois bloqueia **mesmo com a senha certa** |
+| Duração do bloqueio | 1 min, e dobra a cada novo bloqueio em 24 h (2, 4, 8…), até 60 min |
+| Tentativas por IP, qualquer login | 20 em 10 min |
+| Senha certa | zera tentativas, bloqueio e contagem daquele login |
+
+O bloqueio é por **login + IP**, de propósito: quem tenta a senha do dono de outro lugar não tranca
+o dono do lado de fora. Cada bloqueio entra em `LoginThrottle::EVENTS_KEY` no cache, com o login
+mascarado (`ad***@dominio`, `***0001`), e o `PlatformDigestService::alerts()` manda para o
+Telegram na rodada seguinte do `marcai-health`. Esse aviso **não** passa pela `telegram_notices`:
+o `Cache::pull` já garante que sai uma vez só.
+
+### Agendamento e pedido público
+
+| Rota | Limite |
+|---|---|
+| `POST /agendar`, `POST /pedido` | `throttle:public-booking` — por negócio: 8 por IP em 10 min, 30 por IP no dia e 5 por telefone na hora. Por negócio porque operadora de celular põe muita gente atrás do mesmo IP (CGNAT) |
+| `GET /disponibilidade` | 120/min |
+| `GET /agendamento/{code}`, `GET /avaliacao/{code}` | 60/min |
+| `POST /avaliacao/{code}` | 10/min |
+
+A recusa do `public-booking` volta como erro em `start_time`, não como página 429, para aparecer
+dentro do assistente. Os dois formulários também têm um campo escondido `website` (armadilha para
+robô): `StoreAppointmentRequest` e `StoreOrderRequest` o validam com `prohibited`. Ele fica **no fim
+do `<form>`**, fora da tela, com `tabindex="-1"` e `aria-hidden`. Não troque por `display:none`:
+alguns robôs pulam campo invisível.
+
+### Logo sem SVG
+
+O upload de logo aceita JPG, PNG e WEBP. SVG carrega script e o logo é servido em `/storage/...`
+no mesmo domínio do painel — seria XSS entre visitante e dono. Mesma regra de
+*Comunicados → Imagens anexadas*.
+
 ## Monitoramento de erros (interno)
 
 O Marcaí registra os próprios erros **no MySQL que já existe**, sem serviço de fora. O Sentry

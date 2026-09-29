@@ -69,6 +69,7 @@ const form = useForm({
     customer_email: '',
     notes: '',
     coupon: '',
+    website: '',
 })
 
 const flow = computed(() => {
@@ -623,6 +624,9 @@ function submit() {
 
                     <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
                     <p v-if="form.errors.fulfillment" class="text-sm text-red-600">{{ form.errors.fulfillment }}</p>
+                    <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
+                        <label>Site<input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" /></label>
+                    </div>
                 </form>
             </section>
         </template>
