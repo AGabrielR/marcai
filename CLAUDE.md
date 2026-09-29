@@ -110,6 +110,8 @@ public function delete(Model $m): void
 - **`ErrorReport` também não usa `SoftDeletes`**, pelo mesmo motivo do índice (`fingerprint` é
   `unique`) e porque a retenção de 30 dias precisa apagar de verdade. Registro de erro é dado
   operacional, não de negócio. Ver *Monitoramento de erros*.
+- **`TelegramNotice` também não usa `SoftDeletes`**: é só a chave (`unique`) de um alerta já enviado ao
+  Telegram, para não repetir. Dado operacional, como o `ErrorReport`. Ver *Produção*.
 - **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
   ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
   navegador, como o push. Ver *O de sempre*.
@@ -2247,6 +2249,15 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   banco de produção. O canal grava uma linha por registro (`mensagem {contexto}`), e o formato tem
   teste (`DeployReportLogTest`) porque o `deploy.sh` depende dele. O token continua só no host: a
   aplicação escreve num arquivo, quem envia é o script.
+- **O bot também manda o resumo do dia e alertas de negócio.** `marcai:telegram --resumo` imprime o resumo de
+  ontem (negócios no ar e pagando, agendamentos e pedidos, receita mensal e comissões, clubes, aprovações
+  pendentes, erros abertos — sem negócio de demonstração e sem dado de cliente final), e o
+  `scripts/daily-summary.sh` (timer `marcai-daily.timer`, 08:00 de Brasília) acrescenta a situação do backup e
+  envia. `marcai:telegram --alertas` imprime o que é novo — cliente cadastrado, pedido de aprovação de
+  vendedor, negócio ativo há 7 dias sem agendamento ou pedido (`PlatformDigestService::IDLE_DAYS`) — e grava a
+  chave em `telegram_notices` para não repetir; roda no mesmo `health-alert.sh` dos erros, a cada 15 minutos.
+  **A primeira execução só registra o que já existe** e manda uma linha dizendo que os alertas foram ligados:
+  sem isso, o primeiro ciclo anunciaria todo cliente dos últimos 30 dias como novo.
 - **O backup também roda no host.** `marcai-backup.timer` chama `scripts/backup.sh` às 03:10 (Brasília):
   dump conferido, cópia de `storage/app` e **restauração de teste** num banco temporário, comparada com o
   banco em uso. Falha avisa no Telegram na hora; sucesso, só um resumo às segundas. Já foi um loop dentro de
