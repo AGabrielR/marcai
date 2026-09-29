@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\AppointmentStatus;
 use App\Enums\ClubMembershipStatus;
 use App\Enums\TenantMode;
+use App\Events\ClubAlert;
 use App\Models\Appointment;
 use App\Models\ClubCharge;
 use App\Models\ClubMembership;
@@ -19,6 +20,7 @@ use App\Services\ReportService;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Event;
 use Inertia\Testing\AssertableInertia;
 use Tests\TenantTestCase;
 
@@ -415,5 +417,47 @@ class ClubTest extends TenantTestCase
         $this->assertEquals(80, (float) ClubCharge::where('club_membership_id', $membership->id)->firstOrFail()->amount);
         $this->assertNull($hands->refresh()->club_membership_id);
         $this->assertSame($membership->id, $feetVisit->refresh()->club_membership_id);
+    }
+
+    public function test_the_owner_is_warned_on_the_last_day_and_when_the_membership_ends(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00', $tenant->timezone));
+        $this->clubs()->enroll($customer, $this->plan($manicure));
+
+        Event::fake([ClubAlert::class]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-03 06:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        Event::assertNotDispatched(ClubAlert::class);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-06 06:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->ending === ['Juliana Alves']
+            && $alert->cancelled === []
+            && $alert->title() === 'Assinatura do clube encerra amanhã');
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-07 06:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->cancelled === ['Juliana Alves']
+            && str_contains($alert->body(), 'Sem pagamento: Juliana Alves'));
+    }
+
+    public function test_the_owner_is_warned_about_the_new_monthly_fee(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $this->travelTo(CarbonImmutable::parse('2026-10-01 09:00', $tenant->timezone));
+        $this->clubs()->enroll($customer, $this->plan($manicure));
+        $this->clubs()->confirmCharge(ClubCharge::firstOrFail());
+
+        Event::fake([ClubAlert::class]);
+
+        $this->travelTo(CarbonImmutable::parse('2026-11-01 06:00', $tenant->timezone));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+
+        Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->created === ['Juliana Alves']
+            && $alert->title() === '1 mensalidade do clube para cobrar'
+            && $alert->broadcastAs() === 'club.alert'
+            && $alert->tenant->is($tenant));
     }
 }

@@ -41,7 +41,21 @@ class WhatsAppMessage
         return $tenant->sellsProducts() ? self::ORDER_PLACEHOLDERS : self::PLACEHOLDERS;
     }
 
+    public const SHORTCUT_SENTENCES = [
+        'Para marcar de novo com um toque: {atalho}',
+        'Para pedir de novo com um toque: {atalho}',
+    ];
+
     public static function defaultTemplate(bool $withLocation = false, bool $forOrders = false): string
+    {
+        if ($forOrders) {
+            return self::legacyTemplate(false, true).' '.self::SHORTCUT_SENTENCES[1];
+        }
+
+        return self::legacyTemplate($withLocation).' '.self::SHORTCUT_SENTENCES[0];
+    }
+
+    protected static function legacyTemplate(bool $withLocation = false, bool $forOrders = false): string
     {
         if ($forOrders) {
             return 'Olá {cliente}! Passando para lembrar do seu pedido na {negocio}: {servico}. {recebimento}, dia {data} a partir das {hora}. Código {codigo}. Até logo!';
@@ -54,6 +68,11 @@ class WhatsAppMessage
         return 'Olá {cliente}! Passando para lembrar do seu horário na {negocio}: {servico}, dia {data} às {hora}. Código {codigo}. Até logo!';
     }
 
+    protected static function withoutEmptyShortcut(string $template, string $shortcut): string
+    {
+        return $shortcut === '' ? str_replace(self::SHORTCUT_SENTENCES, '', $template) : $template;
+    }
+
     public static function templateFor(Tenant $tenant): string
     {
         return $tenant->whatsapp_template ?: self::defaultTemplate($tenant->usesLocations(), $tenant->sellsProducts());
@@ -64,7 +83,10 @@ class WhatsAppMessage
         $template = trim((string) $template);
 
         return $template === ''
-            || in_array($template, [self::defaultTemplate(), self::defaultTemplate(true), self::defaultTemplate(false, true)], true);
+            || in_array($template, [
+                self::defaultTemplate(), self::defaultTemplate(true), self::defaultTemplate(false, true),
+                self::legacyTemplate(), self::legacyTemplate(true), self::legacyTemplate(false, true),
+            ], true);
     }
 
     public static function render(string $template, array $values): string
@@ -86,11 +108,13 @@ class WhatsAppMessage
         }
 
         $template = self::templateFor($tenant);
+        $shortcut = str_contains($template, '{atalho}')
+            ? (app(CustomerDeviceService::class)->linkFor($appointment) ?? '')
+            : '';
+        $template = self::withoutEmptyShortcut($template, $shortcut);
 
         return self::render($template, [
-            '{atalho}' => str_contains($template, '{atalho}')
-                ? (app(CustomerDeviceService::class)->linkFor($appointment) ?? '')
-                : '',
+            '{atalho}' => $shortcut,
             '{cliente}' => $appointment->customer_name,
             '{negocio}' => $tenant->name,
             '{servico}' => $tenant->sellsProducts() ? self::itemsSummary($appointment) : ($appointment->service?->name ?? ''),

@@ -4,8 +4,10 @@ namespace App\Providers;
 
 use App\Events\AppointmentCreated;
 use App\Events\AppointmentReminder;
+use App\Events\ClubAlert;
 use App\Events\PaymentPending;
 use App\Listeners\SendAppointmentPush;
+use App\Listeners\SendClubAlertPush;
 use App\Listeners\SendPaymentAlertPush;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -29,6 +31,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(AppointmentCreated::class, SendAppointmentPush::class);
         Event::listen(AppointmentReminder::class, SendAppointmentPush::class);
         Event::listen(PaymentPending::class, SendPaymentAlertPush::class);
+        Event::listen(ClubAlert::class, SendClubAlertPush::class);
 
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
     }
