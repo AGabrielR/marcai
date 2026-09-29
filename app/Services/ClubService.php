@@ -172,7 +172,14 @@ class ClubService
             $plan = $membership->plan;
 
             if ($plan->isUnlimited() || $this->used($membership, $date, $appointment->id) < $plan->uses_per_cycle) {
-                $appointment->forceFill(['club_membership_id' => $membership->id])->save();
+                $appointment->forceFill(array_merge(
+                    ['club_membership_id' => $membership->id],
+                    $appointment->promotion_id ? [
+                        'price' => round((float) $appointment->price + (float) $appointment->discount, 2),
+                        'promotion_id' => null,
+                        'discount' => null,
+                    ] : []
+                ))->save();
 
                 return $membership;
             }

@@ -49,6 +49,11 @@ const navigation = computed(() => [
         icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Zm10-2v14',
     },
     {
+        label: 'Promoções',
+        href: '/painel/promocoes',
+        icon: 'M7 7h.01M3 11.6V5a2 2 0 0 1 2-2h6.6a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8l-6.6 6.6a2 2 0 0 1-2.8 0L3.6 13a2 2 0 0 1-.6-1.4Z',
+    },
+    {
         label: labels.value.catalog || 'Serviços',
         href: '/painel/servicos',
         icon: 'M11 4h2m-1 0v16m-7-8h14M7 8l10 8M17 8 7 16',

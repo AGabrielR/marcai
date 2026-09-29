@@ -21,6 +21,7 @@ class OrderService
     public function __construct(
         protected AvailabilityService $availability,
         protected CustomerService $customers,
+        protected PromotionService $promotions,
     ) {}
 
     public function resolveItems(Tenant $tenant, array $items): Collection
@@ -134,6 +135,13 @@ class OrderService
             }
 
             $order = DB::transaction(function () use ($tenant, $data, $items, $reference, $location, $fulfillment, $totals, $date, $time, $fromPanel) {
+                $deal = $this->promotions->apply(
+                    $tenant,
+                    $items->map(fn (array $item) => ['service_id' => $item['service_id'], 'total' => $item['total']])->all(),
+                    $date,
+                    $fromPanel ? null : ($data['coupon'] ?? null)
+                );
+
                 $order = Appointment::create([
                     'tenant_id' => $tenant->id,
                     'customer_id' => $this->customers->resolve(
@@ -153,7 +161,9 @@ class OrderService
                     'start_time' => $time.':00',
                     'end_time' => $this->availability->endTimeFor($tenant, $reference, $time),
                     'slots' => 1,
-                    'price' => $totals['total'],
+                    'price' => round($totals['total'] - ($deal['discount'] ?? 0), 2),
+                    'promotion_id' => $deal ? $deal['promotion']->id : null,
+                    'discount' => $deal['discount'] ?? null,
                     'status' => $fromPanel ? AppointmentStatus::Confirmado : AppointmentStatus::Pendente,
                     'notes' => $data['notes'] ?? null,
                     'fulfillment' => $fulfillment,

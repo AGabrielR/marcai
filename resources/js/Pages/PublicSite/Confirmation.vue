@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { clearContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
-import { formatPrice } from '@/format'
+import { formatMoney, formatPrice } from '@/format'
 
 const props = defineProps({
     appointment: { type: Object, required: true },
@@ -121,6 +121,10 @@ const longDate = computed(() => {
                             {{ appointment.location.reference }}
                         </span>
                     </dd>
+                </div>
+                <div v-if="appointment.promotion" class="flex items-baseline justify-between gap-4" data-promotion-line>
+                    <dt class="text-sm text-zinc-400 shrink-0">Promoção</dt>
+                    <dd class="text-sm font-semibold brand-text text-right break-words min-w-0">{{ appointment.promotion }} · -{{ formatMoney(appointment.discount) }}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4">
                     <dt class="text-sm text-zinc-400 shrink-0">Valor</dt>
