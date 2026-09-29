@@ -197,6 +197,7 @@ function charged(charge) {
                             <span class="font-semibold text-zinc-800">{{ formatMoney(plan.price) }}</span> por mês · {{ plan.uses_label }}
                         </p>
                         <p class="text-xs text-zinc-500 break-words mt-0.5">{{ plan.services.map((service) => service.name).join(', ') }}</p>
+                        <p v-if="plan.schedule_label" class="text-xs font-semibold brand-text break-words mt-0.5">Vale: {{ plan.schedule_label }}</p>
                     </div>
 
                     <div class="flex flex-col sm:items-end shrink-0 sm:mr-2">

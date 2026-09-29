@@ -13,6 +13,10 @@ const form = useForm({
     price: null,
     limited: true,
     uses_per_cycle: 4,
+    restricted: false,
+    weekdays: [],
+    starts_at: '',
+    ends_at: '',
     active: true,
     service_ids: [],
 })

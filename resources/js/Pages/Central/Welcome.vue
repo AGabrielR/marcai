@@ -54,7 +54,7 @@ const gestao = [
     { key: 'receber', label: 'A receber', body: 'O que já foi feito e ainda não foi pago, com o valor na frente. Cobre pelo WhatsApp com a mensagem pronta e marque o pagamento: Pix, dinheiro ou cartão.', image: painelCobrancas },
     { key: 'faturamento', label: 'Faturamento', body: 'Quanto entrou de verdade e quanto está previsto, no dia, na semana e no mês. Sem planilha e sem caderninho.', image: painelRelatorios },
     { key: 'historico', label: 'Histórico do cliente', body: 'Quantas vezes veio, quanto gastou, quando foi a última visita e o que já está marcado.', image: painelCliente },
-    { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120 ou barba à vontade. O sistema conta quantas vezes o cliente usou, cobre o atendimento sozinho e organiza a mensalidade. Sem pagamento em 5 dias, a assinatura se encerra.', image: painelClube },
+    { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120 ou barba à vontade. O sistema conta quantas vezes o cliente usou, cobre o atendimento sozinho e organiza a mensalidade. Pode valer só nos dias e horários mais vazios. Sem pagamento em 5 dias, a assinatura se encerra.', image: painelClube },
     { key: 'promocoes', label: 'Promoções', body: 'Dia das Mães, Black Friday, Natal: desconto percentual ou fixo, automático ou com cupom, para quem agenda no período ou para quem marca para o período. A página mostra o preço riscado sozinha.', image: painelPromocoes },
 ]
 
@@ -249,7 +249,7 @@ const features = [
     },
     {
         title: 'Clube de assinatura',
-        body: 'O cliente fiel paga por mês e usa sem pagar cada vez. Você sabe quanto vai entrar antes do mês começar.',
+        body: 'O cliente fiel paga por mês e usa sem pagar cada vez, em qualquer dia ou só nos que você escolher. Você sabe quanto vai entrar antes do mês começar.',
         icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Zm10-2v14',
     },
     {

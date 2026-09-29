@@ -47,6 +47,7 @@ onBeforeUnmount(() => lockScroll(false))
                         <p class="text-sm text-zinc-600 mt-0.5">
                             <span class="font-bold text-zinc-900">{{ formatMoney(plan.price) }}</span> por mês · {{ plan.uses_label }}
                         </p>
+                        <p v-if="plan.schedule_label" class="text-sm font-semibold brand-text mt-1 break-words" data-club-schedule>Válido: {{ plan.schedule_label }}</p>
                         <p v-if="plan.description" class="text-sm text-zinc-500 mt-1.5 break-words">{{ plan.description }}</p>
                         <a
                             v-if="plan.join_url"
@@ -62,7 +63,7 @@ onBeforeUnmount(() => lockScroll(false))
 
                 <p class="text-xs text-zinc-500 mt-4 leading-relaxed">
                     A assinatura é feita direto com {{ businessName || 'o negócio' }}.
-                    <strong class="text-zinc-700">Já é do clube?</strong> Pode seguir: o seu plano é considerado no valor final.
+                    <strong class="text-zinc-700">Já é do clube?</strong> Pode seguir: o seu plano é considerado no valor final<template v-if="plans?.some((plan) => plan.schedule_label)"> quando o horário estiver dentro do que o clube cobre</template>.
                 </p>
 
                 <button

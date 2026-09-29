@@ -39,6 +39,9 @@ class ClubDemoSeeder extends Seeder
                     'description' => $data['description'],
                     'price' => $data['price'],
                     'uses_per_cycle' => $data['uses'],
+                    'weekdays' => $data['weekdays'] ?? null,
+                    'starts_at' => $data['starts_at'] ?? null,
+                    'ends_at' => $data['ends_at'] ?? null,
                     'active' => true,
                     'service_ids' => $services,
                 ]);
@@ -65,6 +68,7 @@ class ClubDemoSeeder extends Seeder
                     'description' => '4 manicures por mês, com o horário de sempre garantido.',
                     'price' => 120,
                     'uses' => 4,
+                    'weekdays' => [1, 2, 3, 4, 5],
                     'services' => ['Manicure Simples'],
                     'members' => ['(11) 98444-2211'],
                 ],
@@ -72,9 +76,12 @@ class ClubDemoSeeder extends Seeder
             'barbearia' => [
                 [
                     'name' => 'Barba em dia',
-                    'description' => 'Barba completa quantas vezes quiser no mês.',
+                    'description' => 'Barba completa quantas vezes quiser no mês, nos horários mais tranquilos.',
                     'price' => 89,
                     'uses' => null,
+                    'weekdays' => [2, 3, 4],
+                    'starts_at' => '09:00',
+                    'ends_at' => '16:00',
                     'services' => ['Barba Completa'],
                     'members' => [],
                 ],

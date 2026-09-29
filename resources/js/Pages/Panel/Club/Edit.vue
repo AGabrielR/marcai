@@ -14,6 +14,10 @@ const form = useForm({
     price: props.plan.price,
     limited: props.plan.uses_per_cycle !== null,
     uses_per_cycle: props.plan.uses_per_cycle,
+    restricted: props.plan.weekdays !== null || props.plan.starts_at !== null,
+    weekdays: props.plan.weekdays ?? [0, 1, 2, 3, 4, 5, 6],
+    starts_at: props.plan.starts_at || '',
+    ends_at: props.plan.ends_at || '',
     active: props.plan.active,
     service_ids: props.plan.services.map((service) => service.id),
 })

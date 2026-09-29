@@ -14,6 +14,7 @@ use App\Models\Customer;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\AppointmentService;
 use App\Services\ClubService;
 use App\Services\PaymentService;
 use App\Services\ReportService;
@@ -459,5 +460,118 @@ class ClubTest extends TenantTestCase
             && $alert->title() === '1 mensalidade do clube para cobrar'
             && $alert->broadcastAs() === 'club.alert'
             && $alert->tenant->is($tenant));
+    }
+
+    protected function next(Tenant $tenant, int $weekday): string
+    {
+        return CarbonImmutable::now($tenant->timezone)->next($weekday)->toDateString();
+    }
+
+    protected function schedule(ClubPlan $plan, ?array $weekdays, ?string $from = null, ?string $to = null): ClubPlan
+    {
+        return $this->clubs()->update($plan, ['weekdays' => $weekdays, 'starts_at' => $from, 'ends_at' => $to]);
+    }
+
+    public function test_a_club_limited_to_some_days_only_covers_those_days(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $plan = $this->schedule($this->plan($manicure, 1), [2, 3, 4]);
+        $membership = $this->clubs()->enroll($customer, $plan);
+
+        $saturday = $this->visit($tenant, $customer, $manicure, $this->next($tenant, CarbonImmutable::SATURDAY));
+        $tuesday = $this->visit($tenant, $customer, $manicure, $this->next($tenant, CarbonImmutable::TUESDAY));
+
+        $this->assertNull($saturday->club_membership_id);
+        $this->assertSame($membership->id, $tuesday->club_membership_id);
+    }
+
+    public function test_a_club_limited_to_hours_needs_the_whole_visit_inside(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $this->clubs()->enroll($customer, $this->schedule($this->plan($manicure, null), null, '09:00', '16:00'));
+        $day = $this->next($tenant, CarbonImmutable::WEDNESDAY);
+
+        $inside = $this->visit($tenant, $customer, $manicure, $day, ['start_time' => '15:30:00', 'end_time' => '16:00:00']);
+        $crossing = $this->visit($tenant, $customer, $manicure, $day, ['start_time' => '15:45:00', 'end_time' => '16:15:00']);
+        $early = $this->visit($tenant, $customer, $manicure, $day, ['start_time' => '08:30:00', 'end_time' => '09:00:00']);
+
+        $this->assertNotNull($inside->club_membership_id);
+        $this->assertNull($crossing->club_membership_id);
+        $this->assertNull($early->club_membership_id);
+    }
+
+    public function test_the_owner_can_still_put_a_visit_outside_the_schedule_in_the_club(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $this->clubs()->enroll($customer, $this->schedule($this->plan($manicure), [2, 3, 4], '09:00', '16:00'));
+        $saturday = $this->visit($tenant, $customer, $manicure, $this->next($tenant, CarbonImmutable::SATURDAY));
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->patch($this->tenantUrl($tenant, "/painel/agendamentos/{$saturday->id}/clube"), ['covered' => true])
+            ->assertSessionHas('success');
+
+        $payload = app(AppointmentService::class)->formatForPanel($saturday->refresh());
+
+        $this->assertTrue($payload['club']['outside_schedule']);
+        $this->assertSame('Terça a quinta, das 09:00 às 16:00', $payload['club']['schedule']);
+    }
+
+    public function test_changing_the_days_recovers_the_upcoming_visits(): void
+    {
+        [$tenant, $manicure, , $customer] = $this->salon();
+        $plan = $this->schedule($this->plan($manicure, null), [2]);
+        $this->clubs()->enroll($customer, $plan);
+        $saturday = $this->visit($tenant, $customer, $manicure, $this->next($tenant, CarbonImmutable::SATURDAY));
+        $this->assertNull($saturday->club_membership_id);
+
+        $this->schedule($plan, [2, 6]);
+        $this->assertNotNull($saturday->refresh()->club_membership_id);
+
+        $this->schedule($plan, [2]);
+        $this->assertNull($saturday->refresh()->club_membership_id);
+    }
+
+    public function test_the_panel_validates_and_saves_the_schedule(): void
+    {
+        [$tenant, $manicure] = $this->salon();
+        $owner = $this->makeOwner($tenant);
+        $base = ['name' => 'Clube da tarde', 'price' => 99, 'limited' => false, 'active' => true, 'service_ids' => [$manicure->id], 'restricted' => true];
+        $post = fn (array $data) => $this->actingAs($owner)->from($this->tenantUrl($tenant, '/painel/clube/novo'))->post($this->tenantUrl($tenant, '/painel/clube'), array_merge($base, $data));
+
+        $post(['weekdays' => []])->assertSessionHasErrors('weekdays');
+        $post(['weekdays' => [2], 'starts_at' => '09:00'])->assertSessionHasErrors('starts_at');
+        $post(['weekdays' => [2], 'starts_at' => '16:00', 'ends_at' => '09:00'])->assertSessionHasErrors('ends_at');
+        $post(['weekdays' => [0, 1, 2, 3, 4, 5, 6]])->assertSessionHasErrors('weekdays');
+        $this->assertSame(0, ClubPlan::count());
+
+        $post(['weekdays' => [4, 2, 3], 'starts_at' => '13:00', 'ends_at' => '18:00'])->assertSessionHasNoErrors();
+        $plan = ClubPlan::firstOrFail();
+        $this->assertSame([2, 3, 4], $plan->weekdays);
+        $this->assertSame('13:00', $plan->startsAt());
+
+        $post(['name' => 'Manhã', 'weekdays' => [0, 1, 2, 3, 4, 5, 6], 'starts_at' => '08:00', 'ends_at' => '12:00'])->assertSessionHasNoErrors();
+        $this->assertNull(ClubPlan::where('name', 'Manhã')->firstOrFail()->weekdays);
+
+        $post(['name' => 'Sempre', 'restricted' => false, 'weekdays' => [2], 'starts_at' => '08:00', 'ends_at' => '12:00'])->assertSessionHasNoErrors();
+        $always = ClubPlan::where('name', 'Sempre')->firstOrFail();
+        $this->assertFalse($always->isRestricted());
+    }
+
+    public function test_the_booking_page_tells_when_the_club_is_valid(): void
+    {
+        [$tenant, $manicure] = $this->salon();
+        $this->schedule($this->plan($manicure), [2, 3, 4], '09:00', '16:00');
+        app(TenantContext::class)->set(null);
+
+        $this->get($this->tenantUrl($tenant, '/'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('clubs.0.schedule_label', 'Terça a quinta, das 09:00 às 16:00'));
+    }
+
+    public function test_the_days_are_written_the_way_people_say_them(): void
+    {
+        $this->assertSame('segunda, quarta e sexta', ClubPlan::daysLabel([5, 1, 3]));
+        $this->assertSame('sábado e domingo', ClubPlan::daysLabel([0, 6]));
+        $this->assertSame('segunda a sábado', ClubPlan::daysLabel([1, 2, 3, 4, 5, 6]));
+        $this->assertSame('terça a quinta e domingo', ClubPlan::daysLabel([2, 3, 4, 0]));
     }
 }

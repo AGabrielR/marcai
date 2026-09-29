@@ -147,6 +147,7 @@ function destroy() {
                             <StatusBadge :label="membership.status.label" :color="membership.status.color" />
                         </div>
                         <p class="text-xs text-zinc-500 mt-1">{{ clubUsage(membership) }}</p>
+                        <p v-if="membership.plan?.schedule_label" class="text-xs text-zinc-500">Vale: {{ membership.plan.schedule_label }}</p>
                         <p class="text-xs text-zinc-400">{{ formatMoney(membership.price) }} por mês · desde {{ membership.started_on }}</p>
                     </div>
 
