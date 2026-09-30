@@ -2177,6 +2177,11 @@ Antes de refazer print, confira três coisas nos dados locais:
 2. **O teste de fumaça agenda de verdade** na barbearia local, com nome "Fumaca …". Apague esses
    agendamentos antes de fotografar o painel.
 3. **A agenda do dia precisa ter movimento no dia do print**, senão a tela sai só com "Livre". Celular é **390×844 com densidade 2**; desktop, **1440×900 com densidade 2**.
+Os dois vídeos de "Veja o que o seu cliente vê" saem de `scripts/gravar-vitrine.mjs servicos|produtos`
+(comando no cabeçalho do script): Studio Bella para horário, Forno & Afeto para encomenda. Cada um gera o
+MP4, o pôster e um JSON com o segundo em que cada passo aparece — a landing acende o passo por ele, então
+regravar não exige mexer no `Welcome.vue`. Só MP4: o WEBM em loop travava no Safari.
+
 Depois de trocar um PNG, `node scripts/gerar-webp.mjs` (precisa de `npm install --no-save sharp`)
 regera os WEBP — a lista de quais PNG viram qual WEBP está no próprio script.
 
