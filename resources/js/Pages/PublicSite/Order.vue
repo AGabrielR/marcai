@@ -346,70 +346,78 @@ function submit() {
                 <div
                     v-for="product in products"
                     :key="product.id"
-                    class="flex items-center gap-4 rounded-3xl bg-zinc-50 px-4 py-4"
+                    class="rounded-3xl bg-zinc-50 px-4 py-4"
+                    data-product-card
                 >
-                    <button
-                        v-if="product.image_url"
-                        type="button"
-                        :title="`Ampliar a foto de ${product.name}`"
-                        :aria-label="`Ampliar a foto de ${product.name}`"
-                        @click="zoom = {
-                            url: product.image_url,
-                            name: product.name,
-                            caption: product.description,
-                        }"
-                        class="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 active:scale-95 transition-transform"
-                    >
-                        <img
-                            :src="product.image_url"
-                            :alt="product.name"
-                            loading="lazy"
-                            class="w-full h-full object-cover"
-                        />
-                        <span class="absolute bottom-0 inset-x-0 flex justify-center pb-0.5 pt-2 bg-gradient-to-t from-black/55 to-transparent">
-                            <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <circle cx="11" cy="11" r="7" />
-                                <path stroke-linecap="round" d="M20 20l-3.5-3.5M11 8.5v5M8.5 11h5" />
-                            </svg>
+                    <div class="flex items-start gap-4">
+                        <button
+                            v-if="product.image_url"
+                            type="button"
+                            :title="`Ampliar a foto de ${product.name}`"
+                            :aria-label="`Ampliar a foto de ${product.name}`"
+                            @click="zoom = {
+                                url: product.image_url,
+                                name: product.name,
+                                caption: product.description,
+                            }"
+                            class="relative w-14 h-14 rounded-2xl overflow-hidden shrink-0 active:scale-95 transition-transform"
+                        >
+                            <img
+                                :src="product.image_url"
+                                :alt="product.name"
+                                loading="lazy"
+                                class="w-full h-full object-cover"
+                            />
+                            <span class="absolute bottom-0 inset-x-0 flex justify-center pb-0.5 pt-2 bg-gradient-to-t from-black/55 to-transparent">
+                                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <circle cx="11" cy="11" r="7" />
+                                    <path stroke-linecap="round" d="M20 20l-3.5-3.5M11 8.5v5M8.5 11h5" />
+                                </svg>
+                            </span>
+                        </button>
+                        <span
+                            v-else
+                            class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
+                            :style="{ backgroundColor: product.color, color: readableOn(product.color) }"
+                        >
+                            {{ product.name.charAt(0).toUpperCase() }}
                         </span>
-                    </button>
-                    <span
-                        v-else
-                        class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
-                        :style="{ backgroundColor: product.color, color: readableOn(product.color) }"
-                    >
-                        {{ product.name.charAt(0).toUpperCase() }}
-                    </span>
 
-                    <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-900 text-[15px] break-words">{{ product.name }}</p>
-                        <p v-if="product.description" class="text-xs text-zinc-400 break-words">{{ product.description }}</p>
-                        <p class="text-xs font-semibold text-zinc-600 mt-0.5">{{ money(product.price) }}</p>
-                        <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
-                            {{ promotionFor(promotions, product.id).label }} · {{ promotionFor(promotions, product.id).period }}
-                        </span>
+                        <div class="min-w-0 flex-1">
+                            <p class="font-semibold text-zinc-900 text-[15px] break-words">{{ product.name }}</p>
+                            <p v-if="product.description" class="text-xs text-zinc-400 break-words mt-0.5">{{ product.description }}</p>
+                        </div>
                     </div>
 
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button
-                            type="button"
-                            @click="remove(product)"
-                            :disabled="!cart[product.id]"
-                            class="w-9 h-9 rounded-full bg-white text-zinc-500 font-bold text-lg leading-none disabled:opacity-30 active:scale-95 transition-transform"
-                            aria-label="Remover um"
-                        >
-                            −
-                        </button>
-                        <span class="w-6 text-center text-sm font-bold text-zinc-800">{{ cart[product.id] || 0 }}</span>
-                        <button
-                            type="button"
-                            @click="add(product)"
-                            class="w-9 h-9 rounded-full font-bold text-lg leading-none active:scale-95 transition-transform"
-                            :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
-                            aria-label="Adicionar um"
-                        >
-                            +
-                        </button>
+                    <div class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-semibold text-zinc-700">{{ money(product.price) }}</p>
+                            <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
+                                {{ promotionFor(promotions, product.id).label }} · {{ promotionFor(promotions, product.id).period }}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                @click="remove(product)"
+                                :disabled="!cart[product.id]"
+                                class="w-9 h-9 rounded-full bg-white text-zinc-500 font-bold text-lg leading-none disabled:opacity-30 active:scale-95 transition-transform"
+                                aria-label="Remover um"
+                            >
+                                −
+                            </button>
+                            <span class="w-6 text-center text-sm font-bold text-zinc-800">{{ cart[product.id] || 0 }}</span>
+                            <button
+                                type="button"
+                                @click="add(product)"
+                                class="w-9 h-9 rounded-full font-bold text-lg leading-none active:scale-95 transition-transform"
+                                :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
+                                aria-label="Adicionar um"
+                            >
+                                +
+                            </button>
+                        </div>
                     </div>
                 </div>
 

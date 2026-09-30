@@ -2160,8 +2160,23 @@ algo que muda essa divisão? O texto das duas páginas precisa acompanhar.
 
 ## Material comercial (landing, prints e apresentações)
 
+**Nada disso é versionado.** `docs/*.pdf`, `docs/*.pptx`, `docs/screenshots/` e `docs/instagram/` estão
+no `.gitignore`, e a pasta `docs` inteira está no `.dockerignore` (ela ia para dentro da imagem de produção
+a cada deploy). Os arquivos ficam só na máquina de quem gera; o que o git guarda são os geradores em
+`scripts/`. A exceção é o que a landing usa: os WEBP em `resources/images/vitrine/`, versionados porque
+entram no build.
+
 Os prints ficam em `docs/screenshots/` (PNG) e a landing usa as versões WEBP em
-`resources/images/vitrine/`. Celular é **390×844 com densidade 2**; desktop, **1440×900 com densidade 2**.
+`resources/images/vitrine/`. Os prints do painel que a landing usa saem de `node scripts/prints-landing.mjs`.
+
+Antes de refazer print, confira três coisas nos dados locais:
+
+1. **Fotos e logotipos dos negócios de demonstração** (`storage/app/public/services/demo-*.jpg` e
+   `tenants/demo-logo-*.png`) existem só no storage local — o seeder não cria. Depois de um
+   `migrate:fresh --seed` os prints voltam para o quadrado com a inicial. As fotos são do Unsplash.
+2. **O teste de fumaça agenda de verdade** na barbearia local, com nome "Fumaca …". Apague esses
+   agendamentos antes de fotografar o painel.
+3. **A agenda do dia precisa ter movimento no dia do print**, senão a tela sai só com "Livre". Celular é **390×844 com densidade 2**; desktop, **1440×900 com densidade 2**.
 Depois de trocar um PNG, `node scripts/gerar-webp.mjs` (precisa de `npm install --no-save sharp`)
 regera os WEBP — a lista de quais PNG viram qual WEBP está no próprio script.
 

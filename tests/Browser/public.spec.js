@@ -36,7 +36,8 @@ test.describe('telas publicas', () => {
             ).toBeVisible()
 
             await option.click()
-            await page.waitForTimeout(700)
+            await page.waitForLoadState('networkidle')
+            await page.waitForTimeout(300)
         }
 
         expect(

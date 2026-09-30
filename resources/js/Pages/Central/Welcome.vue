@@ -605,20 +605,21 @@ const modes = [
                 </p>
             </div>
 
-            <div class="grid lg:grid-cols-[300px_1fr] gap-6 lg:gap-8 items-start">
-                <div class="space-y-2">
+            <div class="grid lg:grid-cols-[280px_1fr] gap-6 lg:gap-8 items-start">
+                <div class="space-y-1.5" data-gestao-menu>
                     <button
                         v-for="item in gestao"
                         :key="item.key"
                         type="button"
+                        :aria-expanded="gestaoKey === item.key"
                         @click="gestaoKey = item.key"
-                        class="w-full text-left px-5 py-4 rounded-2xl border transition-all"
+                        class="w-full text-left px-4 py-3 rounded-2xl border transition-all"
                         :class="gestaoKey === item.key
                             ? 'border-teal-500/60 bg-teal-500/10'
-                            : 'border-white/10 bg-transparent hover:bg-white/5'"
+                            : 'border-transparent bg-transparent hover:bg-white/5'"
                     >
-                        <span class="block font-bold text-white">{{ item.label }}</span>
-                        <span class="block text-sm text-zinc-400 mt-1 leading-relaxed">{{ item.body }}</span>
+                        <span class="block text-sm font-bold" :class="gestaoKey === item.key ? 'text-white' : 'text-zinc-400'">{{ item.label }}</span>
+                        <span v-if="gestaoKey === item.key" class="block text-sm text-zinc-400 mt-1.5 leading-relaxed">{{ item.body }}</span>
                     </button>
                 </div>
 
