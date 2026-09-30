@@ -112,6 +112,8 @@ public function delete(Model $m): void
   operacional, não de negócio. Ver *Monitoramento de erros*.
 - **`TelegramNotice` também não usa `SoftDeletes`**: é só a chave (`unique`) de um alerta já enviado ao
   Telegram, para não repetir. Dado operacional, como o `ErrorReport`. Ver *Produção*.
+- **`AccessLog` também não usa `SoftDeletes`** (nem `updated_at`): é o registro de acesso que o Marco
+  Civil manda guardar por 6 meses e depois apagar de verdade. Dado operacional. Ver *Acessos e online*.
 - **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
   ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
   navegador, como o push. Ver *O de sempre*.
@@ -1491,6 +1493,55 @@ O upload de logo aceita JPG, PNG e WEBP. SVG carrega script e o logo é servido 
 no mesmo domínio do painel — seria XSS entre visitante e dono. Mesma regra de
 *Comunicados → Imagens anexadas*.
 
+## Acessos e online (administrador)
+
+`/admin/acessos` (só administrador; vendedor toma 403) tem duas abas: **Online agora** e **Registro de
+acessos**. A lista de clientes do admin mostra ainda o **último acesso da equipe** de cada negócio
+(`users.last_seen_at`, o mais recente entre dono e funcionários).
+
+### Online agora: aviso da aba + socket só para o admin
+
+| Peça | Papel |
+|---|---|
+| `resources/js/presence.js` | toda aba avisa `POST /presenca` ao abrir, a cada 60 s, ao navegar e ao voltar para a aba; `sendBeacon` em `/presenca/sair` ao fechar |
+| `PresenceService` | guarda as abas numa chave só do cache (`presence:tabs`), com lock; aba sem aviso há 150 s sai |
+| `PresenceChanged` | evento em `private-platform.presence`, **sem dado nenhum**: a tela só recarrega a prop `online` |
+| `marcai:online` | scheduler a cada minuto: tira quem fechou sem avisar (celular não manda o `pagehide`) e avisa a tela |
+
+Quatro decisões:
+
+1. **Não é canal de presença do Reverb.** Nele todo membro recebe a lista dos outros: um dono veria os
+   funcionários dos outros negócios. O canal privado só autoriza administrador ativo **no domínio
+   central** (`channels.php`), e o evento não carrega nome: quem busca a lista é o HTTP, com login.
+2. **Visitante não é identificado.** Sem login, a aba vira só contagem por negócio (e "Site do Marcaí").
+   O caminho da página não aparece na tela — a confirmação tem o código do agendamento na URL.
+3. **Só avisa quando muda** (`differs()`): entrou, saiu, trocou de tela, foi para segundo plano. Batida
+   igual não gera evento, então a tela do admin não entra em laço recarregando a si mesma.
+4. **Robô não conta.** `navigator.webdriver` e user agent de robô não mandam aviso — inclusive o teste de
+   fumaça, que por isso manda o aviso na mão pelo `request` do Playwright.
+
+`/presenca` e `/presenca/sair` ficam fora do CSRF (o `sendBeacon` não manda cabeçalho), com
+`throttle:presence` por sessão, não por IP (CGNAT). O pior que um pedido forjado faz é aparecer como
+visitante. `last_seen_at` é gravado no máximo a cada 5 minutos e **não** quando é o suporte dentro do
+painel do cliente (`impersonator`), senão o dono pareceria ativo.
+
+### Registro de acessos: `AccessLogService::record()`
+
+| Evento | Onde nasce |
+|---|---|
+| Entrou, Saiu | `LoginController::store()` / `destroy()` |
+| Senha errada, Bloqueado por tentativas | `store()`; o bloqueio é a tentativa em que `LoginThrottle::failed()` devolve `true` |
+| Acesso recusado | login certo, mas inativo, host errado ou papel sem acesso ao domínio central |
+| Suporte entrou/saiu do painel | `ImpersonationController`, com o administrador em `actor_id` |
+
+Cada linha guarda IP, aparelho legível (`UserAgent::describe()`, "Chrome no Android") e o user agent
+cru. Login digitado vai **mascarado** (`LoginThrottle::mask()`), inclusive quando não existe usuário.
+Gravar nunca derruba o login: `record()` tem `try/catch` e devolve `null`.
+
+**Retenção: 6 meses** (`RETENTION_MONTHS`), o prazo do art. 15 do Marco Civil. `marcai:saude --limpar`
+(03:45) apaga o que passou. A política de privacidade diz isso nas seções 2, 5 e 7 — mudou o prazo,
+mude o texto junto.
+
 ## Monitoramento de erros (interno)
 
 O Marcaí registra os próprios erros **no MySQL que já existe**, sem serviço de fora. O Sentry
@@ -2197,6 +2248,8 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Configurações | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
 | Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
 | Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
+| Acessos e online (admin) | central (admin) | `/admin/acessos` | `Admin\AccessController` | `PresenceService`, `AccessLogService` |
+| Aviso de aba aberta | central+tenant | `POST /presenca`, `/presenca/sair` | `PresenceController` | `PresenceService` |
 | Erros do navegador | central+tenant | `POST /erros-do-navegador` | `BrowserErrorController` | `ErrorReportService` |
 | Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |
 | Promoções | tenant (dono) | `/painel/promocoes` | `Panel\PromotionController` | `PromotionService` |
@@ -2274,7 +2327,7 @@ O que ele cobre:
 | Arquivo | Garante |
 |---|---|
 | `panel.spec.js` | o menu lateral do dono tem **16 links**, `--brand` chega na tela, as 15 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
-| `admin.spec.js` | as 8 telas do administrador e as 3 do vendedor renderizam, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
+| `admin.spec.js` | as 10 telas do administrador (Acessos com as duas abas) e as 3 do vendedor renderizam, a lista de online muda **sozinha** pelo Reverb quando chega um aviso de aba, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 
 Quatro regras para não perder o valor dele:

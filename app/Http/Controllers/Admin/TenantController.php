@@ -11,10 +11,12 @@ use App\Http\Requests\Tenant\UpdateTenantRequest;
 use App\Models\Partner;
 use App\Models\Plan;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\BillingService;
 use App\Services\SubscriptionChangeService;
 use App\Services\TenantService;
 use App\Support\BrazilianDate;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -99,8 +101,19 @@ class TenantController extends Controller
             ))
             ->values();
 
+        $lastSeen = $partnerId === null
+            ? User::query()
+                ->whereIn('tenant_id', $tenants->pluck('id'))
+                ->whereNotNull('last_seen_at')
+                ->groupBy('tenant_id')
+                ->selectRaw('tenant_id, max(last_seen_at) as seen')
+                ->pluck('seen', 'tenant_id')
+            : collect();
+
         return Inertia::render('Admin/Tenants/Index', [
-            'tenants' => $tenants->map(fn (Tenant $tenant) => $this->format($tenant)),
+            'tenants' => $tenants->map(fn (Tenant $tenant) => $this->format($tenant) + [
+                'last_seen' => $lastSeen->has($tenant->id) ? BrazilianDate::dateTime(CarbonImmutable::parse($lastSeen[$tenant->id])) : null,
+            ]),
             'filters' => ['search' => $search, 'status' => $status],
             'metrics' => $partnerId === null ? $this->tenants->metrics() : null,
             'isSeller' => $partnerId !== null,

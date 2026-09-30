@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AccessEvent;
 use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Services\AccessLogService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -18,7 +20,10 @@ class ImpersonationController extends Controller
 {
     protected const VALIDADE_SEGUNDOS = 60;
 
-    public function __construct(protected TenantContext $context) {}
+    public function __construct(
+        protected TenantContext $context,
+        protected AccessLogService $access,
+    ) {}
 
     public function start(Tenant $tenant): JsonResponse
     {
@@ -75,6 +80,8 @@ class ImpersonationController extends Controller
             'name' => $admin->name,
         ]);
 
+        $this->access->record(AccessEvent::SuporteEntrou, $request, user: $owner, tenant: $tenant, actor: $admin);
+
         Log::info('admin entrou no painel do cliente', [
             'admin_id' => $admin->id,
             'tenant_id' => $tenant->id,
@@ -87,6 +94,16 @@ class ImpersonationController extends Controller
     public function leave(Request $request): JsonResponse
     {
         $impersonator = $request->session()->get('impersonator');
+
+        if ($impersonator) {
+            $this->access->record(
+                AccessEvent::SuporteSaiu,
+                $request,
+                user: $request->user(),
+                tenant: $this->context->current(),
+                actor: User::withTrashed()->find($impersonator['id']),
+            );
+        }
 
         Auth::logout();
         $request->session()->invalidate();

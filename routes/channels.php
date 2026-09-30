@@ -33,3 +33,7 @@ Broadcast::channel('tenant.{tenantId}.user.{userId}.announcements', function (Us
 
     return $user->active && $user->id === $userId && $user->tenant_id === $tenantId;
 });
+
+Broadcast::channel('platform.presence', function (User $user) {
+    return $user->active && $user->isAdmin() && ! app(TenantContext::class)->has();
+});

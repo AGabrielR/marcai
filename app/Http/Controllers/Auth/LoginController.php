@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Enums\AccessEvent;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
+use App\Services\AccessLogService;
 use App\Support\LoginThrottle;
 use App\Support\Phone;
 use App\Support\TenantContext;
@@ -19,6 +22,7 @@ class LoginController extends Controller
     public function __construct(
         protected TenantContext $context,
         protected LoginThrottle $throttle,
+        protected AccessLogService $access,
     ) {}
 
     public function create(): Response
@@ -41,7 +45,17 @@ class LoginController extends Controller
         $this->throttle->ensureAllowed((string) $value, (string) $request->ip());
 
         if (! Auth::attempt($credentials, $request->boolean('remember'))) {
-            $this->throttle->failed((string) $value, (string) $request->ip());
+            $locked = $this->throttle->failed((string) $value, (string) $request->ip());
+            $known = $value ? User::query()->where($field, $value)->first() : null;
+
+            $this->access->record(
+                $locked ? AccessEvent::Bloqueio : AccessEvent::SenhaErrada,
+                $request,
+                user: $known,
+                tenant: $tenant,
+                login: (string) $value,
+            );
+
             $this->throttle->ensureAllowed((string) $value, (string) $request->ip());
 
             throw ValidationException::withMessages([
@@ -55,6 +69,7 @@ class LoginController extends Controller
 
         if (! $user->active) {
             Auth::logout();
+            $this->access->record(AccessEvent::Recusado, $request, user: $user, tenant: $tenant);
 
             throw ValidationException::withMessages([
                 'login' => 'Este acesso está inativo.',
@@ -63,6 +78,7 @@ class LoginController extends Controller
 
         if ($tenant && $user->tenant_id !== $tenant->id) {
             Auth::logout();
+            $this->access->record(AccessEvent::Recusado, $request, user: $user, tenant: $tenant);
 
             throw ValidationException::withMessages([
                 'login' => 'Este acesso não pertence a esta agenda.',
@@ -71,6 +87,7 @@ class LoginController extends Controller
 
         if (! $tenant && ! $user->isAdmin() && ! $user->sellsForPartner()) {
             Auth::logout();
+            $this->access->record(AccessEvent::Recusado, $request, user: $user, tenant: $tenant);
 
             throw ValidationException::withMessages([
                 'login' => 'Use o endereço da sua agenda para acessar o painel.',
@@ -78,6 +95,7 @@ class LoginController extends Controller
         }
 
         $request->session()->regenerate();
+        $this->access->record(AccessEvent::Entrada, $request, user: $user, tenant: $tenant);
 
         if ($tenant) {
             return redirect()->intended(route('panel.dashboard'));
@@ -88,6 +106,15 @@ class LoginController extends Controller
 
     public function destroy(Request $request): RedirectResponse
     {
+        $user = $request->user();
+        $impersonator = $request->session()->get('impersonator');
+
+        if ($impersonator) {
+            $this->access->record(AccessEvent::SuporteSaiu, $request, user: $user, tenant: $this->context->current(), actor: User::withTrashed()->find($impersonator['id']));
+        } elseif ($user) {
+            $this->access->record(AccessEvent::Saida, $request, user: $user, tenant: $this->context->current());
+        }
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();

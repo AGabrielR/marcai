@@ -49,13 +49,13 @@ class LoginThrottle
         }
     }
 
-    public function failed(string $login, string $ip): void
+    public function failed(string $login, string $ip): bool
     {
         RateLimiter::hit($this->ipKey($ip), 600);
         RateLimiter::hit($this->loginKey($login, $ip), 60);
 
         if (! RateLimiter::tooManyAttempts($this->loginKey($login, $ip), self::MAX_PER_LOGIN)) {
-            return;
+            return false;
         }
 
         RateLimiter::clear($this->loginKey($login, $ip));
@@ -69,6 +69,8 @@ class LoginThrottle
         $events = Cache::get(self::EVENTS_KEY, []);
         $events[] = ['login' => self::mask($login), 'ip' => $ip, 'count' => $count, 'minutes' => (int) ceil($seconds / 60), 'at' => now()->toIso8601String()];
         Cache::put(self::EVENTS_KEY, array_slice($events, -50), now()->addDays(2));
+
+        return true;
     }
 
     public function succeeded(string $login, string $ip): void
