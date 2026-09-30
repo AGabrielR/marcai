@@ -142,13 +142,17 @@ function pickStep(index) {
     stepIndex.value = index
     paused.value = true
 
-    if (mode.value === 'servicos' && video.value) {
-        try {
-            video.value.currentTime = MOMENTOS[index] ?? 0
-            video.value.play()
-        } catch {
-            // navegador sem permissao de play programatico: o poster ja conta a historia
-        }
+    const el = video.value
+
+    if (mode.value !== 'servicos' || !el) {
+        return
+    }
+
+    try {
+        el.currentTime = MOMENTOS[index] ?? 0
+        Promise.resolve(el.play()).catch(() => {})
+    } catch {
+        tocando.value = false
     }
 }
 
@@ -459,16 +463,17 @@ const modes = [
                                     </span>
                                 </button>
 
-                                <img
-                                    v-for="item in flow"
-                                    v-else
-                                    :key="item.label"
-                                    :src="item.image"
-                                    :alt="item.label"
-                                    loading="lazy"
-                                    class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700"
-                                    :class="currentStep.label === item.label ? 'opacity-100' : 'opacity-0'"
-                                />
+                                <template v-if="mode !== 'servicos'">
+                                    <img
+                                        v-for="item in flow"
+                                        :key="item.label"
+                                        :src="item.image"
+                                        :alt="item.label"
+                                        loading="lazy"
+                                        class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700"
+                                        :class="currentStep.label === item.label ? 'opacity-100' : 'opacity-0'"
+                                    />
+                                </template>
                             </div>
                             </div>
                         </div>

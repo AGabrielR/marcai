@@ -104,6 +104,17 @@ journalctl -u marcai-deploy.service -n 80"
     notify "✅ Marcai no ar — $(count_pending "$deployed" "$remote")
 
 $(list_pending "$deployed" "$remote")$(deploy_report "$compose" "$started_at")"
+
+    cleanup_docker
+}
+
+cleanup_docker() {
+    local freed
+
+    freed="$(docker image prune -f 2>/dev/null | tail -n 1)" || true
+    docker builder prune -a -f --reserved-space "${DEPLOY_BUILD_CACHE:-4GB}" >/dev/null 2>&1 || true
+
+    echo "[$(date -Is)] limpeza do docker: ${freed:-nada a apagar}; disco em $(df -h / | awk 'NR==2 {print $5}')"
 }
 
 count_pending() {

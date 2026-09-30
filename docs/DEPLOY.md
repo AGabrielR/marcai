@@ -602,6 +602,22 @@ containers no meio do dia. `systemctl list-timers marcai-manutencao` confere o a
 
 ---
 
+## 7.3 Espaço em disco
+
+Cada build deixa a imagem anterior órfã e acumula cache. Por isso o `deploy.sh`, depois de um deploy
+que deu certo, roda `cleanup_docker()`: apaga as imagens sem nome e deixa o cache de build em até 4 GB
+(`DEPLOY_BUILD_CACHE` no `.env.deploy` muda o limite). O resumo diário do Telegram traz o uso do disco
+e avisa acima de 85%.
+
+Para conferir na mão: `docker system df`. Limpeza única, se precisar:
+
+```bash
+docker image prune -f
+docker builder prune -a -f --reserved-space 4GB
+```
+
+---
+
 ## 8. Checklist pós-deploy
 
 - [ ] `https://marcaionline.com.br` abre a landing com cadeado
