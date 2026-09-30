@@ -2424,6 +2424,10 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   chave em `telegram_notices` para não repetir; roda no mesmo `health-alert.sh` dos erros, a cada 15 minutos.
   **A primeira execução só registra o que já existe** e manda uma linha dizendo que os alertas foram ligados:
   sem isso, o primeiro ciclo anunciaria todo cliente dos últimos 30 dias como novo.
+- **O deploy limpa o Docker depois de dar certo.** `cleanup_docker()` apaga as imagens sem nome (cada
+  build deixa a anterior órfã) e deixa o cache de build em até 4 GB (`DEPLOY_BUILD_CACHE`). Sem isso,
+  66 imagens velhas e 16 GB de cache levaram o disco a 80% em uma semana. O resumo diário do Telegram
+  mostra o uso do disco e avisa acima de 85%.
 - **O backup também roda no host.** `marcai-backup.timer` chama `scripts/backup.sh` às 03:10 (Brasília):
   dump conferido, cópia de `storage/app` e **restauração de teste** num banco temporário, comparada com o
   banco em uso. Falha avisa no Telegram na hora; sucesso, só um resumo às segundas. Já foi um loop dentro de

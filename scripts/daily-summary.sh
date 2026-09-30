@@ -3,7 +3,7 @@ set -euo pipefail
 
 main() {
     export TZ="America/Sao_Paulo"
-    local root compose summary latest backup_line files files_part
+    local root compose summary latest backup_line files files_part disk_used disk_line
     root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
     compose="docker compose -f docker-compose.prod.yml"
 
@@ -28,7 +28,13 @@ main() {
         backup_line="Backup: ok, $(date -r "$latest" '+%d/%m às %H:%M') ($(du -h "$latest" | cut -f1) de banco${files_part})."
     fi
 
-    summary="$(printf '%s\n%s' "$summary" "$backup_line")"
+    disk_used="$(df -P / | awk 'NR==2 {print $5}' | tr -d '%')"
+    disk_line="Disco: ${disk_used}% usado ($(df -h / | awk 'NR==2 {print $4}') livres)."
+    if [ "${disk_used:-0}" -ge 85 ]; then
+        disk_line="Disco: ATENÇÃO, ${disk_used}% usado. Rode docker system df no servidor."
+    fi
+
+    summary="$(printf '%s\n%s\n%s' "$summary" "$backup_line" "$disk_line")"
     echo "$summary"
     "$root/scripts/notify.sh" "$summary" || true
 }
