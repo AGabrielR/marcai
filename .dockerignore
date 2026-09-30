@@ -8,3 +8,4 @@ storage/framework/views/*
 public/build
 public/hot
 .env
+docs

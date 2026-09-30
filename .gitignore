@@ -27,3 +27,8 @@ yarn-error.log
 .DS_Store
 .phpactor.json
 .env.deploy
+/docs/*.pdf
+/docs/*.pptx
+/docs/*.zip
+/docs/screenshots
+/docs/instagram

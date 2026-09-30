@@ -29,7 +29,7 @@ async function click() {
         aria-label="Instalar como aplicativo"
         class="inline-flex items-center gap-2 rounded-xl transition-colors shrink-0"
         :class="{
-            'px-3 py-1.5 text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100': variant === 'public',
+            'p-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100': variant === 'public',
             'px-2 py-2 text-xs font-semibold opacity-70 hover:opacity-100 dock-item': variant === 'dock',
             'p-2 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100': variant === 'panel',
         }"
@@ -38,7 +38,7 @@ async function click() {
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
         </svg>
-        <span v-if="variant === 'public'">Instalar</span>
+        <span v-if="variant === 'public'" class="hidden sm:inline">Instalar</span>
         <span v-else-if="variant === 'dock'">Instalar app</span>
     </button>
 
