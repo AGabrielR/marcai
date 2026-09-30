@@ -12,6 +12,10 @@ Schedule::command('appointments:remind')
     ->everyMinute()
     ->withoutOverlapping();
 
+Schedule::command('marcai:online')
+    ->everyMinute()
+    ->withoutOverlapping();
+
 Schedule::command('clube:mensalidades')
     ->dailyAt('06:00')
     ->onOneServer();

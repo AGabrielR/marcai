@@ -5,6 +5,7 @@ import { createInertiaApp } from '@inertiajs/vue3'
 import { initTheme } from './theme'
 import { registerServiceWorker } from './pwa'
 import { attachErrorReporter, installErrorReporter } from './error-reporter'
+import { startPresence } from './presence'
 
 installErrorReporter()
 initTheme()
@@ -22,6 +23,7 @@ createInertiaApp({
 
         attachErrorReporter(app)
         app.mount(el)
+        startPresence()
     },
     progress: {
         color: '#0D9488',

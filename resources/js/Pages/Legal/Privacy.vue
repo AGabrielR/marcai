@@ -70,6 +70,10 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 <li><strong>Nome, telefone e e-mail</strong> (o e-mail é opcional; dá para entrar só com telefone)</li>
                 <li><strong>Senha</strong>, guardada como hash — não é possível recuperá-la, só substituí-la</li>
                 <li>Dados do negócio: nome, endereço, horário de funcionamento, catálogo</li>
+                <li>
+                    <strong>Registro de acesso</strong>: data e hora de cada entrada e saída do painel, das tentativas
+                    com senha errada, o endereço IP e o tipo de aparelho (por exemplo, "Chrome no Android")
+                </li>
             </ul>
             <p>
                 <strong>Não coletamos</strong> CPF, dados bancários, cartão, localização ou qualquer identificador
@@ -135,6 +139,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 com data, serviço, valor e situação, sem ninguém identificável, para o faturamento do negócio não
                 mudar.
             </p>
+            <p>
+                <strong>Os registros de acesso ao painel</strong> (data, hora, endereço IP e tipo de aparelho) ficam
+                guardados por <strong>6 meses</strong>, como exige o Marco Civil da Internet (Lei 12.965/2014, art. 15),
+                e depois são apagados sozinhos. Só a administração do Marcaí vê esses registros, para segurança e suporte.
+            </p>
         </section>
 
         <section>
@@ -177,6 +186,14 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     negócio e oferece repetir o que você já agendou ou pediu lá, <strong>inclusive</strong> o que foi
                     marcado pelo próprio negócio ou em outro aparelho. Continua sem mostrar telefone, e-mail, endereço
                     ou datas antigas. Por isso, abra o link só no seu próprio aparelho.
+                </li>
+                <li>
+                    <strong>Aviso de página aberta</strong> — enquanto uma página do Marcaí está aberta, o navegador
+                    avisa ao nosso servidor, a cada minuto, que ela continua aberta. Serve para sabermos quantas pessoas
+                    estão usando o sistema naquele momento. Na página de agendamento ou pedido esse aviso
+                    <strong>não identifica ninguém</strong>: vira só uma contagem, que desaparece cerca de dois minutos
+                    depois que a página é fechada. Para quem entrou no painel, mostra à administração do Marcaí o nome,
+                    a tela aberta e o tipo de aparelho, só enquanto a pessoa está conectada.
                 </li>
                 <li>
                     <strong>Preferências no próprio navegador</strong> — tema claro ou escuro, som do aviso e as

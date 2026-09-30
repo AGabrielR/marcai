@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\ImpersonationController;
@@ -10,6 +11,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\BrowserErrorController;
+use App\Http\Controllers\PresenceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
@@ -70,6 +72,13 @@ Route::post('/erros-do-navegador', [BrowserErrorController::class, 'store'])
     ->middleware('throttle:browser-errors')
     ->name('browser-errors.store');
 
+Route::post('/presenca', [PresenceController::class, 'store'])
+    ->middleware('throttle:presence')
+    ->name('presence.store');
+Route::post('/presenca/sair', [PresenceController::class, 'destroy'])
+    ->middleware('throttle:presence')
+    ->name('presence.destroy');
+
 Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
 Route::get('/app-icon-{size}.png', [AppManifestController::class, 'icon'])
     ->whereNumber('size')
@@ -96,6 +105,8 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
     Route::get('/comunicados/{announcement}', [AdminAnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
     Route::get('/comunicados/{announcement}/anexos/{attachment}', [AdminAnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.attachment');
     Route::delete('/comunicados/{announcement}', [AdminAnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy');
+
+    Route::get('/acessos', [AccessController::class, 'index'])->name('access');
 
     Route::get('/saude', [SystemHealthController::class, 'index'])->name('health');
     Route::get('/saude/{report}', [SystemHealthController::class, 'show'])->whereNumber('report')->name('health.show');

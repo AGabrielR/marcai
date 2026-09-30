@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        RateLimiter::for('presence', fn (Request $request) => Limit::perMinute(30)->by('presence:'.$request->session()->getId()));
+
         RateLimiter::for('public-booking', function (Request $request) {
             $refuse = fn () => back()->withErrors([
                 'start_time' => 'Muitos agendamentos seguidos daqui. Espere alguns minutos e tente de novo.',

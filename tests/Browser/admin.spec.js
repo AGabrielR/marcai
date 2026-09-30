@@ -9,6 +9,8 @@ const adminScreens = [
     '/admin/comunicados',
     '/admin/comunicados/novo',
     '/admin/saude',
+    '/admin/acessos',
+    '/admin/acessos?aba=registro',
     '/admin/minha-conta',
 ]
 
@@ -43,6 +45,23 @@ test.describe('area do administrador', () => {
             }
         })
     }
+})
+
+test.describe('acessos', () => {
+    test('a lista de online muda sozinha quando alguem abre uma pagina', async ({ page, playwright }) => {
+        await signIn(page, central(), 'admin@agenda.local')
+        await page.goto(central('/admin/acessos'), { waitUntil: 'networkidle' })
+        await expect(page.locator('[data-live]')).toContainText('Ao vivo', { timeout: 15000 })
+
+        const visitor = await playwright.request.newContext()
+        const tab = `fumaca${Date.now()}`
+
+        await visitor.post(tenant('barbearia', '/presenca'), { data: { tab, path: '/' } })
+        await expect(page.locator('[data-online-visitors]')).toContainText('Barbearia Navalha de Ouro', { timeout: 15000 })
+
+        await visitor.post(tenant('barbearia', '/presenca/sair'), { form: { tab } })
+        await visitor.dispose()
+    })
 })
 
 test.describe('saude do sistema', () => {

@@ -145,6 +145,9 @@ function destroy(tenant) {
                     <a :href="tenant.url" target="_blank" class="text-xs text-zinc-500 hover:text-teal-600 transition-colors">
                         {{ tenant.url }}
                     </a>
+                    <p v-if="!isSeller" class="text-xs text-zinc-400 mt-0.5 break-words" data-last-seen>
+                        {{ tenant.last_seen ? `Último acesso da equipe: ${tenant.last_seen}` : 'Ninguém da equipe entrou ainda' }}
+                    </p>
                 </div>
 
                 <div class="hidden lg:flex flex-col items-end shrink-0 mr-2">

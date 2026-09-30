@@ -37,6 +37,7 @@ class User extends Authenticatable
             'password' => 'hashed',
             'role' => UserRole::class,
             'active' => 'boolean',
+            'last_seen_at' => 'datetime',
         ];
     }
 

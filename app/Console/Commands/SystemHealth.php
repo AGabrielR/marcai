@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\ErrorReport;
+use App\Services\AccessLogService;
 use App\Services\ErrorReportService;
 use Illuminate\Console\Command;
 
@@ -12,14 +13,15 @@ class SystemHealth extends Command
 
     protected $signature = 'marcai:saude
         {--novos : Imprime só os erros novos ou reabertos desde a última checagem e marca como avisados}
-        {--limpar : Apaga os grupos resolvidos ou parados há mais que a retenção}';
+        {--limpar : Apaga os grupos de erro e os registros de acesso que passaram da retenção}';
 
     protected $description = 'Resumo dos erros registrados no monitoramento interno';
 
-    public function handle(ErrorReportService $reports): int
+    public function handle(ErrorReportService $reports, AccessLogService $access): int
     {
         if ($this->option('limpar')) {
             $this->line('Grupos de erro apagados: '.$reports->prune());
+            $this->line('Registros de acesso apagados: '.$access->prune());
 
             return self::SUCCESS;
         }
