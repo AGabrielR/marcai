@@ -1,15 +1,8 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import { readableOn } from '@/contrast'
 
-import wizard1 from '@/../images/vitrine/wizard-1-servico.webp'
-import wizard2 from '@/../images/vitrine/wizard-2-data.webp'
-import wizard3 from '@/../images/vitrine/wizard-3-horario.webp'
-import wizard4 from '@/../images/vitrine/wizard-4-dados.webp'
-import produto1 from '@/../images/vitrine/produto-1-catalogo.webp'
-import produto2 from '@/../images/vitrine/produto-2-carrinho.webp'
-import produto3 from '@/../images/vitrine/produto-3-resumo.webp'
 import painelAgenda from '@/../images/vitrine/painel-agenda.webp'
 import painelRelatorios from '@/../images/vitrine/painel-relatorios.webp'
 import painelPedidos from '@/../images/vitrine/painel-pedidos.webp'
@@ -24,22 +17,38 @@ import painelClube from '@/../images/vitrine/painel-clube.webp'
 import painelPromocoes from '@/../images/vitrine/painel-promocoes.webp'
 import servicoDeSempre from '@/../images/vitrine/servico-de-sempre.webp'
 import produtoDeSempre from '@/../images/vitrine/produto-de-sempre.webp'
-import videoMp4 from '@/../images/vitrine/agendamento.mp4'
-import videoWebm from '@/../images/vitrine/agendamento.webm'
-import videoPoster from '@/../images/vitrine/agendamento-poster.webp'
+import videoAgendamento from '@/../images/vitrine/agendamento.mp4'
+import posterAgendamento from '@/../images/vitrine/agendamento-poster.webp'
+import tempoAgendamento from '@/../images/vitrine/agendamento.json'
+import videoPedido from '@/../images/vitrine/pedido.mp4'
+import posterPedido from '@/../images/vitrine/pedido-poster.webp'
+import tempoPedido from '@/../images/vitrine/pedido.json'
 
-const steps = [
-    { label: 'Escolhe o serviço', hint: 'Com preço e duração na tela', image: wizard1 },
-    { label: 'Escolhe o dia', hint: 'Só aparece dia em que você atende', image: wizard2 },
-    { label: 'Escolhe a hora', hint: 'Horário ocupado some sozinho', image: wizard3 },
-    { label: 'Confirma', hint: 'Nome e telefone, sem criar conta', image: wizard4 },
-]
-
-const orderSteps = [
-    { label: 'Monta o carrinho', hint: 'Com foto, preço e quantidade', image: produto1 },
-    { label: 'Ajusta o pedido', hint: 'Soma na hora, com taxa de entrega', image: produto2 },
-    { label: 'Confirma a entrega', hint: 'Retirada ou endereço, na janela certa', image: produto3 },
-]
+const showcase = {
+    servicos: {
+        video: videoAgendamento,
+        poster: posterAgendamento,
+        moments: tempoAgendamento.momentos,
+        steps: [
+            { label: 'Escolhe o serviço', hint: 'Com foto, preço e duração na tela' },
+            { label: 'Escolhe o dia', hint: 'Só aparece dia em que você atende' },
+            { label: 'Escolhe a hora', hint: 'Horário ocupado some sozinho' },
+            { label: 'Confirma', hint: 'Nome e telefone, sem criar conta' },
+        ],
+    },
+    produtos: {
+        video: videoPedido,
+        poster: posterPedido,
+        moments: tempoPedido.momentos,
+        steps: [
+            { label: 'Monta o carrinho', hint: 'Com foto, preço e quantidade' },
+            { label: 'Retirada ou entrega', hint: 'Com o endereço e a taxa somada na hora' },
+            { label: 'Escolhe o dia', hint: 'Só aparece dia em que você produz' },
+            { label: 'Escolhe a janela', hint: 'Com limite de pedidos por horário' },
+            { label: 'Confirma', hint: 'Nome e telefone, sem criar conta' },
+        ],
+    },
+}
 
 const panels = [
     { key: 'agenda', label: 'Agenda do dia', body: 'Quem vem, a que horas e com quem. O dia inteiro numa tela.', image: painelAgenda },
@@ -63,12 +72,11 @@ const regulars = [
     { label: 'Sob encomenda', image: produtoDeSempre },
 ]
 
-const MOMENTOS = [0, 1.0, 2.2, 3.8]
-
 const video = ref(null)
 const tocando = ref(false)
+const autoplay = ref(true)
 
-function tentarTocar() {
+function tentarTocar(fromStart = false) {
     const el = video.value
 
     if (!el) {
@@ -76,6 +84,18 @@ function tentarTocar() {
     }
 
     el.muted = true
+
+    try {
+        if (el.error) {
+            el.load()
+        }
+
+        if (fromStart === true || el.ended || (el.duration && el.currentTime >= el.duration - 0.1)) {
+            el.currentTime = 0
+        }
+    } catch {
+        tocando.value = false
+    }
 
     Promise.resolve(el.play())
         .then(() => { tocando.value = true })
@@ -86,7 +106,7 @@ function onTempo() {
     const atual = video.value?.currentTime ?? 0
     let indice = 0
 
-    MOMENTOS.forEach((momento, i) => {
+    current.value.moments.forEach((momento, i) => {
         if (atual >= momento) {
             indice = i
         }
@@ -106,16 +126,14 @@ const mode = ref('servicos')
 const stepIndex = ref(0)
 const panelKey = ref('agenda')
 const gestaoKey = ref('agendar')
-const paused = ref(false)
 
-const flow = computed(() => (mode.value === 'servicos' ? steps : orderSteps))
+const current = computed(() => showcase[mode.value])
+const flow = computed(() => current.value.steps)
 const currentStep = computed(() => flow.value[Math.min(stepIndex.value, flow.value.length - 1)])
 const currentPanel = computed(() => panels.find((item) => item.key === panelKey.value) || panels[0])
 const currentGestao = computed(() => gestao.find((item) => item.key === gestaoKey.value) || gestao[0])
 
-let timer = null
 let observer = null
-let visible = false
 
 function reducedMotion() {
     try {
@@ -125,35 +143,35 @@ function reducedMotion() {
     }
 }
 
-function advance() {
-    if (paused.value || !visible || mode.value === 'servicos') {
+async function pickMode(value) {
+    if (mode.value === value) {
         return
     }
 
-    stepIndex.value = (stepIndex.value + 1) % flow.value.length
-}
-
-function pickMode(value) {
     mode.value = value
     stepIndex.value = 0
+    tocando.value = false
+
+    await nextTick()
+    tentarTocar(true)
 }
 
 function pickStep(index) {
     stepIndex.value = index
-    paused.value = true
 
     const el = video.value
 
-    if (mode.value !== 'servicos' || !el) {
+    if (!el) {
         return
     }
 
     try {
-        el.currentTime = MOMENTOS[index] ?? 0
-        Promise.resolve(el.play()).catch(() => {})
+        el.currentTime = current.value.moments[index] ?? 0
     } catch {
         tocando.value = false
     }
+
+    tentarTocar()
 }
 
 onMounted(() => {
@@ -175,38 +193,28 @@ onMounted(() => {
 
     document.querySelectorAll('[data-reveal]').forEach((el) => observer.observe(el))
 
+    autoplay.value = !reducedMotion()
+
     const stage = document.getElementById('vitrine')
 
     if (stage) {
-        new IntersectionObserver((entries) => {
-            visible = entries[0].isIntersecting
-        }, { threshold: 0.3 }).observe(stage)
-    }
-
-    if (!reducedMotion()) {
-        timer = setInterval(advance, 3200)
-    }
-
-    if (stage && 'IntersectionObserver' in window) {
         new IntersectionObserver((entries) => {
             if (!video.value) {
                 return
             }
 
             if (entries[0].isIntersecting) {
-                tentarTocar()
+                if (autoplay.value) {
+                    tentarTocar()
+                }
             } else {
                 video.value.pause()
-                tocando.value = false
             }
         }, { threshold: 0.25 }).observe(stage)
     }
-
-    tentarTocar()
 })
 
 onBeforeUnmount(() => {
-    clearInterval(timer)
     observer?.disconnect()
     document.documentElement.classList.remove('reveal-ready')
 })
@@ -424,18 +432,15 @@ const modes = [
                 <div class="grid lg:grid-cols-[auto_1fr] gap-10 lg:gap-14 items-center">
                     <div class="mx-auto lg:mx-0 relative shrink-0">
                         <div class="absolute -inset-8 bg-teal-500/15 blur-3xl rounded-full" />
-                        <div
-                            class="relative w-[240px] sm:w-[268px] rounded-[2.4rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60"
-                            @mouseenter="paused = true"
-                            @mouseleave="paused = false"
-                        >
+                        <div class="relative w-[240px] sm:w-[268px] rounded-[2.4rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
                             <div class="rounded-[2.25rem] bg-black p-1.5">
                             <div class="relative overflow-hidden rounded-[1.9rem] aspect-[780/1688] bg-zinc-950">
                                 <video
-                                    v-if="mode === 'servicos'"
+                                    :key="mode"
                                     ref="video"
-                                    :poster="videoPoster"
-                                    autoplay
+                                    :src="current.video"
+                                    :poster="current.poster"
+                                    :autoplay="autoplay"
                                     muted
                                     loop
                                     playsinline
@@ -444,17 +449,15 @@ const modes = [
                                     @timeupdate="onTempo"
                                     @play="tocando = true"
                                     @pause="tocando = false"
-                                >
-                                    <source :src="videoWebm" type="video/webm" />
-                                    <source :src="videoMp4" type="video/mp4" />
-                                </video>
+                                    @ended="tentarTocar(true)"
+                                />
 
                                 <button
-                                    v-if="mode === 'servicos' && !tocando"
+                                    v-if="!tocando"
                                     type="button"
-                                    @click="tentarTocar"
+                                    @click="tentarTocar()"
                                     class="absolute inset-0 flex items-center justify-center bg-black/30 transition-opacity"
-                                    aria-label="Ver o agendamento acontecendo"
+                                    :aria-label="mode === 'servicos' ? 'Ver o agendamento acontecendo' : 'Ver o pedido acontecendo'"
                                 >
                                     <span class="w-16 h-16 rounded-full bg-white/95 flex items-center justify-center shadow-xl">
                                         <svg class="w-7 h-7 text-zinc-900 ml-1" fill="currentColor" viewBox="0 0 24 24">
@@ -462,18 +465,6 @@ const modes = [
                                         </svg>
                                     </span>
                                 </button>
-
-                                <template v-if="mode !== 'servicos'">
-                                    <img
-                                        v-for="item in flow"
-                                        :key="item.label"
-                                        :src="item.image"
-                                        :alt="item.label"
-                                        loading="lazy"
-                                        class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-700"
-                                        :class="currentStep.label === item.label ? 'opacity-100' : 'opacity-0'"
-                                    />
-                                </template>
                             </div>
                             </div>
                         </div>
@@ -503,7 +494,7 @@ const modes = [
                         </button>
 
                         <p class="text-xs text-zinc-500 pt-3 pl-1">
-                            {{ mode === 'servicos' ? 'Gravação real do sistema, em velocidade normal. Toque num passo para ir até ele.' : 'Telas reais do sistema. Passe o mouse para pausar ou toque num passo.' }}
+                            Gravação real do sistema, em velocidade normal. Toque num passo para ir até ele.
                         </p>
                     </div>
                 </div>

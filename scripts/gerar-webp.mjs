@@ -7,14 +7,7 @@ const SRC = `${ROOT}/docs/screenshots`
 const OUT = `${ROOT}/resources/images/vitrine`
 
 const jobs = [
-    ['12-servico-catalogo', 'wizard-1-servico', 780],
-    ['13-servico-calendario', 'wizard-2-data', 780],
-    ['14-servico-horarios', 'wizard-3-horario', 780],
-    ['15-servico-dados', 'wizard-4-dados', 780],
     ['16-servico-de-sempre', 'servico-de-sempre', 780],
-    ['20-produto-catalogo', 'produto-1-catalogo', 780],
-    ['21-produto-carrinho', 'produto-2-carrinho', 780],
-    ['24-produto-resumo', 'produto-3-resumo', 780],
     ['25-produto-de-sempre', 'produto-de-sempre', 780],
     ['30-painel-agenda', 'painel-agenda', 1800],
     ['33-painel-relatorios', 'painel-relatorios', 1800],
