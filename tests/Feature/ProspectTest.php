@@ -152,6 +152,18 @@ TXT;
             ->assertInertia(fn (AssertableInertia $page) => $page->where('tenant.demo_page', true));
     }
 
+    public function test_a_lash_designer_demo_offers_eyelash_services(): void
+    {
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Studio Lash', 'phone' => '67999990001', 'niche' => 'cilios', 'status' => ProspectStatus::Novo]);
+
+        $demo = $this->service()->createDemo($prospect);
+        $services = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->orderBy('sort_order')->get();
+
+        $this->assertSame('Extensão de cílios', $demo->segment);
+        $this->assertSame(['Extensão fio a fio', 'Volume brasileiro', 'Volume russo', 'Manutenção', 'Lash lifting', 'Remoção'], $services->pluck('name')->all());
+        $this->assertSame([4, 4, 5, 3, 3, 1], $services->pluck('slots')->all());
+    }
+
     public function test_each_seller_sees_only_their_own_list_and_the_admin_sees_everyone(): void
     {
         $camila = $this->seller();
