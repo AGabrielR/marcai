@@ -555,7 +555,7 @@ Restaurar:
 ```bash
 gunzip -c backups/marcai-20260921-0610.sql.gz \
   | docker compose -f docker-compose.prod.yml exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql -u root "$MYSQL_DATABASE"'
-docker run --rm --volumes-from marcai_app -v "$PWD/backups:/in" alpine \
+docker run --rm --volumes-from "$(docker compose -f docker-compose.prod.yml ps -q app | head -n 1)" -v "$PWD/backups:/in" alpine \
   tar xzf /in/marcai-arquivos-20260921-0610.tar.gz -C /var/www/html/storage
 ```
 
