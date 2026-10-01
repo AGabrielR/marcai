@@ -20,7 +20,7 @@ class SendClubAlertPush implements ShouldQueue
             'tag' => 'club-alert',
             'title' => $event->title(),
             'body' => $event->body(),
-            'url' => '/painel/clube?aba=mensalidades',
+            'url' => $event->url(),
             'renotify' => true,
         ]);
     }

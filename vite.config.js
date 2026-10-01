@@ -35,6 +35,7 @@ export default defineConfig({
         },
         watch: {
             usePolling: true,
+            ignored: ['**/vendor/**', '**/storage/**', '**/docs/**', '**/test-results/**', '**/playwright-report/**', '**/public/**', '**/tests/**'],
         },
     },
 });

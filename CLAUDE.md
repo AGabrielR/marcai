@@ -1326,6 +1326,24 @@ chama `cover()` dentro da transação (site e painel).
 O vocabulário do formulário e das listas vem de `tenant.labels.club` (`TenantMode::labels()`), e o rótulo de
 uso de `usageLabel()` (`resources/js/clubSchedule.js`) e de `ClubPlan::usesLabel($itens)`.
 
+### Pedido fixo (modo produtos)
+
+"Toda sexta, 2 pães, entrega às 10:00": o membro do clube pode ter um ou mais `ClubStandingOrder` (dia da
+semana, janela, retirada ou entrega, unidade, itens em `club_standing_order_items`). Só o dono mexe, pelo cartão
+do membro em `/painel/clube?aba=membros` (`Panel\StandingOrderController`, `StandingOrderService`).
+
+| Regra | Como |
+|---|---|
+| quando nasce o pedido | `clube:pedidos-fixos` (scheduler, 06:10, depois do `clube:mensalidades`) cria os pedidos dos próximos 7 dias (`DAYS_AHEAD`); criar, editar ou retomar um pedido fixo gera na hora |
+| por onde passa | `OrderService::place($tenant, $data, fromPanel: true)`: mesmo lock, mesmo limite por janela, cliente pelo telefone, nasce **Confirmado**, coberto pelo clube como qualquer pedido |
+| não duplica | `appointments.club_standing_order_id` + `unique(club_standing_order_id, scheduled_date)`; a checagem inclui pedidos cancelados e apagados, então semana cancelada pelo dono não volta |
+| preço | o do dia em que o pedido é criado; produto inativo sai do pedido, e sem item nenhum a semana é pulada |
+| não coube | janela cheia, dia fechado, bloqueio: a semana é pulada e o dono recebe `ClubAlert` com `skipped` (toast + push, link para a aba Membros) |
+| quem gera | só assinatura `covering()` (ativa), pedido fixo ativo e negócio ativo em modo produtos; pausar a assinatura para de gerar, e os pedidos já criados seguem a regra de liberar cobertura |
+
+Editar o pedido fixo **não** mexe nos pedidos já criados: o dono ajusta ou cancela esses na agenda, como qualquer
+pedido.
+
 ### Na página pública
 
 `BookingController` manda `clubs` (`ClubService::publicPlans()`) nos dois modos: nome, preço, usos, descrição,
@@ -2341,7 +2359,8 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |
 | Promoções | tenant (dono) | `/painel/promocoes` | `Panel\PromotionController` | `PromotionService` |
 | Prévia de promoção | tenant (público) | `POST /promocao/previa` | `PublicSite\PromotionQuoteController` | `PromotionService` |
-| Clube | tenant (dono, serviços) | `/painel/clube` | `Panel\ClubController` | `ClubService` |
+| Clube | tenant (dono) | `/painel/clube` | `Panel\ClubController` | `ClubService` |
+| Pedido fixo do clube | tenant (dono, produtos) | `/painel/clube/membros/{id}/pedidos-fixos`, `/painel/clube/pedidos-fixos/{id}` | `Panel\StandingOrderController` | `StandingOrderService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
 | Comunicados (plataforma) | central (admin) | `/admin/comunicados` | `Admin\AnnouncementController` | `AnnouncementService` |
@@ -2399,7 +2418,13 @@ duplicado. Nos três casos a rota respondia 200 e os 319 testes ficavam verdes.
 npm run test:smoke
 ```
 
-Roda com Playwright contra o **stack local já de pé** (`docker compose up`), dirigindo o Chrome
+Roda com Playwright contra o **stack local já de pé** (`docker compose up`). O Vite de desenvolvimento
+(container `node`) vigia arquivos por polling: `vite.config.js` ignora `vendor`, `storage`, `docs`, `public`,
+`tests` e `test-results`. Sem isso ele chegou a 98% de CPU por dias e deixava a suíte inteira lenta, com
+testes estourando o tempo sem defeito nenhum. Também nunca rode duas suítes de navegador ao mesmo tempo: elas
+dividem o banco local.
+
+A suíte dirige o Chrome
 instalado na máquina — por isso o `channel` padrão é `'chrome'` no `playwright.config.js` e nada de
 baixar Chromium. Onde não há Chrome (CI, container), `MARCAI_BROWSER_CHANNEL=` **vazio** tira o
 `channel` e usa o Chromium empacotado do Playwright (`npx playwright install chromium` antes). Os

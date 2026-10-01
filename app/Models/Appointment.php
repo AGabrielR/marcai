@@ -23,6 +23,7 @@ class Appointment extends Model
         'customer_device_id',
         'club_membership_id',
         'club_amount',
+        'club_standing_order_id',
         'promotion_id',
         'discount',
         'service_id',

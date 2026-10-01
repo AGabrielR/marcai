@@ -18,6 +18,7 @@ class ClubAlert implements ShouldBroadcast
         public array $cancelled = [],
         public array $ending = [],
         public array $created = [],
+        public array $skipped = [],
     ) {}
 
     public function broadcastOn(): array
@@ -37,12 +38,23 @@ class ClubAlert implements ShouldBroadcast
         return [
             'title' => $this->title(),
             'body' => $this->body(),
+            'url' => $this->url(),
         ];
+    }
+
+    public function url(): string
+    {
+        return $this->cancelled === [] && $this->ending === [] && $this->created === []
+            ? '/painel/clube?aba=membros'
+            : '/painel/clube?aba=mensalidades';
     }
 
     public function title(): string
     {
         return match (true) {
+            $this->skipped !== [] && $this->cancelled === [] && $this->ending === [] && $this->created === [] => count($this->skipped) === 1
+                ? 'Um pedido fixo não coube na agenda'
+                : count($this->skipped).' pedidos fixos não couberam na agenda',
             count($this->cancelled) === 1 => 'Assinatura do clube encerrada',
             count($this->cancelled) > 1 => count($this->cancelled).' assinaturas do clube encerradas',
             count($this->ending) === 1 => 'Assinatura do clube encerra amanhã',
@@ -66,6 +78,10 @@ class ClubAlert implements ShouldBroadcast
 
         if ($this->created) {
             $lines[] = 'Mensalidade nova: '.implode(', ', $this->created).'.';
+        }
+
+        if ($this->skipped) {
+            $lines[] = 'Pedido fixo não criado (janela cheia, dia fechado ou produto indisponível): '.implode('; ', $this->skipped).'.';
         }
 
         return implode(' ', $lines);

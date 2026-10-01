@@ -146,11 +146,12 @@ function onClubAlert(payload) {
         extra: null,
         phone: null,
         whatsapp: null,
+        url: payload.url || '/painel/clube?aba=mensalidades',
     })
 
     refreshCurrentPage()
 
-    showNotification(payload.title, payload.body, 'club-alert', () => router.get('/painel/clube?aba=mensalidades'))
+    showNotification(payload.title, payload.body, 'club-alert', () => router.get(payload.url || '/painel/clube?aba=mensalidades'))
 }
 
 function openAnnouncementFrom(id) {
@@ -287,7 +288,7 @@ onBeforeUnmount(() => {
                         <button
                             v-else-if="alert.kind === 'club'"
                             type="button"
-                            @click="router.get('/painel/clube?aba=mensalidades')"
+                            @click="router.get(alert.url || '/painel/clube?aba=mensalidades')"
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold brand-soft transition-colors"
                         >
                             Abrir o clube

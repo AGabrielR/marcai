@@ -846,6 +846,10 @@ class ClubService
             'renews_on' => $period ? BrazilianDate::date($period[1]->addDay()) : BrazilianDate::date($membership->started_on),
             'cancelled_at' => BrazilianDate::date($membership->cancelled_at),
             'cancellation_reason' => $membership->cancellation_reason,
+            'standing_orders' => $this->countsItems($membership->tenant_id)
+                ? $membership->standingOrders()->with(['items.product'])->orderBy('weekday')->orderBy('start_time')->get()
+                    ->map(fn ($order) => app(StandingOrderService::class)->format($order))->values()->all()
+                : [],
         ];
     }
 

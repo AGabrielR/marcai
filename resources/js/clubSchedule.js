@@ -60,3 +60,9 @@ export function usageLabel(membership, products = false) {
 
     return `${used} de ${membership.plan.uses_per_cycle} ${many} do mês, contando os já marcados`
 }
+
+export function everyWeekday(day) {
+    const name = NAMES[day] || ''
+
+    return `${[0, 6].includes(Number(day)) ? 'Todo' : 'Toda'} ${name}`
+}
