@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ],
         );
 
-        $middleware->validateCsrfTokens(except: ['erros-do-navegador', 'presenca', 'presenca/sair']);
+        $middleware->validateCsrfTokens(except: ['erros-do-navegador', 'presenca', 'presenca/sair', 'funil']);
 
         $middleware->alias([
             'tenant' => EnsureTenant::class,

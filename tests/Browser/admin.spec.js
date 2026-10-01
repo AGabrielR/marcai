@@ -11,6 +11,7 @@ const adminScreens = [
     '/admin/saude',
     '/admin/acessos',
     '/admin/acessos?aba=registro',
+    '/admin/acessos?aba=funil',
     '/admin/minha-conta',
 ]
 

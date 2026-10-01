@@ -114,6 +114,8 @@ public function delete(Model $m): void
   Telegram, para não repetir. Dado operacional, como o `ErrorReport`. Ver *Produção*.
 - **`AccessLog` também não usa `SoftDeletes`** (nem `updated_at`): é o registro de acesso que o Marco
   Civil manda guardar por 6 meses e depois apagar de verdade. Dado operacional. Ver *Acessos e online*.
+- **`FunnelDaily` também não usa `SoftDeletes`**: é só um contador por dia, origem e etapa, sem dado
+  pessoal nenhum. Dado operacional agregado. Ver *Funil da landing*.
 - **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
   ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
   navegador, como o push. Ver *O de sempre*.
@@ -1545,6 +1547,34 @@ Gravar nunca derruba o login: `record()` tem `try/catch` e devolve `null`.
 (03:45) apaga o que passou. A política de privacidade diz isso nas seções 2, 5 e 7 — mudou o prazo,
 mude o texto junto.
 
+## Funil da landing (administrador)
+
+Aba **Funil** em `/admin/acessos?aba=funil` (7, 30 ou 90 dias) e um cartão na Visão geral: visitas na
+landing → cliques em "marcar apresentação" → apresentações marcadas, mais os cliques no WhatsApp, por dia e
+por origem. `FunnelService` concentra tudo; a tabela `funnel_daily` guarda **só totais**
+(`unique(date, source, event)`), nunca IP, sessão ou user agent.
+
+| Etapa | De onde vem |
+|---|---|
+| Visita, clique em apresentação, clique no WhatsApp | `resources/js/funnel.js` na `Central/Welcome.vue` → `POST /funil` (só domínio central, fora do CSRF, `throttle:funnel` por sessão) |
+| Apresentação marcada | servidor: `BookingController::store()` no tenant de `config('app.sales_slug')` chama `countDemoBooking()` |
+
+Quatro regras:
+
+1. **Apresentação marcada nunca vem do navegador.** O endpoint só aceita as três etapas da landing; senão
+   qualquer um inflava a conversão com um `curl`.
+2. **A mesma sessão conta uma vez por dia em cada etapa** (`Cache::add` com o sha1 da sessão). Apresentação
+   não tem essa trava: cada agendamento conta.
+3. **A origem é uma lista fechada** (`FunnelService::SOURCES`): `?origem=` > `utm_source` > referrer
+   (instagram, facebook, google, whatsapp; o próprio domínio é "direto"). Valor fora da lista vira "outros",
+   para ninguém poluir a tabela. A landing devolve a origem normalizada, guarda no `sessionStorage` e põe
+   `?origem=` no link da agenda de apresentação; lá, `rememberSource()` guarda na sessão daquele host, porque
+   a sessão é por host.
+4. **Robô não conta**: a mesma `isRobot()` do `presence.js` (o Chrome do teste de fumaça se apresenta como
+   `HeadlessChrome`). Para conferir à mão no Playwright, use um `userAgent` normal no contexto.
+
+Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`.
+
 ## Monitoramento de erros (interno)
 
 O Marcaí registra os próprios erros **no MySQL que já existe**, sem serviço de fora. O Sentry
@@ -2272,6 +2302,7 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
 | Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
 | Acessos e online (admin) | central (admin) | `/admin/acessos` | `Admin\AccessController` | `PresenceService`, `AccessLogService` |
+| Funil da landing | central (admin) / central (público) | `/admin/acessos?aba=funil`, `POST /funil` | `Admin\AccessController`, `FunnelController` | `FunnelService` |
 | Aviso de aba aberta | central+tenant | `POST /presenca`, `/presenca/sair` | `PresenceController` | `PresenceService` |
 | Erros do navegador | central+tenant | `POST /erros-do-navegador` | `BrowserErrorController` | `ErrorReportService` |
 | Clientes | tenant (dono) | `/painel/clientes` | `Panel\CustomerController` | `CustomerService` |

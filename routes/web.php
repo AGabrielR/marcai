@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\AppManifestController;
 use App\Http\Controllers\BrowserErrorController;
+use App\Http\Controllers\FunnelController;
 use App\Http\Controllers\PresenceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
@@ -78,6 +79,10 @@ Route::post('/presenca', [PresenceController::class, 'store'])
 Route::post('/presenca/sair', [PresenceController::class, 'destroy'])
     ->middleware('throttle:presence')
     ->name('presence.destroy');
+
+Route::post('/funil', [FunnelController::class, 'store'])
+    ->middleware(['central', 'throttle:funnel'])
+    ->name('funnel.store');
 
 Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
 Route::get('/app-icon-{size}.png', [AppManifestController::class, 'icon'])
