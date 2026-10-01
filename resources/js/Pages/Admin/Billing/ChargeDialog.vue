@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { useForm, usePage } from '@inertiajs/vue3'
+import InputError from '@/Components/InputError.vue'
 import Dialog from '@/Pages/Admin/Prospects/Partials/Dialog.vue'
 import { formatMoney as money } from '@/format'
 
@@ -9,7 +10,16 @@ const props = defineProps({
     plans: { type: Array, default: () => [] },
 })
 
-defineEmits(['close'])
+const emit = defineEmits(['close'])
+
+const sendForm = useForm({})
+
+function sendAsAnnouncement() {
+    sendForm.post(`/admin/financeiro/clientes/${props.tenant.id}/cobranca`, {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+    })
+}
 
 const page = usePage()
 const copied = ref(false)
@@ -75,13 +85,25 @@ async function copyCode() {
                 <p class="font-mono text-xs text-zinc-700 break-all">{{ pix.code }}</p>
             </div>
 
+            <InputError :message="sendForm.errors.charge" />
+
             <div class="flex flex-wrap gap-2">
+                <button
+                    v-if="pix?.code || pix?.qr_url"
+                    type="button"
+                    @click="sendAsAnnouncement"
+                    :disabled="sendForm.processing"
+                    class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60"
+                    data-charge-send
+                >
+                    {{ sendForm.processing ? 'Enviando…' : 'Enviar no painel do cliente' }}
+                </button>
                 <a
                     v-if="whatsappUrl"
                     :href="whatsappUrl"
                     target="_blank"
                     rel="noopener"
-                    class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
                 >
                     Enviar no WhatsApp
                 </a>
@@ -92,8 +114,11 @@ async function copyCode() {
                     Baixar QR code
                 </a>
             </div>
-            <p v-if="!whatsappUrl" class="text-xs text-zinc-500">O dono deste negócio não tem telefone cadastrado.</p>
-            <p v-else class="text-xs text-zinc-500">O WhatsApp abre com a mensagem e o copia e cola. A imagem do QR, se quiser mandar também, baixe e anexe na conversa.</p>
+            <p class="text-xs text-zinc-500">
+                No painel, a cobrança chega como comunicado: abre sozinha no próximo acesso, avisa no celular de quem ligou os
+                avisos e traz o QR code e o botão para copiar o código Pix. Em Comunicados você vê se o dono já leu.
+                <template v-if="!whatsappUrl"> O dono não tem telefone cadastrado, então não dá para mandar pelo WhatsApp.</template>
+            </p>
         </div>
     </Dialog>
 </template>

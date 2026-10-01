@@ -108,6 +108,13 @@ class BillingController extends Controller
         return back()->with('success', 'Pix de cobrança do plano salvo.');
     }
 
+    public function sendCharge(Tenant $tenant): RedirectResponse
+    {
+        app(\App\Services\ChargeService::class)->send(\Illuminate\Support\Facades\Auth::user(), $tenant);
+
+        return back()->with('success', 'Cobrança enviada para o painel de '.$tenant->name.'. Ela abre sozinha no próximo acesso e avisa no celular de quem ligou os avisos.');
+    }
+
     public function markPayoutPaid(int $payout): RedirectResponse
     {
         $service = app(\App\Services\PayoutService::class);
