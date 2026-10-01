@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\ClubMembershipStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Appointment;
+use App\Models\AppointmentItem;
 use App\Models\ClubCharge;
 use App\Models\ClubMembership;
 use App\Models\ClubPlan;
@@ -161,14 +162,26 @@ class ClubService
             return 0;
         }
 
-        return Appointment::query()
+        $appointments = Appointment::query()
             ->withoutGlobalScope('tenant')
             ->where('club_membership_id', $membership->id)
             ->where('status', '!=', AppointmentStatus::Cancelado->value)
             ->whereDate('scheduled_date', '>=', $period[0]->toDateString())
             ->whereDate('scheduled_date', '<=', $period[1]->toDateString())
-            ->when($exceptAppointmentId, fn ($query) => $query->whereKeyNot($exceptAppointmentId))
-            ->count();
+            ->when($exceptAppointmentId, fn ($query) => $query->whereKeyNot($exceptAppointmentId));
+
+        if ($this->countsItems($membership->tenant_id)) {
+            return (int) AppointmentItem::query()
+                ->whereIn('appointment_id', $appointments->select('id'))
+                ->sum('club_quantity');
+        }
+
+        return $appointments->count();
+    }
+
+    public function countsItems(int $tenantId): bool
+    {
+        return (bool) Tenant::query()->find($tenantId)?->sellsProducts();
     }
 
     public function cover(Appointment $appointment, bool $anyTime = false): ?ClubMembership
@@ -179,8 +192,12 @@ class ClubService
 
         $tenant = Tenant::query()->find($appointment->tenant_id);
 
-        if (! $tenant || $tenant->sellsProducts()) {
+        if (! $tenant) {
             return null;
+        }
+
+        if ($tenant->sellsProducts()) {
+            return $this->coverOrder($appointment, $tenant, $anyTime);
         }
 
         $date = CarbonImmutable::parse($appointment->scheduled_date->toDateString());
@@ -208,13 +225,13 @@ class ClubService
             }
 
             if ($plan->isUnlimited() || $this->used($membership, $date, $appointment->id) < $plan->uses_per_cycle) {
+                $price = $appointment->promotion_id
+                    ? round((float) $appointment->price + (float) $appointment->discount, 2)
+                    : (float) $appointment->price;
+
                 $appointment->forceFill(array_merge(
-                    ['club_membership_id' => $membership->id],
-                    $appointment->promotion_id ? [
-                        'price' => round((float) $appointment->price + (float) $appointment->discount, 2),
-                        'promotion_id' => null,
-                        'discount' => null,
-                    ] : []
+                    ['club_membership_id' => $membership->id, 'club_amount' => $price],
+                    $appointment->promotion_id ? ['price' => $price, 'promotion_id' => null, 'discount' => null] : []
                 ))->save();
 
                 return $membership;
@@ -222,10 +239,143 @@ class ClubService
         }
 
         if ($appointment->club_membership_id) {
-            $appointment->forceFill(['club_membership_id' => null])->save();
+            $this->clearCoverage($appointment);
         }
 
         return null;
+    }
+
+    protected function coverOrder(Appointment $order, Tenant $tenant, bool $anyTime = false): ?ClubMembership
+    {
+        $this->clearCoverage($order);
+
+        $items = $order->items()->orderBy('id')->get();
+        $productIds = $items->pluck('service_id')->filter()->unique()->values();
+
+        if ($productIds->isEmpty()) {
+            return null;
+        }
+
+        $date = CarbonImmutable::parse($order->scheduled_date->toDateString());
+
+        $memberships = ClubMembership::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $order->tenant_id)
+            ->where('customer_id', $order->customer_id)
+            ->covering()
+            ->whereDate('started_on', '<=', $date->toDateString())
+            ->whereHas('plan', fn ($query) => $query->whereHas(
+                'services',
+                fn ($services) => $services->withoutGlobalScope('tenant')->whereIn('services.id', $productIds)
+            ))
+            ->with(['plan.services' => fn ($query) => $query->withoutGlobalScope('tenant')->select('services.id')])
+            ->orderBy('started_on')
+            ->lockForUpdate()
+            ->get();
+
+        foreach ($memberships as $membership) {
+            $plan = $membership->plan;
+
+            if (! $anyTime && ! $plan->allows($date, $order->start_time, $order->end_time)) {
+                continue;
+            }
+
+            $remaining = $plan->isUnlimited() ? PHP_INT_MAX : $plan->uses_per_cycle - $this->used($membership, $date, $order->id);
+
+            if ($remaining <= 0) {
+                continue;
+            }
+
+            $coveredIds = $plan->services->pluck('id')->all();
+            $amount = 0.0;
+            $covered = [];
+
+            foreach ($items as $item) {
+                if ($remaining <= 0 || ! in_array($item->service_id, $coveredIds, true)) {
+                    continue;
+                }
+
+                $quantity = min($item->quantity, $remaining);
+                $remaining -= $quantity;
+                $amount += $quantity * (float) $item->unit_price;
+                $covered[$item->id] = $quantity;
+            }
+
+            if ($covered === []) {
+                continue;
+            }
+
+            foreach ($covered as $itemId => $quantity) {
+                AppointmentItem::query()->whereKey($itemId)->update(['club_quantity' => $quantity]);
+            }
+
+            if ($plan->includes_delivery) {
+                $amount += (float) ($order->delivery_fee ?? 0);
+            }
+
+            $this->repriceOrder($order, $tenant, $items, $covered);
+
+            $order->forceFill([
+                'club_membership_id' => $membership->id,
+                'club_amount' => round(min($amount, (float) $order->price), 2),
+            ])->save();
+
+            $order->unsetRelation('items');
+
+            return $membership;
+        }
+
+        return null;
+    }
+
+    protected function repriceOrder(Appointment $order, Tenant $tenant, Collection $items, array $covered): void
+    {
+        $previous = $order->promotion_id ? $order->promotion()->withTrashed()->first() : null;
+
+        if (! $previous) {
+            return;
+        }
+
+        $lines = $items
+            ->map(fn (AppointmentItem $item) => [
+                'service_id' => $item->service_id,
+                'total' => round(($item->quantity - ($covered[$item->id] ?? 0)) * (float) $item->unit_price, 2),
+            ])
+            ->filter(fn (array $line) => $line['total'] > 0)
+            ->values()
+            ->all();
+
+        $order->forceFill(['promotion_id' => null, 'discount' => null])->save();
+
+        $deal = $lines === [] ? null : app(PromotionService::class)->best(
+            $tenant,
+            $lines,
+            $order->scheduled_date->toDateString(),
+            $previous->code,
+            lock: true,
+        );
+
+        $subtotal = round((float) $items->sum(fn (AppointmentItem $item) => (float) $item->total), 2);
+
+        $order->forceFill([
+            'promotion_id' => $deal ? $deal['promotion']->id : null,
+            'discount' => $deal['discount'] ?? null,
+            'price' => round($subtotal + (float) ($order->delivery_fee ?? 0) - ($deal['discount'] ?? 0), 2),
+        ])->save();
+    }
+
+    protected function clearCoverage(Appointment $appointment): void
+    {
+        if ($appointment->club_membership_id || $appointment->club_amount !== null) {
+            $appointment->forceFill(['club_membership_id' => null, 'club_amount' => null])->save();
+        }
+
+        AppointmentItem::query()
+            ->where('appointment_id', $appointment->id)
+            ->where('club_quantity', '>', 0)
+            ->update(['club_quantity' => 0]);
+
+        $appointment->unsetRelation('items');
     }
 
     public function reapply(Appointment $appointment): ?ClubMembership
@@ -234,7 +384,7 @@ class ClubService
             return null;
         }
 
-        $appointment->forceFill(['club_membership_id' => null])->save();
+        $this->clearCoverage($appointment);
 
         return $this->cover($appointment);
     }
@@ -242,14 +392,16 @@ class ClubService
     public function setCoverage(Appointment $appointment, bool $covered): Appointment
     {
         if (! $covered) {
-            $appointment->forceFill(['club_membership_id' => null])->save();
+            $this->clearCoverage($appointment);
 
             return $appointment->refresh();
         }
 
         if (! $this->cover($appointment, anyTime: true)) {
             throw ValidationException::withMessages([
-                'club' => 'Nenhum clube deste cliente cobre este atendimento agora: sem plano com este serviço, assinatura parada ou usos do mês esgotados.',
+                'club' => $this->countsItems($appointment->tenant_id)
+                    ? 'Nenhum clube deste cliente cobre este pedido agora: sem plano com estes produtos, assinatura parada ou itens do mês esgotados.'
+                    : 'Nenhum clube deste cliente cobre este atendimento agora: sem plano com este serviço, assinatura parada ou usos do mês esgotados.',
             ]);
         }
 
@@ -283,11 +435,22 @@ class ClubService
 
     protected function releaseUpcoming(ClubMembership $membership, CarbonImmutable $from): int
     {
-        return Appointment::query()
+        $ids = Appointment::query()
             ->withoutGlobalScope('tenant')
             ->where('club_membership_id', $membership->id)
             ->whereDate('scheduled_date', '>=', $from->toDateString())
-            ->update(['club_membership_id' => null]);
+            ->pluck('id');
+
+        if ($ids->isEmpty()) {
+            return 0;
+        }
+
+        AppointmentItem::query()->whereIn('appointment_id', $ids)->update(['club_quantity' => 0]);
+
+        return Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->whereIn('id', $ids)
+            ->update(['club_membership_id' => null, 'club_amount' => null]);
     }
 
     public function enroll(Customer $customer, ClubPlan $plan, array $data = []): ClubMembership
@@ -596,9 +759,7 @@ class ClubService
 
     public function publicPlans(Tenant $tenant): array
     {
-        if ($tenant->sellsProducts()) {
-            return [];
-        }
+        $items = $tenant->sellsProducts();
 
         return ClubPlan::query()
             ->withoutGlobalScope('tenant')
@@ -613,7 +774,8 @@ class ClubService
                 'name' => $plan->name,
                 'description' => $plan->description,
                 'price' => (float) $plan->price,
-                'uses_label' => $plan->usesLabel(),
+                'uses_label' => $plan->usesLabel($items),
+                'includes_delivery' => $items && $plan->includes_delivery,
                 'schedule_label' => $plan->scheduleLabel(),
                 'service_ids' => $plan->services->pluck('id')->values()->all(),
                 'join_url' => WhatsAppMessage::clubInterestLink($tenant, $plan->name),
@@ -642,7 +804,8 @@ class ClubService
             'description' => $plan->description,
             'price' => (float) $plan->price,
             'uses_per_cycle' => $plan->uses_per_cycle,
-            'uses_label' => $plan->usesLabel(),
+            'uses_label' => $plan->usesLabel($this->countsItems($plan->tenant_id)),
+            'includes_delivery' => $plan->includes_delivery,
             'weekdays' => $plan->weekdays === null ? null : array_map('intval', $plan->weekdays),
             'starts_at' => $plan->startsAt(),
             'ends_at' => $plan->endsAt(),

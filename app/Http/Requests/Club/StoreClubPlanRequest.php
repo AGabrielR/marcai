@@ -24,6 +24,7 @@ class StoreClubPlanRequest extends FormRequest
             'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],
             'limited' => ['required', 'boolean'],
             'uses_per_cycle' => ['nullable', 'required_if_accepted:limited', 'integer', 'min:1', 'max:999'],
+            'includes_delivery' => ['boolean'],
             'restricted' => ['boolean'],
             'weekdays' => ['nullable', 'array'],
             'weekdays.*' => ['integer', 'between:0,6'],
@@ -37,14 +38,17 @@ class StoreClubPlanRequest extends FormRequest
 
     public function messages(): array
     {
+        $products = (bool) app(TenantContext::class)->current()?->sellsProducts();
+        $noun = $products ? 'produto' : 'serviço';
+
         return [
             'name.required' => 'Dê um nome ao clube.',
             'price.required' => 'Informe a mensalidade.',
-            'uses_per_cycle.required_if_accepted' => 'Informe quantas vezes por mês, ou marque "À vontade".',
-            'uses_per_cycle.min' => 'O mínimo é 1 uso por mês. Para ilimitado, marque "À vontade".',
-            'service_ids.required' => 'Escolha ao menos um serviço que o clube cobre.',
-            'service_ids.min' => 'Escolha ao menos um serviço que o clube cobre.',
-            'service_ids.*.exists' => 'Serviço inválido.',
+            'uses_per_cycle.required_if_accepted' => $products ? 'Informe quantos itens por mês, ou marque "À vontade".' : 'Informe quantas vezes por mês, ou marque "À vontade".',
+            'uses_per_cycle.min' => $products ? 'O mínimo é 1 item por mês. Para ilimitado, marque "À vontade".' : 'O mínimo é 1 uso por mês. Para ilimitado, marque "À vontade".',
+            'service_ids.required' => "Escolha ao menos um {$noun} que o clube cobre.",
+            'service_ids.min' => "Escolha ao menos um {$noun} que o clube cobre.",
+            'service_ids.*.exists' => ucfirst($noun).' inválido.',
             'weekdays.*.between' => 'Dia da semana inválido.',
             'starts_at.date_format' => 'Informe um horário válido.',
             'ends_at.date_format' => 'Informe um horário válido.',

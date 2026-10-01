@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
@@ -13,6 +14,10 @@ const props = defineProps({
     form: { type: Object, required: true },
     services: { type: Array, default: () => [] },
 })
+
+const page = usePage()
+const words = computed(() => page.props.tenant?.labels?.club || {})
+const sellsProducts = computed(() => Boolean(page.props.tenant?.sells_products))
 
 const unlimited = computed({
     get: () => !props.form.limited,
@@ -69,13 +74,13 @@ function toggleService(id) {
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">O clube</h2>
                 <p class="text-xs text-zinc-500 mb-5">
-                    O cliente paga por mês e usa os serviços do clube sem pagar cada atendimento.
+                    {{ words.intro }}
                 </p>
 
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div class="sm:col-span-2">
                         <InputLabel value="Nome do clube" required />
-                        <TextInput v-model="form.name" placeholder="Clube da Unha, Barba em dia..." />
+                        <TextInput v-model="form.name" :placeholder="words.name_placeholder" />
                         <InputError :message="form.errors.name" />
                     </div>
 
@@ -84,7 +89,7 @@ function toggleService(id) {
                         <textarea
                             v-model="form.description"
                             rows="2"
-                            placeholder="Aparece para o cliente na página de agendamento. Ex: 4 manicures por mês, com prioridade na agenda."
+                            :placeholder="words.description_placeholder"
                             class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                         />
                         <InputError :message="form.errors.description" />
@@ -106,8 +111,8 @@ function toggleService(id) {
                             class="text-left px-4 py-3 rounded-xl border transition-all"
                             :class="!unlimited ? 'brand-solid' : 'bg-white border-zinc-300 hover:border-zinc-400'"
                         >
-                            <span class="block text-sm font-semibold">Um número de vezes por mês</span>
-                            <span class="block text-xs opacity-80 mt-0.5">Ex: 4 manicures por mês</span>
+                            <span class="block text-sm font-semibold">{{ words.count_option }}</span>
+                            <span class="block text-xs opacity-80 mt-0.5">{{ words.count_example }}</span>
                         </button>
                         <button
                             type="button"
@@ -116,22 +121,30 @@ function toggleService(id) {
                             :class="unlimited ? 'brand-solid' : 'bg-white border-zinc-300 hover:border-zinc-400'"
                         >
                             <span class="block text-sm font-semibold">À vontade</span>
-                            <span class="block text-xs opacity-80 mt-0.5">Quantas vezes quiser no mês</span>
+                            <span class="block text-xs opacity-80 mt-0.5">{{ words.unlimited_hint }}</span>
                         </button>
                     </div>
 
                     <div v-if="!unlimited" class="mt-4 max-w-xs">
-                        <InputLabel value="Vezes por mês" required />
-                        <NumberInput v-model="form.uses_per_cycle" placeholder="4" suffix="vezes" :max-digits="3" />
+                        <InputLabel :value="words.count_label" required />
+                        <NumberInput v-model="form.uses_per_cycle" placeholder="4" :suffix="words.count_suffix" :max-digits="3" />
                     </div>
                     <InputError :message="form.errors.uses_per_cycle" />
                 </div>
+
+                <label v-if="sellsProducts" class="mt-5 flex items-start gap-3 cursor-pointer" data-club-delivery>
+                    <input v-model="form.includes_delivery" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-zinc-300 brand-text brand-ring" />
+                    <span>
+                        <span class="block text-sm font-semibold text-zinc-800">Inclui a taxa de entrega</span>
+                        <span class="block text-xs text-zinc-500">Pedido com algum item do clube não paga a entrega.</span>
+                    </span>
+                </label>
             </section>
 
             <section class="surface p-5 sm:p-6" data-club-schedule>
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">Quando o clube vale</h2>
                 <p class="text-xs text-zinc-500 mb-5">
-                    Fora dos dias e horários escolhidos, o cliente agenda normalmente e paga o atendimento avulso.
+                    {{ words.outside }}
                 </p>
 
                 <div class="grid gap-2.5 sm:grid-cols-2">
@@ -185,16 +198,16 @@ function toggleService(id) {
                             <InputError :message="form.errors.ends_at" />
                         </div>
                         <p class="sm:col-span-2 text-xs text-zinc-500">
-                            O atendimento precisa começar e terminar dentro desse horário. Em branco, vale o dia todo.
+                            {{ words.time_rule }}
                         </p>
                     </div>
                 </div>
             </section>
 
             <section class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-1">Serviços cobertos</h2>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">{{ words.covered_title }}</h2>
                 <p class="text-xs text-zinc-500 mb-5">
-                    Só esses serviços usam o clube. Os outros continuam cobrados normalmente.
+                    {{ words.covered_hint }}
                 </p>
 
                 <div v-if="services.length" class="grid gap-2 sm:grid-cols-2">
@@ -210,7 +223,7 @@ function toggleService(id) {
                         <span class="text-xs opacity-80 shrink-0">{{ formatPrice(service.price) }}</span>
                     </button>
                 </div>
-                <p v-else class="text-sm text-zinc-500">Cadastre um serviço antes de criar o clube.</p>
+                <p v-else class="text-sm text-zinc-500">{{ words.covered_empty }}</p>
                 <InputError :message="form.errors.service_ids" />
             </section>
         </div>
@@ -231,7 +244,8 @@ function toggleService(id) {
                     {{ formatMoney(form.price) }} <span class="text-sm font-medium text-zinc-500">por mês</span>
                 </p>
                 <p class="text-xs text-zinc-500 mt-1">
-                    {{ unlimited ? 'À vontade' : `${form.uses_per_cycle || 0} vezes por mês` }}
+                    {{ unlimited ? 'À vontade' : `${form.uses_per_cycle || 0} ${words.per_month}` }}
+                    <template v-if="sellsProducts && form.includes_delivery"> · entrega inclusa</template>
                     <template v-if="chosen.length"> · {{ chosen.map((item) => item.name).join(', ') }}</template>
                 </p>
                 <p v-if="schedule" class="text-xs font-semibold brand-text mt-1 break-words">Vale: {{ schedule }}</p>

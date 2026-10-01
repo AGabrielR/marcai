@@ -7,6 +7,7 @@ import { brandStyleFor } from '@/brand'
 const props = defineProps({
     plans: { type: Array, default: null },
     businessName: { type: String, default: '' },
+    products: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['close'])
@@ -36,9 +37,9 @@ onBeforeUnmount(() => lockScroll(false))
                 <div class="w-10 h-1 rounded-full bg-zinc-200 mx-auto mb-5 sm:hidden" />
 
                 <p class="text-xs font-bold uppercase tracking-widest brand-text">Clube</p>
-                <h2 class="text-xl font-bold text-zinc-900 mt-1 leading-tight">Tem clube para este serviço</h2>
+                <h2 class="text-xl font-bold text-zinc-900 mt-1 leading-tight">{{ products ? 'Tem clube para este produto' : 'Tem clube para este serviço' }}</h2>
                 <p class="text-sm text-zinc-500 mt-1.5">
-                    Quem é do clube paga uma mensalidade e não paga cada atendimento.
+                    {{ products ? 'Quem é do clube paga uma mensalidade e não paga cada item.' : 'Quem é do clube paga uma mensalidade e não paga cada atendimento.' }}
                 </p>
 
                 <div class="space-y-3 mt-5">
@@ -48,6 +49,7 @@ onBeforeUnmount(() => lockScroll(false))
                             <span class="font-bold text-zinc-900">{{ formatMoney(plan.price) }}</span> por mês · {{ plan.uses_label }}
                         </p>
                         <p v-if="plan.schedule_label" class="text-sm font-semibold brand-text mt-1 break-words" data-club-schedule>Válido: {{ plan.schedule_label }}</p>
+                        <p v-if="plan.includes_delivery" class="text-sm text-zinc-600 mt-1">Entrega inclusa</p>
                         <p v-if="plan.description" class="text-sm text-zinc-500 mt-1.5 break-words">{{ plan.description }}</p>
                         <a
                             v-if="plan.join_url"
@@ -63,7 +65,7 @@ onBeforeUnmount(() => lockScroll(false))
 
                 <p class="text-xs text-zinc-500 mt-4 leading-relaxed">
                     A assinatura é feita direto com {{ businessName || 'o negócio' }}.
-                    <strong class="text-zinc-700">Já é do clube?</strong> Pode seguir: o seu plano é considerado no valor final<template v-if="plans?.some((plan) => plan.schedule_label)"> quando o horário estiver dentro do que o clube cobre</template>.
+                    <strong class="text-zinc-700">Já é do clube?</strong> Pode seguir: o seu plano é considerado no valor final<template v-if="plans?.some((plan) => plan.schedule_label)"> quando {{ products ? 'a janela estiver' : 'o horário estiver' }} dentro do que o clube cobre</template>.
                 </p>
 
                 <button
@@ -72,7 +74,7 @@ onBeforeUnmount(() => lockScroll(false))
                     class="mt-5 w-full py-4 rounded-2xl text-[15px] font-bold transition-opacity active:opacity-80"
                     :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                 >
-                    Continuar agendamento
+                    {{ products ? 'Continuar pedido' : 'Continuar agendamento' }}
                 </button>
             </div>
         </div>

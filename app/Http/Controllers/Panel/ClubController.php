@@ -32,14 +32,8 @@ class ClubController extends Controller
         protected ServiceService $services,
     ) {}
 
-    protected function guard(): void
-    {
-        abort_if($this->context->currentOrFail()->sellsProducts(), 404);
-    }
-
     public function index(Request $request): Response
     {
-        $this->guard();
         $tenant = $this->context->currentOrFail();
 
         return Inertia::render('Panel/Club/Index', [
@@ -57,14 +51,11 @@ class ClubController extends Controller
 
     public function create(): Response
     {
-        $this->guard();
-
         return Inertia::render('Panel/Club/Create', ['services' => $this->serviceOptions()]);
     }
 
     public function store(StoreClubPlanRequest $request): RedirectResponse
     {
-        $this->guard();
         $this->clubs->create($this->withUses($request->validated()));
 
         return redirect()->route('panel.club.index')->with('success', 'Clube criado com sucesso.');
@@ -72,8 +63,6 @@ class ClubController extends Controller
 
     public function edit(ClubPlan $plan): Response
     {
-        $this->guard();
-
         return Inertia::render('Panel/Club/Edit', [
             'plan' => $this->clubs->formatPlan($plan->load('services')),
             'services' => $this->serviceOptions(),
@@ -82,7 +71,6 @@ class ClubController extends Controller
 
     public function update(UpdateClubPlanRequest $request, ClubPlan $plan): RedirectResponse
     {
-        $this->guard();
         $this->clubs->update($plan, $this->withUses($request->validated()));
 
         return redirect()->route('panel.club.index')->with('success', 'Clube atualizado.');
@@ -90,7 +78,6 @@ class ClubController extends Controller
 
     public function toggle(ClubPlan $plan): RedirectResponse
     {
-        $this->guard();
         $plan = $this->clubs->toggleActive($plan);
 
         return back()->with('success', $plan->active ? 'Clube ativado.' : 'Clube desativado. Quem já é membro continua com o benefício.');
@@ -98,8 +85,6 @@ class ClubController extends Controller
 
     public function destroy(ClubPlan $plan): RedirectResponse
     {
-        $this->guard();
-
         try {
             $this->clubs->delete($plan);
         } catch (\Illuminate\Validation\ValidationException $exception) {
@@ -111,7 +96,6 @@ class ClubController extends Controller
 
     public function storeMember(StoreClubMemberRequest $request): RedirectResponse
     {
-        $this->guard();
         $data = $request->validated();
 
         $this->clubs->enroll(
@@ -125,8 +109,6 @@ class ClubController extends Controller
 
     public function editMember(Request $request, ClubMembership $membership): RedirectResponse
     {
-        $this->guard();
-
         $tenantId = $this->context->currentOrFail()->id;
 
         $data = $request->validate([
@@ -145,8 +127,6 @@ class ClubController extends Controller
 
     public function updateMember(Request $request, ClubMembership $membership): RedirectResponse
     {
-        $this->guard();
-
         $data = $request->validate([
             'status' => ['required', 'integer', Rule::in(ClubMembershipStatus::values())],
         ]);
@@ -163,8 +143,6 @@ class ClubController extends Controller
 
     public function payCharge(Request $request, ClubCharge $charge): RedirectResponse
     {
-        $this->guard();
-
         $data = $request->validate([
             'payment_method' => ['nullable', 'integer', Rule::in(array_column(PaymentMethod::cases(), 'value'))],
         ]);
@@ -176,7 +154,6 @@ class ClubController extends Controller
 
     public function undoCharge(ClubCharge $charge): RedirectResponse
     {
-        $this->guard();
         $this->clubs->undoCharge($charge);
 
         return back()->with('success', 'Pagamento desfeito.');
@@ -184,7 +161,6 @@ class ClubController extends Controller
 
     public function chargedCharge(ClubCharge $charge): RedirectResponse
     {
-        $this->guard();
         $this->clubs->markCharged($charge);
 
         return back();
@@ -192,8 +168,6 @@ class ClubController extends Controller
 
     public function coverage(Request $request, Appointment $appointment): RedirectResponse
     {
-        $this->guard();
-
         $data = $request->validate(['covered' => ['required', 'boolean']]);
 
         try {
@@ -216,6 +190,7 @@ class ClubController extends Controller
     protected function withUses(array $data): array
     {
         $data['uses_per_cycle'] = $data['limited'] ? (int) $data['uses_per_cycle'] : null;
+        $data['includes_delivery'] = $this->context->currentOrFail()->sellsProducts() && (bool) ($data['includes_delivery'] ?? false);
         $restricted = (bool) ($data['restricted'] ?? false);
         $days = array_values(array_unique(array_map('intval', $data['weekdays'] ?? [])));
         sort($days);

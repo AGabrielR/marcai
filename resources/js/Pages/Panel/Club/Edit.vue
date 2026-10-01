@@ -13,6 +13,7 @@ const form = useForm({
     description: props.plan.description || '',
     price: props.plan.price,
     limited: props.plan.uses_per_cycle !== null,
+    includes_delivery: Boolean(props.plan.includes_delivery),
     uses_per_cycle: props.plan.uses_per_cycle,
     restricted: props.plan.weekdays !== null || props.plan.starts_at !== null,
     weekdays: props.plan.weekdays ?? [0, 1, 2, 3, 4, 5, 6],

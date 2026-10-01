@@ -25,7 +25,8 @@ const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
 
 const brandStyle = computed(() => brandStyleFor(page.props.tenant))
 const isOwner = computed(() => page.props.auth?.user && !page.props.auth.user.is_staff)
-const canToggleClub = computed(() => isOwner.value && !sellsProducts.value && (props.appointment?.club || props.appointment?.can_use_club))
+const canToggleClub = computed(() => isOwner.value && (props.appointment?.club || props.appointment?.can_use_club))
+const fullyCovered = computed(() => Boolean(props.appointment?.club) && Number(props.appointment?.amount_due ?? 0) <= 0)
 
 function setClub(covered) {
     router.patch(`/painel/agendamentos/${props.appointment.id}/clube`, { covered }, {
@@ -160,11 +161,16 @@ function setClub(covered) {
                         </p>
                         <p class="flex justify-between gap-3 text-sm font-bold text-zinc-900">
                             <span>Total</span>
-                            <span :class="appointment.club ? 'line-through text-zinc-400 font-semibold' : ''">{{ formatMoney(appointment.price) }}</span>
+                            <span :class="fullyCovered ? 'line-through text-zinc-400 font-semibold' : ''">{{ formatMoney(appointment.price) }}</span>
                         </p>
-                        <p v-if="appointment.club" class="text-xs mt-1 font-semibold brand-text" data-club-covered>
-                            Coberto pelo {{ appointment.club.plan }}: não entra em A receber.
-                        </p>
+                        <template v-if="appointment.club">
+                            <p v-if="fullyCovered" class="text-xs mt-1 font-semibold brand-text" data-club-covered>
+                                Coberto pelo {{ appointment.club.plan }}: não entra em A receber.
+                            </p>
+                            <p v-else class="text-xs mt-1 font-semibold brand-text" data-club-covered>
+                                {{ appointment.club.plan }}: {{ appointment.club.items_covered }} de {{ appointment.club.items_total }} itens cobertos · cliente paga {{ formatMoney(appointment.amount_due) }}
+                            </p>
+                        </template>
                         <p v-if="appointment.club?.outside_schedule" class="text-xs mt-0.5 text-amber-600" data-club-outside>
                             Fora do que o clube cobre ({{ appointment.club.schedule }}), incluído à mão.
                         </p>
@@ -183,7 +189,8 @@ function setClub(covered) {
                             @click="setClub(!appointment.club)"
                             class="mt-2 text-xs font-semibold underline underline-offset-2 text-zinc-500 hover:text-zinc-800"
                         >
-                            {{ appointment.club ? 'Cobrar este atendimento normalmente' : 'Usar o clube do cliente neste atendimento' }}
+                            <template v-if="sellsProducts">{{ appointment.club ? 'Cobrar este pedido normalmente' : 'Usar o clube do cliente neste pedido' }}</template>
+                            <template v-else>{{ appointment.club ? 'Cobrar este atendimento normalmente' : 'Usar o clube do cliente neste atendimento' }}</template>
                         </button>
                     </div>
                 </dl>

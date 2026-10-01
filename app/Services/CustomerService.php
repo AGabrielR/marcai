@@ -143,7 +143,7 @@ class CustomerService
             'visits' => $visits()->count(),
             'first_visit' => $visits()->min('scheduled_date'),
             'last_visit' => $visits()->max('scheduled_date'),
-            'spent' => round((float) (clone $appointments)->where('status', AppointmentStatus::Concluido->value)->whereNull('club_membership_id')->sum('price')
+            'spent' => round((float) (clone $appointments)->where('status', AppointmentStatus::Concluido->value)->sum(DB::raw(Appointment::DUE_SQL))
                 + (float) \App\Models\ClubCharge::query()
                     ->whereNotNull('paid_at')
                     ->whereHas('membership', fn ($query) => $query->where('customer_id', $customer->id))

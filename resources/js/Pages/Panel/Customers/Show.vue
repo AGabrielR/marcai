@@ -5,6 +5,7 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatDate, formatMoney } from '@/format'
+import { usageLabel } from '@/clubSchedule'
 
 const props = defineProps({
     customer: { type: Object, required: true },
@@ -35,15 +36,11 @@ function addToClub() {
     })
 }
 
-function clubUsage(membership) {
-    if (membership.plan?.uses_per_cycle === null || membership.plan?.uses_per_cycle === undefined) {
-        return `À vontade · ${membership.used} ${membership.used === 1 ? 'uso' : 'usos'} neste mês, contando os já marcados`
-    }
-
-    return `${membership.used} de ${membership.plan.uses_per_cycle} usos do mês, contando os já marcados`
-}
-
 const page = usePage()
+
+function clubUsage(membership) {
+    return usageLabel(membership, Boolean(page.props.tenant?.sells_products))
+}
 const labels = computed(() => page.props.tenant?.labels || {})
 
 const cards = computed(() => [

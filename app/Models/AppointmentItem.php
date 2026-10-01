@@ -17,12 +17,14 @@ class AppointmentItem extends Model
         'name',
         'unit_price',
         'quantity',
+        'club_quantity',
         'total',
     ];
 
     protected $casts = [
         'unit_price' => 'decimal:2',
         'quantity' => 'integer',
+        'club_quantity' => 'integer',
         'total' => 'decimal:2',
     ];
 

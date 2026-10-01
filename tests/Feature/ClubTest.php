@@ -330,7 +330,7 @@ class ClubTest extends TenantTestCase
             ->assertSessionHasErrors('service_ids.0');
     }
 
-    public function test_staff_cannot_open_the_club_and_a_shop_does_not_have_it(): void
+    public function test_staff_cannot_open_the_club_but_a_shop_owner_can(): void
     {
         [$tenant] = $this->salon();
         $staff = User::factory()->staffOf($tenant)->create();
@@ -338,7 +338,7 @@ class ClubTest extends TenantTestCase
         $this->actingAs($staff)->get($this->tenantUrl($tenant, '/painel/clube'))->assertForbidden();
 
         $shop = $this->makeTenant(['slug' => 'doces', 'mode' => TenantMode::Produtos]);
-        $this->actingAs($this->makeOwner($shop))->get($this->tenantUrl($shop, '/painel/clube'))->assertNotFound();
+        $this->actingAs($this->makeOwner($shop))->get($this->tenantUrl($shop, '/painel/clube'))->assertOk();
     }
 
     public function test_a_plan_from_another_business_is_not_reachable(): void

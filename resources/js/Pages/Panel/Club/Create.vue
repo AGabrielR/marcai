@@ -12,6 +12,7 @@ const form = useForm({
     description: '',
     price: null,
     limited: true,
+    includes_delivery: false,
     uses_per_cycle: 4,
     restricted: false,
     weekdays: [],

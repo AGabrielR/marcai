@@ -49,3 +49,14 @@ export function scheduleLabel(weekdays, startsAt, endsAt) {
 
     return text ? text.charAt(0).toUpperCase() + text.slice(1) : null
 }
+
+export function usageLabel(membership, products = false) {
+    const [one, many] = products ? ['item', 'itens'] : ['uso', 'usos']
+    const used = membership?.used ?? 0
+
+    if (membership?.plan?.uses_per_cycle === null || membership?.plan?.uses_per_cycle === undefined) {
+        return `À vontade · ${used} ${used === 1 ? one : many} neste mês, contando os já marcados`
+    }
+
+    return `${used} de ${membership.plan.uses_per_cycle} ${many} do mês, contando os já marcados`
+}

@@ -22,6 +22,10 @@ class FunnelController extends Controller
 
         $source = $this->funnel->normalizeSource($data['origin'] ?? null, $data['referrer'] ?? null);
 
+        if ($request->user()) {
+            return response()->json(['source' => $source]);
+        }
+
         $this->funnel->record(FunnelEvent::fromBrowser($data['event']), $source, $request->session()->getId());
 
         return response()->json(['source' => $source]);

@@ -4,10 +4,11 @@ import { createApp, h } from 'vue'
 import { createInertiaApp } from '@inertiajs/vue3'
 import { initTheme } from './theme'
 import { registerServiceWorker } from './pwa'
-import { attachErrorReporter, installErrorReporter } from './error-reporter'
+import { attachErrorReporter, ignoreBackgroundNetworkFailures, installErrorReporter } from './error-reporter'
 import { startPresence } from './presence'
 
 installErrorReporter()
+ignoreBackgroundNetworkFailures()
 initTheme()
 registerServiceWorker()
 

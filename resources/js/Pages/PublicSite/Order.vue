@@ -1,7 +1,7 @@
 <script setup>
 import PhoneInput from '@/Components/PhoneInput.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { Head, router, useForm } from '@inertiajs/vue3'
+import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
@@ -9,6 +9,7 @@ import { formatMoney as money } from '@/format'
 import { promotionFor, quotePromotion } from '@/promotions'
 import { readableOn } from '@/contrast'
 import ImageLightbox from '@/Components/ImageLightbox.vue'
+import ClubOffer from '@/Components/ClubOffer.vue'
 
 const props = defineProps({
     products: { type: Array, default: () => [] },
@@ -24,7 +25,25 @@ const props = defineProps({
     claimPending: { type: Boolean, default: false },
     promotions: { type: Array, default: () => [] },
     hasCoupons: { type: Boolean, default: false },
+    clubs: { type: Array, default: () => [] },
 })
+
+const clubOffer = ref(null)
+const clubOffered = new Set()
+const businessName = computed(() => usePage().props.tenant?.name || '')
+
+function offerClub(productId) {
+    if (clubOffered.has(productId)) {
+        return
+    }
+
+    const plans = props.clubs.filter((plan) => plan.service_ids.includes(productId))
+
+    if (plans.length) {
+        clubOffered.add(productId)
+        clubOffer.value = plans
+    }
+}
 
 const quote = ref(null)
 const couponInput = ref('')
@@ -184,6 +203,7 @@ function longDate(value) {
 
 function add(product) {
     cart.value = { ...cart.value, [product.id]: (cart.value[product.id] || 0) + 1 }
+    offerClub(product.id)
 }
 
 function remove(product) {
@@ -678,5 +698,6 @@ function submit() {
             </div>
         </template>
         <ImageLightbox :image="zoom" @close="zoom = null" />
+        <ClubOffer :plans="clubOffer" :business-name="businessName" products @close="clubOffer = null" />
     </PublicLayout>
 </template>

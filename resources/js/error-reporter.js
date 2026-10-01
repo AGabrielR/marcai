@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/vue3'
 import { buildReport, reportKey } from './error-scrub'
 
 const ENDPOINT = '/erros-do-navegador'
@@ -64,5 +65,27 @@ export function attachErrorReporter(app) {
     app.config.errorHandler = (error, instance, info) => {
         reportError(error, { name: 'VueError' })
         console.error(error, info)
+    }
+}
+
+function isBackgroundNetworkFailure(error) {
+    try {
+        const headers = error?.config?.headers || {}
+        const partial = Boolean(headers['X-Inertia-Partial-Data'] || headers['x-inertia-partial-data'])
+
+        return error?.name === 'AxiosError' && !error.response && partial
+    } catch {
+        return false
+    }
+}
+
+export function ignoreBackgroundNetworkFailures() {
+    try {
+        router.on('exception', (event) => {
+            if (isBackgroundNetworkFailure(event.detail?.exception)) {
+                event.preventDefault()
+            }
+        })
+    } catch {
     }
 }

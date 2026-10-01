@@ -27,7 +27,9 @@ test.describe('telas publicas', () => {
 
         const hasSlots = async () => /\b\d{2}:\d{2}\b/.test(await page.locator('main').innerText())
 
-        for (let step = 0; step < 6 && !(await hasSlots()); step++) {
+        const settled = () => expect(page.locator('main')).not.toContainText('Carregando', { timeout: 10000 })
+
+        for (let step = 0; step < 6 && (await settled(), !(await hasSlots())); step++) {
             const option = page.locator('main button:not([disabled])').first()
 
             await expect(
@@ -35,9 +37,11 @@ test.describe('telas publicas', () => {
                 `o passo ${step + 1} do assistente nao ofereceu nenhuma opcao`
             ).toBeVisible()
 
+            const before = await page.locator('main').innerText()
+
             await option.click()
+            await expect.poll(() => page.locator('main').innerText(), { timeout: 10000 }).not.toBe(before)
             await page.waitForLoadState('networkidle')
-            await page.waitForTimeout(300)
         }
 
         expect(

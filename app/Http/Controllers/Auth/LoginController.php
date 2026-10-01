@@ -7,6 +7,7 @@ use App\Enums\AccessEvent;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
 use App\Services\AccessLogService;
+use App\Services\FunnelService;
 use App\Support\LoginThrottle;
 use App\Support\Phone;
 use App\Support\TenantContext;
@@ -23,10 +24,15 @@ class LoginController extends Controller
         protected TenantContext $context,
         protected LoginThrottle $throttle,
         protected AccessLogService $access,
+        protected FunnelService $funnel,
     ) {}
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
+        if (! $this->context->has()) {
+            $this->funnel->discountLoginVisit($request->session()->getId());
+        }
+
         return Inertia::render('Auth/Login', [
             'isCentral' => ! $this->context->has(),
         ]);

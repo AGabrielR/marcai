@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Head, Link, router, useForm } from '@inertiajs/vue3'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
@@ -11,6 +11,7 @@ import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import { formatMoney } from '@/format'
+import { usageLabel } from '@/clubSchedule'
 
 const props = defineProps({
     plans: { type: Array, default: () => [] },
@@ -122,12 +123,11 @@ function saveEdit(member) {
     })
 }
 
-function usage(member) {
-    if (member.plan?.uses_per_cycle === null || member.plan?.uses_per_cycle === undefined) {
-        return `À vontade · ${member.used} ${member.used === 1 ? 'uso' : 'usos'} neste mês, contando os já marcados`
-    }
+const page = usePage()
+const visits = computed(() => `${page.props.tenant?.labels?.club?.visit || 'atendimento'}s`)
 
-    return `${member.used} de ${member.plan.uses_per_cycle} usos do mês, contando os já marcados`
+function usage(member) {
+    return usageLabel(member, Boolean(page.props.tenant?.sells_products))
 }
 
 function pay(charge) {
@@ -355,7 +355,7 @@ function charged(charge) {
                                 <InputError :message="editForm.errors.price" />
                             </div>
                             <p class="sm:col-span-2 text-xs text-zinc-500">
-                                O valor novo vale para as próximas mensalidades e atualiza a que está em aberto. Trocar de clube recalcula os próximos atendimentos.
+                                O valor novo vale para as próximas mensalidades e atualiza a que está em aberto. Trocar de clube recalcula os próximos {{ visits }}.
                             </p>
                             <div class="sm:col-span-2 flex gap-2">
                                 <button type="submit" :disabled="editForm.processing" class="px-4 py-2 rounded-full text-xs font-semibold brand-solid disabled:opacity-60">
@@ -380,7 +380,7 @@ function charged(charge) {
                         <button
                             v-if="member.status.value === 1"
                             type="button"
-                            @click="setStatus(member, 2, 'Pausar a assinatura? Os próximos atendimentos voltam a ser cobrados normalmente.')"
+                            @click="setStatus(member, 2, `Pausar a assinatura? Os próximos ${visits} voltam a ser cobrados normalmente.`)"
                             class="px-3 py-2 rounded-xl text-xs font-semibold bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors"
                         >
                             Pausar

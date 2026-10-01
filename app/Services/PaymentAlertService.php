@@ -30,11 +30,11 @@ class PaymentAlertService
             PaymentPending::dispatch(
                 $tenant,
                 $pending->count(),
-                round((float) $pending->sum('price'), 2),
+                round((float) $pending->sum(fn (Appointment $appointment) => $appointment->amountDue()), 2),
                 $pending->take(3)->map(fn (Appointment $appointment) => [
                     'id' => $appointment->id,
                     'customer_name' => $appointment->customer_name,
-                    'price' => $appointment->price,
+                    'price' => $appointment->amountDue(),
                     'scheduled_date' => $appointment->scheduled_date->format('d/m/Y'),
                 ])->values()->all()
             );

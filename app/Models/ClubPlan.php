@@ -20,6 +20,7 @@ class ClubPlan extends Model
         'description',
         'price',
         'uses_per_cycle',
+        'includes_delivery',
         'weekdays',
         'starts_at',
         'ends_at',
@@ -30,6 +31,7 @@ class ClubPlan extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'uses_per_cycle' => 'integer',
+        'includes_delivery' => 'boolean',
         'weekdays' => 'array',
         'active' => 'boolean',
         'sort_order' => 'integer',
@@ -50,10 +52,14 @@ class ClubPlan extends Model
         return $this->uses_per_cycle === null;
     }
 
-    public function usesLabel(): string
+    public function usesLabel(bool $items = false): string
     {
         if ($this->isUnlimited()) {
             return 'À vontade';
+        }
+
+        if ($items) {
+            return $this->uses_per_cycle === 1 ? '1 item por mês' : "{$this->uses_per_cycle} itens por mês";
         }
 
         return $this->uses_per_cycle === 1 ? '1 vez por mês' : "{$this->uses_per_cycle} vezes por mês";

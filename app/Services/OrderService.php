@@ -22,6 +22,7 @@ class OrderService
         protected AvailabilityService $availability,
         protected CustomerService $customers,
         protected PromotionService $promotions,
+        protected ClubService $clubs,
     ) {}
 
     public function resolveItems(Tenant $tenant, array $items): Collection
@@ -175,7 +176,9 @@ class OrderService
                     AppointmentItem::create($item + ['appointment_id' => $order->id]);
                 }
 
-                return $order;
+                $this->clubs->cover($order);
+
+                return $order->refresh();
             });
 
             $this->availability->forgetDate($tenant, $date);

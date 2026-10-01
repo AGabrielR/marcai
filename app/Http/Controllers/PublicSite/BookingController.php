@@ -96,6 +96,7 @@ class BookingController extends Controller
                 'claimPending' => $claimPending,
                 'promotions' => app(\App\Services\PromotionService::class)->publicPromotions($tenant),
                 'hasCoupons' => app(\App\Services\PromotionService::class)->hasCoupons($tenant),
+                'clubs' => app(\App\Services\ClubService::class)->publicPlans($tenant),
             ]);
         }
 
