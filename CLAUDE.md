@@ -1602,8 +1602,11 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   logado e o aparelho da equipe — o cookie `marcai_equipe` (`TeamDevice`, fora da criptografia, domínio
   `.{central_domain}`) é gravado pelo middleware `team.device` em toda tela do admin e do vendedor. A sessão é por host,
   então "logado" sozinho não serviria: o vendedor não está logado no subdomínio da demonstração. Em `localhost` o cookie
-  não atravessa subdomínios e a própria visita conta. Quem abriu sobe na fila de retomada, e o Telegram avisa na primeira
-  abertura (`demoViewedAlerts()`).
+  não atravessa subdomínios e a própria visita conta. **Antes da primeira mensagem (`contacted_at` nulo) nada conta**, nem
+  abertura nem teste: só a equipe tem o link. Em produção, 15 páginas "abriram" em dois blocos de 3 minutos, uma
+  "antes" do envio — era a equipe conferindo os links pelo celular. Quem abriu sobe na fila de retomada, e o Telegram
+  avisa na primeira abertura (`demoViewedAlerts()`), juntando a rodada numa linha só, por dono do contato, e sem "contatos
+  de" quando o dono é o administrador.
 - **Já usa outro sistema** (`uses_other_system`, `current_system`): a primeira mensagem passa a ser a `switch`, que compara
   com a lista `{diferenciais}` (`ProspectService::pitch()`, por modo). A mesma lista aparece na página de demonstração, num
   quadro que o dono abre, com "Quero assim no meu negócio" para o WhatsApp de quem prospectou (`users.phone`, senão

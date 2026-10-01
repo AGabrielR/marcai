@@ -100,6 +100,7 @@ class PlatformDigestService
 
         $known = TelegramNotice::query()->whereIn('key', array_keys($candidates))->pluck('key')->all();
         $messages = $lockouts;
+        $opened = [];
 
         foreach ($candidates as $key => $message) {
             if (in_array($key, $known, true)) {
@@ -107,7 +108,21 @@ class PlatformDigestService
             }
 
             TelegramNotice::query()->create(['key' => $key]);
+
+            if (is_array($message)) {
+                $opened[$message['owner']][] = $message['name'];
+
+                continue;
+            }
+
             $messages[] = $message;
+        }
+
+        foreach ($opened as $owner => $names) {
+            $whose = $owner !== '' ? ' (contatos de '.$owner.')' : '';
+            $messages[] = count($names) === 1
+                ? $names[0].' abriu a página de demonstração'.$whose.'. Bom momento para chamar no WhatsApp.'
+                : 'Abriram a página de demonstração'.$whose.': '.$this->listNames($names).'. Bom momento para chamar no WhatsApp.';
         }
 
         return $messages;
@@ -155,8 +170,10 @@ class PlatformDigestService
             ->get()
             ->filter(fn ($prospect) => $prospect->demo && $prospect->demo->isProspectDemo())
             ->each(function ($prospect) use (&$alerts) {
-                $alerts['demo-viewed:'.$prospect->id] = $prospect->name.' abriu a página de demonstração. Contato de '
-                    .($prospect->user?->name ?? 'alguém da equipe').'. Bom momento para chamar no WhatsApp.';
+                $alerts['demo-viewed:'.$prospect->id] = [
+                    'name' => $prospect->name,
+                    'owner' => $prospect->user && ! $prospect->user->isAdmin() ? $prospect->user->name : '',
+                ];
             });
 
         return $alerts;
@@ -167,14 +184,24 @@ class PlatformDigestService
         $alerts = [];
 
         \App\Models\Prospect::query()
-            ->with(['user', 'demo' => fn ($query) => $query->withCount('appointments')])
-            ->whereNotNull('demo_tenant_id')
+            ->with(['user', 'demo'])
+            ->whereNotNull('tested_at')
+            ->whereNotNull('contacted_at')
             ->get()
-            ->filter(fn ($prospect) => $prospect->demo && $prospect->demo->isProspectDemo() && $prospect->demo->appointments_count > 0)
+            ->filter(fn ($prospect) => $prospect->demo && $prospect->demo->isProspectDemo())
             ->each(function ($prospect) use (&$alerts) {
+                $count = Appointment::query()->withoutGlobalScope('tenant')
+                    ->where('tenant_id', $prospect->demo->id)
+                    ->where('created_at', '>=', $prospect->contacted_at)
+                    ->count();
+
+                if ($count === 0) {
+                    return;
+                }
+
                 $alerts['demo-tested:'.$prospect->demo->id] = 'Alguém testou a página de demonstração de '.$prospect->name
-                    .' ('.$prospect->demo->appointments_count.' '.($prospect->demo->appointments_count === 1 ? 'agendamento ou pedido' : 'agendamentos ou pedidos').').'
-                    .' Contato de '.($prospect->user?->name ?? 'alguém da equipe').'. Bom momento para chamar no WhatsApp.';
+                    .' ('.$count.' '.($count === 1 ? 'agendamento ou pedido' : 'agendamentos ou pedidos').').'
+                    .($prospect->user && ! $prospect->user->isAdmin() ? ' Contato de '.$prospect->user->name.'.' : '').' Bom momento para chamar no WhatsApp.';
             });
 
         return $alerts;
@@ -222,6 +249,13 @@ class PlatformDigestService
             });
 
         return $alerts;
+    }
+
+    protected function listNames(array $names): string
+    {
+        $last = array_pop($names);
+
+        return $names === [] ? $last : implode(', ', $names).' e '.$last;
     }
 
     protected function money(float $value): string
