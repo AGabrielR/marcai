@@ -74,13 +74,13 @@ test.describe('acessos', () => {
 
         const owner = await browser.newContext()
         const ownerPage = await owner.newPage()
-        await signIn(ownerPage, tenant('barbearia'), 'barbearia@agenda.local')
+        await signIn(ownerPage, tenant('personal'), 'personal@agenda.local')
         const tab = `fumaca${Date.now()}`
-        await ownerPage.request.post(tenant('barbearia', '/presenca'), { data: { tab, path: '/painel/dashboard' } })
+        await ownerPage.request.post(tenant('personal', '/presenca'), { data: { tab, path: '/painel/dashboard' } })
 
         await expect(indicator).toHaveText(String(before + 1), { timeout: 15000 })
 
-        await ownerPage.request.post(tenant('barbearia', '/presenca/sair'), { form: { tab } })
+        await ownerPage.request.post(tenant('personal', '/presenca/sair'), { form: { tab } })
         await expect(indicator).toHaveText(String(before), { timeout: 15000 })
         await owner.close()
 

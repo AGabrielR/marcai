@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingChannel;
 use App\Enums\AppointmentStatus;
 use App\Enums\FulfillmentType;
 use App\Events\AppointmentCreated;
@@ -166,6 +167,7 @@ class OrderService
                     'promotion_id' => $deal ? $deal['promotion']->id : null,
                     'discount' => $deal['discount'] ?? null,
                     'status' => $fromPanel ? AppointmentStatus::Confirmado : AppointmentStatus::Pendente,
+                    'channel' => $fromPanel ? BookingChannel::Painel : BookingChannel::Site,
                     'notes' => $data['notes'] ?? null,
                     'fulfillment' => $fulfillment,
                     'delivery_address' => $fulfillment->requiresAddress() ? $data['delivery_address'] : null,

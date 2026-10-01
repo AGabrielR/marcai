@@ -6,6 +6,8 @@ import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { readableOn } from '@/contrast'
+import OnboardingSteps from './Partials/OnboardingSteps.vue'
+import WeekSummary from './Partials/WeekSummary.vue'
 
 const props = defineProps({
     agenda: { type: Object, required: true },
@@ -16,6 +18,8 @@ const props = defineProps({
     selectedLocation: { type: Number, default: null },
     professionals: { type: Array, default: () => [] },
     selectedProfessional: { type: Number, default: null },
+    onboarding: { type: Object, default: null },
+    weekSummary: { type: Object, default: null },
 })
 
 const page = usePage()
@@ -104,12 +108,16 @@ function updateStatus(appointment, status) {
             </div>
         </template>
 
+        <OnboardingSteps v-if="onboarding" :onboarding="onboarding" />
+
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <div v-for="card in cards" :key="card.label" class="surface-row px-4 sm:px-5 py-4">
                 <p class="text-xl sm:text-2xl font-bold text-zinc-800">{{ card.value }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">{{ card.label }}</p>
             </div>
         </div>
+
+        <WeekSummary v-if="weekSummary" :summary="weekSummary" />
 
         <HorizontalScroll v-if="professionals.length" class="mb-4" inner-class="flex gap-2 pb-1">
             <button

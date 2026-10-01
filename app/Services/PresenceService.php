@@ -47,6 +47,7 @@ class PresenceService
         '/painel/relatorios' => 'Relatórios',
         '/painel/avaliacoes' => 'Avaliações',
         '/painel/configuracoes' => 'Configurações',
+        '/painel/divulgar' => 'Divulgar',
         '/painel/minha-conta' => 'Minha conta',
         '/login' => 'Tela de entrada',
         '/termos' => 'Termos de uso',

@@ -45,6 +45,8 @@ class Tenant extends Model
     protected $casts = [
         'active' => 'boolean',
         'is_demo' => 'boolean',
+        'link_shared_at' => 'datetime',
+        'onboarding_dismissed_at' => 'datetime',
         'slot_interval_minutes' => 'integer',
         'min_notice_minutes' => 'integer',
         'max_advance_days' => 'integer',

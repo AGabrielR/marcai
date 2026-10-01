@@ -7,7 +7,9 @@ use App\Models\Location;
 use App\Models\Professional;
 use App\Services\AppointmentService;
 use App\Services\LocationService;
+use App\Services\OnboardingService;
 use App\Services\ProfessionalService;
+use App\Services\ReportService;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -21,6 +23,8 @@ class DashboardController extends Controller
         protected AppointmentService $appointments,
         protected LocationService $locations,
         protected ProfessionalService $professionals,
+        protected OnboardingService $onboarding,
+        protected ReportService $reports,
     ) {}
 
     public function index(Request $request): Response
@@ -73,6 +77,8 @@ class DashboardController extends Controller
             'selectedProfessional' => $professional?->id,
             'agenda' => $this->appointments->agendaForDate($tenant, $day->toDateString(), $location, $professional),
             'metrics' => $this->appointments->metrics($tenant, $scope),
+            'onboarding' => fn () => $request->user()->isStaff() ? null : $this->onboarding->forPanel($tenant, $request->user()),
+            'weekSummary' => fn () => $request->user()->isStaff() ? null : $this->reports->weekSummary($tenant),
             'navigation' => [
                 'current' => $day->toDateString(),
                 'previous' => $day->subDay()->toDateString(),

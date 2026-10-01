@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingChannel;
 use App\Enums\AppointmentStatus;
 use App\Events\AppointmentCreated;
 use App\Models\Appointment;
@@ -134,6 +135,7 @@ class AppointmentService
                 'slots' => $service->slots,
                 'price' => $service->price,
                 'status' => AppointmentStatus::Pendente,
+                'channel' => BookingChannel::Site,
                 'notes' => $data['notes'] ?? null,
             ])), fn (Appointment $created) => $this->clubs->cover($created)));
 
