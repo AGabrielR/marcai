@@ -62,6 +62,36 @@ test.describe('acessos', () => {
         await visitor.post(tenant('barbearia', '/presenca/sair'), { form: { tab } })
         await visitor.dispose()
     })
+
+    test('o contador de online no topo muda sozinho e leva para Acessos', async ({ page, browser }) => {
+        await signIn(page, central(), 'admin@agenda.local')
+        await page.goto(central('/admin/dashboard'), { waitUntil: 'networkidle' })
+
+        const indicator = page.locator('[data-online-indicator]')
+        await expect(indicator).toBeVisible()
+        const before = Number(await indicator.innerText())
+
+        const owner = await browser.newContext()
+        const ownerPage = await owner.newPage()
+        await signIn(ownerPage, tenant('barbearia'), 'barbearia@agenda.local')
+        const tab = `fumaca${Date.now()}`
+        await ownerPage.request.post(tenant('barbearia', '/presenca'), { data: { tab, path: '/painel/dashboard' } })
+
+        await expect(indicator).toHaveText(String(before + 1), { timeout: 15000 })
+
+        await ownerPage.request.post(tenant('barbearia', '/presenca/sair'), { form: { tab } })
+        await expect(indicator).toHaveText(String(before), { timeout: 15000 })
+        await owner.close()
+
+        await indicator.click()
+        await expect(page).toHaveURL(/\/admin\/acessos/)
+    })
+
+    test('o vendedor nao ve o contador de online', async ({ page }) => {
+        await signIn(page, central(), 'vendedor@agenda.local')
+        await page.goto(central('/admin/tenants'), { waitUntil: 'networkidle' })
+        await expect(page.locator('[data-online-indicator]')).toHaveCount(0)
+    })
 })
 
 test.describe('saude do sistema', () => {

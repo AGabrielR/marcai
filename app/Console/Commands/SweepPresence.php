@@ -14,7 +14,7 @@ class SweepPresence extends Command
     public function handle(PresenceService $presence): int
     {
         $presence->sweep();
-        $online = $presence->snapshot()['totals'];
+        $online = $presence->totals();
 
         $this->line("Online agora: {$online['users']} com login e {$online['visitors']} visitante(s).");
 

@@ -13,6 +13,8 @@ class PresenceChanged implements ShouldBroadcast
 
     public const CHANNEL = 'platform.presence';
 
+    public function __construct(public array $totals = ['users' => 0, 'visitors' => 0]) {}
+
     public function broadcastOn(): array
     {
         return [new PrivateChannel(self::CHANNEL)];
@@ -25,6 +27,10 @@ class PresenceChanged implements ShouldBroadcast
 
     public function broadcastWith(): array
     {
-        return ['at' => now()->timestamp];
+        return [
+            'at' => now()->timestamp,
+            'users' => (int) ($this->totals['users'] ?? 0),
+            'visitors' => (int) ($this->totals['visitors'] ?? 0),
+        ];
     }
 }
