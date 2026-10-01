@@ -28,11 +28,17 @@ const total = computed(() => items.value.length)
 const todayCount = computed(() => props.sentToday + sent.value)
 
 watch(() => props.queue, (queue) => {
+    const currentId = current.value?.id
     items.value = [...queue]
-    index.value = 0
+    const position = items.value.findIndex((item) => item.id === currentId)
+    index.value = position >= 0 ? position : 0
 })
 
-watch(current, (item) => {
+watch(current, (item, previous) => {
+    if (item && previous && item.id === previous.id) {
+        return
+    }
+
     text.value = item?.message || ''
     copied.value = false
     error.value = ''

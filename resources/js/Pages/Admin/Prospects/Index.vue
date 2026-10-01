@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
 import axios from 'axios'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
@@ -58,6 +58,33 @@ const tabs = computed(() => [
     ...props.statuses.map((item) => ({ value: String(item.value), label: item.label })),
     { value: 'todos', label: 'Todos' },
 ])
+
+const REFRESH_EVERY = 60000
+let refreshTimer = null
+
+function refresh() {
+    if (dialog.value || document.visibilityState !== 'visible') {
+        return
+    }
+
+    router.reload({ only: ['prospects', 'queue', 'metrics'], preserveScroll: true })
+}
+
+function onVisible() {
+    if (document.visibilityState === 'visible') {
+        refresh()
+    }
+}
+
+onMounted(() => {
+    refreshTimer = setInterval(refresh, REFRESH_EVERY)
+    document.addEventListener('visibilitychange', onVisible)
+})
+
+onBeforeUnmount(() => {
+    clearInterval(refreshTimer)
+    document.removeEventListener('visibilitychange', onVisible)
+})
 
 function open(name, prospect = null) {
     selected.value = prospect
@@ -311,8 +338,12 @@ function contactUrl(prospect) {
                         v-if="prospect.status !== 5"
                         type="button"
                         @click="open('convert', prospect)"
-                        class="px-3 py-2 rounded-xl text-xs font-semibold text-green-700 hover:bg-green-50"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white"
+                        data-convert
                     >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                        </svg>
                         Virou cliente
                     </button>
                     <div class="flex items-center gap-1 ml-auto">

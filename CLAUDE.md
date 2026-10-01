@@ -1618,6 +1618,9 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   entrando em qualquer cliente). A página de demonstração ganha um dono provisório na primeira entrada
   (`ensureDemoOwner()`, sem e-mail nem telefone, senha aleatória); o "Virou cliente" e a edição do cliente trocam esse
   dono pelo de verdade (`syncOwner()` atualiza o primeiro dono). Sair do painel de uma demonstração volta para a Prospecção.
+- **A lista se atualiza sozinha** a cada 60 s e ao voltar para a aba (`router.reload` de `prospects`, `queue` e `metrics`),
+  só com a aba visível e sem janela aberta. A fila de envio mantém o contato da vez e o texto que a pessoa estava
+  editando quando a lista chega de novo — sem isso, a atualização apagaria a mensagem no meio da edição.
 - **Testou a página** (`ProspectStatus::Testou`): o listener `MarkProspectTested` (de `AppointmentCreated`, que só sai do
   site) grava `tested_at` e, se o contato estava em Para contatar, Mensagem enviada ou Testou, muda para Testou e põe na
   fila do dia, em primeiro lugar, com a mensagem `tested` (`{teste}` = o último agendamento ou pedido). Enviar tira da fila
