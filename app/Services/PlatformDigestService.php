@@ -88,6 +88,7 @@ class PlatformDigestService
             ...$this->idleAlerts(),
             ...$this->demoTestedAlerts(),
             ...$this->demoViewedAlerts(),
+            ...$this->payoutAlerts(),
         ];
 
         if (! TelegramNotice::query()->exists()) {
@@ -158,6 +159,13 @@ class PlatformDigestService
             });
 
         return $alerts;
+    }
+
+    protected function payoutAlerts(): array
+    {
+        $reminder = app(PayoutService::class)->reminder();
+
+        return $reminder ? [$reminder['key'] => $reminder['message']] : [];
     }
 
     protected function demoViewedAlerts(): array

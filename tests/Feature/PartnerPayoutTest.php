@@ -1,0 +1,167 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\BillingCycle;
+use App\Enums\SubscriptionStatus;
+use App\Enums\UserRole;
+use App\Models\Partner;
+use App\Models\PartnerPayout;
+use App\Models\Plan;
+use App\Models\Subscription;
+use App\Models\TelegramNotice;
+use App\Models\User;
+use App\Services\PayoutService;
+use App\Services\PlatformDigestService;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
+use Tests\TenantTestCase;
+
+class PartnerPayoutTest extends TenantTestCase
+{
+    use RefreshDatabase;
+
+    protected Partner $partner;
+
+    protected User $seller;
+
+    protected User $admin;
+
+    protected Plan $plan;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->partner = Partner::create(['name' => 'Camila Ferraz', 'active' => true, 'pix_key' => 'camila@pix.com', 'pix_name' => 'Camila F']);
+        $this->seller = User::factory()->create(['role' => UserRole::Vendedor, 'partner_id' => $this->partner->id, 'tenant_id' => null, 'active' => true]);
+        $this->admin = User::factory()->create(['role' => UserRole::Admin, 'tenant_id' => null, 'active' => true]);
+        $this->plan = Plan::create(['name' => 'Essencial', 'slug' => 'essencial', 'price' => 59, 'commission' => 20, 'active' => true]);
+    }
+
+    protected function client(string $slug, BillingCycle $cycle, string $startedOn, SubscriptionStatus $status = SubscriptionStatus::Ativa): Subscription
+    {
+        $tenant = $this->makeTenant(['slug' => $slug, 'name' => ucfirst($slug)]);
+
+        return Subscription::create([
+            'tenant_id' => $tenant->id,
+            'plan_id' => $this->plan->id,
+            'partner_id' => $this->partner->id,
+            'status' => $status,
+            'cycle' => $cycle,
+            'price' => $cycle->monthlyFromPlan(59),
+            'commission' => 0,
+            'started_on' => $startedOn,
+        ]);
+    }
+
+    public function test_monthly_clients_pay_every_month_and_annual_clients_pay_the_whole_year_in_their_month(): void
+    {
+        $this->client('mensal', BillingCycle::Mensal, '2026-08-15');
+        $this->client('anual', BillingCycle::Anual, '2026-09-03');
+        $this->client('caloteiro', BillingCycle::Mensal, '2026-08-01', SubscriptionStatus::Inadimplente);
+        $this->client('futuro', BillingCycle::Mensal, '2026-10-05');
+
+        $service = app(PayoutService::class);
+
+        $september = $service->generate(CarbonImmutable::parse('2026-09-01'))->first();
+        $this->assertSame(11.8 + 118.0, (float) $september->amount);
+        $this->assertCount(2, $september->details);
+
+        $october = $service->generate(CarbonImmutable::parse('2026-10-01'))->first();
+        $this->assertSame(round(59 * 0.2 * 2, 2), (float) $october->amount);
+    }
+
+    public function test_a_paid_payout_is_frozen_and_only_the_admin_marks_it(): void
+    {
+        $this->client('mensal', BillingCycle::Mensal, '2026-08-15');
+        $service = app(PayoutService::class);
+        $payout = $service->generate(CarbonImmutable::parse('2026-09-01'))->first();
+
+        $this->actingAs($this->seller)->post("http://localhost/admin/financeiro/repasses/{$payout->id}/pago")->assertForbidden();
+        $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/repasses/{$payout->id}/pago")->assertRedirect();
+        $this->assertNotNull($payout->fresh()->paid_at);
+
+        $this->client('outro', BillingCycle::Mensal, '2026-08-20');
+        $service->generate(CarbonImmutable::parse('2026-09-01'));
+        $this->assertSame(11.8, (float) $payout->fresh()->amount);
+    }
+
+    public function test_the_telegram_reminds_once_from_the_tenth_and_lists_who_has_no_pix(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-09 12:00:00'));
+        TelegramNotice::query()->create(['key' => 'ligado']);
+        $this->client('mensal', BillingCycle::Mensal, '2026-08-15');
+        $digest = app(PlatformDigestService::class);
+
+        $this->assertSame([], array_values(array_filter($digest->alerts(), fn ($line) => str_contains($line, 'vendedores'))));
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-10 08:00:00'));
+        $this->partner->update(['pix_key' => null]);
+        $alerts = array_values(array_filter($digest->alerts(), fn ($line) => str_contains($line, 'vendedores')));
+
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('comissões de setembro de 2026', $alerts[0]);
+        $this->assertStringContainsString('Camila Ferraz R$ 11,80 (sem chave Pix cadastrada)', $alerts[0]);
+        $this->assertSame([], array_values(array_filter($digest->alerts(), fn ($line) => str_contains($line, 'vendedores'))));
+    }
+
+    public function test_the_seller_saves_the_pix_key_and_sees_the_payouts_but_never_the_admin_list(): void
+    {
+        $this->client('mensal', BillingCycle::Mensal, '2026-08-15');
+        app(PayoutService::class)->generate(CarbonImmutable::parse('2026-09-01'));
+
+        $this->actingAs($this->seller)->put('http://localhost/admin/minha-conta/pix', ['pix_key' => '67999990000', 'pix_name' => 'Camila'])->assertRedirect();
+        $this->assertSame('67999990000', $this->partner->fresh()->pix_key);
+
+        $this->actingAs($this->admin)->put('http://localhost/admin/minha-conta/pix', ['pix_key' => 'x'])->assertForbidden();
+
+        $this->actingAs($this->seller)->get('http://localhost/admin/minhas-vendas')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('partner.has_pix', true)
+                ->has('payouts', 1)
+                ->where('payouts.0.amount', 11.8)
+                ->where('payouts.0.partner.pix_key', null));
+
+        $this->actingAs($this->seller)->get('http://localhost/admin/financeiro')->assertForbidden();
+    }
+
+    public function test_the_admin_attaches_the_pix_of_each_plan_and_charges_the_owner(): void
+    {
+        Storage::fake('public');
+        $subscription = $this->client('cobrado', BillingCycle::Anual, '2026-09-03');
+        $this->makeOwner($subscription->tenant, ['phone' => '(67) 99888-7766', 'name' => 'Rosa Lima']);
+
+        $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", [
+            'pix_annual_code' => '00020126ANUAL',
+            'annual_qr' => UploadedFile::fake()->image('qr.png'),
+        ])->assertRedirect();
+
+        $this->plan->refresh();
+        Storage::disk('public')->assertExists($this->plan->pix_annual_qr);
+
+        $this->actingAs($this->admin)->get('http://localhost/admin/financeiro')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('plans.0.pix.annual.code', '00020126ANUAL')
+                ->where('plans.0.pix.annual.qr_url', '/storage/'.$this->plan->pix_annual_qr)
+                ->where('plans.0.pix.monthly.code', null)
+                ->where('tenants.0.owner.whatsapp', '5567998887766')
+                ->where('tenants.0.subscription.cycle_value', BillingCycle::Anual->value)
+                ->where('tenants.0.subscription.charge', 590)
+                ->has('payouts'));
+
+        $old = $this->plan->pix_annual_qr;
+        $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", [
+            'pix_annual_code' => '00020126ANUAL',
+            'remove_annual_qr' => true,
+        ])->assertRedirect();
+
+        Storage::disk('public')->assertMissing($old);
+        $this->assertNull($this->plan->fresh()->pix_annual_qr);
+
+        $this->actingAs($this->seller)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", ['pix_annual_code' => 'x'])->assertForbidden();
+    }
+}

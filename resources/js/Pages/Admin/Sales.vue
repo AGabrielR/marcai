@@ -12,6 +12,7 @@ defineProps({
     tiers: { type: Array, default: () => [] },
     totals: { type: Object, required: true },
     clients: { type: Array, default: () => [] },
+    payouts: { type: Array, default: () => [] },
 })
 </script>
 
@@ -19,6 +20,12 @@ defineProps({
     <Head title="Minhas vendas" />
 
     <AdminLayout title="Minhas vendas" :subtitle="`Carteira de ${partner.name}`">
+        <div v-if="!partner.has_pix" class="mb-6 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-800" data-missing-pix>
+            Cadastre a sua chave Pix em
+            <Link href="/admin/minha-conta" class="font-semibold underline underline-offset-2">Minha conta</Link>
+            para receber as comissões.
+        </div>
+
         <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
             <MetricCard label="Clientes ativos" :value="totals.clients" />
             <MetricCard label="Mensalidade da carteira" :value="money(totals.mrr)" />
@@ -91,5 +98,21 @@ defineProps({
                 </Link>
             </template>
         </EmptyState>
+        <section class="surface p-5 sm:p-6 mt-6" data-payouts>
+            <h2 class="text-sm font-bold text-zinc-800 mb-1">Seus repasses</h2>
+            <p class="text-xs text-zinc-500 mb-4">
+                A comissão de cada mês é paga no dia 10 do mês seguinte, por Pix. No plano anual, a comissão do ano inteiro
+                entra de uma vez, no mês em que o cliente paga.
+            </p>
+
+            <div v-if="payouts.length" class="space-y-2">
+                <div v-for="payout in payouts" :key="payout.id" class="surface-quiet rounded-2xl px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+                    <p class="font-semibold text-zinc-800 min-w-0 break-words">{{ payout.period_label.charAt(0).toUpperCase() + payout.period_label.slice(1) }}</p>
+                    <p class="text-sm font-bold text-zinc-800">{{ money(payout.amount) }}</p>
+                    <StatusBadge :label="payout.paid ? `Pago em ${payout.paid_at}` : `A receber em ${payout.due_on}`" :color="payout.paid ? 'green' : 'amber'" />
+                </div>
+            </div>
+            <p v-else class="text-sm text-zinc-500">Nenhum repasse ainda. Ele aparece aqui quando um cliente seu estiver ativo.</p>
+        </section>
     </AdminLayout>
 </template>

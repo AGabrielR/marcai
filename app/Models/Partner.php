@@ -11,13 +11,18 @@ class Partner extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['name', 'email', 'phone', 'document', 'active'];
+    protected $fillable = ['name', 'email', 'phone', 'document', 'active', 'pix_key', 'pix_name'];
 
     protected $casts = ['active' => 'boolean'];
 
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    public function payouts(): HasMany
+    {
+        return $this->hasMany(PartnerPayout::class);
     }
 
     public function scopeActive($query)

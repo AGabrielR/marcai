@@ -132,6 +132,8 @@ Route::middleware(['central', 'auth', 'admin', 'team.device'])->prefix('admin')-
     Route::post('/financeiro/planos', [BillingController::class, 'storePlan'])->name('billing.plans.store');
     Route::put('/financeiro/planos/{plan}', [BillingController::class, 'updatePlan'])->name('billing.plans.update');
     Route::delete('/financeiro/planos/{plan}', [BillingController::class, 'destroyPlan'])->name('billing.plans.destroy');
+    Route::post('/financeiro/planos/{plan}/pix', [BillingController::class, 'updatePlanPix'])->name('billing.plans.pix');
+    Route::post('/financeiro/repasses/{payout}/pago', [BillingController::class, 'markPayoutPaid'])->whereNumber('payout')->name('billing.payouts.paid');
     Route::post('/financeiro/parceiros', [BillingController::class, 'storePartner'])->name('billing.partners.store');
     Route::put('/financeiro/parceiros/{partner}', [BillingController::class, 'updatePartner'])->name('billing.partners.update');
     Route::delete('/financeiro/parceiros/{partner}', [BillingController::class, 'destroyPartner'])->name('billing.partners.destroy');
@@ -167,7 +169,8 @@ Route::middleware(['central', 'auth', 'sales', 'team.device'])->prefix('admin')-
     Route::post('/prospeccao/{prospect}/agenda', [ProspectController::class, 'agenda'])->whereNumber('prospect')->name('prospects.agenda');
     Route::post('/prospeccao/{prospect}/converter', [ProspectController::class, 'convert'])->whereNumber('prospect')->name('prospects.convert');
 
-    Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');
+    Route::get('/minha-conta', [\App\Http\Controllers\Admin\AccountController::class, 'edit'])->name('account');
+    Route::put('/minha-conta/pix', [\App\Http\Controllers\Admin\AccountController::class, 'updatePix'])->name('account.pix');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
 
     Route::resource('tenants', TenantController::class)->except(['show'])->parameters(['tenants' => 'tenant']);

@@ -36,6 +36,7 @@ class BillingController extends Controller
                 ->map(fn ($item) => $this->changes->describe($item))
                 ->values(),
             'summary' => $this->billing->summary(),
+            'payouts' => app(\App\Services\PayoutService::class)->forAdmin(),
             'tenants' => $this->billing->byTenant(),
             'centralUrl' => rtrim(config('app.url'), '/'),
             'partners' => $this->billing->byPartner(),
@@ -52,6 +53,12 @@ class BillingController extends Controller
                 'sort_order' => $plan->sort_order,
                 'active' => $plan->active,
                 'subscribers' => $plan->subscriptions()->count(),
+                'annual_monthly' => \App\Enums\BillingCycle::Anual->monthlyFromPlan((float) $plan->price),
+                'annual_total' => round((float) $plan->price * \App\Enums\BillingCycle::ANNUAL_MONTHS_PAID),
+                'pix' => [
+                    'monthly' => $plan->pixFor(\App\Enums\BillingCycle::Mensal),
+                    'annual' => $plan->pixFor(\App\Enums\BillingCycle::Anual),
+                ],
             ]),
             'costs' => PlatformCost::orderBy('name')->get()->map(fn (PlatformCost $cost) => [
                 'id' => $cost->id,
@@ -92,6 +99,21 @@ class BillingController extends Controller
         $plan->update($request->validated());
 
         return back()->with('success', 'Plano atualizado.');
+    }
+
+    public function updatePlanPix(\App\Http\Requests\Billing\UpdatePlanPixRequest $request, Plan $plan): RedirectResponse
+    {
+        $this->billing->updatePlanPix($plan, $request->validated(), $request->file('monthly_qr'), $request->file('annual_qr'));
+
+        return back()->with('success', 'Pix de cobrança do plano salvo.');
+    }
+
+    public function markPayoutPaid(int $payout): RedirectResponse
+    {
+        $service = app(\App\Services\PayoutService::class);
+        $service->markPaid($service->findOrFail($payout), \Illuminate\Support\Facades\Auth::user());
+
+        return back()->with('success', 'Repasse marcado como pago.');
     }
 
     public function destroyPlan(Plan $plan): RedirectResponse

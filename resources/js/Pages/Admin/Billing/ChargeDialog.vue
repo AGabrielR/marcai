@@ -1,0 +1,99 @@
+<script setup>
+import { computed, ref } from 'vue'
+import { usePage } from '@inertiajs/vue3'
+import Dialog from '@/Pages/Admin/Prospects/Partials/Dialog.vue'
+import { formatMoney as money } from '@/format'
+
+const props = defineProps({
+    tenant: { type: Object, required: true },
+    plans: { type: Array, default: () => [] },
+})
+
+defineEmits(['close'])
+
+const page = usePage()
+const copied = ref(false)
+
+const subscription = computed(() => props.tenant.subscription)
+const annual = computed(() => subscription.value?.cycle_value === 2)
+const plan = computed(() => props.plans.find((item) => item.id === subscription.value?.plan_id) || null)
+const pix = computed(() => plan.value?.pix?.[annual.value ? 'annual' : 'monthly'] || null)
+const amount = computed(() => subscription.value?.charge ?? 0)
+const tableAmount = computed(() => (plan.value ? (annual.value ? plan.value.annual_total : plan.value.price) : null))
+const differs = computed(() => tableAmount.value !== null && Math.abs(tableAmount.value - amount.value) >= 0.01)
+const myName = computed(() => (page.props.auth?.user?.name || '').split(' ')[0])
+
+const message = computed(() => {
+    const greeting = props.tenant.owner?.name ? `Olá, ${props.tenant.owner.name.split(' ')[0]}!` : 'Olá!'
+    const lines = [
+        `${greeting} Aqui é ${myName.value}, do Marcaí.`,
+        '',
+        `Segue o Pix da sua assinatura (${subscription.value?.plan || 'plano'}, ${annual.value ? 'anual' : 'mensal'}): ${money(amount.value)}.`,
+    ]
+
+    if (pix.value?.code) {
+        lines.push('', 'Pix copia e cola:', pix.value.code)
+    }
+
+    lines.push('', 'Qualquer dúvida, é só me chamar.')
+
+    return lines.join('\n')
+})
+
+const whatsappUrl = computed(() => (props.tenant.owner?.whatsapp
+    ? `https://wa.me/${props.tenant.owner.whatsapp}?text=${encodeURIComponent(message.value)}`
+    : null))
+
+async function copyCode() {
+    try {
+        await navigator.clipboard.writeText(pix.value.code)
+        copied.value = true
+        setTimeout(() => {
+            copied.value = false
+        }, 2500)
+    } catch {
+        copied.value = false
+    }
+}
+</script>
+
+<template>
+    <Dialog :title="`Cobrar ${tenant.name}`" :subtitle="`${subscription?.plan || 'Sem plano'} · ${annual ? 'anual' : 'mensal'} · ${money(amount)}`" @close="$emit('close')">
+        <div class="space-y-4" data-charge>
+            <p v-if="!pix?.code && !pix?.qr_url" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                Este plano ainda não tem Pix de cobrança {{ annual ? 'anual' : 'mensal' }}. Cadastre em Planos → Pix de cobrança.
+            </p>
+
+            <p v-if="differs && (pix?.code || pix?.qr_url)" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                O Pix do plano é de {{ money(tableAmount) }}, mas este cliente paga {{ money(amount) }}. Confira o valor antes de enviar.
+            </p>
+
+            <img v-if="pix?.qr_url" :src="pix.qr_url" alt="QR code do Pix" class="w-48 h-48 mx-auto rounded-2xl bg-white object-contain" />
+
+            <div v-if="pix?.code" class="rounded-xl bg-zinc-50 px-4 py-3">
+                <p class="text-xs font-semibold text-zinc-500 mb-1">Pix copia e cola</p>
+                <p class="font-mono text-xs text-zinc-700 break-all">{{ pix.code }}</p>
+            </div>
+
+            <div class="flex flex-wrap gap-2">
+                <a
+                    v-if="whatsappUrl"
+                    :href="whatsappUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white"
+                >
+                    Enviar no WhatsApp
+                </a>
+                <button v-if="pix?.code" type="button" @click="copyCode" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
+                    {{ copied ? 'Copiado!' : 'Copiar copia e cola' }}
+                </button>
+                <a v-if="pix?.qr_url" :href="pix.qr_url" download class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
+                    Baixar QR code
+                </a>
+            </div>
+            <p v-if="!whatsappUrl" class="text-xs text-zinc-500">O dono deste negócio não tem telefone cadastrado.</p>
+            <p v-else class="text-xs text-zinc-500">O WhatsApp abre com a mensagem e o copia e cola. A imagem do QR, se quiser mandar também, baixe e anexe na conversa.</p>
+        </div>
+    </Dialog>
+</template>

@@ -134,8 +134,11 @@ class BillingService
                     'primary_color' => $tenant->primary_color,
                     'logo_url' => $tenant->logo_url,
                     'url' => $tenant->url,
+                    'owner' => $this->ownerContact($tenant),
                     'subscription' => $subscription ? [
                         'id' => $subscription->id,
+                        'plan_id' => $subscription->plan_id,
+                        'cycle_value' => ($subscription->cycle ?? \App\Enums\BillingCycle::Mensal)->value,
                         'plan' => $subscription->plan?->name,
                         'partner' => $subscription->partner?->name,
                         'price' => (float) $subscription->price,
@@ -156,6 +159,42 @@ class BillingService
             ->all();
     }
 
+    protected function ownerContact(Tenant $tenant): array
+    {
+        $owner = $tenant->users()->where('role', \App\Enums\UserRole::Cliente->value)->where('active', true)->orderBy('id')->first();
+
+        return [
+            'name' => $owner?->name,
+            'whatsapp' => \App\Support\WhatsAppMessage::normalizePhone($owner?->phone ?: $tenant->phone),
+        ];
+    }
+
+    public function updatePlanPix(Plan $plan, array $data, ?\Illuminate\Http\UploadedFile $monthlyQr, ?\Illuminate\Http\UploadedFile $annualQr): Plan
+    {
+        $payload = [
+            'pix_monthly_code' => filled($data['pix_monthly_code'] ?? null) ? trim($data['pix_monthly_code']) : null,
+            'pix_annual_code' => filled($data['pix_annual_code'] ?? null) ? trim($data['pix_annual_code']) : null,
+        ];
+
+        foreach (['monthly' => $monthlyQr, 'annual' => $annualQr] as $cycle => $file) {
+            $column = "pix_{$cycle}_qr";
+            $remove = (bool) ($data["remove_{$cycle}_qr"] ?? false);
+
+            if (($file || $remove) && $plan->{$column}) {
+                \Illuminate\Support\Facades\Storage::disk('public')->delete($plan->{$column});
+                $payload[$column] = null;
+            }
+
+            if ($file) {
+                $payload[$column] = $file->store('plans', 'public');
+            }
+        }
+
+        $plan->update($payload);
+
+        return $plan->refresh();
+    }
+
     public function byPartner(): array
     {
         return Partner::query()
@@ -170,6 +209,9 @@ class BillingService
                     'name' => $partner->name,
                     'email' => $partner->email,
                     'phone' => $partner->phone,
+                    'document' => $partner->document,
+                    'pix_key' => $partner->pix_key,
+                    'pix_name' => $partner->pix_name,
                     'active' => $partner->active,
                     'clients' => $billable->count(),
                     'mrr' => round((float) $billable->sum('price'), 2),
