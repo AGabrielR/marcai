@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ImpersonationController;
 use App\Http\Controllers\Admin\BillingController;
 use App\Http\Controllers\Admin\ReportController as AdminReportController;
 use App\Http\Controllers\Admin\SalesController;
+use App\Http\Controllers\Admin\ProspectController;
 use App\Http\Controllers\Admin\TenantController;
 use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\AppManifestController;
@@ -152,6 +153,18 @@ Route::middleware(['central', 'auth', 'sales'])->prefix('admin')->name('admin.')
     Route::get('/avisos/{announcement}', [SellerInboxController::class, 'open'])->whereNumber('announcement')->name('seller.announcements.open');
     Route::post('/avisos/{announcement}/lido', [SellerInboxController::class, 'read'])->whereNumber('announcement')->name('seller.announcements.read');
     Route::get('/avisos/{announcement}/anexos/{attachment}', [SellerInboxController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('seller.announcements.attachment');
+
+    Route::get('/prospeccao', [ProspectController::class, 'index'])->name('prospects.index');
+    Route::post('/prospeccao', [ProspectController::class, 'store'])->name('prospects.store');
+    Route::post('/prospeccao/importar', [ProspectController::class, 'import'])->name('prospects.import');
+    Route::put('/prospeccao/mensagens', [ProspectController::class, 'messages'])->name('prospects.messages');
+    Route::put('/prospeccao/{prospect}', [ProspectController::class, 'update'])->whereNumber('prospect')->name('prospects.update');
+    Route::delete('/prospeccao/{prospect}', [ProspectController::class, 'destroy'])->whereNumber('prospect')->name('prospects.destroy');
+    Route::post('/prospeccao/{prospect}/pagina', [ProspectController::class, 'demo'])->whereNumber('prospect')->name('prospects.demo');
+    Route::post('/prospeccao/{prospect}/logo', [ProspectController::class, 'logo'])->whereNumber('prospect')->name('prospects.logo');
+    Route::post('/prospeccao/{prospect}/renovar', [ProspectController::class, 'renew'])->whereNumber('prospect')->name('prospects.renew');
+    Route::post('/prospeccao/{prospect}/enviada', [ProspectController::class, 'sent'])->whereNumber('prospect')->name('prospects.sent');
+    Route::post('/prospeccao/{prospect}/converter', [ProspectController::class, 'convert'])->whereNumber('prospect')->name('prospects.convert');
 
     Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');

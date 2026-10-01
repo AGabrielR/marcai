@@ -56,6 +56,8 @@ class PlatformDigestService
 
         $pending = SubscriptionChangeRequest::query()->pending()->count();
         $errors = ErrorReport::query()->open()->count();
+        $prospectsContacted = \App\Models\Prospect::query()->whereBetween('last_contact_at', [$from, $to])->count();
+        $prospectsOpen = \App\Models\Prospect::query()->whereIn('status', [\App\Enums\ProspectStatus::Respondeu, \App\Enums\ProspectStatus::Apresentacao])->count();
         $newErrors = ErrorReport::query()->whereBetween('first_seen_at', [$from, $to])->count();
 
         $lines = [
@@ -69,6 +71,7 @@ class PlatformDigestService
             'Receita mensal: '.$this->money($billing['mrr']).' · comissões '.$this->money($billing['commissions']).'.',
             "Clubes: {$clubCount} ".($clubCount === 1 ? 'assinatura ativa' : 'assinaturas ativas').', '.$this->money($clubMonthly).' por mês.',
             'Aprovações pendentes: '.$pending.'.',
+            "Prospecção: {$prospectsContacted} ".($prospectsContacted === 1 ? 'mensagem enviada' : 'mensagens enviadas')." no dia, {$prospectsOpen} em conversa.",
             "Erros abertos: {$errors}".($newErrors ? " ({$newErrors} ".($newErrors === 1 ? 'novo' : 'novos').' no dia)' : '').'.',
         ];
 
@@ -83,6 +86,7 @@ class PlatformDigestService
             ...$this->newTenantAlerts(),
             ...$this->changeRequestAlerts(),
             ...$this->idleAlerts(),
+            ...$this->demoTestedAlerts(),
         ];
 
         if (! TelegramNotice::query()->exists()) {
@@ -123,6 +127,7 @@ class PlatformDigestService
 
         Tenant::query()
             ->with(['subscription.plan', 'subscription.partner'])
+            ->whereNull('demo_expires_on')
             ->where('created_at', '>=', now()->subDays(30))
             ->get()
             ->each(function (Tenant $tenant) use (&$alerts) {
@@ -134,6 +139,24 @@ class PlatformDigestService
                 ]);
 
                 $alerts['tenant:'.$tenant->id] = 'Novo cliente: '.$tenant->name.' ('.implode(', ', $details).').';
+            });
+
+        return $alerts;
+    }
+
+    protected function demoTestedAlerts(): array
+    {
+        $alerts = [];
+
+        \App\Models\Prospect::query()
+            ->with(['user', 'demo' => fn ($query) => $query->withCount('appointments')])
+            ->whereNotNull('demo_tenant_id')
+            ->get()
+            ->filter(fn ($prospect) => $prospect->demo && $prospect->demo->isProspectDemo() && $prospect->demo->appointments_count > 0)
+            ->each(function ($prospect) use (&$alerts) {
+                $alerts['demo-tested:'.$prospect->demo->id] = 'Alguém testou a página de demonstração de '.$prospect->name
+                    .' ('.$prospect->demo->appointments_count.' '.($prospect->demo->appointments_count === 1 ? 'agendamento ou pedido' : 'agendamentos ou pedidos').').'
+                    .' Contato de '.($prospect->user?->name ?? 'alguém da equipe').'. Bom momento para chamar no WhatsApp.';
             });
 
         return $alerts;

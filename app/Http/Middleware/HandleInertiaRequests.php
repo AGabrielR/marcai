@@ -67,6 +67,7 @@ class HandleInertiaRequests extends Middleware
                 'sells_products' => $tenant->sellsProducts(),
                 'labels' => $tenant->labels(),
                 'modules' => TenantModules::states($tenant),
+                'demo_page' => $tenant->isProspectDemo(),
             ] : null,
             'inbox' => match (true) {
                 $tenant && $user && $user->tenant_id === $tenant->id => fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado')),

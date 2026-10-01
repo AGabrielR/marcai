@@ -21,6 +21,7 @@ class TenantService
     public function getAll(?string $search = null, ?string $status = null): Collection
     {
         return Tenant::query()
+            ->whereNull('demo_expires_on')
             ->withCount([
                 'appointments as appointments_count',
                 'services as services_count',
@@ -75,15 +76,17 @@ class TenantService
                 'whatsapp_template' => $data['whatsapp_template'] ?? null,
             ]);
 
-            User::create([
-                'tenant_id' => $tenant->id,
-                'name' => $data['owner_name'],
-                'email' => $data['owner_email'] ?? null,
-                'phone' => $data['owner_phone'] ?? null,
-                'password' => $data['owner_password'],
-                'role' => UserRole::Cliente,
-                'active' => true,
-            ]);
+            if (! empty($data['owner_name'])) {
+                User::create([
+                    'tenant_id' => $tenant->id,
+                    'name' => $data['owner_name'],
+                    'email' => $data['owner_email'] ?? null,
+                    'phone' => $data['owner_phone'] ?? null,
+                    'password' => $data['owner_password'],
+                    'role' => UserRole::Cliente,
+                    'active' => true,
+                ]);
+            }
 
             $this->businessHours->createDefaults($tenant);
 
@@ -205,9 +208,9 @@ class TenantService
     public function metrics(): array
     {
         return [
-            'tenants' => Tenant::count(),
-            'active' => Tenant::where('active', true)->count(),
-            'inactive' => Tenant::where('active', false)->count(),
+            'tenants' => Tenant::whereNull('demo_expires_on')->count(),
+            'active' => Tenant::whereNull('demo_expires_on')->where('active', true)->count(),
+            'inactive' => Tenant::whereNull('demo_expires_on')->where('active', false)->count(),
             'appointments_today' => DB::table('appointments')
                 ->whereNull('deleted_at')
                 ->whereDate('scheduled_date', now()->toDateString())

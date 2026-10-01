@@ -1561,6 +1561,44 @@ máquina que gerou os arquivos em `docs/`. Só as cartilhas "Conheça" (sem pre�
 exigem login. Material novo entra no `CATALOG` e na lista do script. O script sobrescreve os mesmos nomes (o disco não
 cresce a cada publicação), e o backup diário **não** copia `materiais/` — os arquivos se regeram a partir de `docs/`.
 
+## Prospecção (lista, página de demonstração e mensagem pronta)
+
+`/admin/prospeccao` (grupo `sales`: administrador e vendedor) é onde se aborda quem ainda não é cliente. Cada pessoa vê
+**só a própria lista** (`prospects.user_id`); o administrador vê todas, com "Na lista de …". As rotas recebem `int $prospect`
+e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 404.
+
+| Peça | Papel |
+|---|---|
+| `prospects` | negócio, WhatsApp (`Phone::normalize`), Instagram (só o @, `Prospect::normalizeInstagram`), cidade, segmento, `ProspectStatus`, retomadas |
+| `App\Support\DemoTemplates` | por segmento: modo, cor, horários e serviços ou produtos de exemplo |
+| `ProspectService` | importar, achar repetido, criar a página, mensagem, fila, enviada, virou cliente, vencer |
+| `tenants.demo_expires_on` | marca a página de demonstração de prospecção (`Tenant::isProspectDemo()`) |
+| `users.prospect_messages` | mensagens próprias de cada pessoa; nulo = padrão (`DEFAULT_MESSAGES`) |
+| `marcai:demos-vencidas` | 03:50: desativa a página que passou do prazo (`DEMO_DAYS` = 14) |
+
+- **Importar** aceita uma linha por contato em qualquer ordem: `parseLine()` acha o telefone e o @ (ou o link do
+  Instagram) e o resto vira o nome. Repetido não entra: mesmo telefone ou @ na lista de alguém (a mensagem diz se é
+  da própria lista ou de outra pessoa, sem dizer de quem) ou telefone de um cliente que já usa.
+- **A página de demonstração é um tenant de verdade**, `is_demo = true`, sem dono (`TenantService::create()` só cria o
+  usuário quando vem `owner_name`), fuso pelo DDD, e some da lista de Clientes, das métricas, do relatório de avaliações e
+  do aviso de cliente novo no Telegram (`whereNull('demo_expires_on')`). A página pública mostra a faixa "página de
+  demonstração" (`tenant.demo_page`). Trocar o segmento refaz serviços e horários (`applyTemplate()`).
+- **Limite de 40 tenants novos por semana** (`NEW_PAGES_PER_WEEK`, contando todos os criados em 7 dias): cada subdomínio
+  pede um certificado ao Let's Encrypt na primeira visita, e o limite deles é 50 por domínio por semana. A prévia do link
+  no WhatsApp já conta como visita. Não aumente sem trocar para certificado curinga.
+- **O envio é do dedo de quem prospecta**, como todo o resto (`wa.me`, ou `ig.me/m/@` com o texto copiado). A fila
+  (`queue`) junta a primeira mensagem de quem tem página e as retomadas do dia (`FOLLOW_UP_AFTER_DAYS` = 3 e 5 dias,
+  depois sai da fila). `POST …/enviada` grava o envio e ignora um segundo clique no mesmo minuto. A tela avisa a partir de
+  `DAILY_SEND_TIP` envios no dia: muita mensagem igual para quem não tem o número salvo faz o WhatsApp bloquear o número.
+- **Virou cliente** (`convert()`) transforma a própria página em cliente (`is_demo` falso, sem prazo), cria a assinatura
+  com o parceiro do vendedor (o `partner_id` enviado por vendedor é ignorado) e leva para a edição do cliente, onde se
+  cria o acesso do dono. A partir daí o aviso de cliente novo sai no Telegram normalmente.
+- O Telegram avisa quando alguém **agenda ou pede na página de demonstração** (`demoTestedAlerts()`, uma vez por página),
+  e o resumo diário traz quantas mensagens de prospecção saíram e quantos estão em conversa.
+
+Toda página de negócio passou a ter `og:title`, `og:description` e `og:image` (o ícone do app com a marca, `/app-icon-512.png`),
+para o link aparecer com nome e logo na prévia do WhatsApp.
+
 ## Limites contra abuso
 
 Três portas abertas sem login recebem freio. Cada um tem teste em `SecurityLimitsTest`.
@@ -2470,6 +2508,7 @@ Correção de defeito e mudança interna não precisam de nada disso, a não ser
 | Divulgar (link, QR, cartaz) | tenant (dono) | `/painel/divulgar` | `Panel\OnboardingController` | `OnboardingService` |
 | Materiais (vendedor) | central (admin e vendedor) | `/admin/materiais`, `/materiais/{chave}` | `Admin\MaterialController` | `MaterialService` |
 | Avisos do vendedor | central (vendedor) | `/admin/avisos/{id}` | `Admin\SellerInboxController` | `AnnouncementService` |
+| Prospecção | central (admin e vendedor) | `/admin/prospeccao` | `Admin\ProspectController` | `ProspectService` |
 | Pedido fixo do clube | tenant (dono, produtos) | `/painel/clube/membros/{id}/pedidos-fixos`, `/painel/clube/pedidos-fixos/{id}` | `Panel\StandingOrderController` | `StandingOrderService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
@@ -2549,7 +2588,7 @@ O que ele cobre:
 | Arquivo | Garante |
 |---|---|
 | `panel.spec.js` | o menu lateral do dono tem **17 links**, `--brand` chega na tela, as 16 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
-| `admin.spec.js` | as 10 telas do administrador (Acessos com as duas abas) e as 3 do vendedor renderizam, a lista de online muda **sozinha** pelo Reverb quando chega um aviso de aba, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
+| `admin.spec.js` | as 11 telas do administrador (Acessos com as duas abas) e as 4 do vendedor renderizam, a lista de online muda **sozinha** pelo Reverb quando chega um aviso de aba, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 
 Quatro regras para não perder o valor dele:

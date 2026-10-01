@@ -134,6 +134,7 @@ class ReviewService
             'customers' => $this->summary($base()->fromCustomers()) + ['aspects' => $this->aspects($base()->fromCustomers())],
             'tenants' => $this->summary($base()->fromTenants()) + ['aspects' => $this->aspects($base()->fromTenants())],
             'by_tenant' => Tenant::query()
+                ->whereNull('demo_expires_on')
                 ->orderBy('name')
                 ->get()
                 ->map(function (Tenant $tenant) {

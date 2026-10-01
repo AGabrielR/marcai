@@ -1,0 +1,646 @@
+<?php
+
+namespace App\Services;
+
+use App\Enums\ProspectStatus;
+use App\Enums\SubscriptionStatus;
+use App\Enums\TenantMode;
+use App\Models\BusinessHour;
+use App\Models\Prospect;
+use App\Models\Service;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Support\BrazilianDate;
+use App\Support\DemoTemplates;
+use App\Support\Phone;
+use App\Support\WhatsAppMessage;
+use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+
+class ProspectService
+{
+    public const DEMO_DAYS = 14;
+
+    public const NEW_PAGES_PER_WEEK = 40;
+
+    public const FOLLOW_UP_AFTER_DAYS = [3, 5];
+
+    public const DAILY_SEND_TIP = 25;
+
+    public const IMPORT_MAX_LINES = 200;
+
+    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{validade}'];
+
+    public const DEFAULT_MESSAGES = [
+        'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí.\n\n"
+            ."Montei uma {pagina} com o nome de {negocio} para você ver como ficaria: {beneficio}.\n\n"
+            ."Dá uma olhada, é só tocar: {link}\n\n"
+            .'Tudo ali é exemplo: eu ajusto com o que você oferece e os seus preços. Se fizer sentido, te mostro em 15 minutos. Pode ser?',
+        'follow_up' => "Oi! Conseguiu ver a página que montei para {negocio}? {link}\n\n"
+            .'Ela fica no ar até {validade}. Se quiser, coloco o que você oferece e os seus preços de verdade e você testa uns dias, sem compromisso.',
+    ];
+
+    public function __construct(
+        protected TenantService $tenants,
+        protected BillingService $billing,
+    ) {}
+
+    public function query(User $user): Builder
+    {
+        return Prospect::query()
+            ->with(['demo' => fn ($query) => $query->withCount('appointments'), 'user'])
+            ->when(! $user->isAdmin(), fn (Builder $query) => $query->where('user_id', $user->id));
+    }
+
+    public function getAll(User $user, array $filters = []): Collection
+    {
+        $search = trim((string) ($filters['search'] ?? ''));
+        $status = $filters['status'] ?? null;
+
+        return $this->query($user)
+            ->when($status === 'abertos', fn (Builder $query) => $query->whereIn('status', [ProspectStatus::Novo, ProspectStatus::Contatado, ProspectStatus::Respondeu, ProspectStatus::Apresentacao]))
+            ->when(is_numeric($status), fn (Builder $query) => $query->where('status', (int) $status))
+            ->when($search !== '', function (Builder $query) use ($search) {
+                $digits = Phone::digits($search);
+
+                $query->where(function (Builder $inner) use ($search, $digits) {
+                    $inner->where('name', 'like', "%{$search}%")
+                        ->orWhere('city', 'like', "%{$search}%")
+                        ->orWhere('instagram', 'like', '%'.ltrim(strtolower($search), '@').'%');
+
+                    if ($digits !== null && strlen($digits) >= 4) {
+                        $inner->orWhere('phone', 'like', "%{$digits}%");
+                    }
+                });
+            })
+            ->orderByRaw('next_follow_up_on is null')
+            ->orderBy('next_follow_up_on')
+            ->orderByDesc('updated_at')
+            ->limit(500)
+            ->get();
+    }
+
+    public function findOrFail(User $user, int $id): Prospect
+    {
+        return $this->query($user)->findOrFail($id);
+    }
+
+    public function create(User $user, array $data): Prospect
+    {
+        $data = $this->clean($data);
+
+        if ($reason = $this->duplicateReason($user, $data['phone'] ?? null, $data['instagram'] ?? null)) {
+            throw ValidationException::withMessages(['phone' => $reason]);
+        }
+
+        return Prospect::create($data + ['user_id' => $user->id, 'status' => ProspectStatus::Novo]);
+    }
+
+    public function update(User $user, Prospect $prospect, array $data): Prospect
+    {
+        $data = $this->clean($data);
+
+        if ($reason = $this->duplicateReason($user, $data['phone'] ?? null, $data['instagram'] ?? null, $prospect->id)) {
+            throw ValidationException::withMessages(['phone' => $reason]);
+        }
+
+        $nicheChanged = isset($data['niche']) && $data['niche'] !== $prospect->niche;
+
+        if (isset($data['status'])) {
+            $status = ProspectStatus::from((int) $data['status']);
+
+            if (! $status->open()) {
+                $data['next_follow_up_on'] = null;
+            }
+
+            if ($status !== ProspectStatus::Novo && ! $prospect->contacted_at) {
+                $data['contacted_at'] = now();
+            }
+        }
+
+        $prospect->update($data);
+
+        $demo = $prospect->demo;
+
+        if ($demo && $demo->isProspectDemo()) {
+            $demo->update(array_filter([
+                'name' => $prospect->name,
+                'primary_color' => $prospect->color,
+            ]));
+
+            if ($nicheChanged) {
+                $this->applyTemplate($demo, DemoTemplates::get($prospect->niche));
+            }
+        }
+
+        return $prospect->refresh();
+    }
+
+    public function delete(Prospect $prospect): void
+    {
+        DB::transaction(function () use ($prospect) {
+            if ($prospect->demo && $prospect->demo->isProspectDemo()) {
+                $this->tenants->delete($prospect->demo);
+            }
+
+            $prospect->delete();
+        });
+    }
+
+    public function import(User $user, string $text, string $niche, ?string $city, bool $withDemo): array
+    {
+        $result = ['created' => 0, 'duplicates' => [], 'invalid' => [], 'demos' => 0, 'without_demo' => 0];
+        $lines = array_slice(preg_split('/\R/', $text) ?: [], 0, self::IMPORT_MAX_LINES);
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+
+            if ($line === '' || preg_match('/^nome\b.*(telefone|whats|instagram)/i', $line)) {
+                continue;
+            }
+
+            $parsed = $this->parseLine($line);
+
+            if (! $parsed) {
+                $result['invalid'][] = Str::limit($line, 60);
+
+                continue;
+            }
+
+            if ($reason = $this->duplicateReason($user, $parsed['phone'], $parsed['instagram'])) {
+                $result['duplicates'][] = $parsed['name'].' — '.$reason;
+
+                continue;
+            }
+
+            $prospect = Prospect::create($parsed + [
+                'user_id' => $user->id,
+                'niche' => $niche,
+                'city' => $city ?: null,
+                'status' => ProspectStatus::Novo,
+            ]);
+            $result['created']++;
+
+            if (! $withDemo) {
+                continue;
+            }
+
+            if ($this->pagesLeftThisWeek() <= 0) {
+                $result['without_demo']++;
+
+                continue;
+            }
+
+            $this->createDemo($prospect);
+            $result['demos']++;
+        }
+
+        return $result;
+    }
+
+    public function parseLine(string $line): ?array
+    {
+        $phone = null;
+        $instagram = null;
+        $rest = $line;
+
+        if (preg_match('~(?:https?://)?(?:www\.)?instagram\.com/([A-Za-z0-9._]{2,30})/?~i', $rest, $match)
+            || preg_match('~(?<![\w.])@([A-Za-z0-9._]{2,30})~', $rest, $match)) {
+            $instagram = strtolower(rtrim($match[1], '.'));
+            $rest = str_replace($match[0], ' ', $rest);
+        }
+
+        if (preg_match('/\+?\(?\d[\d\s().-]{8,}\d/', $rest, $match)) {
+            $digits = Phone::normalize($match[0]);
+
+            if ($digits !== null && strlen($digits) >= 10 && strlen($digits) <= 11) {
+                $phone = $digits;
+                $rest = str_replace($match[0], ' ', $rest);
+            }
+        }
+
+        if (! $phone && ! $instagram) {
+            return null;
+        }
+
+        $name = trim(preg_replace('/\s+/', ' ', str_replace(["\t", ';', '|'], ' ', $rest)), " ,-–—:/()");
+
+        if ($name === '') {
+            $name = $instagram ? '@'.$instagram : Phone::format($phone);
+        }
+
+        return ['name' => Str::limit($name, 120, ''), 'phone' => $phone, 'instagram' => $instagram];
+    }
+
+    public function duplicateReason(User $user, ?string $phone, ?string $instagram, ?int $ignoreId = null): ?string
+    {
+        $phone = $phone ? Phone::normalize($phone) : null;
+        $instagram = Prospect::normalizeInstagram($instagram);
+
+        if (! $phone && ! $instagram) {
+            return null;
+        }
+
+        $existing = Prospect::query()
+            ->when($ignoreId, fn (Builder $query) => $query->whereKeyNot($ignoreId))
+            ->where(function (Builder $query) use ($phone, $instagram) {
+                if ($phone) {
+                    $query->orWhere('phone', $phone);
+                }
+
+                if ($instagram) {
+                    $query->orWhere('instagram', $instagram);
+                }
+            })
+            ->first();
+
+        if ($existing) {
+            return $existing->user_id === $user->id ? 'já está na sua lista' : 'já está na lista de outra pessoa da equipe';
+        }
+
+        if ($phone) {
+            $isClient = Tenant::query()
+                ->counted()
+                ->whereNotNull('phone')
+                ->get(['id', 'phone'])
+                ->contains(fn (Tenant $tenant) => Phone::normalize($tenant->phone) === $phone);
+
+            if ($isClient) {
+                return 'já é cliente do Marcaí';
+            }
+        }
+
+        return null;
+    }
+
+    public function pagesLeftThisWeek(): int
+    {
+        $created = Tenant::withTrashed()->where('created_at', '>=', now()->subDays(7))->count();
+
+        return max(0, self::NEW_PAGES_PER_WEEK - $created);
+    }
+
+    public function createDemo(Prospect $prospect, ?UploadedFile $logo = null): Tenant
+    {
+        if ($prospect->demo) {
+            return $prospect->demo;
+        }
+
+        if ($this->pagesLeftThisWeek() <= 0) {
+            throw ValidationException::withMessages([
+                'demo' => 'Já foram criadas '.self::NEW_PAGES_PER_WEEK.' páginas nos últimos 7 dias. É o limite de certificados de segurança por semana; as próximas liberam em alguns dias.',
+            ]);
+        }
+
+        $template = DemoTemplates::get($prospect->niche);
+
+        return DB::transaction(function () use ($prospect, $template, $logo) {
+            $products = $template['mode'] === TenantMode::Produtos;
+            $slug = rtrim(Str::limit(Str::slug(str_replace('@', ' ', $prospect->name)), 40, ''), '-') ?: 'pagina';
+
+            $tenant = $this->tenants->create([
+                'name' => $prospect->name,
+                'slug' => $slug,
+                'segment' => $template['segment'],
+                'mode' => $template['mode']->value,
+                'phone' => $prospect->phone,
+                'is_demo' => true,
+                'active' => true,
+                'primary_color' => $prospect->color ?: $template['color'],
+                'secondary_color' => '#18181B',
+                'timezone' => self::timezoneFor($prospect->phone),
+                'slot_interval_minutes' => $template['slot_interval'],
+                'min_notice_minutes' => $template['min_notice'] ?? 60,
+                'max_advance_days' => 30,
+                'delivery_enabled' => $products,
+                'delivery_fee' => $template['delivery_fee'] ?? null,
+                'orders_per_window' => 6,
+                'payment_alerts_enabled' => false,
+            ]);
+
+            $tenant->forceFill(['demo_expires_on' => now()->addDays(self::DEMO_DAYS)->toDateString()])->save();
+            $this->applyTemplate($tenant, $template);
+
+            if ($logo) {
+                $this->tenants->updateAppearance($tenant, [], $logo);
+            }
+
+            $prospect->update(['demo_tenant_id' => $tenant->id]);
+
+            return $tenant->refresh();
+        });
+    }
+
+    public function applyTemplate(Tenant $tenant, array $template): void
+    {
+        $products = $template['mode'] === TenantMode::Produtos;
+
+        $tenant->update([
+            'segment' => $template['segment'],
+            'mode' => $template['mode']->value,
+            'slot_interval_minutes' => $template['slot_interval'],
+            'min_notice_minutes' => $template['min_notice'] ?? 60,
+            'delivery_enabled' => $products,
+            'delivery_fee' => $template['delivery_fee'] ?? null,
+        ]);
+
+        BusinessHour::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
+        Service::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
+
+        foreach ($template['hours'] as [$weekdays, $opens, $closes]) {
+            foreach ($weekdays as $weekday) {
+                BusinessHour::withoutGlobalScope('tenant')->create([
+                    'tenant_id' => $tenant->id,
+                    'weekday' => $weekday,
+                    'opens_at' => $opens.':00',
+                    'closes_at' => $closes.':00',
+                    'active' => true,
+                ]);
+            }
+        }
+
+        foreach ($template['items'] as $index => [$name, $description, $price, $slots]) {
+            Service::withoutGlobalScope('tenant')->create([
+                'tenant_id' => $tenant->id,
+                'name' => $name,
+                'slug' => Str::slug($name),
+                'description' => $description,
+                'price' => $price,
+                'slots' => $products ? 1 : $slots,
+                'color' => $tenant->primary_color,
+                'active' => true,
+                'sort_order' => $index + 1,
+            ]);
+        }
+
+        app(AvailabilityService::class)->bumpVersion($tenant);
+    }
+
+    public function updateLogo(Prospect $prospect, ?UploadedFile $logo, bool $remove = false): void
+    {
+        $demo = $prospect->demo;
+
+        if (! $demo || ! $demo->isProspectDemo()) {
+            return;
+        }
+
+        $this->tenants->updateAppearance($demo, [], $logo, $remove);
+    }
+
+    public function renewDemo(Prospect $prospect): Tenant
+    {
+        $demo = $prospect->demo;
+
+        abort_unless($demo && $demo->isProspectDemo(), 404);
+
+        $demo->forceFill([
+            'demo_expires_on' => now()->addDays(self::DEMO_DAYS)->toDateString(),
+            'active' => true,
+        ])->save();
+
+        return $demo->refresh();
+    }
+
+    public function expireDemos(): int
+    {
+        $expired = Tenant::query()
+            ->where('is_demo', true)
+            ->where('active', true)
+            ->whereNotNull('demo_expires_on')
+            ->whereDate('demo_expires_on', '<', now()->toDateString())
+            ->get();
+
+        $expired->each(fn (Tenant $tenant) => $this->tenants->toggleActive($tenant));
+
+        return $expired->count();
+    }
+
+    public function convert(User $user, Prospect $prospect, array $data): Tenant
+    {
+        return DB::transaction(function () use ($user, $prospect, $data) {
+            $tenant = $prospect->demo ?? $this->createDemo($prospect);
+
+            $tenant->forceFill([
+                'is_demo' => false,
+                'demo_expires_on' => null,
+                'active' => true,
+            ])->save();
+
+            if (! $tenant->subscription) {
+                $this->billing->create([
+                    'tenant_id' => $tenant->id,
+                    'plan_id' => $data['plan_id'],
+                    'partner_id' => $user->isSeller() ? $user->partner_id : ($data['partner_id'] ?? null),
+                    'status' => $data['subscription_status'] ?? SubscriptionStatus::Teste->value,
+                    'started_on' => now()->toDateString(),
+                ]);
+            }
+
+            $prospect->update(['status' => ProspectStatus::Fechou, 'next_follow_up_on' => null]);
+
+            return $tenant->refresh();
+        });
+    }
+
+    public function messages(User $user): array
+    {
+        $saved = $user->prospect_messages ?? [];
+
+        return [
+            'first' => ($saved['first'] ?? null) ?: self::DEFAULT_MESSAGES['first'],
+            'follow_up' => ($saved['follow_up'] ?? null) ?: self::DEFAULT_MESSAGES['follow_up'],
+        ];
+    }
+
+    public function saveMessages(User $user, array $data): void
+    {
+        $messages = [];
+
+        foreach (['first', 'follow_up'] as $key) {
+            $text = trim(str_replace("\r\n", "\n", (string) ($data[$key] ?? '')));
+            $messages[$key] = $text === '' || $text === self::DEFAULT_MESSAGES[$key] ? null : $text;
+        }
+
+        $user->forceFill(['prospect_messages' => array_filter($messages) ?: null])->save();
+    }
+
+    public function nextKind(Prospect $prospect): ?string
+    {
+        return match (true) {
+            $prospect->status === ProspectStatus::Novo => 'first',
+            $prospect->status === ProspectStatus::Contatado && $prospect->follow_ups < count(self::FOLLOW_UP_AFTER_DAYS) => 'follow_up',
+            default => null,
+        };
+    }
+
+    public function isDue(Prospect $prospect): bool
+    {
+        $kind = $this->nextKind($prospect);
+
+        if ($kind === null) {
+            return false;
+        }
+
+        if ($kind === 'follow_up' && (! $prospect->next_follow_up_on || $prospect->next_follow_up_on->isAfter(today()))) {
+            return false;
+        }
+
+        return $prospect->phone !== null || $prospect->instagram !== null;
+    }
+
+    public function render(string $template, Prospect $prospect, User $user): string
+    {
+        $demo = $prospect->demo;
+        $products = DemoTemplates::get($prospect->niche)['mode'] === TenantMode::Produtos;
+
+        $values = [
+            '{negocio}' => $prospect->name,
+            '{nome}' => $prospect->contact_name ?: $prospect->name,
+            '{link}' => $demo?->url ?? '',
+            '{cidade}' => $prospect->city ?? '',
+            '{meu_nome}' => Str::of($user->name)->before(' ')->toString() ?: $user->name,
+            '{pagina}' => $products ? 'página de pedidos' : 'página de agendamento',
+            '{beneficio}' => $products
+                ? 'o cliente monta o pedido, escolhe o dia e se retira ou recebe em casa, sem ficar trocando mensagem'
+                : 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',
+            '{validade}' => $demo?->demo_expires_on ? $demo->demo_expires_on->format('d/m') : '',
+        ];
+
+        $text = strtr($template, $values);
+
+        return trim(preg_replace("/[ \t]+\n/", "\n", preg_replace('/[ \t]{2,}/', ' ', $text)));
+    }
+
+    public function markSent(Prospect $prospect): Prospect
+    {
+        $kind = $this->nextKind($prospect);
+
+        if ($kind === null || ($prospect->last_contact_at && $prospect->last_contact_at->greaterThan(now()->subMinute()))) {
+            return $prospect;
+        }
+
+        $today = CarbonImmutable::today();
+
+        if ($kind === 'first') {
+            $prospect->update([
+                'status' => ProspectStatus::Contatado,
+                'contacted_at' => now(),
+                'last_contact_at' => now(),
+                'next_follow_up_on' => $today->addDays(self::FOLLOW_UP_AFTER_DAYS[0])->toDateString(),
+            ]);
+
+            return $prospect->refresh();
+        }
+
+        $done = $prospect->follow_ups + 1;
+        $next = self::FOLLOW_UP_AFTER_DAYS[$done] ?? null;
+
+        $prospect->update([
+            'follow_ups' => $done,
+            'last_contact_at' => now(),
+            'next_follow_up_on' => $next ? $today->addDays($next)->toDateString() : null,
+        ]);
+
+        return $prospect->refresh();
+    }
+
+    public function sentToday(User $user): int
+    {
+        return Prospect::query()
+            ->where('user_id', $user->id)
+            ->where('last_contact_at', '>=', now()->startOfDay())
+            ->count();
+    }
+
+    public function metrics(User $user, Collection $prospects): array
+    {
+        return [
+            'due' => $prospects->filter(fn (Prospect $prospect) => $this->isDue($prospect))->count(),
+            'waiting' => $prospects->where('status', ProspectStatus::Contatado)->count(),
+            'talking' => $prospects->whereIn('status', [ProspectStatus::Respondeu, ProspectStatus::Apresentacao])->count(),
+            'closed' => $prospects->where('status', ProspectStatus::Fechou)->count(),
+            'sent_today' => $this->sentToday($user),
+            'daily_tip' => self::DAILY_SEND_TIP,
+            'pages_left' => $this->pagesLeftThisWeek(),
+            'pages_per_week' => self::NEW_PAGES_PER_WEEK,
+        ];
+    }
+
+    public function format(Prospect $prospect, User $user, array $messages): array
+    {
+        $demo = $prospect->demo;
+        $kind = $this->nextKind($prospect);
+        $message = $kind && (! str_contains($messages[$kind], '{link}') || $demo)
+            ? $this->render($messages[$kind], $prospect, $user)
+            : null;
+        $whatsapp = WhatsAppMessage::normalizePhone($prospect->phone);
+
+        return [
+            'id' => $prospect->id,
+            'name' => $prospect->name,
+            'contact_name' => $prospect->contact_name,
+            'phone' => Phone::format($prospect->phone),
+            'instagram' => $prospect->instagram,
+            'city' => $prospect->city,
+            'niche' => $prospect->niche,
+            'niche_label' => DemoTemplates::get($prospect->niche)['label'],
+            'color' => $prospect->color ?: DemoTemplates::get($prospect->niche)['color'],
+            'notes' => $prospect->notes,
+            'status' => $prospect->status->value,
+            'status_label' => $prospect->status->label(),
+            'status_color' => $prospect->status->color(),
+            'follow_ups' => $prospect->follow_ups,
+            'contacted_at' => BrazilianDate::date($prospect->contacted_at),
+            'last_contact_at' => BrazilianDate::dateTime($prospect->last_contact_at),
+            'next_follow_up_on' => $prospect->next_follow_up_on?->toDateString(),
+            'next_follow_up_label' => BrazilianDate::date($prospect->next_follow_up_on),
+            'owner' => $user->isAdmin() && $prospect->user_id !== $user->id ? $prospect->user?->name : null,
+            'kind' => $kind,
+            'due' => $this->isDue($prospect),
+            'message' => $message,
+            'whatsapp' => $whatsapp,
+            'whatsapp_url' => $whatsapp ? 'https://wa.me/'.$whatsapp.($message ? '?text='.rawurlencode($message) : '') : null,
+            'instagram_url' => $prospect->instagram ? 'https://ig.me/m/'.$prospect->instagram : null,
+            'demo' => $demo ? [
+                'id' => $demo->id,
+                'url' => $demo->url,
+                'display' => preg_replace('~^https?://~', '', $demo->url),
+                'is_demo' => $demo->isProspectDemo(),
+                'active' => $demo->active,
+                'expires_on' => BrazilianDate::date($demo->demo_expires_on),
+                'bookings' => (int) ($demo->appointments_count ?? 0),
+                'logo_url' => $demo->logo_url,
+            ] : null,
+        ];
+    }
+
+    public static function timezoneFor(?string $phone): string
+    {
+        $area = substr((string) Phone::normalize($phone), 0, 2);
+
+        return match ($area) {
+            '65', '66', '67' => 'America/Campo_Grande',
+            '68' => 'America/Rio_Branco',
+            '69' => 'America/Porto_Velho',
+            '92', '97' => 'America/Manaus',
+            '95' => 'America/Boa_Vista',
+            default => 'America/Sao_Paulo',
+        };
+    }
+
+    protected function clean(array $data): array
+    {
+        foreach (['contact_name', 'city', 'notes', 'instagram', 'phone', 'color'] as $key) {
+            if (array_key_exists($key, $data) && trim((string) $data[$key]) === '') {
+                $data[$key] = null;
+            }
+        }
+
+        return $data;
+    }
+}

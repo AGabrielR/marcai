@@ -13,12 +13,14 @@ const adminScreens = [
     '/admin/acessos?aba=registro',
     '/admin/acessos?aba=funil',
     '/admin/materiais',
+    '/admin/prospeccao',
     '/admin/minha-conta',
 ]
 
 const sellerScreens = [
     '/admin/tenants',
     '/admin/materiais',
+    '/admin/prospeccao',
     '/admin/minhas-vendas',
     '/admin/minha-conta',
 ]
