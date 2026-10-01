@@ -1558,7 +1558,8 @@ sempre foi real; a barra literal aparece quando o texto vem colado de outro luga
 produção). Não passam pelo git nem pela imagem: quem publica é `scripts/publicar-materiais.sh`, rodado na
 máquina que gerou os arquivos em `docs/`. Só as cartilhas "Conheça" (sem preço) têm link público,
 `/materiais/{chave}` no domínio central; Planos (com preço), apresentações e a Cartilha do vendedor (comissão)
-exigem login. Material novo entra no `CATALOG` e na lista do script.
+exigem login. Material novo entra no `CATALOG` e na lista do script. O script sobrescreve os mesmos nomes (o disco não
+cresce a cada publicação), e o backup diário **não** copia `materiais/` — os arquivos se regeram a partir de `docs/`.
 
 ## Limites contra abuso
 
