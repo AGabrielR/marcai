@@ -14,7 +14,7 @@ export function openAnnouncement(item) {
     autoOpened.add(item.id)
 
     if (!item.read) {
-        router.post(`/painel/avisos/${item.id}/lido`, {}, {
+        router.post(item.read_url || `/painel/avisos/${item.id}/lido`, {}, {
             preserveScroll: true,
             preserveState: true,
             only: ['inbox'],

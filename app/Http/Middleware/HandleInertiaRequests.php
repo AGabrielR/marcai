@@ -66,9 +66,11 @@ class HandleInertiaRequests extends Middleware
                 'sells_products' => $tenant->sellsProducts(),
                 'labels' => $tenant->labels(),
             ] : null,
-            'inbox' => $tenant && $user && $user->tenant_id === $tenant->id
-                ? fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado'))
-                : null,
+            'inbox' => match (true) {
+                $tenant && $user && $user->tenant_id === $tenant->id => fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado')),
+                ! $tenant && $user && $user->isSeller() => fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado'), '/admin/avisos'),
+                default => null,
+            },
             'onlineNow' => ! $tenant && $user && $user->isAdmin() && $user->active
                 ? fn () => app(PresenceService::class)->totals()
                 : null,

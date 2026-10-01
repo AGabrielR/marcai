@@ -1427,7 +1427,7 @@ Dois remetentes, o mesmo formato:
 
 | Quem envia | Tela | Para quem | Middleware |
 |---|---|---|---|
-| Administrador (a plataforma) | `/admin/comunicados` | donos, ou donos e equipe, opcionalmente só de um `TenantMode` | `admin` — vendedor toma 403 |
+| Administrador (a plataforma) | `/admin/comunicados` | donos, ou donos e equipe, opcionalmente só de um `TenantMode`; ou os **vendedores** | `admin` — vendedor toma 403 |
 | Dono do negócio | `/painel/comunicados` | toda a equipe ou pessoas escolhidas | `tenant.owner` — funcionário toma 403 |
 
 Quem recebe fica sabendo por toast + sino (Reverb), por Web Push e pela lista do sino. Toast, item
@@ -1525,6 +1525,22 @@ Tabela `announcement_attachments`, componente `AttachmentPicker.vue` no formulá
 
 `\n` digitado (barra e n) vira quebra de linha em `prepareForValidation()`. Pelo formulário a quebra
 sempre foi real; a barra literal aparece quando o texto vem colado de outro lugar ou de script.
+
+## Área do vendedor: avisos e materiais
+
+**Avisos.** O público `AnnouncementAudience::Vendedores` (só no comunicado da plataforma) manda para os usuários
+`Vendedor` ativos — que não têm `tenant_id`. A prop `inbox` também é montada para o vendedor no domínio central
+(`HandleInertiaRequests`), com prefixo `/admin/avisos`; o `AdminLayout` mostra `SellerInbox.vue` e o mesmo
+`AnnouncementModal`. Cada item leva `read_url`, e `announcements.js` usa ele para marcar como lido — não fixe
+`/painel/avisos` em código novo. Vendedor não tem canal de socket nem push: o aviso aparece no próximo acesso
+(com destaque, abre sozinho). `AnnouncementPublished` só vai para quem tem tenant.
+
+**Materiais.** `/admin/materiais` (grupo `sales`: administrador e vendedor) lista as cartilhas e apresentações de
+`MaterialService::CATALOG`, guardadas em `storage/app/private/materiais` (disco `local`, volume `storage_data` em
+produção). Não passam pelo git nem pela imagem: quem publica é `scripts/publicar-materiais.sh`, rodado na
+máquina que gerou os arquivos em `docs/`. Só as cartilhas "Conheça" (sem preço) têm link público,
+`/materiais/{chave}` no domínio central; Planos (com preço), apresentações e a Cartilha do vendedor (comissão)
+exigem login. Material novo entra no `CATALOG` e na lista do script.
 
 ## Limites contra abuso
 
@@ -2293,6 +2309,9 @@ Os dois vídeos de "Veja o que o seu cliente vê" saem de `scripts/gravar-vitrin
 MP4, o pôster e um JSON com o segundo em que cada passo aparece — a landing acende o passo por ele, então
 regravar não exige mexer no `Welcome.vue`. Só MP4: o WEBM em loop travava no Safari.
 
+Regerou cartilha ou apresentação? Rode `scripts/publicar-materiais.sh` para os vendedores verem a versão nova
+em Materiais (ver *Área do vendedor*).
+
 Depois de trocar um PNG, `node scripts/gerar-webp.mjs` (precisa de `npm install --no-save sharp`)
 regera os WEBP — a lista de quais PNG viram qual WEBP está no próprio script.
 
@@ -2388,6 +2407,8 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Prévia de promoção | tenant (público) | `POST /promocao/previa` | `PublicSite\PromotionQuoteController` | `PromotionService` |
 | Clube | tenant (dono) | `/painel/clube` | `Panel\ClubController` | `ClubService` |
 | Divulgar (link, QR, cartaz) | tenant (dono) | `/painel/divulgar` | `Panel\OnboardingController` | `OnboardingService` |
+| Materiais (vendedor) | central (admin e vendedor) | `/admin/materiais`, `/materiais/{chave}` | `Admin\MaterialController` | `MaterialService` |
+| Avisos do vendedor | central (vendedor) | `/admin/avisos/{id}` | `Admin\SellerInboxController` | `AnnouncementService` |
 | Pedido fixo do clube | tenant (dono, produtos) | `/painel/clube/membros/{id}/pedidos-fixos`, `/painel/clube/pedidos-fixos/{id}` | `Panel\StandingOrderController` | `StandingOrderService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
