@@ -2379,6 +2379,23 @@ O negócio tem `tenants.timezone` (vários em produção estão em `America/Mana
 
 Dados gravados antes dessa correção, em negócio fora de Brasília, ficaram com a hora local do negócio.
 
+## Feature nova: o que acompanha o código
+
+Feature pronta não é só código no ar. Toda feature nova que muda o que o dono, a equipe, o cliente final ou o
+vendedor veem leva junto:
+
+1. **Cartilhas.** Atualizar `scripts/cartilha/cartilha.html` (vendedor) e `scripts/cartilha/cliente.html` (quem vai
+   comprar, nas versões `servicos` e `produtos` quando couber), refazer os prints que mudaram, regerar os PDFs e
+   rodar `scripts/publicar-materiais.sh`. As apresentações (`scripts/apresentacoes/`) entram quando a feature muda
+   o argumento de venda.
+2. **Landing page**, quando for um argumento de venda útil (não toda melhoria interna). Lembre: nunca preço.
+3. **Comunicado no sistema**, sempre, para os **vendedores** (público Vendedores) e para os **gestores** (Donos,
+   filtrando por `TenantMode` quando a feature for de um modo só). O texto é escrito para quem lê: o que muda no dia
+   a dia, onde fica, e — para o vendedor — como usar na venda. **Mostre o rascunho ao dono do projeto e só publique
+   depois do ok dele**: comunicado sai por push e abre sozinho, não tem volta.
+
+Correção de defeito e mudança interna não precisam de nada disso, a não ser que mudem o que alguém vê.
+
 ## Regras Gerais
 
 - **Data é sempre `d/m/Y`, e com hora é `d/m/Y H:i:s`.** Use `App\Support\BrazilianDate::date()`
