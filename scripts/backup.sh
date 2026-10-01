@@ -52,7 +52,7 @@ main() {
 
     step="copia das fotos, logos e anexos"
     docker run --rm --volumes-from marcai_app:ro -v "$root/backups:/out" alpine \
-        tar czf "/out/marcai-arquivos-${stamp}.tar.gz.partial" -C /var/www/html/storage app
+        tar czf "/out/marcai-arquivos-${stamp}.tar.gz.partial" --exclude=app/private/materiais -C /var/www/html/storage app
     gzip -t "${files}.partial"
     mv "${files}.partial" "$files"
 
