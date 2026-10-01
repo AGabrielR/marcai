@@ -2606,6 +2606,9 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   chave em `telegram_notices` para não repetir; roda no mesmo `health-alert.sh` dos erros, a cada 15 minutos.
   **A primeira execução só registra o que já existe** e manda uma linha dizendo que os alertas foram ligados:
   sem isso, o primeiro ciclo anunciaria todo cliente dos últimos 30 dias como novo.
+- **O app sobe com `up -d --no-deps app` antes do `up -d` geral.** Sem o `--no-deps`, o Compose esperava o MySQL e
+  o Redis se declararem saudáveis de novo (uns 11 s, já estando no ar) com o app antigo parado — era a maior parte
+  do 502 durante o deploy. O que sobra é o tempo do entrypoint do app novo (migrations e caches, uns 3 s).
 - **O deploy limpa o Docker depois de dar certo.** `cleanup_docker()` apaga as imagens sem nome (cada
   build deixa a anterior órfã) e deixa o cache de build em até 4 GB (`DEPLOY_BUILD_CACHE`). Sem isso,
   66 imagens velhas e 16 GB de cache levaram o disco a 80% em uma semana. O resumo diário do Telegram

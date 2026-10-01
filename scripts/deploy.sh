@@ -236,7 +236,10 @@ deploy() {
     step "build da imagem de producao"
     $compose build app || return 1
 
-    step "subir os containers"
+    step "subir o app novo"
+    $compose up -d --no-deps app || return 1
+
+    step "subir os demais containers"
     $compose up -d || return 1
 
     step "reiniciar queue, scheduler e reverb"
