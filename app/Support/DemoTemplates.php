@@ -73,6 +73,22 @@ class DemoTemplates
                     ['Depilação de buço', 'Com cera.', 20, 1],
                 ],
             ],
+            'cilios' => [
+                'label' => 'Cílios (lash designer)',
+                'segment' => 'Extensão de cílios',
+                'mode' => TenantMode::Servicos,
+                'color' => '#86198F',
+                'slot_interval' => 30,
+                'hours' => $workweek,
+                'items' => [
+                    ['Extensão fio a fio', 'Aplicação completa, efeito natural.', 150, 4],
+                    ['Volume brasileiro', 'Aplicação completa com fios em Y.', 170, 4],
+                    ['Volume russo', 'Aplicação completa com leques feitos à mão.', 200, 5],
+                    ['Manutenção', 'Até 21 dias depois da aplicação.', 100, 3],
+                    ['Lash lifting', 'Curvatura e tintura dos fios naturais.', 120, 3],
+                    ['Remoção', 'Retirada segura da extensão.', 40, 1],
+                ],
+            ],
             'personal' => [
                 'label' => 'Personal trainer e estúdio',
                 'segment' => 'Treino personalizado',
