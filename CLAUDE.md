@@ -1609,7 +1609,9 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   quadro que o dono abre, com "Quero assim no meu negócio" para o WhatsApp de quem prospectou (`users.phone`, senão
   `app.contact_phone`) — `tenant.demo`, montado por `demoProps()` só em página de demonstração.
 - **Sem WhatsApp** (`whatsapp_invalid`): sai da fila de WhatsApp (se tiver Instagram, segue por lá) e volta ao normal quando
-  o telefone muda.
+  o telefone muda. Sem Instagram, vira **Contato inválido** (`ProspectStatus::Invalido`, fechado como Fechou e Sem interesse);
+  corrigir o telefone devolve para Para contatar ou Mensagem enviada. O formulário de edição sempre manda o status, então
+  só conta como escolha da pessoa o status **diferente** do atual (`$statusChosen`).
 - **O que testaram:** o cartão lista os 5 últimos agendamentos ou pedidos da página (`demoTests()`).
 - **Abrir agenda:** `POST /admin/prospeccao/{id}/agenda` devolve o mesmo link assinado de 60 s do suporte
   (`panel.impersonate`), agora também para o **vendedor dono do contato** (`canEnterDemo()`; o administrador continua

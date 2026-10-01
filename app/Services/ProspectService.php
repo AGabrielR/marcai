@@ -123,8 +123,20 @@ class ProspectService
 
         $nicheChanged = isset($data['niche']) && $data['niche'] !== $prospect->niche;
 
+        $statusChosen = isset($data['status']) && (int) $data['status'] !== $prospect->status->value;
+
         if (array_key_exists('phone', $data) && Phone::normalize((string) $data['phone']) !== $prospect->phone) {
             $data['whatsapp_invalid'] = false;
+
+            if ($prospect->status === ProspectStatus::Invalido && ! $statusChosen) {
+                $data['status'] = ($prospect->contacted_at ? ProspectStatus::Contatado : ProspectStatus::Novo)->value;
+            }
+        }
+
+        $instagram = array_key_exists('instagram', $data) ? $data['instagram'] : $prospect->instagram;
+
+        if (($data['whatsapp_invalid'] ?? false) && ! $instagram && ! $statusChosen) {
+            $data['status'] = ProspectStatus::Invalido->value;
         }
 
         if (isset($data['status'])) {
@@ -134,7 +146,7 @@ class ProspectService
                 $data['next_follow_up_on'] = null;
             }
 
-            if ($status !== ProspectStatus::Novo && ! $prospect->contacted_at) {
+            if (! in_array($status, [ProspectStatus::Novo, ProspectStatus::Invalido], true) && ! $prospect->contacted_at) {
                 $data['contacted_at'] = now();
             }
         }

@@ -11,6 +11,7 @@ enum ProspectStatus: int
     case Apresentacao = 4;
     case Fechou = 5;
     case SemInteresse = 6;
+    case Invalido = 8;
 
     public function label(): string
     {
@@ -22,6 +23,7 @@ enum ProspectStatus: int
             self::Apresentacao => 'Apresentação marcada',
             self::Fechou => 'Virou cliente',
             self::SemInteresse => 'Sem interesse',
+            self::Invalido => 'Contato inválido',
         };
     }
 
@@ -34,12 +36,13 @@ enum ProspectStatus: int
             self::Respondeu, self::Apresentacao => 'amber',
             self::Fechou => 'green',
             self::SemInteresse => 'red',
+            self::Invalido => 'zinc',
         };
     }
 
     public function open(): bool
     {
-        return ! in_array($this, [self::Fechou, self::SemInteresse], true);
+        return ! in_array($this, [self::Fechou, self::SemInteresse, self::Invalido], true);
     }
 
     public static function values(): array
