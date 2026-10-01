@@ -249,7 +249,7 @@ watch(currentPath, () => {
                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z" />
                 </svg>
                 <p class="text-sm font-semibold min-w-0">
-                    Você está no painel de <span class="font-bold">{{ tenant?.name }}</span> como administrador.
+                    Você está no painel de <span class="font-bold">{{ tenant?.name }}</span> pela equipe do Marcaí.
                     O que você fizer aqui fica registrado no nome do cliente.
                 </p>
                 <button

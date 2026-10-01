@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
+import axios from 'axios'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
@@ -92,6 +93,18 @@ function createDemo(prospect) {
             busy.value = null
         },
     })
+}
+
+async function openAgenda(prospect) {
+    busy.value = prospect.id
+
+    try {
+        const { data } = await axios.post(`/admin/prospeccao/${prospect.id}/agenda`)
+        window.location.assign(data.url)
+    } catch (error) {
+        alert(error?.response?.data?.errors?.demo?.[0] || 'Não deu para abrir a agenda desta página.')
+        busy.value = null
+    }
 }
 
 function renew(prospect) {
@@ -280,6 +293,16 @@ function contactUrl(prospect) {
                         class="px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60"
                     >
                         Criar página
+                    </button>
+                    <button
+                        v-if="prospect.demo?.is_demo && prospect.demo.active"
+                        type="button"
+                        @click="openAgenda(prospect)"
+                        :disabled="busy === prospect.id"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 disabled:opacity-60"
+                        data-open-agenda
+                    >
+                        Abrir agenda
                     </button>
                     <button v-if="prospect.demo?.is_demo" type="button" @click="renew(prospect)" class="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-500 hover:text-teal-600 hover:bg-teal-50">
                         Mais {{ demoDays }} dias

@@ -30,6 +30,7 @@ class AppServiceProvider extends ServiceProvider
         Vite::prefetch(concurrency: 3);
 
         Event::listen(AppointmentCreated::class, SendAppointmentPush::class);
+        Event::listen(AppointmentCreated::class, \App\Listeners\MarkProspectTested::class);
         Event::listen(AppointmentReminder::class, SendAppointmentPush::class);
         Event::listen(PaymentPending::class, SendPaymentAlertPush::class);
         Event::listen(ClubAlert::class, SendClubAlertPush::class);

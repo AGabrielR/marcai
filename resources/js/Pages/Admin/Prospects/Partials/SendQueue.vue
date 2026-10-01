@@ -17,6 +17,12 @@ const sent = ref(0)
 const copied = ref(false)
 const error = ref('')
 
+const kindLabels = {
+    first: 'Primeira mensagem',
+    tested: 'Testou a página',
+    follow_up: 'Retomar contato',
+}
+
 const current = computed(() => items.value[index.value] || null)
 const total = computed(() => items.value.length)
 const todayCount = computed(() => props.sentToday + sent.value)
@@ -123,7 +129,7 @@ function skip() {
         <div v-if="current">
             <div class="flex flex-wrap items-center gap-2 mb-1">
                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ current.name }}</p>
-                <StatusBadge :label="current.kind === 'first' ? 'Primeira mensagem' : 'Retomar contato'" :color="current.kind === 'first' ? 'teal' : 'amber'" />
+                <StatusBadge :label="kindLabels[current.kind]" :color="current.kind === 'follow_up' ? 'amber' : current.kind === 'tested' ? 'green' : 'teal'" />
                 <StatusBadge v-if="current.kind === 'first' && current.uses_other_system" label="Já usa outro sistema" color="blue" />
                 <StatusBadge v-if="current.views" :label="`Abriu a página ${current.views}x`" color="green" />
             </div>

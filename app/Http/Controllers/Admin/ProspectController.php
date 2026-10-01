@@ -44,9 +44,10 @@ class ProspectController extends Controller
                 ->map($format)
                 ->filter(fn (array $item) => $item['message'] !== null)
                 ->sortBy(fn (array $item) => match (true) {
-                    $item['kind'] === 'follow_up' && $item['views'] > 0 => 0,
-                    $item['kind'] === 'follow_up' => 1,
-                    default => 2,
+                    $item['kind'] === 'tested' => 0,
+                    $item['kind'] === 'follow_up' && $item['views'] > 0 => 1,
+                    $item['kind'] === 'follow_up' => 2,
+                    default => 3,
                 })
                 ->values(),
             'metrics' => $this->prospects->metrics($user, $all),
@@ -152,6 +153,11 @@ class ProspectController extends Controller
             'status' => $updated->status->value,
             'next_follow_up' => $updated->next_follow_up_on?->format('d/m/Y'),
         ]);
+    }
+
+    public function agenda(int $prospect): JsonResponse
+    {
+        return response()->json(['url' => $this->prospects->panelLink($this->find($prospect), Auth::user())]);
     }
 
     public function messages(UpdateProspectMessagesRequest $request): RedirectResponse

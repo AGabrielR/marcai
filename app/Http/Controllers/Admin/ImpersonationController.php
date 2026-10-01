@@ -63,11 +63,11 @@ class ImpersonationController extends Controller
         abort_unless((int) $request->query('tenant') === $tenant->id, 403);
 
         $admin = User::where('id', $request->query('admin'))
-            ->where('role', UserRole::Admin->value)
+            ->whereIn('role', [UserRole::Admin->value, UserRole::Vendedor->value])
             ->where('active', true)
             ->first();
 
-        abort_unless($admin !== null, 403);
+        abort_unless($admin !== null && app(\App\Services\ProspectService::class)->canEnterDemo($admin, $tenant), 403);
 
         $owner = $this->owner($tenant);
 
@@ -105,6 +105,8 @@ class ImpersonationController extends Controller
             );
         }
 
+        $tenant = $this->context->current();
+
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -113,7 +115,7 @@ class ImpersonationController extends Controller
             Log::info('admin saiu do painel do cliente', ['admin_id' => $impersonator['id']]);
         }
 
-        return response()->json(['url' => rtrim(config('app.url'), '/').'/admin/tenants']);
+        return response()->json(['url' => rtrim(config('app.url'), '/').($tenant?->isProspectDemo() ? '/admin/prospeccao' : '/admin/tenants')]);
     }
 
     protected function owner(Tenant $tenant): ?User

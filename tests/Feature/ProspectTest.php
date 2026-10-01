@@ -451,6 +451,71 @@ TXT;
             ->assertInertia(fn (AssertableInertia $page) => $page->where('tenant.demo', null)->where('tenant.demo_page', false));
     }
 
+    public function test_a_test_booking_turns_the_contact_into_tested_with_a_ready_message(): void
+    {
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Testou Mesmo', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado, 'contacted_at' => now()->subDay(), 'last_contact_at' => now()->subDay(), 'next_follow_up_on' => now()->addDays(2)->toDateString()]);
+        $demo = $this->service()->createDemo($prospect);
+        $service = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->where('name', 'Barba')->firstOrFail();
+        $date = $this->nextWeekday();
+        app(TenantContext::class)->set(null);
+
+        $this->post($this->tenantUrl($demo, '/agendar'), [
+            'service_id' => $service->id,
+            'scheduled_date' => $date,
+            'start_time' => '10:00',
+            'customer_name' => 'Dono Curioso',
+            'customer_phone' => '(67) 99999-0001',
+        ])->assertRedirect();
+        app(TenantContext::class)->set(null);
+
+        $prospect->refresh();
+        $this->assertSame(ProspectStatus::Testou, $prospect->status);
+        $this->assertSame(today()->toDateString(), $prospect->next_follow_up_on->toDateString());
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('queue.0.kind', 'tested')
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'Vi que você testou a página de Testou Mesmo: Barba para '.\Carbon\Carbon::parse($date)->format('d/m/Y').' às 10:00')));
+
+        $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
+        $this->assertSame(ProspectStatus::Testou, $prospect->fresh()->status);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('queue', 0));
+    }
+
+    public function test_the_seller_opens_the_agenda_of_their_own_demo_page_and_comes_back_to_the_list(): void
+    {
+        $seller = $this->seller();
+        $other = $this->seller('outra@agenda.local');
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Ver Agenda', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($other)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/agenda")->assertNotFound();
+
+        $url = $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/agenda")->assertOk()->json('url');
+        $this->assertStringStartsWith($demo->url.'/painel/entrar?', $url);
+
+        $forged = str_replace('admin='.$seller->id, 'admin='.$other->id, $url);
+        auth()->logout();
+        $this->get($forged)->assertForbidden();
+        app(TenantContext::class)->set(null);
+
+        $this->get($url)->assertRedirect(route('panel.dashboard'));
+        $owner = $demo->users()->firstOrFail();
+        $this->assertAuthenticatedAs($owner);
+        $this->assertSame($seller->id, session('impersonator')['id']);
+
+        $this->postJson($this->tenantUrl($demo, '/painel/sair-do-cliente'))
+            ->assertOk()
+            ->assertJsonPath('url', rtrim(config('app.url'), '/').'/admin/prospeccao');
+
+        app(TenantContext::class)->set(null);
+        $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/agenda")->assertOk();
+        $this->assertSame(1, $demo->users()->count());
+    }
+
     public function test_removing_a_contact_takes_its_demo_page_down(): void
     {
         $seller = $this->seller();
