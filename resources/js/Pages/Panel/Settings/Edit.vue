@@ -26,7 +26,15 @@ const props = defineProps({
 const page = usePage()
 const businessName = computed(() => page.props.tenant?.name || 'seu negócio')
 
-const activeTab = ref('hours')
+const requestedTab = (() => {
+    try {
+        return new URL(page.url, window.location.origin).searchParams.get('aba')
+    } catch {
+        return null
+    }
+})()
+
+const activeTab = ref(['hours', 'schedule', 'whatsapp', 'appearance', 'password'].includes(requestedTab) ? requestedTab : 'hours')
 
 const tabs = computed(() => [
     { key: 'hours', label: 'Horários', count: props.businessHours.filter((day) => day.active).length },

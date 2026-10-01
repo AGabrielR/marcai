@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\BookingChannel;
 use App\Enums\AppointmentStatus;
 use App\Enums\FulfillmentType;
 use App\Enums\PaymentMethod;
@@ -43,6 +44,7 @@ class Appointment extends Model
         'slots',
         'price',
         'status',
+        'channel',
         'paid_at',
         'payment_method',
         'charged_at',
@@ -55,6 +57,7 @@ class Appointment extends Model
         'slots' => 'integer',
         'price' => 'decimal:2',
         'status' => AppointmentStatus::class,
+        'channel' => BookingChannel::class,
         'paid_at' => 'datetime',
         'payment_method' => PaymentMethod::class,
         'charged_at' => 'datetime',

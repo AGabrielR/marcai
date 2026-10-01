@@ -34,6 +34,7 @@ use App\Http\Controllers\Panel\ScheduleBlockController;
 use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\ReviewController as PanelReviewController;
 use App\Http\Controllers\Panel\ServiceController;
+use App\Http\Controllers\Panel\OnboardingController;
 use App\Http\Controllers\Panel\StandingOrderController;
 use App\Http\Controllers\Panel\SettingsController;
 use App\Http\Controllers\Panel\TeamController;
@@ -266,6 +267,9 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::delete('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'undoCharge'])->name('club.charges.undo');
         Route::patch('/clube/mensalidades/{charge}/cobrado', [ClubController::class, 'chargedCharge'])->name('club.charges.charged');
         Route::patch('/agendamentos/{appointment}/clube', [ClubController::class, 'coverage'])->name('club.coverage');
+        Route::get('/divulgar', [OnboardingController::class, 'promote'])->name('promote');
+        Route::post('/divulgar/compartilhado', [OnboardingController::class, 'shared'])->name('promote.shared');
+        Route::post('/primeiros-passos/esconder', [OnboardingController::class, 'dismiss'])->name('onboarding.dismiss');
         Route::get('/clube/membros/{membership}/pedidos-fixos/novo', [StandingOrderController::class, 'create'])->name('club.standing.create');
         Route::post('/clube/membros/{membership}/pedidos-fixos', [StandingOrderController::class, 'store'])->name('club.standing.store');
         Route::get('/clube/pedidos-fixos/{standing}/editar', [StandingOrderController::class, 'edit'])->whereNumber('standing')->name('club.standing.edit');

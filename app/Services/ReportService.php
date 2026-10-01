@@ -3,7 +3,10 @@
 namespace App\Services;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\BookingChannel;
 use App\Models\Appointment;
+use App\Models\AppointmentItem;
+use App\Models\Customer;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
 use Carbon\CarbonImmutable;
@@ -12,6 +15,81 @@ use Illuminate\Support\Collection;
 
 class ReportService
 {
+    public function weekSummary(Tenant $tenant): array
+    {
+        $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
+        $from = $today->subDays(6);
+        $previousFrom = $from->subDays(7);
+        $previousTo = $from->subDay();
+
+        $instants = fn (CarbonImmutable $start, CarbonImmutable $end) => [
+            $start->startOfDay()->utc(),
+            $end->endOfDay()->utc(),
+        ];
+
+        $base = fn () => Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id);
+
+        $received = fn (CarbonImmutable $start, CarbonImmutable $end) => $base()
+            ->where('status', '!=', AppointmentStatus::Cancelado->value)
+            ->whereBetween('created_at', $instants($start, $end));
+
+        $revenue = function (CarbonImmutable $start, CarbonImmutable $end) use ($base, $tenant) {
+            $concluded = $base()
+                ->where('status', AppointmentStatus::Concluido->value)
+                ->betweenDates($start->toDateString(), $end->toDateString())
+                ->get(['price', 'club_amount']);
+
+            return round($this->due($concluded) + app(ClubService::class)->paidBetween($tenant, $start->toDateString(), $end->toDateString()), 2);
+        };
+
+        return [
+            'from_label' => BrazilianDate::date($from),
+            'to_label' => BrazilianDate::date($today),
+            'received' => $received($from, $today)->count(),
+            'received_previous' => $received($previousFrom, $previousTo)->count(),
+            'via_site' => $received($from, $today)->where('channel', BookingChannel::Site->value)->count(),
+            'revenue' => $revenue($from, $today),
+            'revenue_previous' => $revenue($previousFrom, $previousTo),
+            'new_customers' => Customer::query()->withoutGlobalScope('tenant')
+                ->where('tenant_id', $tenant->id)
+                ->whereBetween('created_at', $instants($from, $today))
+                ->count(),
+            'cancellations' => $base()
+                ->where('status', AppointmentStatus::Cancelado->value)
+                ->betweenDates($from->toDateString(), $today->toDateString())
+                ->count(),
+            'top' => $this->topOfWeek($tenant, $from, $today),
+        ];
+    }
+
+    protected function topOfWeek(Tenant $tenant, CarbonImmutable $from, CarbonImmutable $to): ?array
+    {
+        $ids = Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->where('status', '!=', AppointmentStatus::Cancelado->value)
+            ->betweenDates($from->toDateString(), $to->toDateString());
+
+        if ($tenant->sellsProducts()) {
+            $row = AppointmentItem::query()
+                ->whereIn('appointment_id', $ids->select('id'))
+                ->selectRaw('name, SUM(quantity) as total')
+                ->groupBy('name')
+                ->orderByDesc('total')
+                ->first();
+
+            return $row ? ['name' => $row->name, 'count' => (int) $row->total] : null;
+        }
+
+        $row = $ids->with('service:id,name')
+            ->selectRaw('service_id, COUNT(*) as total')
+            ->groupBy('service_id')
+            ->orderByDesc('total')
+            ->first();
+
+        return $row?->service ? ['name' => $row->service->name, 'count' => (int) $row->total] : null;
+    }
+
     public function periods(string $timezone): array
     {
         $today = CarbonImmutable::now($timezone)->startOfDay();

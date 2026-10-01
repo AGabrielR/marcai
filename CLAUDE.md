@@ -1359,6 +1359,33 @@ aparece uma vez por item, avisando que quem já é do clube pode seguir.
 2. **`club_memberships.customer_id` é `nullOnDelete`.** O `marcai:purgar` apaga o cliente em definitivo; a
    assinatura e as mensalidades pagas ficam (é faturamento do negócio), com "Cliente removido" na tela.
 
+## Página inicial do dono: primeiros passos, sua semana e Divulgar
+
+A Agenda do dia (`Panel\DashboardController`) leva duas props que **só o dono** recebe (funcionário: `null`):
+
+| Prop | De onde | O que mostra |
+|---|---|---|
+| `onboarding` | `OnboardingService::forPanel()` | lista de primeiros passos com progresso; some quando tudo está feito ou quando o dono clica em "Esconder" (`tenants.onboarding_dismissed_at`) |
+| `weekSummary` | `ReportService::weekSummary()` | últimos 7 dias contra os 7 anteriores: recebidos (por `created_at`), pelo link (`channel = Site`), quanto entrou (`amountDue()` dos concluídos + mensalidades pagas), clientes novos, cancelamentos e o mais pedido |
+
+Os passos são calculados na hora, a partir do que já existe — não há tabela de progresso: serviço ativo,
+horário cadastrado, logo, telefone, push do usuário (só quando `webpush.enabled`), `tenants.link_shared_at`
+(marcado ao copiar o link, imprimir o cartaz ou baixar o QR em `/painel/divulgar`) e o primeiro agendamento
+pelo site. Cada passo aponta para a tela certa; as abas de Configurações aceitam `?aba=` (`hours`,
+`schedule`, `whatsapp`, `appearance`, `password`).
+
+`/painel/divulgar` (`OnboardingController::promote`, só o dono) mostra o link, textos prontos e um cartaz A4
+com logo, cor e QR code. O QR é **gerado no servidor** (`App\Support\QrCode`, biblioteca `bacon/bacon-qr-code`),
+nada sai para serviço de fora. O cartaz imprime pelo próprio navegador (`@media print` em `Promote.vue`, com
+`print-color-adjust: exact`); "Salvar como PDF" é o caminho no celular. O `v-html` do SVG é aceitável aqui
+porque o conteúdo é nosso, não do usuário.
+
+### De onde veio o agendamento: `appointments.channel`
+
+`BookingChannel` (`Site`, `Painel`), gravado em todo caminho de criação: `AppointmentService::book()` é o site,
+`RecurrenceService::create()` é o painel, e `OrderService::place()` decide por `$fromPanel` (pedido fixo do
+clube entra como painel). Agendamento anterior à coluna fica nulo. Caminho novo de criação grava o canal.
+
 ## Promoções
 
 Desconto por período, nos dois modos (`/painel/promocoes`, só o dono). `Promotion` tem nome, desconto
@@ -2360,6 +2387,7 @@ em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o 
 | Promoções | tenant (dono) | `/painel/promocoes` | `Panel\PromotionController` | `PromotionService` |
 | Prévia de promoção | tenant (público) | `POST /promocao/previa` | `PublicSite\PromotionQuoteController` | `PromotionService` |
 | Clube | tenant (dono) | `/painel/clube` | `Panel\ClubController` | `ClubService` |
+| Divulgar (link, QR, cartaz) | tenant (dono) | `/painel/divulgar` | `Panel\OnboardingController` | `OnboardingService` |
 | Pedido fixo do clube | tenant (dono, produtos) | `/painel/clube/membros/{id}/pedidos-fixos`, `/painel/clube/pedidos-fixos/{id}` | `Panel\StandingOrderController` | `StandingOrderService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
@@ -2438,7 +2466,7 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **16 links**, `--brand` chega na tela, as 15 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
+| `panel.spec.js` | o menu lateral do dono tem **17 links**, `--brand` chega na tela, as 16 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
 | `admin.spec.js` | as 10 telas do administrador (Acessos com as duas abas) e as 3 do vendedor renderizam, a lista de online muda **sozinha** pelo Reverb quando chega um aviso de aba, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 

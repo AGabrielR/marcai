@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Enums\BookingChannel;
 use App\Enums\AppointmentStatus;
 use App\Enums\RecurrenceFrequency;
 use App\Models\Appointment;
@@ -132,6 +133,7 @@ class RecurrenceService
                     'slots' => $service->slots,
                     'price' => $service->price,
                     'status' => AppointmentStatus::Confirmado,
+                    'channel' => BookingChannel::Painel,
                     'notes' => $data['notes'] ?? null,
                 ]));
 
