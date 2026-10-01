@@ -516,6 +516,27 @@ TXT;
         $this->assertSame(1, $demo->users()->count());
     }
 
+    public function test_a_contact_without_whatsapp_nor_instagram_becomes_invalid_and_comes_back_when_the_phone_is_fixed(): void
+    {
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Número Errado', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['whatsapp_invalid' => true, 'status' => ProspectStatus::Novo->value])->assertRedirect();
+        $this->assertSame(ProspectStatus::Invalido, $prospect->fresh()->status);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('prospects', 0)->has('queue', 0));
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao?status='.ProspectStatus::Invalido->value)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('prospects.0.status_label', 'Contato inválido'));
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['phone' => '(67) 99888-7766', 'status' => ProspectStatus::Invalido->value])->assertRedirect();
+        $this->assertSame(ProspectStatus::Novo, $prospect->fresh()->status);
+        $this->assertFalse($prospect->fresh()->whatsapp_invalid);
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['status' => ProspectStatus::Invalido->value])->assertRedirect();
+        $this->assertSame(ProspectStatus::Invalido, $prospect->fresh()->status);
+    }
+
     public function test_removing_a_contact_takes_its_demo_page_down(): void
     {
         $seller = $this->seller();

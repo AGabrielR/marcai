@@ -101,7 +101,9 @@ async function sendInstagram() {
 function noWhatsApp() {
     const item = current.value
 
-    if (!item || !confirm(`Marcar que o número de "${item.name}" não tem WhatsApp?`)) {
+    const outcome = item?.instagram ? 'Ele segue na fila pelo Instagram.' : 'Sem Instagram, ele vira Contato inválido.'
+
+    if (!item || !confirm(`Marcar que o número de "${item.name}" não tem WhatsApp? ${outcome}`)) {
         return
     }
 
