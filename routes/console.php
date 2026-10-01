@@ -39,3 +39,7 @@ Schedule::command('marcai:saude --limpar')
 Schedule::command('marcai:demos-vencidas')
     ->dailyAt('03:50')
     ->onOneServer();
+
+Schedule::command('marcai:repasses')
+    ->monthlyOn(1, '01:00')
+    ->onOneServer();

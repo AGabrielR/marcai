@@ -13,6 +13,9 @@ import StatusToggle from '@/Components/StatusToggle.vue'
 import PhoneInput from '@/Components/PhoneInput.vue'
 import PasswordInput from '@/Components/PasswordInput.vue'
 import { formatMoney as money } from '@/format'
+import PayoutsSection from './Billing/PayoutsSection.vue'
+import PlanPixDialog from './Billing/PlanPixDialog.vue'
+import ChargeDialog from './Billing/ChargeDialog.vue'
 import { readableOn } from '@/contrast'
 
 const props = defineProps({
@@ -25,7 +28,11 @@ const props = defineProps({
     pendingChanges: { type: Array, default: () => [] },
     sellers: { type: Object, default: () => ({}) },
     centralUrl: { type: String, default: '' },
+    payouts: { type: Array, default: () => [] },
 })
+
+const pixPlan = ref(null)
+const chargeTenant = ref(null)
 
 function approveChange(id) {
     router.post(`/admin/financeiro/alteracoes/${id}/aprovar`, {}, { preserveScroll: true })
@@ -48,6 +55,7 @@ const tabs = [
     { key: 'subscriptions', label: 'Assinaturas' },
     { key: 'plans', label: 'Planos' },
     { key: 'partners', label: 'Parceiros' },
+    { key: 'payouts', label: 'Repasses' },
     { key: 'costs', label: 'Custos' },
 ]
 
@@ -78,7 +86,7 @@ function cancelPlan() {
     planForm.clearErrors()
 }
 
-const partnerForm = useForm({ seller_name: '', seller_email: '', seller_phone: '', seller_password: '', name: '', email: '', phone: '', document: '', active: true })
+const partnerForm = useForm({ seller_name: '', seller_email: '', seller_phone: '', seller_password: '', name: '', email: '', phone: '', document: '', pix_key: '', pix_name: '', active: true })
 const costForm = useForm({ name: '', category: '', amount: 0, recurrence: 1, active: true, notes: '' })
 
 function submitPlan() {
@@ -108,6 +116,8 @@ function editPartner(partner) {
     partnerForm.email = partner.email || ''
     partnerForm.phone = partner.phone || ''
     partnerForm.document = partner.document || ''
+    partnerForm.pix_key = partner.pix_key || ''
+    partnerForm.pix_name = partner.pix_name || ''
     partnerForm.active = partner.active ?? true
 
     const seller = props.sellers?.[partner.id]
@@ -345,6 +355,15 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <button
                         v-if="tenant.subscription"
                         type="button"
+                        @click="chargeTenant = tenant"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 shrink-0"
+                        data-charge-open
+                    >
+                        Cobrar
+                    </button>
+                    <button
+                        v-if="tenant.subscription"
+                        type="button"
                         @click="destroy(`/admin/financeiro/assinaturas/${tenant.subscription.id}`, 'Remover esta assinatura?')"
                         class="p-2 rounded-lg text-zinc-300 hover:text-red-500 hover:bg-red-50 transition-colors shrink-0"
                     >
@@ -477,9 +496,27 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             Unidades: <span class="font-semibold text-zinc-700">{{ limitLabel(plan.max_locations) }}</span>
                         </p>
                     </div>
+
+                    <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-2">
+                        <p class="text-[11px] text-zinc-500 flex-1 min-w-0">
+                            Anual: <span class="font-semibold text-zinc-700">{{ money(plan.annual_total) }}</span> ·
+                            Pix: <span class="font-semibold" :class="plan.pix?.monthly?.code || plan.pix?.monthly?.qr_url ? 'text-green-600' : 'text-amber-600'">{{ plan.pix?.monthly?.code || plan.pix?.monthly?.qr_url ? 'mensal ok' : 'mensal falta' }}</span>,
+                            <span class="font-semibold" :class="plan.pix?.annual?.code || plan.pix?.annual?.qr_url ? 'text-green-600' : 'text-amber-600'">{{ plan.pix?.annual?.code || plan.pix?.annual?.qr_url ? 'anual ok' : 'anual falta' }}</span>
+                        </p>
+                        <button type="button" @click="pixPlan = plan" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50" data-plan-pix>
+                            Pix de cobrança
+                        </button>
+                    </div>
                 </div>
             </div>
         </section>
+
+        <section v-show="tab === 'payouts'">
+            <PayoutsSection :payouts="payouts" />
+        </section>
+
+        <PlanPixDialog v-if="pixPlan" :plan="pixPlan" @close="pixPlan = null" />
+        <ChargeDialog v-if="chargeTenant" :tenant="chargeTenant" :plans="plans" @close="chargeTenant = null" />
 
         <section v-show="tab === 'partners'" class="space-y-6">
             <form @submit.prevent="submitPartner" class="surface p-5 sm:p-6">
@@ -506,6 +543,16 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <InputLabel value="CPF ou CNPJ" />
                         <input v-model="partnerForm.document" placeholder="000.000.000-00" :class="inputClass" />
                         <InputError :message="partnerForm.errors.document" />
+                    </div>
+                    <div>
+                        <InputLabel value="Chave Pix" />
+                        <input v-model="partnerForm.pix_key" placeholder="CPF, e-mail, telefone ou aleatória" :class="inputClass" />
+                        <InputError :message="partnerForm.errors.pix_key" />
+                    </div>
+                    <div>
+                        <InputLabel value="Titular do Pix" />
+                        <input v-model="partnerForm.pix_name" placeholder="Como aparece no banco" :class="inputClass" />
+                        <InputError :message="partnerForm.errors.pix_name" />
                     </div>
                 </div>
 

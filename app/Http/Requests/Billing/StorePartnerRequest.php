@@ -35,6 +35,8 @@ class StorePartnerRequest extends FormRequest
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', new BrazilianPhone],
             'document' => ['nullable', 'string', 'max:30'],
+            'pix_key' => ['nullable', 'string', 'max:140'],
+            'pix_name' => ['nullable', 'string', 'max:120'],
             'active' => ['boolean'],
             'seller_name' => ['nullable', 'string', 'max:255'],
             'seller_email' => ['nullable', 'email', 'max:255', Rule::unique('users', 'email')->ignore($this->sellerId())],

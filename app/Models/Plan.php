@@ -14,6 +14,7 @@ class Plan extends Model
     protected $fillable = [
         'name', 'slug', 'description', 'price', 'commission',
         'max_professionals', 'max_locations', 'active', 'sort_order',
+        'pix_monthly_code', 'pix_monthly_qr', 'pix_annual_code', 'pix_annual_qr',
     ];
 
     protected $casts = [
@@ -26,6 +27,17 @@ class Plan extends Model
     public function subscriptions(): HasMany
     {
         return $this->hasMany(Subscription::class);
+    }
+
+    public function pixFor(\App\Enums\BillingCycle $cycle): array
+    {
+        $annual = $cycle === \App\Enums\BillingCycle::Anual;
+        $qr = $annual ? $this->pix_annual_qr : $this->pix_monthly_qr;
+
+        return [
+            'code' => $annual ? $this->pix_annual_code : $this->pix_monthly_code,
+            'qr_url' => $qr ? '/storage/'.$qr : null,
+        ];
     }
 
     public function scopeActive($query)

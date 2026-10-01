@@ -34,7 +34,8 @@ class SalesController extends Controller
         $billable = $subscriptions->filter(fn (Subscription $item) => $item->status->billable());
 
         return Inertia::render('Admin/Sales', [
-            'partner' => ['id' => $partner->id, 'name' => $partner->name],
+            'partner' => ['id' => $partner->id, 'name' => $partner->name, 'has_pix' => filled($partner->pix_key)],
+            'payouts' => app(\App\Services\PayoutService::class)->forPartner($partner),
             'progress' => $this->commissions->progressFor($partner),
             'tiers' => $this->commissions->tiers()->map(fn ($tier) => [
                 'name' => $tier->name,

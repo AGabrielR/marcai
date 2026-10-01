@@ -665,6 +665,29 @@ A cobrança de verdade é `Subscription::chargeAmount()` — no anual, `price ×
 vendedor, trocar o ciclo depois da venda vira pedido de aprovação como o plano e o preço (`subscription_cycle` no
 `WATCHED`). A migration 000060 baixou o Essencial de R$ 89 para R$ 59; assinatura existente mantém o preço combinado.
 
+### Repasse aos vendedores e Pix de cobrança
+
+**Repasse** (`PayoutService`, `partner_payouts`, aba **Repasses** do Financeiro): a comissão de cada mês vence no dia 10
+do mês seguinte (`DUE_DAY`). Entra só assinatura **Ativa** (Inadimplente não: "se o cliente me pagar, eu repasso") de
+negócio que conta, com `started_on` até o fim do mês. Mensal: a comissão do mês (`commissionFor()`). **Anual: a comissão do
+ano inteiro, adiantada**, só no mês do aniversário de `started_on` — percentual da faixa × a cobrança anual
+(`BillingCycle::Anual->charge()` do valor com desconto de indicação), não 12 × a comissão mensal arredondada.
+`marcai:repasses` (dia 1, 01:00) fecha o mês anterior; a tela e o lembrete chamam o mesmo `generate()`, idempotente:
+recalcula o que está em aberto e **nunca mexe no que já foi pago** (o valor pago fica congelado, com `details` por cliente).
+Valor zerado apaga a linha em aberto. O lembrete sai no Telegram a partir do dia 10 (`payoutAlerts()`, chave
+`payout:{período}`, uma vez), com nome e valor de cada um e quem está sem chave Pix — a chave em si não vai para o Telegram.
+
+**Chave Pix do vendedor**: `partners.pix_key`/`pix_name`. O vendedor salva em Minha conta (`Admin\AccountController`,
+`UpdatePixRequest` só autoriza vendedor com parceiro) e vê os próprios repasses em Minhas vendas, sem a chave; o
+administrador também edita no cadastro do parceiro e copia a chave na aba Repasses.
+
+**Pix de cobrança por plano**: `plans.pix_monthly_code`/`pix_monthly_qr` e `pix_annual_code`/`pix_annual_qr` (imagem em
+`storage/app/public/plans`, trocar ou tirar apaga a anterior — `BillingService::updatePlanPix()`). O administrador gera o Pix
+no app do banco e anexa no cartão do plano. Em Assinaturas, **Cobrar** mostra o QR e o copia e cola do plano e do ciclo do
+cliente e abre o WhatsApp do dono (`owner.whatsapp`, o telefone do primeiro dono ou do negócio) com a mensagem e o copia e
+cola; avisa quando o valor do cliente difere do valor do Pix do plano (preço congelado, desconto). A imagem não vai pelo
+`wa.me`: quem quiser manda baixando.
+
 ### A conta
 
 `BillingService::summary()` devolve MRR, comissões, impostos, gateway, custos e lucro. As alíquotas
