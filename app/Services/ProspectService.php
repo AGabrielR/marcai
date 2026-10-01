@@ -154,31 +154,17 @@ class ProspectService
 
     public function import(User $user, string $text, string $niche, ?string $city, bool $withDemo): array
     {
-        $result = ['created' => 0, 'duplicates' => [], 'invalid' => [], 'demos' => 0, 'without_demo' => 0];
-        $lines = array_slice(preg_split('/\R/', $text) ?: [], 0, self::IMPORT_MAX_LINES);
+        $parsed = $this->parseText($text);
+        $result = ['created' => 0, 'duplicates' => [], 'invalid' => $parsed['invalid'], 'demos' => 0, 'without_demo' => 0];
 
-        foreach ($lines as $line) {
-            $line = trim($line);
-
-            if ($line === '' || preg_match('/^nome\b.*(telefone|whats|instagram)/i', $line)) {
-                continue;
-            }
-
-            $parsed = $this->parseLine($line);
-
-            if (! $parsed) {
-                $result['invalid'][] = Str::limit($line, 60);
+        foreach (array_slice($parsed['entries'], 0, self::IMPORT_MAX_LINES) as $entry) {
+            if ($reason = $this->duplicateReason($user, $entry['phone'], $entry['instagram'])) {
+                $result['duplicates'][] = $entry['name'].' — '.$reason;
 
                 continue;
             }
 
-            if ($reason = $this->duplicateReason($user, $parsed['phone'], $parsed['instagram'])) {
-                $result['duplicates'][] = $parsed['name'].' — '.$reason;
-
-                continue;
-            }
-
-            $prospect = Prospect::create($parsed + [
+            $prospect = Prospect::create($entry + [
                 'user_id' => $user->id,
                 'niche' => $niche,
                 'city' => $city ?: null,
@@ -203,7 +189,93 @@ class ProspectService
         return $result;
     }
 
+    public function parseText(string $text): array
+    {
+        $entries = [];
+        $invalid = [];
+        $block = null;
+        $lines = array_slice(preg_split('/\R/', $text) ?: [], 0, self::IMPORT_MAX_LINES * 10);
+
+        $close = function () use (&$block, &$entries, &$invalid) {
+            if ($block === null) {
+                return;
+            }
+
+            if ($block['phone'] || $block['instagram']) {
+                $entries[] = ['name' => $block['name'], 'phone' => $block['phone'], 'instagram' => $block['instagram']];
+            } else {
+                $invalid[] = Str::limit($block['name'], 60);
+            }
+
+            $block = null;
+        };
+
+        foreach ($lines as $line) {
+            $line = trim($line);
+
+            if ($line === '' || preg_match('/^nome\b.*(telefone|whats|instagram)/i', $line)) {
+                continue;
+            }
+
+            [$phone, $instagram, $rest] = $this->contactIn($line);
+            $name = $this->cleanName($rest);
+            $named = $name !== '' && ! $this->isNoise($name);
+
+            if ($block !== null) {
+                $block['seen']++;
+            }
+
+            if ($phone || $instagram) {
+                if ($named) {
+                    $close();
+                    $entries[] = ['name' => Str::limit($name, 120, ''), 'phone' => $phone, 'instagram' => $instagram];
+
+                    continue;
+                }
+
+                if ($block !== null) {
+                    $block['phone'] ??= $phone;
+                    $block['instagram'] ??= $instagram;
+
+                    continue;
+                }
+
+                $entries[] = ['name' => $instagram ? '@'.$instagram : Phone::format($phone), 'phone' => $phone, 'instagram' => $instagram];
+
+                continue;
+            }
+
+            if (! $named || ($block !== null && ($block['name'] === $name || (! $block['phone'] && ! $block['instagram'] && $block['seen'] <= 3)))) {
+                continue;
+            }
+
+            $close();
+            $block = ['name' => Str::limit($name, 120, ''), 'phone' => null, 'instagram' => null, 'seen' => 0];
+        }
+
+        $close();
+
+        return ['entries' => $entries, 'invalid' => $invalid];
+    }
+
     public function parseLine(string $line): ?array
+    {
+        [$phone, $instagram, $rest] = $this->contactIn($line);
+
+        if (! $phone && ! $instagram) {
+            return null;
+        }
+
+        $name = $this->cleanName($rest);
+
+        if ($name === '') {
+            $name = $instagram ? '@'.$instagram : Phone::format($phone);
+        }
+
+        return ['name' => Str::limit($name, 120, ''), 'phone' => $phone, 'instagram' => $instagram];
+    }
+
+    protected function contactIn(string $line): array
     {
         $phone = null;
         $instagram = null;
@@ -224,17 +296,24 @@ class ProspectService
             }
         }
 
-        if (! $phone && ! $instagram) {
-            return null;
+        return [$phone, $instagram, $rest];
+    }
+
+    protected function cleanName(string $text): string
+    {
+        return trim(preg_replace('/\s+/', ' ', str_replace(["\t", ';', '|'], ' ', $text)), " ,-–—:/()·⋅");
+    }
+
+    protected function isNoise(string $text): bool
+    {
+        if (! preg_match('/\p{L}.*\p{L}/u', $text) || mb_strlen($text) > 100 || str_contains($text, '·') || str_contains($text, '⋅')) {
+            return true;
         }
 
-        $name = trim(preg_replace('/\s+/', ' ', str_replace(["\t", ';', '|'], ' ', $rest)), " ,-–—:/()");
-
-        if ($name === '') {
-            $name = $instagram ? '@'.$instagram : Phone::format($phone);
-        }
-
-        return ['name' => Str::limit($name, 120, ''), 'phone' => $phone, 'instagram' => $instagram];
+        return (bool) preg_match(
+            '/^(\d[,.]\d|\(\d|nenhuma avalia|sem avalia|aberto|fechad|fecha\b|abre\b|rotas|site\b|website|ligar|compartilhar|salvar|resultados|patrocinad|agendar|agende|pedir|fazer pedido|reservar|retirada|entrega|ver mais|esta é uma|temporariamente|permanentemente|menu|cardápio|visão geral|avaliações|sobre\b|enviar para|sugerir|reivindicar|horário|r\.\s|rua\s|av\.\s|avenida\s|alameda\s|travessa\s|rod\.\s|[23456789CFGHJMPQRVWX]{4,}\+[23456789CFGHJMPQRVWX]{2,})/iu',
+            $text
+        );
     }
 
     public function duplicateReason(User $user, ?string $phone, ?string $instagram, ?int $ignoreId = null): ?string

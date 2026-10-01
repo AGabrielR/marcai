@@ -41,8 +41,9 @@ function submit() {
                     data-import-list
                 />
                 <p class="text-xs text-zinc-400 mt-1">
-                    {{ lines }} {{ lines === 1 ? 'linha' : 'linhas' }}. Pode colar do Google Maps, de uma planilha ou digitar. A ordem não importa:
-                    o sistema acha o telefone e o @ sozinho, e o resto vira o nome.
+                    {{ lines }} {{ lines === 1 ? 'linha' : 'linhas' }}. Pode digitar, colar de uma planilha ou do Google Maps: selecione a lista de
+                    resultados (ou o painel de cada lugar), copie e cole aqui, um depois do outro. O sistema acha o nome, o telefone e o
+                    Instagram sozinho e ignora nota, endereço e horário.
                 </p>
                 <InputError :message="form.errors.list" />
             </div>

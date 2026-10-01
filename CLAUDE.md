@@ -1576,8 +1576,11 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
 | `users.prospect_messages` | mensagens próprias de cada pessoa; nulo = padrão (`DEFAULT_MESSAGES`) |
 | `marcai:demos-vencidas` | 03:50: desativa a página que passou do prazo (`DEMO_DAYS` = 14) |
 
-- **Importar** aceita uma linha por contato em qualquer ordem: `parseLine()` acha o telefone e o @ (ou o link do
-  Instagram) e o resto vira o nome. Repetido não entra: mesmo telefone ou @ na lista de alguém (a mensagem diz se é
+- **Importar** aceita uma linha por contato em qualquer ordem (`parseLine()` acha o telefone e o @, ou o link do
+  Instagram, e o resto vira o nome) **e** o texto copiado do Google Maps, em que cada negócio ocupa várias linhas:
+  `parseText()` abre um bloco a cada linha com cara de nome e junta nele o telefone e o Instagram das linhas seguintes,
+  ignorando nota, categoria, endereço, horário e plus code (`isNoise()`). Linha de nome logo depois de outra sem contato
+  (até 3 linhas) é categoria, não negócio. Bloco sem contato volta em `invalid`. Não há raspagem do Maps: quem copia é a pessoa. Repetido não entra: mesmo telefone ou @ na lista de alguém (a mensagem diz se é
   da própria lista ou de outra pessoa, sem dizer de quem) ou telefone de um cliente que já usa.
 - **A página de demonstração é um tenant de verdade**, `is_demo = true`, sem dono (`TenantService::create()` só cria o
   usuário quando vem `owner_name`), fuso pelo DDD, e some da lista de Clientes, das métricas, do relatório de avaliações e
