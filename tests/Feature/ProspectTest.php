@@ -393,7 +393,10 @@ TXT;
         $this->assertSame(['Abriu o Link abriu a página de demonstração (contatos de Camila Ferraz). Bom momento para chamar no WhatsApp.'], $alerts);
 
         $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('prospects.0.views', 2));
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('prospects.0.views', 2)
+                ->has('prospects.0.opens', 2)
+                ->where('prospects.0.opens.0.device', \App\Support\UserAgent::describe($browser['User-Agent'])));
     }
 
     public function test_opens_before_any_contact_do_not_count_and_the_telegram_lists_them_in_one_line(): void

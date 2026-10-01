@@ -116,6 +116,8 @@ public function delete(Model $m): void
   Civil manda guardar por 6 meses e depois apagar de verdade. Dado operacional. Ver *Acessos e online*.
 - **`FunnelDaily` também não usa `SoftDeletes`**: é só um contador por dia, origem e etapa, sem dado
   pessoal nenhum. Dado operacional agregado. Ver *Funil da landing*.
+- **`ProspectView` também não usa `SoftDeletes`** (nem `updated_at`): é uma linha por abertura da página de demonstração,
+  só com o tipo de aparelho (`UserAgent::describe()`, sem IP), e some junto com o contato. Dado operacional. Ver *Prospecção*.
 - **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
   ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
   navegador, como o push. Ver *O de sempre*.
@@ -1605,7 +1607,9 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   não atravessa subdomínios e a própria visita conta. **Antes da primeira mensagem (`contacted_at` nulo) nada conta**, nem
   abertura nem teste: só a equipe tem o link. Em produção, 15 páginas "abriram" em dois blocos de 3 minutos, uma
   "antes" do envio — era a equipe conferindo os links pelo celular. Quem abriu sobe na fila de retomada, e o Telegram
-  avisa na primeira abertura (`demoViewedAlerts()`), juntando a rodada numa linha só, por dono do contato, e sem "contatos
+  avisa na primeira abertura (`demoViewedAlerts()`). Cada abertura grava o aparelho em `prospect_views` ("Safari no
+  iPhone"); o cartão mostra as 10 últimas. Verificador automático de link costuma aparecer como computador ou Linux. O Telegram
+  avisa juntando a rodada numa linha só, por dono do contato, e sem "contatos
   de" quando o dono é o administrador.
 - **Já usa outro sistema** (`uses_other_system`, `current_system`): a primeira mensagem passa a ser a `switch`, que compara
   com a lista `{diferenciais}` (`ProspectService::pitch()`, por modo). A mesma lista aparece na página de demonstração, num

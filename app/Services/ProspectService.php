@@ -64,7 +64,7 @@ class ProspectService
     public function query(User $user): Builder
     {
         return Prospect::query()
-            ->with(['demo' => fn ($query) => $query->withCount('appointments'), 'user'])
+            ->with(['demo' => fn ($query) => $query->withCount('appointments'), 'user', 'views' => fn ($query) => $query->latest('id')])
             ->when(! $user->isAdmin(), fn (Builder $query) => $query->where('user_id', $user->id));
     }
 
@@ -539,6 +539,8 @@ class ProspectService
             'demo_last_viewed_at' => now(),
         ]));
 
+        $prospect->views()->create(['device' => Str::limit(\App\Support\UserAgent::describe($request->userAgent()), 80, '')]);
+
         return true;
     }
 
@@ -891,6 +893,11 @@ class ProspectService
             'follow_ups' => $prospect->follow_ups,
             'views' => $prospect->demo_views,
             'last_viewed_at' => BrazilianDate::dateTime($prospect->demo_last_viewed_at),
+            'opens' => $prospect->views->take(10)->map(fn (\App\Models\ProspectView $view) => [
+                'id' => $view->id,
+                'when' => BrazilianDate::dateTime($view->created_at),
+                'device' => $view->device,
+            ])->values()->all(),
             'contacted_at' => BrazilianDate::date($prospect->contacted_at),
             'last_contact_at' => BrazilianDate::dateTime($prospect->last_contact_at),
             'next_follow_up_on' => $prospect->next_follow_up_on?->toDateString(),

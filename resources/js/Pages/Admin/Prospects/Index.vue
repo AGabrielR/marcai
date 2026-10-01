@@ -34,6 +34,7 @@ const copied = ref(null)
 const busy = ref(null)
 const showResult = ref(true)
 const openTests = ref(null)
+const openViews = ref(null)
 
 let timer = null
 
@@ -268,9 +269,20 @@ function contactUrl(prospect) {
                     <a :href="prospect.demo.url" target="_blank" rel="noopener" class="font-semibold text-teal-700 break-all">{{ prospect.demo.display }}</a>
                     <span v-if="prospect.demo.is_demo && prospect.demo.active">no ar até {{ prospect.demo.expires_on }}</span>
                     <span v-else-if="prospect.demo.is_demo" class="text-red-600">fora do ar desde {{ prospect.demo.expires_on }}</span>
-                    <span v-if="prospect.views" class="font-semibold text-teal-700" data-demo-views>
+                    <button
+                        v-if="prospect.views"
+                        type="button"
+                        @click="openViews = openViews === prospect.id ? null : prospect.id"
+                        class="font-semibold text-teal-700 underline decoration-dotted text-left"
+                        data-demo-views
+                    >
                         abriu {{ prospect.views }} {{ prospect.views === 1 ? 'vez' : 'vezes' }}, a última em {{ prospect.last_viewed_at }}
-                    </span>
+                    </button>
+                    <ul v-if="openViews === prospect.id && prospect.opens.length" class="basis-full mt-1 space-y-1" data-demo-opens>
+                        <li v-for="open in prospect.opens" :key="open.id" class="rounded-lg bg-white px-3 py-1.5 text-zinc-700 break-words">
+                            {{ open.when }} · {{ open.device }}
+                        </li>
+                    </ul>
                     <span v-else-if="prospect.status >= 2 && prospect.demo.is_demo" class="text-zinc-400">ainda não abriu</span>
                     <button
                         v-if="prospect.demo.bookings"
