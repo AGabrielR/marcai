@@ -111,6 +111,7 @@ function skip() {
             <div class="flex flex-wrap items-center gap-2 mb-1">
                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ current.name }}</p>
                 <StatusBadge :label="current.kind === 'first' ? 'Primeira mensagem' : 'Retomar contato'" :color="current.kind === 'first' ? 'teal' : 'amber'" />
+                <StatusBadge v-if="current.views" :label="`Abriu a página ${current.views}x`" color="green" />
             </div>
             <p class="text-xs text-zinc-500 mb-3 break-words">
                 {{ current.niche_label }}<span v-if="current.city"> · {{ current.city }}</span>

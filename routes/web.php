@@ -107,7 +107,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])
     ->middleware('auth')
     ->name('logout');
 
-Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['central', 'auth', 'admin', 'team.device'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', fn () => redirect()->route('admin.dashboard'));
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
 
@@ -146,7 +146,7 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
 
 });
 
-Route::middleware(['central', 'auth', 'sales'])->prefix('admin')->name('admin.')->group(function () {
+Route::middleware(['central', 'auth', 'sales', 'team.device'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/minhas-vendas', [SalesController::class, 'index'])->name('sales');
     Route::get('/materiais', [MaterialController::class, 'index'])->name('materials');
     Route::get('/materiais/{key}/{type}', [MaterialController::class, 'download'])->whereIn('type', ['pdf', 'pptx'])->name('materials.download');
@@ -179,6 +179,7 @@ Route::middleware('tenant')->group(function () {
         ->name('panel.impersonate');
 
     Route::get('/disponibilidade', [BookingController::class, 'availability'])->middleware('throttle:120,1')->name('booking.availability');
+    Route::post('/demonstracao/visita', \App\Http\Controllers\PublicSite\DemoViewController::class)->middleware('throttle:presence')->name('demo.view');
     Route::post('/agendar', [BookingController::class, 'store'])->middleware('throttle:public-booking')->name('booking.store');
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->middleware('throttle:public-booking')->name('order.store');
     Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->middleware('throttle:60,1')->name('booking.confirmation');

@@ -1596,6 +1596,14 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
 - **Virou cliente** (`convert()`) transforma a própria página em cliente (`is_demo` falso, sem prazo), cria a assinatura
   com o parceiro do vendedor (o `partner_id` enviado por vendedor é ignorado) e leva para a edição do cliente, onde se
   cria o acesso do dono. A partir daí o aviso de cliente novo sai no Telegram normalmente.
+- **Abriu a página:** o `PublicLayout` faz `POST /demonstracao/visita` (só em página de demonstração, sem login, fora de
+  robô) e `recordDemoView()` soma em `prospects.demo_views`, uma vez por sessão a cada `VIEW_WINDOW_MINUTES`. Não conta:
+  prévia de link (o robô do WhatsApp não roda JavaScript, e o user agent de robô é recusado também no servidor), quem está
+  logado e o aparelho da equipe — o cookie `marcai_equipe` (`TeamDevice`, fora da criptografia, domínio
+  `.{central_domain}`) é gravado pelo middleware `team.device` em toda tela do admin e do vendedor. A sessão é por host,
+  então "logado" sozinho não serviria: o vendedor não está logado no subdomínio da demonstração. Em `localhost` o cookie
+  não atravessa subdomínios e a própria visita conta. Quem abriu sobe na fila de retomada, e o Telegram avisa na primeira
+  abertura (`demoViewedAlerts()`).
 - O Telegram avisa quando alguém **agenda ou pede na página de demonstração** (`demoTestedAlerts()`, uma vez por página),
   e o resumo diário traz quantas mensagens de prospecção saíram e quantos estão em conversa.
 

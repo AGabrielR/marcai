@@ -36,7 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ],
         );
 
-        $middleware->encryptCookies(except: [\App\Support\DisplayTimezone::COOKIE]);
+        $middleware->encryptCookies(except: [\App\Support\DisplayTimezone::COOKIE, \App\Support\TeamDevice::COOKIE]);
         $middleware->validateCsrfTokens(except: ['erros-do-navegador', 'presenca', 'presenca/sair', 'funil']);
 
         $middleware->alias([
@@ -47,6 +47,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'tenant.user' => EnsureTenantUser::class,
             'tenant.owner' => EnsureTenantOwner::class,
             'module' => \App\Http\Middleware\EnsureModule::class,
+            'team.device' => \App\Http\Middleware\RememberTeamDevice::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login'));

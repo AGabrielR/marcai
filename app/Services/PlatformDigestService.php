@@ -87,6 +87,7 @@ class PlatformDigestService
             ...$this->changeRequestAlerts(),
             ...$this->idleAlerts(),
             ...$this->demoTestedAlerts(),
+            ...$this->demoViewedAlerts(),
         ];
 
         if (! TelegramNotice::query()->exists()) {
@@ -139,6 +140,23 @@ class PlatformDigestService
                 ]);
 
                 $alerts['tenant:'.$tenant->id] = 'Novo cliente: '.$tenant->name.' ('.implode(', ', $details).').';
+            });
+
+        return $alerts;
+    }
+
+    protected function demoViewedAlerts(): array
+    {
+        $alerts = [];
+
+        \App\Models\Prospect::query()
+            ->with(['user', 'demo'])
+            ->where('demo_first_viewed_at', '>=', now()->subDays(30))
+            ->get()
+            ->filter(fn ($prospect) => $prospect->demo && $prospect->demo->isProspectDemo())
+            ->each(function ($prospect) use (&$alerts) {
+                $alerts['demo-viewed:'.$prospect->id] = $prospect->name.' abriu a página de demonstração. Contato de '
+                    .($prospect->user?->name ?? 'alguém da equipe').'. Bom momento para chamar no WhatsApp.';
             });
 
         return $alerts;

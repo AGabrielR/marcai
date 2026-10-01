@@ -28,6 +28,9 @@ class Prospect extends Model
         'last_contact_at',
         'next_follow_up_on',
         'notes',
+        'demo_views',
+        'demo_first_viewed_at',
+        'demo_last_viewed_at',
     ];
 
     protected $casts = [
@@ -36,6 +39,9 @@ class Prospect extends Model
         'contacted_at' => 'datetime',
         'last_contact_at' => 'datetime',
         'next_follow_up_on' => 'date',
+        'demo_views' => 'integer',
+        'demo_first_viewed_at' => 'datetime',
+        'demo_last_viewed_at' => 'datetime',
     ];
 
     public function user(): BelongsTo

@@ -225,6 +225,10 @@ function contactUrl(prospect) {
                     <a :href="prospect.demo.url" target="_blank" rel="noopener" class="font-semibold text-teal-700 break-all">{{ prospect.demo.display }}</a>
                     <span v-if="prospect.demo.is_demo && prospect.demo.active">no ar até {{ prospect.demo.expires_on }}</span>
                     <span v-else-if="prospect.demo.is_demo" class="text-red-600">fora do ar desde {{ prospect.demo.expires_on }}</span>
+                    <span v-if="prospect.views" class="font-semibold text-teal-700" data-demo-views>
+                        abriu {{ prospect.views }} {{ prospect.views === 1 ? 'vez' : 'vezes' }}, a última em {{ prospect.last_viewed_at }}
+                    </span>
+                    <span v-else-if="prospect.status >= 2 && prospect.demo.is_demo" class="text-zinc-400">ainda não abriu</span>
                     <span v-if="prospect.demo.bookings" class="font-semibold text-green-700">
                         {{ prospect.demo.bookings }} {{ prospect.demo.bookings === 1 ? 'teste' : 'testes' }} na página
                     </span>
