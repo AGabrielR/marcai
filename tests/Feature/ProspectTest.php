@@ -62,6 +62,48 @@ class ProspectTest extends TenantTestCase
         $this->assertNull($service->parseLine('Só um nome sem contato'));
     }
 
+    public function test_text_copied_from_google_maps_becomes_one_contact_per_business(): void
+    {
+        $list = <<<'TXT'
+Resultados
+Barbearia El Camiño Coophasul
+Barbearia El Camiño Coophasul
+4,9(121)
+Barbearia ·  · R. Cotegipe, 369 - Sl 01
+Aberto · Fecha 19:00 · (67) 99281-4455
+
+Agendar on-line
+ZAYD BARBEARIA
+ZAYD BARBEARIA
+5,0(42)
+Barbearia ·  · R. Gen. Bertoldo Klinger, 468
+Aberto · Fecha 19:00
+Fenix Barbearia
+Fenix Barbearia
+4,9(58)
+Barbearia · R. Dr. Jaime Ferreira de Vasconcelos, 392
+Fechado · Abre 09:00 qui. · (67) 3321-1020
+Barbearia Cotegipe
+4,8
+(48)
+Barbearia
+R. Cotegipe, 500 - Vila Planalto, Campo Grande - MS, 79009-030
+MJCQ+5C Vila Planalto
+instagram.com/barbeariacotegipe
+(67) 99600-1122
+Esta é uma visualização limitada do Google Maps. Ver mais
+TXT;
+
+        $parsed = $this->service()->parseText($list);
+
+        $this->assertSame([
+            ['name' => 'Barbearia El Camiño Coophasul', 'phone' => '67992814455', 'instagram' => null],
+            ['name' => 'Fenix Barbearia', 'phone' => '6733211020', 'instagram' => null],
+            ['name' => 'Barbearia Cotegipe', 'phone' => '67996001122', 'instagram' => 'barbeariacotegipe'],
+        ], $parsed['entries']);
+        $this->assertSame(['ZAYD BARBEARIA'], $parsed['invalid']);
+    }
+
     public function test_importing_creates_contacts_and_a_demo_page_for_each_and_skips_duplicates(): void
     {
         $seller = $this->seller();
@@ -69,7 +111,7 @@ class ProspectTest extends TenantTestCase
         app(TenantContext::class)->set(null);
 
         $this->actingAs($seller)->post('http://localhost/admin/prospeccao/importar', [
-            'list' => "nome;telefone;instagram\nBarbearia do Zé (67) 99999-1234 @barbeariadoze\nBarbearia Dupla 67 99999-1234\nJá Cliente 67 97777-0000\nsem contato nenhum\n\n@navalhadeouro",
+            'list' => "nome;telefone;instagram\nsem contato nenhum\nBarbearia do Zé (67) 99999-1234 @barbeariadoze\nBarbearia Dupla 67 99999-1234\nJá Cliente 67 97777-0000\n\n@navalhadeouro",
             'niche' => 'barbearia',
             'city' => 'Campo Grande',
             'create_demo' => true,

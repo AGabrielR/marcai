@@ -153,7 +153,7 @@ function contactUrl(prospect) {
                         </ul>
                     </div>
                     <div v-if="importResult.invalid.length">
-                        <p class="text-zinc-500">Linhas sem telefone nem Instagram:</p>
+                        <p class="text-zinc-500">Sem telefone nem Instagram (procure o contato e use Adicionar):</p>
                         <ul class="list-disc pl-5 text-zinc-500">
                             <li v-for="line in importResult.invalid" :key="line" class="break-words">{{ line }}</li>
                         </ul>
