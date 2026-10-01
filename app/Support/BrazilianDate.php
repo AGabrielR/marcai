@@ -17,6 +17,6 @@ class BrazilianDate
 
     public static function dateTime(?CarbonInterface $value): ?string
     {
-        return $value?->format(self::DATE_TIME);
+        return $value?->copy()->setTimezone(DisplayTimezone::current())->format(self::DATE_TIME);
     }
 }
