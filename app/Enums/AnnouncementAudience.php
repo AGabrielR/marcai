@@ -8,6 +8,7 @@ enum AnnouncementAudience: int
     case DonosEEquipe = 2;
     case TodaEquipe = 3;
     case Escolhidos = 4;
+    case Vendedores = 5;
 
     public function label(): string
     {
@@ -16,12 +17,13 @@ enum AnnouncementAudience: int
             self::DonosEEquipe => 'Donos e equipe',
             self::TodaEquipe => 'Toda a equipe',
             self::Escolhidos => 'Pessoas escolhidas',
+            self::Vendedores => 'Vendedores',
         };
     }
 
     public function isPlatform(): bool
     {
-        return in_array($this, [self::Donos, self::DonosEEquipe], true);
+        return in_array($this, [self::Donos, self::DonosEEquipe, self::Vendedores], true);
     }
 
     public static function values(): array
@@ -31,7 +33,7 @@ enum AnnouncementAudience: int
 
     public static function platformValues(): array
     {
-        return [self::Donos->value, self::DonosEEquipe->value];
+        return [self::Donos->value, self::DonosEEquipe->value, self::Vendedores->value];
     }
 
     public static function teamValues(): array

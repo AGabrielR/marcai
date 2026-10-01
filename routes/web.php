@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Admin\MaterialController;
+use App\Http\Controllers\Admin\SellerInboxController;
 use App\Http\Controllers\Admin\AccessController;
 use App\Http\Controllers\Admin\AnnouncementController as AdminAnnouncementController;
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
@@ -82,6 +84,10 @@ Route::post('/presenca/sair', [PresenceController::class, 'destroy'])
     ->middleware('throttle:presence')
     ->name('presence.destroy');
 
+Route::get('/materiais/{key}', [MaterialController::class, 'public'])
+    ->middleware(['central', 'throttle:60,1'])
+    ->name('materials.public');
+
 Route::post('/funil', [FunnelController::class, 'store'])
     ->middleware(['central', 'throttle:funnel'])
     ->name('funnel.store');
@@ -141,6 +147,11 @@ Route::middleware(['central', 'auth', 'admin'])->prefix('admin')->name('admin.')
 
 Route::middleware(['central', 'auth', 'sales'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/minhas-vendas', [SalesController::class, 'index'])->name('sales');
+    Route::get('/materiais', [MaterialController::class, 'index'])->name('materials');
+    Route::get('/materiais/{key}/{type}', [MaterialController::class, 'download'])->whereIn('type', ['pdf', 'pptx'])->name('materials.download');
+    Route::get('/avisos/{announcement}', [SellerInboxController::class, 'open'])->whereNumber('announcement')->name('seller.announcements.open');
+    Route::post('/avisos/{announcement}/lido', [SellerInboxController::class, 'read'])->whereNumber('announcement')->name('seller.announcements.read');
+    Route::get('/avisos/{announcement}/anexos/{attachment}', [SellerInboxController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('seller.announcements.attachment');
 
     Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');

@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Services;
+
+use App\Support\BrazilianDate;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class MaterialService
+{
+    public const DIRECTORY = 'materiais';
+
+    public const CATALOG = [
+        'conheca-agendamentos' => [
+            'title' => 'Conheça o Marcaí · agendamentos',
+            'description' => 'Cartilha para quem vai comprar, sem preço. Pode mandar para o cliente.',
+            'files' => ['pdf' => 'Marcai-Conheca-Agendamentos.pdf'],
+            'public' => true,
+        ],
+        'conheca-pedidos' => [
+            'title' => 'Conheça o Marcaí · pedidos e encomendas',
+            'description' => 'A mesma cartilha para confeitaria, padaria e quem vende sob encomenda.',
+            'files' => ['pdf' => 'Marcai-Conheca-Pedidos.pdf'],
+            'public' => true,
+        ],
+        'apresentacao-agendamentos' => [
+            'title' => 'Apresentação · agendamentos',
+            'description' => 'Os slides para apresentar ao vivo, com as notas do apresentador no PowerPoint.',
+            'files' => ['pdf' => 'Marcai-Agendamentos.pdf', 'pptx' => 'Marcai-Agendamentos.pptx'],
+            'public' => false,
+        ],
+        'apresentacao-pedidos' => [
+            'title' => 'Apresentação · pedidos',
+            'description' => 'Os slides para confeitaria, padaria e encomendas.',
+            'files' => ['pdf' => 'Marcai-Pedidos.pdf', 'pptx' => 'Marcai-Pedidos.pptx'],
+            'public' => false,
+        ],
+        'planos' => [
+            'title' => 'Planos e preços',
+            'description' => 'Para a conversa de valor. Não publique: preço é conversa no WhatsApp.',
+            'files' => ['pdf' => 'Marcai-Planos.pdf', 'pptx' => 'Marcai-Planos.pptx'],
+            'public' => false,
+        ],
+        'cartilha-vendedor' => [
+            'title' => 'Cartilha do vendedor',
+            'description' => 'Como o Marcaí funciona por dentro, objeções e comissão. Só para quem vende.',
+            'files' => ['pdf' => 'Marcai-Cartilha-do-Vendedor.pdf'],
+            'public' => false,
+        ],
+    ];
+
+    public function all(): array
+    {
+        $disk = Storage::disk('local');
+
+        return collect(self::CATALOG)
+            ->map(function (array $material, string $key) use ($disk) {
+                $files = collect($material['files'])
+                    ->filter(fn (string $name) => $disk->exists(self::DIRECTORY.'/'.$name))
+                    ->map(fn (string $name, string $type) => [
+                        'type' => $type,
+                        'label' => $type === 'pptx' ? 'PowerPoint' : 'PDF',
+                        'url' => "/admin/materiais/{$key}/{$type}",
+                        'size' => $this->size($disk->size(self::DIRECTORY.'/'.$name)),
+                        'updated' => BrazilianDate::date(\Carbon\CarbonImmutable::createFromTimestamp($disk->lastModified(self::DIRECTORY.'/'.$name))->setTimezone(config('app.timezone'))),
+                    ])
+                    ->values();
+
+                return [
+                    'key' => $key,
+                    'title' => $material['title'],
+                    'description' => $material['description'],
+                    'files' => $files->all(),
+                    'public_url' => $material['public'] && $files->isNotEmpty() ? url("/materiais/{$key}") : null,
+                ];
+            })
+            ->filter(fn (array $material) => $material['files'] !== [])
+            ->values()
+            ->all();
+    }
+
+    public function download(string $key, string $type, bool $inline = false): StreamedResponse
+    {
+        $name = self::CATALOG[$key]['files'][$type] ?? null;
+        $path = $name ? self::DIRECTORY.'/'.$name : null;
+
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+
+        $mime = $type === 'pptx'
+            ? 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+            : 'application/pdf';
+
+        $headers = ['Content-Type' => $mime, 'Cache-Control' => 'private, max-age=300', 'X-Content-Type-Options' => 'nosniff'];
+
+        return $inline
+            ? Storage::disk('local')->response($path, $name, $headers)
+            : Storage::disk('local')->download($path, $name, $headers);
+    }
+
+    public function isPublic(string $key): bool
+    {
+        return (bool) (self::CATALOG[$key]['public'] ?? false);
+    }
+
+    protected function size(int $bytes): string
+    {
+        return $bytes >= 1048576
+            ? number_format($bytes / 1048576, 1, ',', '.').' MB'
+            : max(1, (int) round($bytes / 1024)).' KB';
+    }
+}

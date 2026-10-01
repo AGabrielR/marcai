@@ -92,6 +92,7 @@ function submit() {
                     </div>
                     <InputError :message="form.errors.audience" />
 
+                    <template v-if="form.audience !== 5">
                     <InputLabel value="Tipo de negócio" class="mt-5" />
                     <select
                         v-model="form.mode"
@@ -101,6 +102,8 @@ function submit() {
                         <option v-for="mode in modes" :key="mode.value" :value="mode.value">Só quem vende {{ mode.label.toLowerCase() }}</option>
                     </select>
                     <InputError :message="form.errors.mode" />
+                    </template>
+                    <p v-else class="text-xs text-zinc-500 mt-4">Chega no sino da área do vendedor, em Minhas vendas.</p>
                 </section>
 
                 <section class="surface p-5 sm:p-6">

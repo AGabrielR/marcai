@@ -99,10 +99,12 @@ class AnnouncementService
             throw $e;
         }
 
-        if ($recipients->isNotEmpty()) {
+        $live = $recipients->filter(fn ($recipient) => $recipient->tenant_id !== null);
+
+        if ($live->isNotEmpty()) {
             AnnouncementPublished::dispatch(
                 $announcement,
-                $recipients->map(fn ($recipient) => ['tenant_id' => $recipient->tenant_id, 'user_id' => $recipient->id])->values()->all(),
+                $live->map(fn ($recipient) => ['tenant_id' => $recipient->tenant_id, 'user_id' => $recipient->id])->values()->all(),
                 $this->sender($announcement)
             );
         }
@@ -195,6 +197,16 @@ class AnnouncementService
 
     public function recipientsFor(?Tenant $tenant, AnnouncementAudience $audience, array $data = []): Collection
     {
+        if ($tenant === null && $audience === AnnouncementAudience::Vendedores) {
+            return User::query()
+                ->select(['users.id', 'users.tenant_id', 'users.name'])
+                ->where('users.active', true)
+                ->whereNull('users.tenant_id')
+                ->where('users.role', UserRole::Vendedor->value)
+                ->orderBy('users.id')
+                ->get();
+        }
+
         $query = User::query()
             ->select(['users.id', 'users.tenant_id', 'users.name'])
             ->where('users.active', true)
@@ -275,7 +287,7 @@ class AnnouncementService
             ->first();
     }
 
-    public function panelProps(User $user, mixed $requested = null): array
+    public function panelProps(User $user, mixed $requested = null, string $prefix = '/painel/avisos'): array
     {
         $open = null;
 
@@ -285,13 +297,13 @@ class AnnouncementService
 
         return [
             'unread' => $this->unreadCount($user),
-            'items' => $this->inbox($user)->map(fn (Announcement $announcement) => $this->formatForRecipient($announcement))->values(),
-            'open' => $open ? $this->formatForRecipient($open) : null,
+            'items' => $this->inbox($user)->map(fn (Announcement $announcement) => $this->formatForRecipient($announcement, $prefix))->values(),
+            'open' => $open ? $this->formatForRecipient($open, $prefix) : null,
             'highlight' => $open ? null : $this->highlightFor($user)?->id,
         ];
     }
 
-    public function formatForRecipient(Announcement $announcement): array
+    public function formatForRecipient(Announcement $announcement, string $prefix = '/painel/avisos'): array
     {
         return [
             'id' => $announcement->id,
@@ -304,7 +316,8 @@ class AnnouncementService
             'published_at' => $announcement->published_at?->toIso8601String(),
             'published_label' => BrazilianDate::dateTime($announcement->published_at),
             'read' => $announcement->getAttribute('read_at') !== null,
-            'attachments' => $this->formatAttachments($announcement, '/painel/avisos'),
+            'attachments' => $this->formatAttachments($announcement, $prefix),
+            'read_url' => $prefix.'/'.$announcement->id.'/lido',
         ];
     }
 
