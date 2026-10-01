@@ -8,6 +8,7 @@ use App\Models\FunnelDaily;
 use App\Models\Partner;
 use App\Models\User;
 use App\Services\FunnelService;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia;
 use Tests\TenantTestCase;
@@ -174,5 +175,36 @@ class FunnelTest extends TenantTestCase
 
         $this->actingAs($seller)->get('http://localhost/admin/acessos?aba=funil')->assertForbidden();
         $this->actingAs($seller)->get('http://localhost/admin/dashboard')->assertForbidden();
+    }
+
+    public function test_a_landing_visit_that_only_led_to_the_login_page_is_discounted(): void
+    {
+        $this->funnel()->record(FunnelEvent::Visita, 'instagram', 'sessao-dono');
+        $this->funnel()->record(FunnelEvent::Visita, 'instagram', 'sessao-cliente');
+
+        $this->assertTrue($this->funnel()->discountLoginVisit('sessao-dono'));
+        $this->assertSame(1, $this->tally(FunnelEvent::Visita, 'instagram'));
+
+        $this->assertFalse($this->funnel()->discountLoginVisit('sessao-dono'));
+        $this->assertFalse($this->funnel()->record(FunnelEvent::Visita, 'instagram', 'sessao-dono'));
+        $this->assertFalse($this->funnel()->discountLoginVisit('sessao-sem-visita'));
+        $this->assertSame(1, $this->tally(FunnelEvent::Visita, 'instagram'));
+    }
+
+    public function test_only_the_central_login_page_discounts_and_a_logged_in_person_never_counts(): void
+    {
+        $tenant = $this->makeTenant();
+
+        $this->mock(FunnelService::class, function ($mock) {
+            $mock->shouldReceive('discountLoginVisit')->once();
+            $mock->shouldReceive('normalizeSource')->andReturn('instagram');
+            $mock->shouldReceive('record')->never();
+        });
+
+        $this->get('http://localhost/login')->assertOk();
+        $this->get($this->tenantUrl($tenant, '/login'))->assertOk();
+        app(TenantContext::class)->set(null);
+
+        $this->actingAs($this->admin())->postJson('http://localhost/funil', ['event' => 'visita', 'origin' => 'instagram'])->assertOk();
     }
 }

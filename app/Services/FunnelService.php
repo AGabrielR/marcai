@@ -29,13 +29,15 @@ class FunnelService
 
     public const SESSION_KEY = 'funnel_source';
 
+    public const LOGIN_MARK = 'login';
+
     public function record(FunnelEvent $event, string $source, ?string $sessionKey = null): bool
     {
         try {
             $source = array_key_exists($source, self::SOURCES) ? $source : 'outros';
             $date = $this->today()->toDateString();
 
-            if ($sessionKey !== null && ! Cache::add('funnel:'.sha1($sessionKey).":{$event->value}:{$date}", 1, now()->addDay())) {
+            if ($sessionKey !== null && ! Cache::add($this->sessionCacheKey($sessionKey, $event, $date), $source, now()->addDay())) {
                 return false;
             }
 
@@ -60,6 +62,37 @@ class FunnelService
 
             return false;
         }
+    }
+
+    public function discountLoginVisit(string $sessionKey): bool
+    {
+        try {
+            $date = $this->today()->toDateString();
+            $key = $this->sessionCacheKey($sessionKey, FunnelEvent::Visita, $date);
+            $source = Cache::get($key);
+
+            Cache::put($key, self::LOGIN_MARK, now()->addDay());
+
+            if (! is_string($source) || ! array_key_exists($source, self::SOURCES)) {
+                return false;
+            }
+
+            return DB::table('funnel_daily')
+                ->where('date', $date)
+                ->where('source', $source)
+                ->where('event', FunnelEvent::Visita->value)
+                ->where('count', '>', 0)
+                ->update(['count' => DB::raw('count - 1'), 'updated_at' => now()]) > 0;
+        } catch (Throwable $exception) {
+            Log::warning('visita de login não descontada', ['error' => $exception->getMessage()]);
+
+            return false;
+        }
+    }
+
+    protected function sessionCacheKey(string $sessionKey, FunnelEvent $event, string $date): string
+    {
+        return 'funnel:'.sha1($sessionKey).":{$event->value}:{$date}";
     }
 
     public function isSalesTenant(Tenant $tenant): bool

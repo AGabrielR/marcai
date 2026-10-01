@@ -110,7 +110,7 @@ const navigation = computed(() => [
         onlyStaff: true,
     },
 ]
-    .filter((item) => !(tenant.value?.sells_products && ['/painel/profissionais', '/painel/clube'].includes(item.href)))
+    .filter((item) => !(tenant.value?.sells_products && ['/painel/profissionais'].includes(item.href)))
     .filter((item) => (user.value?.is_staff ? item.staff || item.onlyStaff : !item.onlyStaff)))
 
 const brandStyle = computed(() => ({

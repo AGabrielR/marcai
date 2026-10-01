@@ -420,11 +420,16 @@ class AppointmentService
     public function formatForPanel(Appointment $appointment): array
     {
         $membership = $appointment->club_membership_id ? $appointment->clubMembership : null;
+        $items = $appointment->relationLoaded('items') ? $appointment->items : $appointment->items()->get();
 
         return $this->format($appointment) + [
+            'amount_due' => $appointment->amountDue(),
             'club' => $membership ? [
                 'membership_id' => $membership->id,
                 'plan' => $membership->plan?->name,
+                'amount' => (float) $appointment->club_amount,
+                'items_covered' => (int) $items->sum('club_quantity'),
+                'items_total' => (int) $items->sum('quantity'),
                 'schedule' => $membership->plan?->scheduleLabel(),
                 'outside_schedule' => $membership->plan !== null && ! $membership->plan->allows(
                     CarbonImmutable::parse($appointment->scheduled_date->toDateString()),

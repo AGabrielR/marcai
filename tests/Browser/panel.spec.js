@@ -241,6 +241,12 @@ test.describe('painel do cliente', () => {
         await expectRendered(page)
 
         await expect(page.locator('aside nav').getByText('Pedidos do dia', { exact: true })).toBeVisible()
+        await expect(page.locator('aside nav').getByText('Clube', { exact: true })).toBeVisible()
+
+        await page.goto(tenant('cookies', '/painel/clube/novo'), { waitUntil: 'networkidle' })
+        await expectRendered(page)
+        await expect(page.getByText('Produtos cobertos', { exact: true })).toBeVisible()
+        await expect(page.locator('[data-club-delivery]')).toBeVisible()
         expect(errors).toEqual([])
     })
 

@@ -1223,9 +1223,8 @@ frase, continuam reconhecidos por `isDefault()`.
 
 ## Clube (assinatura do cliente do negócio)
 
-O negócio vende um plano mensal ao cliente dele: "4 manicures por R$ 120" ou "barba à vontade". Só em
-**modo serviços** por enquanto (em produtos, as rotas dão 404 e o menu esconde o item). Quem inscreve é
-**o dono, pelo painel** (`/painel/clube` ou a ficha do cliente); a página pública só **apresenta** o clube.
+O negócio vende um plano mensal ao cliente dele: "4 manicures por R$ 120", "barba à vontade" ou, em modo
+produtos, "4 bolos por mês" (ver *Clube em encomenda*). Quem inscreve é **o dono, pelo painel** (`/painel/clube` ou a ficha do cliente); a página pública só **apresenta** o clube.
 
 | Peça | Papel |
 |---|---|
@@ -1267,13 +1266,21 @@ transação), `RecurrenceService::create()` (cada data) — e `reapply()` na rem
 criação chama `cover()`. A inscrição cobre os agendamentos futuros já marcados; pausar ou cancelar os
 **libera**; reativar cobre de novo. O dono ainda pode tirar ou pôr um atendimento no clube pelo detalhe.
 
-O atendimento coberto **guarda o preço normal** e só ganha `club_membership_id`. Quem desconta é quem soma:
+O atendimento coberto **guarda o preço normal** e ganha `club_membership_id` e **`club_amount`**: quanto do
+preço o clube pagou. No modo serviços é o preço inteiro; no pedido pode ser só uma parte. O que o cliente
+paga é `Appointment::amountDue()` (`price − club_amount`), e no SQL `Appointment::DUE_SQL`. Quem desconta é
+quem soma, e **todos usam esse valor** — nunca `whereNull('club_membership_id')`, que jogaria fora o resto de
+um pedido coberto pela metade:
 
 | Onde | Regra |
 |---|---|
-| `ReportService` | faturamento e previsto ignoram cobertos; o painel soma as mensalidades pagas (`club_revenue`) e as do período |
-| `PaymentService` (A receber) | coberto não entra em aberto nem em recebido |
-| `CustomerService::summary()` | total gasto = concluídos não cobertos + mensalidades pagas |
+| `ReportService` | faturamento e previsto somam `amountDue()`; o painel soma as mensalidades pagas (`club_revenue`) e as do período |
+| `PaymentService` (A receber) | só entra o que tem `DUE_SQL > 0`, com esse valor (`amount_due` na tela e na cobrança pelo WhatsApp) |
+| `CustomerService::summary()` | total gasto = `DUE_SQL` dos concluídos + mensalidades pagas |
+
+Cobrir grava `club_amount`; liberar (`clearCoverage()`, `releaseUpcoming()`) zera `club_amount`,
+`club_membership_id` e o `club_quantity` dos itens. A migration 000051 preencheu `club_amount = price` nos
+atendimentos que já estavam cobertos.
 
 Guardar preço zero parecia mais simples e é o erro: a confirmação **pública** mostraria "Gratuito", e
 qualquer um digitando o telefone de outra pessoa descobriria que ela é assinante. Por isso o `format()`
@@ -1301,11 +1308,30 @@ na lista e o atendimento precisa **começar e terminar** dentro da faixa.
   "Segunda, quarta e sexta") e vai para a lista de clubes, a ficha do cliente e o convite público
   (`schedule_label`). A prévia do formulário usa `resources/js/clubSchedule.js`, com a mesma regra.
 
+### Clube em encomenda (modo produtos)
+
+O uso conta **itens**, não pedidos: "4 bolos por mês" são 4 unidades, em quantos pedidos forem.
+`ClubService::cover()` desvia para `coverOrder()` quando o negócio vende produtos, e o `OrderService::place()`
+chama `cover()` dentro da transação (site e painel).
+
+| Regra | Como |
+|---|---|
+| uso do mês | soma de `appointment_items.club_quantity` dos pedidos não cancelados da assinatura no período |
+| cobertura | item a item, na ordem do pedido, até acabar o saldo: `club_quantity = min(quantidade, restante)`; o excedente é pago |
+| uma assinatura por pedido | a primeira (por `started_on`) que cobrir alguma coisa |
+| taxa de entrega | entra no `club_amount` só se `club_plans.includes_delivery` e o pedido tiver ao menos um item coberto |
+| promoção | vale só sobre a parte **não** coberta: `repriceOrder()` chama `PromotionService::best()` de novo com os itens restantes (e o mesmo cupom, se havia) |
+| dias e horários | `ClubPlan::allows()` contra o início e o fim da janela do pedido |
+
+O vocabulário do formulário e das listas vem de `tenant.labels.club` (`TenantMode::labels()`), e o rótulo de
+uso de `usageLabel()` (`resources/js/clubSchedule.js`) e de `ClubPlan::usesLabel($itens)`.
+
 ### Na página pública
 
-`BookingController` manda `clubs` (`ClubService::publicPlans()`): nome, preço, usos, descrição, ids de
-serviço e `join_url` — o `wa.me` do negócio com "quero assinar". **Nunca** membros nem contagem. Ao escolher
-um serviço coberto, `ClubOffer.vue` aparece uma vez por serviço, avisando que quem já é do clube pode seguir.
+`BookingController` manda `clubs` (`ClubService::publicPlans()`) nos dois modos: nome, preço, usos, descrição,
+ids de serviço, `includes_delivery` e `join_url` — o `wa.me` do negócio com "quero assinar". **Nunca** membros
+nem contagem. Ao escolher um serviço coberto (ou adicionar ao carrinho um produto coberto), `ClubOffer.vue`
+aparece uma vez por item, avisando que quem já é do clube pode seguir.
 
 ### Duas armadilhas
 
@@ -1572,6 +1598,9 @@ Quatro regras:
    a sessão é por host.
 4. **Robô não conta**: a mesma `isRobot()` do `presence.js` (o Chrome do teste de fumaça se apresenta como
    `HeadlessChrome`). Para conferir à mão no Playwright, use um `userAgent` normal no contexto.
+5. **Quem só passou pela landing para entrar no sistema não conta.** O `GET /login` central chama
+   `discountLoginVisit()`: devolve a visita do dia daquela sessão (o cache guarda a origem dela) e marca a
+   sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
 Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`.
 
@@ -1649,6 +1678,10 @@ no servidor no Brasil, e para o Telegram não sai dado pessoal.
   vencida, e um 419 ali esconderia exatamente o erro que interessa. O tenant vem do host
   (`TenantContext`), nunca do payload — `tenant_slug` enviado é ignorado.
 - "Script error." (script de outra origem, sem detalhe nenhum) é descartado.
+- Falha de rede (`AxiosError`, sem resposta) de **recarga parcial** do Inertia (`only`, cabeçalho
+  `X-Inertia-Partial-Data`) é descartada em `ignoreBackgroundNetworkFailures()`: é a lista de online ou a
+  agenda se atualizando sozinha quando o Mac dorme ou o Wi-Fi cai, e o próximo aviso recarrega de novo.
+  Navegação normal com falha de rede **continua** sendo reportada — é assim que um CORS quebrado aparece.
 
 ### Telegram: o aviso sai do host
 

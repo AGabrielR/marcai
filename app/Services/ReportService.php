@@ -147,7 +147,7 @@ class ReportService
     {
         $rows = (clone $query)
             ->betweenDates($from, $to)
-            ->get(['status', 'price', 'club_membership_id']);
+            ->get(['status', 'price', 'club_amount']);
 
         $cancelled = $rows->where('status', AppointmentStatus::Cancelado);
         $concluded = $rows->where('status', AppointmentStatus::Concluido);
@@ -157,9 +157,14 @@ class ReportService
             'appointments' => $booked->count(),
             'cancellations' => $cancelled->count(),
             'concluded' => $concluded->count(),
-            'revenue' => round((float) $concluded->whereNull('club_membership_id')->sum('price'), 2),
-            'expected' => round((float) $booked->whereNull('club_membership_id')->sum('price'), 2),
+            'revenue' => $this->due($concluded),
+            'expected' => $this->due($booked),
         ];
+    }
+
+    protected function due(Collection $rows): float
+    {
+        return round((float) $rows->sum(fn (Appointment $row) => $row->amountDue()), 2);
     }
 
     protected function dailySeries(Builder $query, string $timezone, int $days = 14): array
@@ -169,7 +174,7 @@ class ReportService
 
         $rows = (clone $query)
             ->betweenDates($from->toDateString(), $today->toDateString())
-            ->get(['scheduled_date', 'status', 'price', 'club_membership_id']);
+            ->get(['scheduled_date', 'status', 'price', 'club_amount']);
 
         $grouped = $rows->groupBy(fn (Appointment $appointment) => $appointment->scheduled_date->toDateString());
 
@@ -188,7 +193,7 @@ class ReportService
                 'label_full' => BrazilianDate::date($day),
                 'appointments' => $items->count() - $cancelled->count(),
                 'cancellations' => $cancelled->count(),
-                'revenue' => round((float) $concluded->whereNull('club_membership_id')->sum('price'), 2),
+                'revenue' => $this->due($concluded),
             ];
         }
 

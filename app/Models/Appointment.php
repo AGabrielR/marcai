@@ -15,11 +15,14 @@ class Appointment extends Model
 {
     use BelongsToTenant, HasFactory, SoftDeletes;
 
+    public const DUE_SQL = 'price - COALESCE(club_amount, 0)';
+
     protected $fillable = [
         'tenant_id',
         'customer_id',
         'customer_device_id',
         'club_membership_id',
+        'club_amount',
         'promotion_id',
         'discount',
         'service_id',
@@ -58,11 +61,17 @@ class Appointment extends Model
         'fulfillment' => FulfillmentType::class,
         'delivery_fee' => 'decimal:2',
         'discount' => 'decimal:2',
+        'club_amount' => 'decimal:2',
     ];
 
     public function promotion(): BelongsTo
     {
         return $this->belongsTo(Promotion::class)->withoutGlobalScope('tenant')->withTrashed();
+    }
+
+    public function amountDue(): float
+    {
+        return round(max(0, (float) $this->price - (float) ($this->club_amount ?? 0)), 2);
     }
 
     public function clubMembership(): BelongsTo

@@ -8,6 +8,7 @@ use App\Models\Appointment;
 use App\Models\Tenant;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class PaymentService
 {
@@ -48,7 +49,7 @@ class PaymentService
             ->where('tenant_id', $tenant->id)
             ->where('status', AppointmentStatus::Concluido)
             ->whereNull('paid_at')
-            ->whereNull('club_membership_id')
+            ->whereRaw(Appointment::DUE_SQL.' > 0')
             ->with(['service', 'location', 'professional', 'items'])
             ->orderBy('scheduled_date')
             ->orderBy('start_time');
@@ -67,7 +68,7 @@ class PaymentService
 
         return [
             'count' => $pending->count(),
-            'total' => round((float) $pending->sum('price'), 2),
+            'total' => round((float) $pending->sum(fn (Appointment $item) => $item->amountDue()), 2),
             'oldest_date' => $pending->first()?->scheduled_date?->toDateString(),
             'overdue' => $pending
                 ->filter(fn (Appointment $item) => $item->scheduled_date->toDateString() < $today)
@@ -81,9 +82,8 @@ class PaymentService
             ->withoutGlobalScope('tenant')
             ->where('tenant_id', $tenant->id)
             ->whereNotNull('paid_at')
-            ->whereNull('club_membership_id')
             ->whereDate('scheduled_date', '>=', $from)
             ->whereDate('scheduled_date', '<=', $to)
-            ->sum('price');
+            ->sum(DB::raw(Appointment::DUE_SQL));
     }
 }

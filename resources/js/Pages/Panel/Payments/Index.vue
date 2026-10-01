@@ -78,7 +78,7 @@ function markCharged(appointment) {
             <div v-for="appointment in pending" :key="appointment.id" class="surface-row px-4 sm:px-5 py-4">
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                     <div class="w-24 shrink-0">
-                        <p class="text-sm font-bold text-amber-600">{{ money(appointment.price) }}</p>
+                        <p class="text-sm font-bold text-amber-600">{{ money(appointment.amount_due) }}</p>
                         <p class="text-xs text-zinc-400">{{ formatDate(appointment.scheduled_date) }}</p>
                     </div>
 
@@ -145,7 +145,7 @@ function markCharged(appointment) {
                 <div class="relative surface w-full max-w-sm p-5 sm:p-6">
                     <h2 class="text-base font-bold text-zinc-900">Confirmar pagamento</h2>
                     <p class="text-xs text-zinc-500 mt-0.5 mb-5">
-                        {{ confirming.customer_name }} · {{ money(confirming.price) }}
+                        {{ confirming.customer_name }} · {{ money(confirming.amount_due) }}
                     </p>
 
                     <p class="text-xs font-semibold text-zinc-500 mb-2">Como foi pago</p>

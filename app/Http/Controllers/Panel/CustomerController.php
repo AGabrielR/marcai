@@ -68,9 +68,9 @@ class CustomerController extends Controller
                 'last_visit' => $this->date($summary['last_visit']),
             ],
             'history' => $this->appointments->formatCollectionForPanel($this->customers->history($customer)),
-            'clubs' => $tenant->sellsProducts() ? null : $this->clubs->forCustomer($customer),
-            'clubPlans' => $tenant->sellsProducts() ? [] : $this->clubs->getActive()
-                ->map(fn ($plan) => ['id' => $plan->id, 'name' => $plan->name, 'price' => (float) $plan->price, 'uses_label' => $plan->usesLabel()])
+            'clubs' => $this->clubs->forCustomer($customer),
+            'clubPlans' => $this->clubs->getActive()
+                ->map(fn ($plan) => ['id' => $plan->id, 'name' => $plan->name, 'price' => (float) $plan->price, 'uses_label' => $plan->usesLabel($tenant->sellsProducts())])
                 ->values(),
             'today' => now($tenant->timezone)->toDateString(),
         ]);
