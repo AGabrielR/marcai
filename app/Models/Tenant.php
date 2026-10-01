@@ -46,6 +46,7 @@ class Tenant extends Model
         'active' => 'boolean',
         'is_demo' => 'boolean',
         'link_shared_at' => 'datetime',
+        'disabled_modules' => 'array',
         'onboarding_dismissed_at' => 'datetime',
         'slot_interval_minutes' => 'integer',
         'min_notice_minutes' => 'integer',
@@ -142,6 +143,15 @@ class Tenant extends Model
     public function scopeActive($query)
     {
         return $query->where('active', true);
+    }
+
+    public function usesModule(string $key): bool
+    {
+        if ($key === 'reviews') {
+            return (bool) $this->reviews_enabled;
+        }
+
+        return ! in_array($key, $this->disabled_modules ?? [], true);
     }
 
     public function usesLocations(): bool

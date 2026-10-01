@@ -107,6 +107,22 @@ class TenantService
         return $tenant->refresh();
     }
 
+    public function updateModules(Tenant $tenant, array $modules): Tenant
+    {
+        $disabled = collect(\App\Support\TenantModules::keys())
+            ->reject(fn (string $key) => $key === 'reviews')
+            ->filter(fn (string $key) => ! ($modules[$key] ?? true))
+            ->values()
+            ->all();
+
+        $tenant->forceFill([
+            'disabled_modules' => $disabled === [] ? null : $disabled,
+            'reviews_enabled' => (bool) ($modules['reviews'] ?? $tenant->reviews_enabled),
+        ])->save();
+
+        return $tenant->refresh();
+    }
+
     public function updateAppearance(Tenant $tenant, array $data, $logo = null, bool $removeLogo = false): Tenant
     {
         if ($removeLogo && $tenant->logo_path) {

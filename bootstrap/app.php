@@ -46,6 +46,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'sales' => EnsureSalesAccess::class,
             'tenant.user' => EnsureTenantUser::class,
             'tenant.owner' => EnsureTenantOwner::class,
+            'module' => \App\Http\Middleware\EnsureModule::class,
         ]);
 
         $middleware->redirectGuestsTo(fn () => route('login'));

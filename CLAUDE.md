@@ -1386,6 +1386,24 @@ porque o conteúdo é nosso, não do usuário.
 `RecurrenceService::create()` é o painel, e `OrderService::place()` decide por `$fromPanel` (pedido fixo do
 clube entra como painel). Agendamento anterior à coluna fica nulo. Caminho novo de criação grava o canal.
 
+## Módulos do negócio (ligar e desligar)
+
+Configurações → Módulos (só o dono): Clube, Promoções, Comunicados para a equipe, A receber e Avaliações.
+`App\Support\TenantModules` é a lista; `Tenant::usesModule($chave)` responde, lendo `tenants.disabled_modules`
+(JSON com as chaves **desligadas**, nulo = tudo ligado) — exceto `reviews`, que continua sendo
+`tenants.reviews_enabled` (saiu da aba Agendamento para cá, para não haver duas chaves da mesma coisa).
+
+| Camada | Como respeita |
+|---|---|
+| rotas do painel | middleware `module:{chave}` → 404 (37 rotas: clube, pedido fixo, cobertura, promoções, comunicados da equipe, A receber, avaliações) |
+| menu | item com `module:` no `navigation` do `PanelLayout`, escondido por `tenant.modules` (prop compartilhada) |
+| clube | `ClubService::cover()` não cobre e `publicPlans()` volta vazio |
+| promoções | `PromotionService::best()`, `apply()`, `quote()`, `publicPromotions()` e `hasCoupons()` param na hora |
+| A receber | `PaymentAlertService` pula o negócio; marcar pagamento no detalhe continua valendo |
+
+Desligar **não apaga nada**. O Clube só desliga sem assinatura `covering()` (`UpdateModulesRequest`), para ninguém
+pagar mensalidade de algo escondido. Módulo novo entra em `TenantModules::LIST`, nas rotas e no menu.
+
 ## Promoções
 
 Desconto por período, nos dois modos (`/painel/promocoes`, só o dono). `Promotion` tem nome, desconto
@@ -2412,7 +2430,7 @@ Dados gravados antes dessa correção, em negócio fora de Brasília, ficaram co
 | Landing comercial | central | `/` | `HomeController` | — |
 | Avaliação pública | tenant | `/avaliacao/{code}` | `PublicSite\ReviewController` | `ReviewService` |
 | Locais | tenant | `/painel/locais` | `Panel\LocationController` | `LocationService` |
-| Configurações | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
+| Configurações (e Módulos) | tenant | `/painel/configuracoes` | `Panel\SettingsController` | `TenantService`, `BusinessHourService` |
 | Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
 | Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
 | Acessos e online (admin) | central (admin) | `/admin/acessos` | `Admin\AccessController` | `PresenceService`, `AccessLogService` |

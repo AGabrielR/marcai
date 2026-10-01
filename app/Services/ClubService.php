@@ -192,7 +192,7 @@ class ClubService
 
         $tenant = Tenant::query()->find($appointment->tenant_id);
 
-        if (! $tenant) {
+        if (! $tenant || ! $tenant->usesModule('club')) {
             return null;
         }
 
@@ -759,6 +759,10 @@ class ClubService
 
     public function publicPlans(Tenant $tenant): array
     {
+        if (! $tenant->usesModule('club')) {
+            return [];
+        }
+
         $items = $tenant->sellsProducts();
 
         return ClubPlan::query()

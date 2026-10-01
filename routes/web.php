@@ -208,7 +208,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::get('/avisos/{announcement}/anexos/{attachment}', [ReceivedAnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.received.attachment');
 
     Route::middleware('tenant.owner')->group(function () {
-        Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index');
+        Route::get('/cobrancas', [PaymentController::class, 'index'])->name('payments.index')->middleware('module:payments');
         Route::patch('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'confirm'])->name('payments.confirm');
         Route::delete('/agendamentos/{appointment}/pagamento', [PaymentController::class, 'undo'])->name('payments.undo');
         Route::patch('/agendamentos/{appointment}/cobrado', [PaymentController::class, 'charged'])->name('payments.charged');
@@ -248,45 +248,46 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
 
         Route::get('/relatorios', [PanelReportController::class, 'index'])->name('reports');
 
-        Route::get('/avaliacoes', [PanelReviewController::class, 'index'])->name('reviews.index');
-        Route::post('/avaliacoes', [PanelReviewController::class, 'store'])->name('reviews.store');
-        Route::delete('/avaliacoes/{review}', [PanelReviewController::class, 'destroy'])->name('reviews.destroy');
+        Route::get('/avaliacoes', [PanelReviewController::class, 'index'])->name('reviews.index')->middleware('module:reviews');
+        Route::post('/avaliacoes', [PanelReviewController::class, 'store'])->name('reviews.store')->middleware('module:reviews');
+        Route::delete('/avaliacoes/{review}', [PanelReviewController::class, 'destroy'])->name('reviews.destroy')->middleware('module:reviews');
 
         Route::get('/configuracoes', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
+        Route::put('/configuracoes/modulos', [SettingsController::class, 'updateModules'])->name('settings.modules');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
 
-        Route::get('/promocoes', [PromotionController::class, 'index'])->name('promotions.index');
-        Route::get('/promocoes/nova', [PromotionController::class, 'create'])->name('promotions.create');
-        Route::post('/promocoes', [PromotionController::class, 'store'])->name('promotions.store');
-        Route::get('/promocoes/{promotion}/editar', [PromotionController::class, 'edit'])->whereNumber('promotion')->name('promotions.edit');
-        Route::put('/promocoes/{promotion}', [PromotionController::class, 'update'])->whereNumber('promotion')->name('promotions.update');
-        Route::patch('/promocoes/{promotion}/toggle', [PromotionController::class, 'toggle'])->whereNumber('promotion')->name('promotions.toggle');
-        Route::delete('/promocoes/{promotion}', [PromotionController::class, 'destroy'])->whereNumber('promotion')->name('promotions.destroy');
-        Route::get('/clube', [ClubController::class, 'index'])->name('club.index');
-        Route::get('/clube/novo', [ClubController::class, 'create'])->name('club.create');
-        Route::post('/clube', [ClubController::class, 'store'])->name('club.store');
-        Route::get('/clube/{plan}/editar', [ClubController::class, 'edit'])->whereNumber('plan')->name('club.edit');
-        Route::put('/clube/{plan}', [ClubController::class, 'update'])->whereNumber('plan')->name('club.update');
-        Route::patch('/clube/{plan}/toggle', [ClubController::class, 'toggle'])->whereNumber('plan')->name('club.toggle');
-        Route::delete('/clube/{plan}', [ClubController::class, 'destroy'])->whereNumber('plan')->name('club.destroy');
-        Route::post('/clube/membros', [ClubController::class, 'storeMember'])->name('club.members.store');
-        Route::patch('/clube/membros/{membership}', [ClubController::class, 'updateMember'])->name('club.members.update');
-        Route::put('/clube/membros/{membership}', [ClubController::class, 'editMember'])->name('club.members.edit');
-        Route::patch('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'payCharge'])->name('club.charges.pay');
-        Route::delete('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'undoCharge'])->name('club.charges.undo');
-        Route::patch('/clube/mensalidades/{charge}/cobrado', [ClubController::class, 'chargedCharge'])->name('club.charges.charged');
-        Route::patch('/agendamentos/{appointment}/clube', [ClubController::class, 'coverage'])->name('club.coverage');
+        Route::get('/promocoes', [PromotionController::class, 'index'])->name('promotions.index')->middleware('module:promotions');
+        Route::get('/promocoes/nova', [PromotionController::class, 'create'])->name('promotions.create')->middleware('module:promotions');
+        Route::post('/promocoes', [PromotionController::class, 'store'])->name('promotions.store')->middleware('module:promotions');
+        Route::get('/promocoes/{promotion}/editar', [PromotionController::class, 'edit'])->whereNumber('promotion')->name('promotions.edit')->middleware('module:promotions');
+        Route::put('/promocoes/{promotion}', [PromotionController::class, 'update'])->whereNumber('promotion')->name('promotions.update')->middleware('module:promotions');
+        Route::patch('/promocoes/{promotion}/toggle', [PromotionController::class, 'toggle'])->whereNumber('promotion')->name('promotions.toggle')->middleware('module:promotions');
+        Route::delete('/promocoes/{promotion}', [PromotionController::class, 'destroy'])->whereNumber('promotion')->name('promotions.destroy')->middleware('module:promotions');
+        Route::get('/clube', [ClubController::class, 'index'])->name('club.index')->middleware('module:club');
+        Route::get('/clube/novo', [ClubController::class, 'create'])->name('club.create')->middleware('module:club');
+        Route::post('/clube', [ClubController::class, 'store'])->name('club.store')->middleware('module:club');
+        Route::get('/clube/{plan}/editar', [ClubController::class, 'edit'])->whereNumber('plan')->name('club.edit')->middleware('module:club');
+        Route::put('/clube/{plan}', [ClubController::class, 'update'])->whereNumber('plan')->name('club.update')->middleware('module:club');
+        Route::patch('/clube/{plan}/toggle', [ClubController::class, 'toggle'])->whereNumber('plan')->name('club.toggle')->middleware('module:club');
+        Route::delete('/clube/{plan}', [ClubController::class, 'destroy'])->whereNumber('plan')->name('club.destroy')->middleware('module:club');
+        Route::post('/clube/membros', [ClubController::class, 'storeMember'])->name('club.members.store')->middleware('module:club');
+        Route::patch('/clube/membros/{membership}', [ClubController::class, 'updateMember'])->name('club.members.update')->middleware('module:club');
+        Route::put('/clube/membros/{membership}', [ClubController::class, 'editMember'])->name('club.members.edit')->middleware('module:club');
+        Route::patch('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'payCharge'])->name('club.charges.pay')->middleware('module:club');
+        Route::delete('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'undoCharge'])->name('club.charges.undo')->middleware('module:club');
+        Route::patch('/clube/mensalidades/{charge}/cobrado', [ClubController::class, 'chargedCharge'])->name('club.charges.charged')->middleware('module:club');
+        Route::patch('/agendamentos/{appointment}/clube', [ClubController::class, 'coverage'])->name('club.coverage')->middleware('module:club');
         Route::get('/divulgar', [OnboardingController::class, 'promote'])->name('promote');
         Route::post('/divulgar/compartilhado', [OnboardingController::class, 'shared'])->name('promote.shared');
         Route::post('/primeiros-passos/esconder', [OnboardingController::class, 'dismiss'])->name('onboarding.dismiss');
-        Route::get('/clube/membros/{membership}/pedidos-fixos/novo', [StandingOrderController::class, 'create'])->name('club.standing.create');
-        Route::post('/clube/membros/{membership}/pedidos-fixos', [StandingOrderController::class, 'store'])->name('club.standing.store');
-        Route::get('/clube/pedidos-fixos/{standing}/editar', [StandingOrderController::class, 'edit'])->whereNumber('standing')->name('club.standing.edit');
-        Route::put('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'update'])->whereNumber('standing')->name('club.standing.update');
-        Route::patch('/clube/pedidos-fixos/{standing}/toggle', [StandingOrderController::class, 'toggle'])->whereNumber('standing')->name('club.standing.toggle');
-        Route::delete('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'destroy'])->whereNumber('standing')->name('club.standing.destroy');
+        Route::get('/clube/membros/{membership}/pedidos-fixos/novo', [StandingOrderController::class, 'create'])->name('club.standing.create')->middleware('module:club');
+        Route::post('/clube/membros/{membership}/pedidos-fixos', [StandingOrderController::class, 'store'])->name('club.standing.store')->middleware('module:club');
+        Route::get('/clube/pedidos-fixos/{standing}/editar', [StandingOrderController::class, 'edit'])->whereNumber('standing')->name('club.standing.edit')->middleware('module:club');
+        Route::put('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'update'])->whereNumber('standing')->name('club.standing.update')->middleware('module:club');
+        Route::patch('/clube/pedidos-fixos/{standing}/toggle', [StandingOrderController::class, 'toggle'])->whereNumber('standing')->name('club.standing.toggle')->middleware('module:club');
+        Route::delete('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'destroy'])->whereNumber('standing')->name('club.standing.destroy')->middleware('module:club');
 
         Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/clientes/{customer}', [CustomerController::class, 'show'])->name('customers.show');
@@ -294,12 +295,12 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
 
-        Route::get('/comunicados', [AnnouncementController::class, 'index'])->name('announcements.index');
-        Route::get('/comunicados/novo', [AnnouncementController::class, 'create'])->name('announcements.create');
-        Route::post('/comunicados', [AnnouncementController::class, 'store'])->name('announcements.store');
-        Route::get('/comunicados/{announcement}', [AnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show');
-        Route::get('/comunicados/{announcement}/anexos/{attachment}', [AnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.attachment');
-        Route::delete('/comunicados/{announcement}', [AnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy');
+        Route::get('/comunicados', [AnnouncementController::class, 'index'])->name('announcements.index')->middleware('module:announcements');
+        Route::get('/comunicados/novo', [AnnouncementController::class, 'create'])->name('announcements.create')->middleware('module:announcements');
+        Route::post('/comunicados', [AnnouncementController::class, 'store'])->name('announcements.store')->middleware('module:announcements');
+        Route::get('/comunicados/{announcement}', [AnnouncementController::class, 'show'])->whereNumber('announcement')->name('announcements.show')->middleware('module:announcements');
+        Route::get('/comunicados/{announcement}/anexos/{attachment}', [AnnouncementController::class, 'attachment'])->whereNumber(['announcement', 'attachment'])->name('announcements.attachment')->middleware('module:announcements');
+        Route::delete('/comunicados/{announcement}', [AnnouncementController::class, 'destroy'])->whereNumber('announcement')->name('announcements.destroy')->middleware('module:announcements');
 
         Route::get('/equipe', [TeamController::class, 'index'])->name('team.index');
         Route::get('/equipe/novo', [TeamController::class, 'create'])->name('team.create');
