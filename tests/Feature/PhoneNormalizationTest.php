@@ -20,6 +20,17 @@ class PhoneNormalizationTest extends TenantTestCase
         (require base_path('database/migrations/2026_01_01_000038_normalize_phone_numbers.php'))->up();
     }
 
+    public function test_the_leading_zero_and_the_carrier_code_are_ignored(): void
+    {
+        $this->assertSame('67999990003', \App\Support\Phone::normalize('067999990003'));
+        $this->assertSame('67999990003', \App\Support\Phone::normalize('(067) 99999-0003'));
+        $this->assertSame('67999990003', \App\Support\Phone::normalize('0 15 67 99999-0003'));
+        $this->assertSame('6733211020', \App\Support\Phone::normalize('0 21 67 3321-1020'));
+        $this->assertSame('67999990002', \App\Support\Phone::normalize('067 9999-0002'));
+        $this->assertSame('67999990003', \App\Support\Phone::normalize('0055 67 99999-0003'));
+        $this->assertSame('(67) 99999-0003', \App\Support\Phone::format('067999990003'));
+    }
+
     public function test_public_booking_stores_the_ninth_digit(): void
     {
         $tenant = $this->makeTenant();

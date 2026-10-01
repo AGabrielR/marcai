@@ -59,6 +59,7 @@ class ProspectTest extends TenantTestCase
             $service->parseLine('https://www.instagram.com/salaodamaria/')
         );
         $this->assertSame('11987654321', $service->parseLine('Doces da Lu	+55 11 98765-4321')['phone']);
+        $this->assertSame('67999990003', $service->parseLine('Studio Lash 067999990003')['phone']);
         $this->assertNull($service->parseLine('Só um nome sem contato'));
     }
 
