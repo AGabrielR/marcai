@@ -36,17 +36,16 @@ class ProspectService
 
     public const VIEW_WINDOW_MINUTES = 60;
 
-    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}'];
+    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{tipo}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}'];
 
     public const MESSAGE_KEYS = ['first', 'switch', 'tested', 'follow_up'];
 
     public const DEFAULT_MESSAGES = [
-        'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí.\n\n"
-            ."Montei uma {pagina} com o nome de {negocio} para você ver como ficaria: {beneficio}.\n\n"
-            ."Dá uma olhada, é só tocar: {link}\n\n"
-            ."Seu cliente não precisa criar conta, senha nem baixar aplicativo.\n\n"
-            .'Tudo ali é exemplo: eu ajusto com o que você oferece e os seus preços. Se fizer sentido, te mostro em 15 minutos. Pode ser?',
-        'switch' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí.\n\n"
+        'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí, um sistema de {tipo} online para negócios como o seu: {beneficio}, e você recebe o aviso no celular na hora.\n\n"
+            ."Para você ver como fica, montei uma página com o nome de {negocio}. É só tocar: {link}\n\n"
+            ."Seu cliente não precisa criar conta, senha nem baixar aplicativo. O que aparece ali é exemplo: eu ajusto com o que você oferece e os seus preços.\n\n"
+            .'Se fizer sentido, te mostro em 15 minutos. Pode ser?',
+        'switch' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí, um sistema de {tipo} online.\n\n"
             ."Vi que vocês já usam {sistema}. Montei uma {pagina} com o nome de {negocio} para você comparar: {link}\n\n"
             ."O que muda para você e para o seu cliente:\n{diferenciais}\n\n"
             .'Se fizer sentido, te mostro em 15 minutos e eu mesmo passo os seus serviços e preços para lá. Pode ser?',
@@ -642,6 +641,7 @@ class ProspectService
             '{cidade}' => $prospect->city ?? '',
             '{meu_nome}' => Str::of($user->name)->before(' ')->toString() ?: $user->name,
             '{pagina}' => $products ? 'página de pedidos' : 'página de agendamento',
+            '{tipo}' => $products ? 'pedidos e encomendas' : 'agendamento',
             '{beneficio}' => $products
                 ? 'o cliente monta o pedido, escolhe o dia e se retira ou recebe em casa, sem ficar trocando mensagem'
                 : 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',

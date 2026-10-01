@@ -208,10 +208,10 @@ TXT;
                 ->has('queue', 1)
                 ->where('queue.0.kind', 'first')
                 ->where('queue.0.whatsapp', '5567999991234')
-                ->where('queue.0.message', fn ($text) => str_contains($text, 'Aqui é Camila, do Marcaí')
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'Aqui é Camila, do Marcaí, um sistema de agendamento online para negócios como o seu')
                     && str_contains($text, 'com o nome de Barbearia do Zé')
                     && str_contains($text, $url)
-                    && str_contains($text, 'página de agendamento'))
+                    && str_contains($text, 'não precisa criar conta, senha nem baixar aplicativo'))
                 ->where('metrics.sent_today', 0));
 
         $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
