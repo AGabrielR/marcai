@@ -36,13 +36,20 @@ class ProspectService
 
     public const VIEW_WINDOW_MINUTES = 60;
 
-    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{validade}'];
+    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{diferenciais}', '{sistema}', '{validade}'];
+
+    public const MESSAGE_KEYS = ['first', 'switch', 'follow_up'];
 
     public const DEFAULT_MESSAGES = [
         'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí.\n\n"
             ."Montei uma {pagina} com o nome de {negocio} para você ver como ficaria: {beneficio}.\n\n"
             ."Dá uma olhada, é só tocar: {link}\n\n"
+            ."Seu cliente não precisa criar conta, senha nem baixar aplicativo.\n\n"
             .'Tudo ali é exemplo: eu ajusto com o que você oferece e os seus preços. Se fizer sentido, te mostro em 15 minutos. Pode ser?',
+        'switch' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí.\n\n"
+            ."Vi que vocês já usam {sistema}. Montei uma {pagina} com o nome de {negocio} para você comparar: {link}\n\n"
+            ."O que muda para você e para o seu cliente:\n{diferenciais}\n\n"
+            .'Se fizer sentido, te mostro em 15 minutos e eu mesmo passo os seus serviços e preços para lá. Pode ser?',
         'follow_up' => "Oi! Conseguiu ver a página que montei para {negocio}? {link}\n\n"
             .'Ela fica no ar até {validade}. Se quiser, coloco o que você oferece e os seus preços de verdade e você testa uns dias, sem compromisso.',
     ];
@@ -112,6 +119,10 @@ class ProspectService
         }
 
         $nicheChanged = isset($data['niche']) && $data['niche'] !== $prospect->niche;
+
+        if (array_key_exists('phone', $data) && Phone::normalize((string) $data['phone']) !== $prospect->phone) {
+            $data['whatsapp_invalid'] = false;
+        }
 
         if (isset($data['status'])) {
             $status = ProspectStatus::from((int) $data['status']);
@@ -562,17 +573,16 @@ class ProspectService
     {
         $saved = $user->prospect_messages ?? [];
 
-        return [
-            'first' => ($saved['first'] ?? null) ?: self::DEFAULT_MESSAGES['first'],
-            'follow_up' => ($saved['follow_up'] ?? null) ?: self::DEFAULT_MESSAGES['follow_up'],
-        ];
+        return collect(self::MESSAGE_KEYS)
+            ->mapWithKeys(fn (string $key) => [$key => ($saved[$key] ?? null) ?: self::DEFAULT_MESSAGES[$key]])
+            ->all();
     }
 
     public function saveMessages(User $user, array $data): void
     {
         $messages = [];
 
-        foreach (['first', 'follow_up'] as $key) {
+        foreach (self::MESSAGE_KEYS as $key) {
             $text = trim(str_replace("\r\n", "\n", (string) ($data[$key] ?? '')));
             $messages[$key] = $text === '' || $text === self::DEFAULT_MESSAGES[$key] ? null : $text;
         }
@@ -601,7 +611,7 @@ class ProspectService
             return false;
         }
 
-        return $prospect->phone !== null || $prospect->instagram !== null;
+        return ($prospect->phone !== null && ! $prospect->whatsapp_invalid) || $prospect->instagram !== null;
     }
 
     public function render(string $template, Prospect $prospect, User $user): string
@@ -619,12 +629,74 @@ class ProspectService
             '{beneficio}' => $products
                 ? 'o cliente monta o pedido, escolhe o dia e se retira ou recebe em casa, sem ficar trocando mensagem'
                 : 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',
+            '{diferenciais}' => collect(self::pitch($products))->map(fn (string $line) => '• '.$line)->implode("\n"),
+            '{sistema}' => $prospect->current_system ?: 'outro sistema',
             '{validade}' => $demo?->demo_expires_on ? $demo->demo_expires_on->format('d/m') : '',
         ];
 
         $text = strtr($template, $values);
 
         return trim(preg_replace("/[ \t]+\n/", "\n", preg_replace('/[ \t]{2,}/', ' ', $text)));
+    }
+
+    public function demoTests(Tenant $tenant): array
+    {
+        return \App\Models\Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->with(['service', 'items'])
+            ->where('tenant_id', $tenant->id)
+            ->latest()
+            ->limit(5)
+            ->get()
+            ->map(fn (\App\Models\Appointment $appointment) => [
+                'id' => $appointment->id,
+                'when' => BrazilianDate::date($appointment->scheduled_date).' às '.substr((string) $appointment->start_time, 0, 5),
+                'what' => $appointment->items->isNotEmpty()
+                    ? $appointment->items->map(fn ($item) => $item->quantity.'x '.$item->name)->implode(', ')
+                    : $appointment->service?->name,
+                'fulfillment' => $appointment->fulfillment?->label(),
+                'customer' => $appointment->customer_name,
+                'phone' => $appointment->customer_phone,
+                'status' => $appointment->status->label(),
+                'created_at' => BrazilianDate::dateTime($appointment->created_at),
+            ])
+            ->all();
+    }
+
+    public static function pitch(bool $products): array
+    {
+        return $products
+            ? [
+                'o cliente faz o pedido sem criar conta, sem senha e sem baixar aplicativo',
+                'a página tem o seu logo, as suas cores e a foto de cada produto',
+                'ele escolhe o dia e se retira ou recebe em casa, e quem volta repete o último pedido com um toque',
+                'você recebe o aviso no celular na hora, e manda a confirmação e a cobrança pelo WhatsApp com um toque',
+            ]
+            : [
+                'o cliente agenda sem criar conta, sem senha e sem baixar aplicativo',
+                'a página tem o seu logo e as suas cores, e abre rápido no celular',
+                'quem volta repete o último horário com um toque',
+                'você recebe o aviso no celular na hora, e cada profissional tem a própria agenda',
+            ];
+    }
+
+    public function messageKey(Prospect $prospect): ?string
+    {
+        $kind = $this->nextKind($prospect);
+
+        return $kind === 'first' && $prospect->uses_other_system ? 'switch' : $kind;
+    }
+
+    public function demoProps(Tenant $tenant): array
+    {
+        $prospect = Prospect::query()->with('user')->where('demo_tenant_id', $tenant->id)->first();
+        $phone = WhatsAppMessage::normalizePhone($prospect?->user?->phone) ?? WhatsAppMessage::normalizePhone((string) config('app.contact_phone'));
+        $text = 'Oi! Vi a página de demonstração de '.$tenant->name.' e quero saber como fica no meu negócio.';
+
+        return [
+            'pitch' => self::pitch($tenant->sellsProducts()),
+            'contact_url' => $phone ? 'https://wa.me/'.$phone.'?text='.rawurlencode($text) : null,
+        ];
     }
 
     public function markSent(Prospect $prospect): Prospect
@@ -686,10 +758,11 @@ class ProspectService
     {
         $demo = $prospect->demo;
         $kind = $this->nextKind($prospect);
-        $message = $kind && (! str_contains($messages[$kind], '{link}') || $demo)
-            ? $this->render($messages[$kind], $prospect, $user)
+        $key = $this->messageKey($prospect);
+        $message = $key && (! str_contains($messages[$key], '{link}') || $demo)
+            ? $this->render($messages[$key], $prospect, $user)
             : null;
-        $whatsapp = WhatsAppMessage::normalizePhone($prospect->phone);
+        $whatsapp = $prospect->whatsapp_invalid ? null : WhatsAppMessage::normalizePhone($prospect->phone);
 
         return [
             'id' => $prospect->id,
@@ -702,6 +775,9 @@ class ProspectService
             'niche_label' => DemoTemplates::get($prospect->niche)['label'],
             'color' => $prospect->color ?: DemoTemplates::get($prospect->niche)['color'],
             'notes' => $prospect->notes,
+            'uses_other_system' => $prospect->uses_other_system,
+            'whatsapp_invalid' => $prospect->whatsapp_invalid,
+            'current_system' => $prospect->current_system,
             'status' => $prospect->status->value,
             'status_label' => $prospect->status->label(),
             'status_color' => $prospect->status->color(),
@@ -727,6 +803,7 @@ class ProspectService
                 'active' => $demo->active,
                 'expires_on' => BrazilianDate::date($demo->demo_expires_on),
                 'bookings' => (int) ($demo->appointments_count ?? 0),
+                'tests' => ($demo->appointments_count ?? 0) > 0 ? $this->demoTests($demo) : [],
                 'logo_url' => $demo->logo_url,
             ] : null,
         ];
@@ -748,7 +825,11 @@ class ProspectService
 
     protected function clean(array $data): array
     {
-        foreach (['contact_name', 'city', 'notes', 'instagram', 'phone', 'color'] as $key) {
+        if (array_key_exists('uses_other_system', $data) && ! $data['uses_other_system']) {
+            $data['current_system'] = null;
+        }
+
+        foreach (['contact_name', 'city', 'notes', 'instagram', 'phone', 'color', 'current_system'] as $key) {
             if (array_key_exists($key, $data) && trim((string) $data[$key]) === '') {
                 $data[$key] = null;
             }

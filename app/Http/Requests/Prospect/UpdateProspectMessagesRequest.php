@@ -15,6 +15,7 @@ class UpdateProspectMessagesRequest extends FormRequest
     {
         return [
             'first' => ['nullable', 'string', 'max:1500'],
+            'switch' => ['nullable', 'string', 'max:1500'],
             'follow_up' => ['nullable', 'string', 'max:1500'],
         ];
     }

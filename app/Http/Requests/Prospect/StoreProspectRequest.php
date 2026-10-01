@@ -24,6 +24,8 @@ class StoreProspectRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:80'],
             'niche' => ['required', 'string', Rule::in(DemoTemplates::keys())],
             'color' => ['nullable', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'uses_other_system' => ['boolean'],
+            'current_system' => ['nullable', 'string', 'max:80'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'create_demo' => ['boolean'],
             'logo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:2048'],

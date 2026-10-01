@@ -26,6 +26,9 @@ const form = useForm({
     niche: props.prospect?.niche || firstNiche?.value || 'barbearia',
     color: props.prospect?.color || firstNiche?.color || '#0D9488',
     notes: props.prospect?.notes || '',
+    uses_other_system: props.prospect?.uses_other_system || false,
+    current_system: props.prospect?.current_system || '',
+    whatsapp_invalid: props.prospect?.whatsapp_invalid || false,
     status: props.prospect?.status || 1,
     next_follow_up_on: props.prospect?.next_follow_up_on || '',
     create_demo: true,
@@ -58,9 +61,9 @@ function submit() {
     }
 
     form.transform((data) => {
-        const { status, next_follow_up_on, ...rest } = data
+        const { status, next_follow_up_on, whatsapp_invalid, ...rest } = data
 
-        return { ...rest, create_demo: rest.create_demo ? 1 : 0 }
+        return { ...rest, create_demo: rest.create_demo ? 1 : 0, uses_other_system: rest.uses_other_system ? 1 : 0 }
     }).post('/admin/prospeccao', {
         forceFormData: true,
         preserveScroll: true,
@@ -105,6 +108,10 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <label class="block text-sm font-semibold text-zinc-700 mb-1">WhatsApp</label>
                     <PhoneInput v-model="form.phone" />
                     <InputError :message="form.errors.phone" />
+                    <label v-if="editing && form.phone" class="flex items-center gap-2 mt-2 text-xs text-zinc-600">
+                        <input v-model="form.whatsapp_invalid" type="checkbox" class="rounded border-zinc-300 text-teal-600 focus:ring-teal-500" />
+                        Este número não tem WhatsApp
+                    </label>
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-zinc-700 mb-1">Instagram</label>
@@ -142,6 +149,17 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <label class="block text-sm font-semibold text-zinc-700 mb-1">Retomar em</label>
                     <input v-model="form.next_follow_up_on" type="date" :class="inputClass" />
                     <InputError :message="form.errors.next_follow_up_on" />
+                </div>
+                <div class="sm:col-span-2 rounded-xl bg-zinc-50 px-4 py-3">
+                    <label class="flex items-start gap-3">
+                        <input v-model="form.uses_other_system" type="checkbox" class="mt-1 rounded border-zinc-300 text-teal-600 focus:ring-teal-500" />
+                        <span class="text-sm text-zinc-700">
+                            Já usa outro sistema de agendamento ou pedidos
+                            <span class="block text-xs text-zinc-500 mt-0.5">A primeira mensagem passa a comparar: sem criar conta, sem senha, sem aplicativo e com a cara do negócio.</span>
+                        </span>
+                    </label>
+                    <input v-if="form.uses_other_system" v-model="form.current_system" type="text" placeholder="Nome do sistema, se souber" :class="inputClass + ' mt-3 bg-white'" />
+                    <InputError :message="form.errors.current_system" />
                 </div>
                 <div class="sm:col-span-2">
                     <label class="block text-sm font-semibold text-zinc-700 mb-1">Cor da página</label>

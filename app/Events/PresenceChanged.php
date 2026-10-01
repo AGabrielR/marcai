@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Events\Concerns\RetriesBroadcast;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
@@ -9,7 +10,7 @@ use Illuminate\Foundation\Events\Dispatchable;
 
 class PresenceChanged implements ShouldBroadcast
 {
-    use Dispatchable, InteractsWithSockets;
+    use Dispatchable, InteractsWithSockets, RetriesBroadcast;
 
     public const CHANNEL = 'platform.presence';
 

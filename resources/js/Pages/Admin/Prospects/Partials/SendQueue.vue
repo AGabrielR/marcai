@@ -92,6 +92,19 @@ async function sendInstagram() {
     markSent(item)
 }
 
+function noWhatsApp() {
+    const item = current.value
+
+    if (!item || !confirm(`Marcar que o número de "${item.name}" não tem WhatsApp?`)) {
+        return
+    }
+
+    router.put(`/admin/prospeccao/${item.id}`, { whatsapp_invalid: true }, {
+        preserveScroll: true,
+        only: ['prospects', 'queue', 'metrics', 'flash'],
+    })
+}
+
 function skip() {
     if (total.value > 1) {
         index.value = (index.value + 1) % total.value
@@ -111,6 +124,7 @@ function skip() {
             <div class="flex flex-wrap items-center gap-2 mb-1">
                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ current.name }}</p>
                 <StatusBadge :label="current.kind === 'first' ? 'Primeira mensagem' : 'Retomar contato'" :color="current.kind === 'first' ? 'teal' : 'amber'" />
+                <StatusBadge v-if="current.kind === 'first' && current.uses_other_system" label="Já usa outro sistema" color="blue" />
                 <StatusBadge v-if="current.views" :label="`Abriu a página ${current.views}x`" color="green" />
             </div>
             <p class="text-xs text-zinc-500 mb-3 break-words">
@@ -148,6 +162,15 @@ function skip() {
                     :class="current.whatsapp ? 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50' : 'bg-teal-600 hover:bg-teal-700 text-white'"
                 >
                     Copiar e abrir o Instagram
+                </button>
+                <button
+                    v-if="current.whatsapp"
+                    type="button"
+                    @click="noWhatsApp"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-500 hover:text-red-500 hover:bg-red-50"
+                    data-no-whatsapp
+                >
+                    Este número não tem WhatsApp
                 </button>
                 <button
                     v-if="total > 1"

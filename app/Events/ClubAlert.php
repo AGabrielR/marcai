@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Events\Concerns\RetriesBroadcast;
 use App\Models\Tenant;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
@@ -11,7 +12,7 @@ use Illuminate\Queue\SerializesModels;
 
 class ClubAlert implements ShouldBroadcast
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable, InteractsWithSockets, SerializesModels, RetriesBroadcast;
 
     public function __construct(
         public Tenant $tenant,

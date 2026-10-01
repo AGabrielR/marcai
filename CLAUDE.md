@@ -1604,6 +1604,14 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   então "logado" sozinho não serviria: o vendedor não está logado no subdomínio da demonstração. Em `localhost` o cookie
   não atravessa subdomínios e a própria visita conta. Quem abriu sobe na fila de retomada, e o Telegram avisa na primeira
   abertura (`demoViewedAlerts()`).
+- **Já usa outro sistema** (`uses_other_system`, `current_system`): a primeira mensagem passa a ser a `switch`, que compara
+  com a lista `{diferenciais}` (`ProspectService::pitch()`, por modo). A mesma lista aparece na página de demonstração, num
+  quadro que o dono abre, com "Quero assim no meu negócio" para o WhatsApp de quem prospectou (`users.phone`, senão
+  `app.contact_phone`) — `tenant.demo`, montado por `demoProps()` só em página de demonstração.
+- **Sem WhatsApp** (`whatsapp_invalid`): sai da fila de WhatsApp (se tiver Instagram, segue por lá) e volta ao normal quando
+  o telefone muda.
+- **O que testaram:** o cartão lista os 5 últimos agendamentos ou pedidos da página (`demoTests()`). A página de
+  demonstração não tem dono, então não existe painel para entrar.
 - O Telegram avisa quando alguém **agenda ou pede na página de demonstração** (`demoTestedAlerts()`, uma vez por página),
   e o resumo diário traz quantas mensagens de prospecção saíram e quantos estão em conversa.
 
@@ -2694,6 +2702,11 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
     removido não recusa a conexão, só não responde, e o padrão de 60 s deixava a requisição pendurada;
   - o deploy recarrega nginx e caddy no fim (`nginx -s reload`, `caddy reload`): arquivo de configuração montado
     por volume não recria container quando muda.
+  O **reverb** é trocado com a fila parada (`stop queue`, `up --force-recreate reverb`, `wait_reverb` até a 8080 aceitar
+  conexão) e só depois a fila volta: antes, a fila subia com o reverb ainda reiniciando e cada `PresenceChanged` do minuto
+  virava job falho. Todo evento de tempo real usa `RetriesBroadcast` (4 tentativas, espera de 5, 15 e 30 s), que o
+  `BroadcastEvent` copia do evento. Como os eventos definem `broadcastWith()`, essas propriedades não vão no payload; evento
+  novo sem `broadcastWith()` mandaria `tries` e `backoff` para o navegador.
   Durante os poucos segundos com os dois no ar, as requisições se dividem entre o código velho e o novo — migration
   precisa ser compatível com o código anterior (acrescentar coluna, nunca renomear ou apagar no mesmo deploy).
 - **Página de "atualizando" no lugar do 502.** Se mesmo assim o nginx responder 502/504 (ou estiver fora), o Caddy

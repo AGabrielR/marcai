@@ -13,6 +13,7 @@ const page = usePage()
 
 const form = useForm({
     first: props.messages.current.first,
+    switch: props.messages.current.switch,
     follow_up: props.messages.current.follow_up,
 })
 
@@ -26,6 +27,8 @@ const sample = computed(() => ({
     '{meu_nome}': firstName.value,
     '{pagina}': 'página de agendamento',
     '{beneficio}': 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',
+    '{diferenciais}': '• o cliente agenda sem criar conta, sem senha e sem baixar aplicativo\n• a página tem o seu logo e as suas cores, e abre rápido no celular\n• quem volta repete o último horário com um toque\n• você recebe o aviso no celular na hora, e cada profissional tem a própria agenda',
+    '{sistema}': 'o Trinks',
     '{validade}': '15/10',
 }))
 
@@ -37,7 +40,15 @@ const labels = {
     '{meu_nome}': 'seu primeiro nome',
     '{pagina}': '"página de agendamento" ou "de pedidos"',
     '{beneficio}': 'o que o cliente faz sozinho',
+    '{diferenciais}': 'lista do que o Marcaí tem de diferente',
+    '{sistema}': 'o sistema que ele usa hoje',
     '{validade}': 'até quando a página fica no ar',
+}
+
+const titles = {
+    first: 'Primeira mensagem',
+    switch: 'Primeira mensagem para quem já usa outro sistema',
+    follow_up: 'Para retomar (quem não respondeu)',
 }
 
 function preview(text) {
@@ -67,9 +78,9 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm f
                 </span>
             </div>
 
-            <div v-for="key in ['first', 'follow_up']" :key="key">
+            <div v-for="key in ['first', 'switch', 'follow_up']" :key="key">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
-                    <label class="text-sm font-semibold text-zinc-700">{{ key === 'first' ? 'Primeira mensagem' : 'Para retomar (quem não respondeu)' }}</label>
+                    <label class="text-sm font-semibold text-zinc-700">{{ titles[key] }}</label>
                     <button type="button" @click="restore(key)" class="ml-auto text-xs font-semibold text-zinc-500 hover:text-teal-600">Voltar ao padrão</button>
                 </div>
                 <textarea v-model="form[key]" rows="7" :class="inputClass" />
