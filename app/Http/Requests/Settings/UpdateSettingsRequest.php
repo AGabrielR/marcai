@@ -20,7 +20,6 @@ class UpdateSettingsRequest extends FormRequest
             'reminder_minutes_before' => ['required', 'integer', 'min:1', 'max:240'],
             'locations_enabled' => ['boolean'],
             'professionals_enabled' => ['boolean'],
-            'reviews_enabled' => ['boolean'],
             'payment_alerts_enabled' => ['boolean'],
             'payment_alert_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
             'orders_per_window' => ['nullable', 'integer', 'min:0', 'max:999'],

@@ -46,11 +46,13 @@ const navigation = computed(() => [
     {
         label: 'Clube',
         href: '/painel/clube',
+        module: 'club',
         icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Zm10-2v14',
     },
     {
         label: 'Promoções',
         href: '/painel/promocoes',
+        module: 'promotions',
         icon: 'M7 7h.01M3 11.6V5a2 2 0 0 1 2-2h6.6a2 2 0 0 1 1.4.6l7.4 7.4a2 2 0 0 1 0 2.8l-6.6 6.6a2 2 0 0 1-2.8 0L3.6 13a2 2 0 0 1-.6-1.4Z',
     },
     {
@@ -66,6 +68,7 @@ const navigation = computed(() => [
     {
         label: 'Comunicados',
         href: '/painel/comunicados',
+        module: 'announcements',
         icon: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
     },
     {
@@ -81,6 +84,7 @@ const navigation = computed(() => [
     {
         label: 'A receber',
         href: '/painel/cobrancas',
+        module: 'payments',
         icon: 'M3 10h18M7 15h4m-6 5h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
     },
     {
@@ -96,6 +100,7 @@ const navigation = computed(() => [
     {
         label: 'Avaliações',
         href: '/painel/avaliacoes',
+        module: 'reviews',
         icon: 'm12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8L12 4Z',
     },
     {
@@ -116,6 +121,7 @@ const navigation = computed(() => [
     },
 ]
     .filter((item) => !(tenant.value?.sells_products && ['/painel/profissionais'].includes(item.href)))
+    .filter((item) => !item.module || tenant.value?.modules?.[item.module] !== false)
     .filter((item) => (user.value?.is_staff ? item.staff || item.onlyStaff : !item.onlyStaff)))
 
 const brandStyle = computed(() => ({

@@ -129,6 +129,10 @@ class PromotionService
 
     public function best(Tenant $tenant, array $lines, string $scheduledDate, ?string $code = null, bool $lock = false): ?array
     {
+        if (! $tenant->usesModule('promotions')) {
+            return null;
+        }
+
         $code = $this->normalizeCode($code);
         $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
         $lines = array_values(array_filter($lines, fn (array $line) => $line['total'] !== null && (float) $line['total'] > 0));
@@ -165,6 +169,10 @@ class PromotionService
 
     public function apply(Tenant $tenant, array $lines, string $scheduledDate, ?string $code = null): ?array
     {
+        if (! $tenant->usesModule('promotions')) {
+            return null;
+        }
+
         $code = $this->normalizeCode($code);
 
         if ($code && ! $this->couponDeal($tenant, $lines, $scheduledDate, $code)) {
@@ -201,6 +209,10 @@ class PromotionService
 
     public function quote(Tenant $tenant, array $lines, string $scheduledDate, ?string $code = null): array
     {
+        if (! $tenant->usesModule('promotions')) {
+            return ['promotion' => null, 'discount' => 0.0, 'code_valid' => null, 'message' => null];
+        }
+
         $code = $this->normalizeCode($code);
         $deal = $this->best($tenant, $lines, $scheduledDate, $code);
         $codeValid = $code === null ? null : (bool) $this->couponDeal($tenant, $lines, $scheduledDate, $code);
@@ -215,6 +227,10 @@ class PromotionService
 
     public function publicPromotions(Tenant $tenant): array
     {
+        if (! $tenant->usesModule('promotions')) {
+            return [];
+        }
+
         $today = CarbonImmutable::now($tenant->timezone)->toDateString();
 
         return Promotion::query()
@@ -247,7 +263,7 @@ class PromotionService
 
     public function hasCoupons(Tenant $tenant): bool
     {
-        return Promotion::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->active()->whereNotNull('code')->exists();
+        return $tenant->usesModule('promotions') && Promotion::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->active()->whereNotNull('code')->exists();
     }
 
     public function periodLabel(Promotion $promotion): string

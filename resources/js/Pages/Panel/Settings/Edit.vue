@@ -21,6 +21,7 @@ const props = defineProps({
     whatsappExample: { type: Object, default: () => ({}) },
     locationsCount: { type: Number, default: 0 },
     professionalsCount: { type: Number, default: 0 },
+    modules: { type: Array, default: () => [] },
 })
 
 const page = usePage()
@@ -34,13 +35,14 @@ const requestedTab = (() => {
     }
 })()
 
-const activeTab = ref(['hours', 'schedule', 'whatsapp', 'appearance', 'password'].includes(requestedTab) ? requestedTab : 'hours')
+const activeTab = ref(['hours', 'schedule', 'whatsapp', 'appearance', 'modules', 'password'].includes(requestedTab) ? requestedTab : 'hours')
 
 const tabs = computed(() => [
     { key: 'hours', label: 'Horários', count: props.businessHours.filter((day) => day.active).length },
     { key: 'schedule', label: 'Agendamento', count: props.settings.slot_interval_minutes },
     { key: 'whatsapp', label: 'WhatsApp', count: null },
     { key: 'appearance', label: 'Aparência', count: null },
+    { key: 'modules', label: 'Módulos', count: null },
     { key: 'password', label: 'Senha', count: null },
 ])
 
@@ -77,7 +79,6 @@ const settingsForm = useForm({
     delivery_enabled: props.settings.delivery_enabled,
     delivery_fee: props.settings.delivery_fee,
     professionals_enabled: props.settings.professionals_enabled,
-    reviews_enabled: props.settings.reviews_enabled,
     payment_alerts_enabled: props.settings.payment_alerts_enabled,
     payment_alert_hours: props.settings.payment_alert_hours,
     whatsapp_template: props.settings.whatsapp_template,
@@ -171,6 +172,14 @@ function submitHours() {
 
 function submitSettings() {
     settingsForm.put('/painel/configuracoes', { preserveScroll: true })
+}
+
+const modulesForm = useForm({
+    modules: Object.fromEntries(props.modules.map((module) => [module.key, module.enabled])),
+})
+
+function submitModules() {
+    modulesForm.put('/painel/configuracoes/modulos', { preserveScroll: true })
 }
 
 function onLogoChange(event) {
@@ -520,24 +529,6 @@ function submitAppearance() {
                     </div>
 
                     <div class="sm:col-span-2">
-                        <InputLabel value="Pedir avaliação depois do agendamento" />
-                        <button
-                            type="button"
-                            @click="settingsForm.reviews_enabled = !settingsForm.reviews_enabled"
-                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
-                            :class="settingsForm.reviews_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
-                        >
-                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.reviews_enabled ? 'bg-green-500' : 'bg-zinc-300'">
-                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.reviews_enabled ? 'left-5' : 'left-1'" />
-                            </div>
-                            <span class="text-sm font-medium text-left">
-                                {{ settingsForm.reviews_enabled ? 'Convite aparece na confirmação' : 'Sem convite de avaliação' }}
-                            </span>
-                        </button>
-                        <InputError :message="settingsForm.errors.reviews_enabled" />
-                    </div>
-
-                    <div class="sm:col-span-2">
                         <InputLabel value="Avisar sobre pedidos entregues sem pagamento" />
                         <button
                             type="button"
@@ -732,6 +723,39 @@ function submitAppearance() {
             >
                 {{ appearanceForm.processing ? 'Salvando...' : 'Salvar aparência' }}
             </button>
+        </form>
+
+        <form v-show="activeTab === 'modules'" @submit.prevent="submitModules" class="surface p-5 sm:p-6 space-y-3" data-modules>
+            <div>
+                <h2 class="text-sm font-bold text-zinc-800">Módulos</h2>
+                <p class="text-xs text-zinc-500 mt-1">
+                    Desligue o que você não usa: o item some do menu e da sua página. Nada é apagado, e religar volta tudo como estava.
+                </p>
+            </div>
+
+            <div v-for="module in modules" :key="module.key" class="surface-quiet px-4 py-3" :data-module="module.key">
+                <button
+                    type="button"
+                    @click="modulesForm.modules[module.key] = !modulesForm.modules[module.key]"
+                    class="w-full flex items-start gap-3 text-left"
+                    :aria-pressed="modulesForm.modules[module.key]"
+                >
+                    <span class="w-10 h-6 rounded-full transition-colors relative shrink-0 mt-0.5" :class="modulesForm.modules[module.key] ? 'bg-green-500' : 'bg-zinc-300'">
+                        <span class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="modulesForm.modules[module.key] ? 'left-5' : 'left-1'" />
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-zinc-800">{{ module.label }}</span>
+                        <span class="block text-xs text-zinc-500 mt-0.5">{{ module.description }}</span>
+                    </span>
+                </button>
+                <InputError :message="modulesForm.errors[`modules.${module.key}`]" />
+            </div>
+
+            <div class="pt-2">
+                <button type="submit" :disabled="modulesForm.processing" class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full disabled:opacity-60">
+                    {{ modulesForm.processing ? 'Salvando...' : 'Salvar módulos' }}
+                </button>
+            </div>
         </form>
 
         <div v-show="activeTab === 'password'">

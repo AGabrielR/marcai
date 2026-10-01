@@ -21,6 +21,10 @@ class PaymentAlertService
         $sent = 0;
 
         foreach ($tenants as $tenant) {
+            if (! $tenant->usesModule('payments')) {
+                continue;
+            }
+
             $pending = $this->payments->pending($tenant, (int) $tenant->payment_alert_hours);
 
             if ($pending->isEmpty()) {

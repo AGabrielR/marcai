@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Services\AnnouncementService;
 use App\Services\PresenceService;
+use App\Support\TenantModules;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -65,6 +66,7 @@ class HandleInertiaRequests extends Middleware
                 'mode' => $tenant->mode->value,
                 'sells_products' => $tenant->sellsProducts(),
                 'labels' => $tenant->labels(),
+                'modules' => TenantModules::states($tenant),
             ] : null,
             'inbox' => match (true) {
                 $tenant && $user && $user->tenant_id === $tenant->id => fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado')),

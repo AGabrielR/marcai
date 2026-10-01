@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Http\Requests\Settings\UpdateModulesRequest;
+use App\Support\TenantModules;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Appearance\UpdateAppearanceRequest;
 use App\Http\Requests\BusinessHour\SyncBusinessHoursRequest;
@@ -34,7 +36,6 @@ class SettingsController extends Controller
                 'reminder_minutes_before' => $tenant->reminder_minutes_before,
                 'locations_enabled' => $tenant->locations_enabled,
                 'professionals_enabled' => $tenant->professionals_enabled,
-                'reviews_enabled' => $tenant->reviews_enabled,
                 'payment_alerts_enabled' => $tenant->payment_alerts_enabled,
                 'payment_alert_hours' => $tenant->payment_alert_hours,
                 'orders_per_window' => $tenant->orders_per_window,
@@ -46,6 +47,7 @@ class SettingsController extends Controller
                 'phone' => $tenant->phone,
                 'address' => $tenant->address,
             ],
+            'modules' => TenantModules::options($tenant),
             'appearance' => [
                 'primary_color' => $tenant->primary_color,
                 'secondary_color' => $tenant->secondary_color,
@@ -78,6 +80,13 @@ class SettingsController extends Controller
         $this->tenants->update($tenant, $request->validated());
 
         return back()->with('success', 'Configurações atualizadas com sucesso.');
+    }
+
+    public function updateModules(UpdateModulesRequest $request): RedirectResponse
+    {
+        $this->tenants->updateModules($this->context->currentOrFail(), $request->validated('modules'));
+
+        return back()->with('success', 'Módulos atualizados.');
     }
 
     public function updateHours(SyncBusinessHoursRequest $request): RedirectResponse
