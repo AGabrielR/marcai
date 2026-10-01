@@ -32,6 +32,7 @@ const selected = ref(null)
 const copied = ref(null)
 const busy = ref(null)
 const showResult = ref(true)
+const openTests = ref(null)
 
 let timer = null
 
@@ -208,6 +209,8 @@ function contactUrl(prospect) {
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="font-semibold text-zinc-800 break-words min-w-0">{{ prospect.name }}</p>
                             <StatusBadge :label="prospect.status_label" :color="prospect.status_color" />
+                            <StatusBadge v-if="prospect.whatsapp_invalid" label="Sem WhatsApp" color="red" />
+                            <StatusBadge v-if="prospect.uses_other_system" :label="prospect.current_system ? `Usa ${prospect.current_system}` : 'Usa outro sistema'" color="blue" />
                         </div>
                         <p class="text-xs text-zinc-500 mt-0.5 break-words">{{ prospect.niche_label }}<span v-if="prospect.city"> · {{ prospect.city }}</span></p>
                         <p v-if="prospect.phone" class="text-sm text-zinc-600 break-words">{{ prospect.phone }}<span v-if="prospect.contact_name"> · {{ prospect.contact_name }}</span></p>
@@ -229,9 +232,23 @@ function contactUrl(prospect) {
                         abriu {{ prospect.views }} {{ prospect.views === 1 ? 'vez' : 'vezes' }}, a última em {{ prospect.last_viewed_at }}
                     </span>
                     <span v-else-if="prospect.status >= 2 && prospect.demo.is_demo" class="text-zinc-400">ainda não abriu</span>
-                    <span v-if="prospect.demo.bookings" class="font-semibold text-green-700">
-                        {{ prospect.demo.bookings }} {{ prospect.demo.bookings === 1 ? 'teste' : 'testes' }} na página
-                    </span>
+                    <button
+                        v-if="prospect.demo.bookings"
+                        type="button"
+                        @click="openTests = openTests === prospect.id ? null : prospect.id"
+                        class="font-semibold text-green-700 underline decoration-dotted"
+                        data-demo-tests
+                    >
+                        {{ prospect.demo.bookings }} {{ prospect.demo.bookings === 1 ? 'teste' : 'testes' }} na página · {{ openTests === prospect.id ? 'fechar' : 'ver o que testou' }}
+                    </button>
+                    <ul v-if="openTests === prospect.id" class="basis-full mt-1 space-y-2">
+                        <li v-for="test in prospect.demo.tests" :key="test.id" class="rounded-lg bg-white px-3 py-2 text-zinc-700">
+                            <p class="font-semibold break-words">{{ test.what }}</p>
+                            <p class="break-words">Para {{ test.when }}<span v-if="test.fulfillment"> · {{ test.fulfillment }}</span> · {{ test.status }}</p>
+                            <p class="break-words">{{ test.customer }} · {{ test.phone }}</p>
+                            <p class="text-zinc-400">Feito em {{ test.created_at }}</p>
+                        </li>
+                    </ul>
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-100">

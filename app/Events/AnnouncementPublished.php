@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Events\Concerns\RetriesBroadcast;
 use App\Models\Announcement;
 use App\Support\AnnouncementChannels;
 use Illuminate\Broadcasting\InteractsWithSockets;
@@ -13,7 +14,7 @@ use Illuminate\Support\Str;
 
 class AnnouncementPublished implements ShouldBroadcast
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable, InteractsWithSockets, SerializesModels, RetriesBroadcast;
 
     public function __construct(
         public Announcement $announcement,

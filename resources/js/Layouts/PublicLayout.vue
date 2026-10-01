@@ -1,7 +1,7 @@
 <script setup>
 import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import { isRobot } from '@/presence'
@@ -28,6 +28,8 @@ const centralUrl = computed(() => page.props.centralUrl || '/')
 function logout() {
     router.post('/logout')
 }
+
+const pitchOpen = ref(false)
 
 onMounted(() => {
     if (!tenant.value?.demo_page || user.value || isRobot()) {
@@ -119,13 +121,31 @@ const brandStyle = computed(() => ({
             </header>
 
             <main class="flex-1 px-5 pb-8">
-                <p
-                    v-if="tenant?.demo_page"
-                    class="mt-3 rounded-2xl bg-zinc-100 px-4 py-3 text-xs text-zinc-600 break-words"
-                    data-demo-banner
-                >
-                    Esta é uma página de demonstração, feita pelo Marcaí para {{ tenant.name }} ver como ficaria. Os serviços, preços e horários são de exemplo.
-                </p>
+                <div v-if="tenant?.demo_page" class="mt-3 rounded-2xl bg-zinc-100 px-4 py-3 text-xs text-zinc-600" data-demo-banner>
+                    <p class="break-words">
+                        Esta é uma página de demonstração, feita pelo Marcaí para {{ tenant.name }} ver como ficaria. Os serviços, preços e horários são de exemplo.
+                    </p>
+                    <button v-if="tenant.demo?.pitch" type="button" @click="pitchOpen = !pitchOpen" class="mt-2 font-semibold brand-text" data-demo-pitch-toggle>
+                        {{ pitchOpen ? 'Fechar' : 'O que muda para o seu negócio' }}
+                    </button>
+                    <div v-if="pitchOpen" class="mt-2 space-y-2">
+                        <ul class="space-y-1.5">
+                            <li v-for="line in tenant.demo.pitch" :key="line" class="flex gap-2 text-[13px] text-zinc-700">
+                                <span class="brand-text font-bold">✓</span>
+                                <span class="break-words">{{ line.charAt(0).toUpperCase() + line.slice(1) }}</span>
+                            </li>
+                        </ul>
+                        <a
+                            v-if="tenant.demo.contact_url"
+                            :href="tenant.demo.contact_url"
+                            target="_blank"
+                            rel="noopener"
+                            class="inline-block mt-1 px-4 py-2.5 rounded-full text-sm font-semibold brand-solid"
+                        >
+                            Quero assim no meu negócio
+                        </a>
+                    </div>
+                </div>
                 <slot />
             </main>
 

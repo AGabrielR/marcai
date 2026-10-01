@@ -4,6 +4,20 @@ set -euo pipefail
 MAX_ATTEMPTS=3
 STEP_FILE="/tmp/marcai-deploy-step"
 
+wait_reverb() {
+    local compose="$1"
+
+    for _ in $(seq 1 30); do
+        if $compose exec -T reverb php -r 'exit(@fsockopen("127.0.0.1", 8080) ? 0 : 1);' 2>/dev/null; then
+            return 0
+        fi
+        sleep 1
+    done
+
+    echo "[$(date -Is)] reverb nao aceitou conexao em 30 s"
+    return 1
+}
+
 rollout_app() {
     local compose="$1" old new ready=0
 
@@ -282,6 +296,11 @@ deploy() {
     step "subir o app novo ao lado do antigo"
     rollout_app "$compose" || return 1
 
+    step "trocar o reverb com a fila parada"
+    $compose stop queue || return 1
+    $compose up -d --no-deps --force-recreate reverb || return 1
+    wait_reverb "$compose" || return 1
+
     step "subir os demais containers"
     $compose up -d || return 1
 
@@ -289,8 +308,8 @@ deploy() {
     $compose exec -T nginx nginx -s reload || return 1
     $compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || return 1
 
-    step "reiniciar queue, scheduler e reverb"
-    $compose restart queue scheduler reverb || return 1
+    step "reiniciar queue e scheduler"
+    $compose restart queue scheduler || return 1
 
     step "sincronizar os assets (volume app_public)"
     assets_match "$compose" || return 1

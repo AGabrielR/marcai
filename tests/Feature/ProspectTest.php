@@ -340,6 +340,11 @@ TXT;
         $alerts = $digest->alerts();
         $this->assertCount(1, $alerts);
         $this->assertStringContainsString('testou a página de demonstração de Barbearia Teste', $alerts[0]);
+
+        $this->actingAs($admin)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('prospects.0.demo.bookings', 1)
+                ->where('prospects.0.demo.tests.0.what', $service->name));
         $this->assertSame([], $digest->alerts());
     }
 
@@ -385,6 +390,65 @@ TXT;
 
         $this->actingAs($this->seller())->get('http://localhost/admin/prospeccao')
             ->assertCookie(\App\Support\TeamDevice::COOKIE, '1', false);
+    }
+
+    public function test_who_already_uses_another_system_gets_the_comparison_message(): void
+    {
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Studio Concorrente', 'phone' => '67999990001', 'niche' => 'salao', 'status' => ProspectStatus::Novo]);
+        $this->service()->createDemo($prospect);
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['uses_other_system' => true, 'current_system' => 'o Trinks'])->assertRedirect();
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('queue.0.uses_other_system', true)
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'Vi que vocês já usam o Trinks')
+                    && str_contains($text, '• o cliente agenda sem criar conta, sem senha e sem baixar aplicativo')));
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['uses_other_system' => false])->assertRedirect();
+        $this->assertNull($prospect->fresh()->current_system);
+    }
+
+    public function test_a_number_without_whatsapp_leaves_the_whatsapp_queue_until_the_phone_changes(): void
+    {
+        $seller = $this->seller();
+        $only = Prospect::create(['user_id' => $seller->id, 'name' => 'Só Telefone', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+        $both = Prospect::create(['user_id' => $seller->id, 'name' => 'Tem Instagram', 'phone' => '67999990002', 'instagram' => 'teminsta', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+        $this->service()->createDemo($only);
+        $this->service()->createDemo($both);
+
+        foreach ([$only, $both] as $prospect) {
+            $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['whatsapp_invalid' => true])->assertRedirect();
+        }
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('queue', 1)
+                ->where('queue.0.name', 'Tem Instagram')
+                ->where('queue.0.whatsapp', null)
+                ->where('queue.0.instagram_url', 'https://ig.me/m/teminsta'));
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$only->id}", ['phone' => '(67) 99888-7766'])->assertRedirect();
+        $this->assertFalse($only->fresh()->whatsapp_invalid);
+    }
+
+    public function test_the_demo_page_shows_what_changes_and_a_button_to_call_the_seller(): void
+    {
+        $seller = $this->seller();
+        $seller->update(['phone' => '(67) 99999-0000']);
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Vê o Quadro', 'phone' => '67999990001', 'niche' => 'confeitaria', 'status' => ProspectStatus::Contatado]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->get($this->tenantUrl($demo, '/'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('tenant.demo.pitch.0', 'o cliente faz o pedido sem criar conta, sem senha e sem baixar aplicativo')
+                ->where('tenant.demo.contact_url', fn ($url) => str_starts_with($url, 'https://wa.me/5567996600000?text=')));
+        app(TenantContext::class)->set(null);
+
+        $tenant = $this->makeTenant(['slug' => 'real']);
+        $this->get($this->tenantUrl($tenant, '/'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('tenant.demo', null)->where('tenant.demo_page', false));
     }
 
     public function test_removing_a_contact_takes_its_demo_page_down(): void

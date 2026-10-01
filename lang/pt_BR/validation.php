@@ -106,6 +106,7 @@ return [
         'contact_name' => 'nome do contato',
         'city' => 'cidade',
         'niche' => 'segmento',
+        'current_system' => 'sistema que usa hoje',
         'list' => 'lista',
         'logo' => 'logo',
         'plan_id' => 'plano',

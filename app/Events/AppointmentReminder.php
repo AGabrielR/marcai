@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Events\Concerns\RetriesBroadcast;
 use App\Models\Appointment;
 use App\Support\AppointmentChannels;
 use App\Support\WhatsAppMessage;
@@ -12,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
 
 class AppointmentReminder implements ShouldBroadcast
 {
-    use Dispatchable, InteractsWithSockets, SerializesModels;
+    use Dispatchable, InteractsWithSockets, SerializesModels, RetriesBroadcast;
 
     public function __construct(
         public Appointment $appointment,
