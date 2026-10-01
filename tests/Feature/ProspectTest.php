@@ -343,6 +343,50 @@ TXT;
         $this->assertSame([], $digest->alerts());
     }
 
+    public function test_opening_the_demo_page_is_counted_once_per_hour_and_never_for_the_team(): void
+    {
+        \App\Models\TelegramNotice::query()->create(['key' => 'ligado']);
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Abriu o Link', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado]);
+        $demo = $this->service()->createDemo($prospect);
+        $browser = ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'];
+
+        $this->post($this->tenantUrl($demo, '/demonstracao/visita'), [], ['User-Agent' => 'WhatsApp/2.24 i'])->assertNoContent();
+        $this->assertSame(0, $prospect->fresh()->demo_views);
+
+        $this->withUnencryptedCookie(\App\Support\TeamDevice::COOKIE, '1')->post($this->tenantUrl($demo, '/demonstracao/visita'), [], $browser)->assertNoContent();
+        $this->assertSame(0, $prospect->fresh()->demo_views);
+        $this->flushHeaders();
+        $this->unencryptedCookies = [];
+
+        $first = $this->post($this->tenantUrl($demo, '/demonstracao/visita'), [], $browser)->assertNoContent();
+        $this->withUnencryptedCookie(config('session.cookie'), $first->getCookie(config('session.cookie'), false)->getValue());
+        $this->post($this->tenantUrl($demo, '/demonstracao/visita'), [], $browser)->assertNoContent();
+        $this->assertSame(1, $prospect->fresh()->demo_views);
+        $this->assertNotNull($prospect->fresh()->demo_first_viewed_at);
+
+        $this->travel(61)->minutes();
+        $this->post($this->tenantUrl($demo, '/demonstracao/visita'), [], $browser)->assertNoContent();
+        $this->assertSame(2, $prospect->fresh()->demo_views);
+        app(TenantContext::class)->set(null);
+
+        $alerts = app(PlatformDigestService::class)->alerts();
+        $this->assertSame(['Abriu o Link abriu a página de demonstração. Contato de Camila Ferraz. Bom momento para chamar no WhatsApp.'], $alerts);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('prospects.0.views', 2));
+    }
+
+    public function test_a_real_client_page_ignores_the_view_ping_and_the_admin_area_marks_the_team_device(): void
+    {
+        $tenant = $this->makeTenant();
+        $this->post($this->tenantUrl($tenant, '/demonstracao/visita'))->assertNoContent();
+        app(TenantContext::class)->set(null);
+
+        $this->actingAs($this->seller())->get('http://localhost/admin/prospeccao')
+            ->assertCookie(\App\Support\TeamDevice::COOKIE, '1', false);
+    }
+
     public function test_removing_a_contact_takes_its_demo_page_down(): void
     {
         $seller = $this->seller();

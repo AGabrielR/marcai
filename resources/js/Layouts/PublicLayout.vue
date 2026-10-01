@@ -1,8 +1,10 @@
 <script setup>
 import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
+import axios from 'axios'
+import { isRobot } from '@/presence'
 import { readableOn, readableMuted, readableInk, readableInkDark } from '@/contrast'
 
 defineProps({
@@ -26,6 +28,14 @@ const centralUrl = computed(() => page.props.centralUrl || '/')
 function logout() {
     router.post('/logout')
 }
+
+onMounted(() => {
+    if (!tenant.value?.demo_page || user.value || isRobot()) {
+        return
+    }
+
+    axios.post('/demonstracao/visita').catch(() => {})
+})
 
 const brandStyle = computed(() => ({
     '--brand': tenant.value?.primary_color || '#0D9488',

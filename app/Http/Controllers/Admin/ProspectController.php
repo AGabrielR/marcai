@@ -43,7 +43,11 @@ class ProspectController extends Controller
             'queue' => $open->filter(fn (Prospect $prospect) => $this->prospects->isDue($prospect))
                 ->map($format)
                 ->filter(fn (array $item) => $item['message'] !== null)
-                ->sortBy(fn (array $item) => $item['kind'] === 'follow_up' ? 0 : 1)
+                ->sortBy(fn (array $item) => match (true) {
+                    $item['kind'] === 'follow_up' && $item['views'] > 0 => 0,
+                    $item['kind'] === 'follow_up' => 1,
+                    default => 2,
+                })
                 ->values(),
             'metrics' => $this->prospects->metrics($user, $all),
             'filters' => $filters,

@@ -34,6 +34,8 @@ class ProspectService
 
     public const IMPORT_MAX_LINES = 200;
 
+    public const VIEW_WINDOW_MINUTES = 60;
+
     public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{validade}'];
 
     public const DEFAULT_MESSAGES = [
@@ -485,6 +487,36 @@ class ProspectService
         return $demo->refresh();
     }
 
+    public function recordDemoView(Tenant $tenant, \Illuminate\Http\Request $request): bool
+    {
+        if (! $tenant->isProspectDemo() || $request->user() || \App\Support\TeamDevice::is($request)) {
+            return false;
+        }
+
+        if (preg_match('/bot|crawl|spider|preview|facebookexternalhit|whatsapp|headless/i', (string) $request->userAgent())) {
+            return false;
+        }
+
+        $key = 'demo-view:'.$tenant->id.':'.sha1($request->session()->getId());
+
+        if (! \Illuminate\Support\Facades\Cache::add($key, true, now()->addMinutes(self::VIEW_WINDOW_MINUTES))) {
+            return false;
+        }
+
+        $prospect = Prospect::query()->where('demo_tenant_id', $tenant->id)->first();
+
+        if (! $prospect) {
+            return false;
+        }
+
+        $prospect->increment('demo_views', 1, array_filter([
+            'demo_first_viewed_at' => $prospect->demo_first_viewed_at ? null : now(),
+            'demo_last_viewed_at' => now(),
+        ]));
+
+        return true;
+    }
+
     public function expireDemos(): int
     {
         $expired = Tenant::query()
@@ -674,6 +706,8 @@ class ProspectService
             'status_label' => $prospect->status->label(),
             'status_color' => $prospect->status->color(),
             'follow_ups' => $prospect->follow_ups,
+            'views' => $prospect->demo_views,
+            'last_viewed_at' => BrazilianDate::dateTime($prospect->demo_last_viewed_at),
             'contacted_at' => BrazilianDate::date($prospect->contacted_at),
             'last_contact_at' => BrazilianDate::dateTime($prospect->last_contact_at),
             'next_follow_up_on' => $prospect->next_follow_up_on?->toDateString(),
