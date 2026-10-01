@@ -31,6 +31,16 @@ class HomeController extends Controller
                 'phone' => config('app.contact_phone'),
                 'phone_digits' => preg_replace('/\D+/', '', config('app.contact_phone')),
             ],
+            'plans' => \App\Models\Plan::active()->ordered()->get()->map(fn (\App\Models\Plan $plan) => [
+                'id' => $plan->id,
+                'name' => $plan->name,
+                'description' => $plan->description,
+                'price' => (float) $plan->price,
+                'annual_monthly' => \App\Enums\BillingCycle::Anual->monthlyFromPlan((float) $plan->price),
+                'annual_total' => round((float) $plan->price * \App\Enums\BillingCycle::ANNUAL_MONTHS_PAID),
+                'max_professionals' => $plan->max_professionals,
+                'max_locations' => $plan->max_locations,
+            ])->values(),
             'tenants' => Tenant::active()->where('is_demo', false)->orderBy('name')->get()->map(fn (Tenant $tenant) => [
                 'name' => $tenant->name,
                 'slug' => $tenant->slug,

@@ -58,6 +58,7 @@ class TenantController extends Controller
                 'id' => $plan->id,
                 'name' => $plan->name,
                 'price' => (float) $plan->price,
+                'annual_monthly' => \App\Enums\BillingCycle::Anual->monthlyFromPlan((float) $plan->price),
                 'commission' => (float) $plan->commission,
                 'max_professionals' => $plan->max_professionals,
                 'max_locations' => $plan->max_locations,
@@ -75,6 +76,7 @@ class TenantController extends Controller
                 ->values(),
             'seller_partner_id' => $sellerPartnerId,
             'statuses' => SubscriptionStatus::options(),
+            'cycles' => \App\Enums\BillingCycle::options(),
             'referrers' => Tenant::query()
                 ->counted()
                 ->orderBy('name')
@@ -167,7 +169,7 @@ class TenantController extends Controller
 
         $this->tenants->update($tenant, collect($data)->except([
             'owner_name', 'owner_email', 'owner_phone', 'owner_password',
-            'plan_id', 'partner_id', 'subscription_status', 'subscription_price',
+            'plan_id', 'partner_id', 'subscription_status', 'subscription_price', 'subscription_cycle',
             'subscription_commission', 'started_on',
         ])->all());
         $this->tenants->syncOwner($tenant, $data);
@@ -228,6 +230,7 @@ class TenantController extends Controller
             'partner_id' => $subscription->partner_id,
             'status' => $subscription->status->value,
             'price' => (float) $subscription->price,
+            'cycle' => ($subscription->cycle ?? \App\Enums\BillingCycle::Mensal)->value,
             'commission' => (float) $subscription->commission,
             'started_on' => $subscription->started_on?->toDateString(),
             'counted_partner_id' => ! $tenant->is_demo && $subscription->status->billable() ? $subscription->partner_id : null,
@@ -259,6 +262,7 @@ class TenantController extends Controller
             'partner_id' => $sellerPartnerId ?? ($data['partner_id'] ?? null),
             'status' => $data['subscription_status'] ?? SubscriptionStatus::Teste->value,
             'price' => $data['subscription_price'] ?? null,
+            'cycle' => $data['subscription_cycle'] ?? null,
             'commission' => $data['subscription_commission'] ?? null,
             'started_on' => $data['started_on'] ?? now()->toDateString(),
         ];

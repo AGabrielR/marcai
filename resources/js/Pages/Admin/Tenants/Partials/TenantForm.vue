@@ -40,13 +40,33 @@ const props = defineProps({
 
 const selectedPlan = computed(() => props.billing.plans.find((item) => item.id === props.form.plan_id) || null)
 
+const isAnnual = computed(() => Number(props.form.subscription_cycle) === 2)
+
+const tablePrice = computed(() => {
+    if (!selectedPlan.value) {
+        return null
+    }
+
+    return isAnnual.value ? selectedPlan.value.annual_monthly : selectedPlan.value.price
+})
+
+const annualCharge = computed(() => Math.round(Number(props.form.subscription_price || 0) * 12))
+
 function applyPlan(planId) {
     props.form.plan_id = planId
 
     const plan = props.billing.plans.find((item) => item.id === planId)
 
     if (plan) {
-        props.form.subscription_price = plan.price
+        props.form.subscription_price = isAnnual.value ? plan.annual_monthly : plan.price
+    }
+}
+
+function applyCycle(cycle) {
+    props.form.subscription_cycle = cycle
+
+    if (selectedPlan.value) {
+        props.form.subscription_price = Number(cycle) === 2 ? selectedPlan.value.annual_monthly : selectedPlan.value.price
     }
 }
 
@@ -320,10 +340,29 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     </div>
 
                     <div>
-                        <InputLabel value="Mensalidade cobrada (R$)" />
+                        <InputLabel value="Ciclo de cobrança" />
+                        <div class="flex gap-1 bg-zinc-100 p-1 rounded-xl w-fit" data-billing-cycle>
+                            <button
+                                v-for="cycle in billing.cycles || []"
+                                :key="cycle.value"
+                                type="button"
+                                @click="applyCycle(cycle.value)"
+                                class="px-4 py-2 text-sm font-semibold rounded-lg transition-all"
+                                :class="Number(form.subscription_cycle) === cycle.value ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
+                            >
+                                {{ cycle.label }}
+                            </button>
+                        </div>
+                        <p v-if="isAnnual" class="text-xs text-zinc-500 mt-1.5">Paga 10 meses e usa 12, cobrado de uma vez.</p>
+                        <InputError :message="form.errors.subscription_cycle" />
+                    </div>
+
+                    <div>
+                        <InputLabel :value="isAnnual ? 'Valor por mês no anual (R$)' : 'Mensalidade cobrada (R$)'" />
                         <MoneyInput v-model="form.subscription_price" />
-                        <p v-if="selectedPlan && form.subscription_price < selectedPlan.price" class="text-xs text-amber-600 mt-1.5">
-                            Abaixo da tabela ({{ money(selectedPlan.price) }}). Só faça isso em venda direta.
+                        <p v-if="isAnnual" class="text-xs text-zinc-500 mt-1.5">Cobrança anual: {{ money(annualCharge) }}</p>
+                        <p v-if="tablePrice !== null && form.subscription_price < tablePrice" class="text-xs text-amber-600 mt-1.5">
+                            Abaixo da tabela ({{ money(tablePrice) }}). Só faça isso em venda direta.
                         </p>
                         <InputError :message="form.errors.subscription_price" />
                     </div>

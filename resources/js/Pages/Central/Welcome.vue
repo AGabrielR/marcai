@@ -3,6 +3,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import { readableOn } from '@/contrast'
 import { trackClick, trackVisit, withSource } from '@/funnel'
+import { formatMoney } from '@/format'
 
 import painelAgenda from '@/../images/vitrine/painel-agenda.webp'
 import painelRelatorios from '@/../images/vitrine/painel-relatorios.webp'
@@ -228,7 +229,35 @@ const props = defineProps({
     tenants: { type: Array, default: () => [] },
     demoUrl: { type: String, default: null },
     contact: { type: Object, default: () => ({}) },
+    plans: { type: Array, default: () => [] },
 })
+
+const annual = ref(false)
+
+const planIncludes = [
+    'Página de agendamento ou de pedidos com o seu nome, logo e cores',
+    'O cliente marca sozinho, sem criar conta e sem baixar aplicativo',
+    'Aviso no celular na hora de cada agendamento ou pedido',
+    'Mensagem pronta no WhatsApp, sem cobrança por mensagem',
+    'Cadastro de clientes e "repetir o da última vez" com um toque',
+    'Cartaz com QR code para o balcão',
+]
+
+function planLimit(value, one, many, unlimited) {
+    if (value === null || value === undefined) {
+        return unlimited
+    }
+
+    return `${value} ${value === 1 ? one : many}`
+}
+
+function planWhatsapp(plan) {
+    const message = encodeURIComponent(
+        `Olá, Antonio! Vi o Marcaí e quero o plano ${plan.name}${annual.value ? ' anual' : ' mensal'}.`
+    )
+
+    return `https://wa.me/${props.contact.phone_digits}?text=${message}`
+}
 
 const source = ref('')
 const demoHref = computed(() => withSource(props.demoUrl, source.value))
@@ -338,7 +367,7 @@ const modes = [
 <template>
     <Head title="Marcaí — agenda e pedidos para o seu negócio" />
 
-    <div class="theme-static min-h-screen bg-zinc-950">
+    <div class="theme-static min-h-screen bg-zinc-950 overflow-x-clip">
         <header class="max-w-6xl mx-auto px-5 py-6 flex items-center gap-3">
             <img src="/brand/marcai-mark.svg" alt="Marcaí" class="w-10 h-10 rounded-xl" />
             <p class="text-lg font-bold text-white">Marcaí</p>
@@ -738,6 +767,98 @@ const modes = [
                         <p class="text-xs text-zinc-500 break-words">{{ tenant.segment || tenant.slug }}</p>
                     </div>
                 </a>
+            </div>
+        </section>
+
+        <section v-if="plans.length" id="planos" class="max-w-6xl mx-auto px-5 pb-16" data-reveal data-plans>
+            <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
+                <div class="flex-1 min-w-0">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white">Planos</h2>
+                    <p class="text-zinc-400 mt-2">Escolha pelo tamanho do seu negócio. Dá para trocar de plano quando crescer.</p>
+                </div>
+
+                <div class="flex gap-1 bg-black/30 p-1 rounded-2xl w-fit shrink-0">
+                    <button
+                        type="button"
+                        @click="annual = false"
+                        class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
+                        :class="!annual ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                    >
+                        Mensal
+                    </button>
+                    <button
+                        type="button"
+                        @click="annual = true"
+                        class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
+                        :class="annual ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                        data-plans-annual
+                    >
+                        Anual · 2 meses grátis
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid gap-3 lg:grid-cols-3">
+                <div
+                    v-for="plan in plans"
+                    :key="plan.id"
+                    class="bg-white/5 border border-white/10 rounded-3xl p-7 flex flex-col"
+                    data-plan
+                >
+                    <p class="text-sm font-semibold uppercase tracking-wider text-teal-400">{{ plan.name }}</p>
+                    <p class="mt-3 text-white">
+                        <span class="text-3xl sm:text-4xl font-bold">{{ formatMoney(annual ? plan.annual_monthly : plan.price) }}</span>
+                        <span class="text-sm text-zinc-400">/mês</span>
+                    </p>
+                    <p class="text-sm text-zinc-400 mt-1 min-h-[1.25rem]">
+                        <template v-if="annual">{{ formatMoney(plan.annual_total) }} por ano, em vez de {{ formatMoney(plan.price * 12) }}</template>
+                        <template v-else>Cobrado mês a mês</template>
+                    </p>
+                    <p v-if="plan.description" class="text-sm text-zinc-300 mt-4 break-words">{{ plan.description }}</p>
+
+                    <ul class="mt-6 space-y-3 flex-1">
+                        <li class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                            </svg>
+                            <span class="text-sm text-zinc-300">{{ planLimit(plan.max_professionals, 'pessoa na equipe', 'pessoas na equipe', 'Equipe sem limite') }}</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                            </svg>
+                            <span class="text-sm text-zinc-300">{{ planLimit(plan.max_locations, 'unidade', 'unidades', 'Unidades sem limite') }}</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                            </svg>
+                            <span class="text-sm text-zinc-300">Agendamentos e pedidos sem limite</span>
+                        </li>
+                    </ul>
+
+                    <a
+                        :href="planWhatsapp(plan)"
+                        @click="trackClick('clique_whatsapp')"
+                        target="_blank"
+                        rel="noopener"
+                        class="mt-7 inline-flex items-center justify-center px-5 py-3.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold rounded-2xl transition-colors"
+                    >
+                        Quero o {{ plan.name }}
+                    </a>
+                </div>
+            </div>
+
+            <div class="mt-3 rounded-3xl bg-white/5 border border-white/10 p-6 sm:p-7">
+                <p class="text-sm font-semibold text-white">Em todos os planos</p>
+                <ul class="mt-4 grid gap-3 sm:grid-cols-2">
+                    <li v-for="item in planIncludes" :key="item" class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                        </svg>
+                        <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
+                    </li>
+                </ul>
             </div>
         </section>
 

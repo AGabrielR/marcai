@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 
 class SubscriptionChangeService
 {
-    public const WATCHED = ['plan_id', 'subscription_status', 'subscription_price'];
+    public const WATCHED = ['plan_id', 'subscription_status', 'subscription_price', 'subscription_cycle'];
 
     public function __construct(protected BillingService $billing) {}
 
@@ -27,6 +27,7 @@ class SubscriptionChangeService
             'plan_id' => $subscription->plan_id,
             'subscription_status' => $subscription->status->value,
             'subscription_price' => (float) $subscription->price,
+            'subscription_cycle' => ($subscription->cycle ?? \App\Enums\BillingCycle::Mensal)->value,
         ];
 
         $changes = [];
@@ -93,6 +94,7 @@ class SubscriptionChangeService
                         'plan_id' => 'plan_id',
                         'subscription_status' => 'status',
                         'subscription_price' => 'price',
+                        'subscription_cycle' => 'cycle',
                     }] = $move['to'];
                 }
 
@@ -145,9 +147,14 @@ class SubscriptionChangeService
                     'to' => \App\Enums\SubscriptionStatus::from($move['to'])->label(),
                 ],
                 'subscription_price' => [
-                    'label' => 'Mensalidade',
+                    'label' => 'Valor por mês',
                     'from' => 'R$ '.number_format((float) $move['from'], 2, ',', '.'),
                     'to' => 'R$ '.number_format((float) $move['to'], 2, ',', '.'),
+                ],
+                'subscription_cycle' => [
+                    'label' => 'Ciclo de cobrança',
+                    'from' => \App\Enums\BillingCycle::from($move['from'])->label(),
+                    'to' => \App\Enums\BillingCycle::from($move['to'])->label(),
                 ],
                 'tenant_active' => [
                     'label' => 'Situação do cliente',

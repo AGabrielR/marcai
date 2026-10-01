@@ -323,13 +323,14 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             {{ tenant.subscription?.plan || 'Nenhum plano' }}
                             <span v-if="tenant.subscription?.partner"> · vendido por {{ tenant.subscription.partner }}</span>
                             <span v-if="tenant.subscription?.started_on"> · desde {{ tenant.subscription.started_on }}</span>
+                            <span v-if="tenant.subscription?.annual"> · anual, {{ money(tenant.subscription.charge) }} por ano</span>
                         </p>
                     </div>
 
                     <div v-if="tenant.subscription" class="hidden sm:flex gap-5 text-right shrink-0">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ money(tenant.subscription.price) }}</p>
-                            <p class="text-[11px] text-zinc-400">cobrado</p>
+                            <p class="text-[11px] text-zinc-400">{{ tenant.subscription.annual ? 'por mês (anual)' : 'cobrado' }}</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ money(tenant.subscription.commission) }}</p>
