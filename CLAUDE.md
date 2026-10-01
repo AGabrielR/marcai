@@ -655,6 +655,16 @@ vê preço de plano, comissão ou custo.
 não lidos dele. Reajustar um plano **não** pode mexer no que já foi combinado com quem assinou antes.
 `BillingService::fill()` faz essa cópia; não troque por um `join` no plano.
 
+### Plano anual: `subscriptions.cycle`
+
+`BillingCycle` (Mensal, Anual). O anual é **pague 10, use 12** (`ANNUAL_MONTHS_PAID`). A assinatura continua guardando
+o **valor por mês**: no anual, `price` = preço do plano × 10 ÷ 12 (`monthlyFromPlan()`, R$ 59 vira R$ 49,17). Por isso
+receita mensal, comissão, desconto de indicação e relatórios **não mudaram uma linha**: todos já somavam `price` por mês.
+A cobrança de verdade é `Subscription::chargeAmount()` — no anual, `price × 12` **arredondado para reais inteiros**
+(R$ 590, não R$ 590,04). O ciclo entra no cadastro do cliente, no "Virou cliente" da Prospecção e no Financeiro; para o
+vendedor, trocar o ciclo depois da venda vira pedido de aprovação como o plano e o preço (`subscription_cycle` no
+`WATCHED`). A migration 000060 baixou o Essencial de R$ 89 para R$ 59; assinatura existente mantém o preço combinado.
+
 ### A conta
 
 `BillingService::summary()` devolve MRR, comissões, impostos, gateway, custos e lucro. As alíquotas
@@ -1875,7 +1885,11 @@ Configurações → Horários, sem deploy.
 ## Landing page e modo do cliente
 
 `/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e
-`config('app.contact_phone')`. **Nunca coloque preço ali** — a conversa de valor é no WhatsApp.
+`config('app.contact_phone')`. **Os planos aparecem na landing** (`#planos`, desde 01/10/2026; antes a regra era
+nunca mostrar preço). Eles **vêm do Financeiro** (`HomeController` manda os `Plan::active()`), nunca de número digitado
+no `Welcome.vue`: mudou o preço no Financeiro, a landing muda junto. O cartão mostra pessoas, unidades e a `description`
+do plano, e o botão abre o WhatsApp com o plano e o ciclo escolhidos. "Em todos os planos" só lista o que o Essencial
+já tem — Relatórios, acesso por pessoa e comunicados são argumento do Profissional na apresentação de planos.
 
 `TenantMode` decide o vocabulário e o fluxo (ver *Modo do cliente*). Três armadilhas já encontradas:
 
@@ -2474,7 +2488,8 @@ vendedor veem leva junto:
    comprar, nas versões `servicos` e `produtos` quando couber), refazer os prints que mudaram, regerar os PDFs e
    rodar `scripts/publicar-materiais.sh`. As apresentações (`scripts/apresentacoes/`) entram quando a feature muda
    o argumento de venda.
-2. **Landing page**, quando for um argumento de venda útil (não toda melhoria interna). Lembre: nunca preço.
+2. **Landing page**, quando for um argumento de venda útil (não toda melhoria interna). Preço só pela seção de planos,
+   que lê o Financeiro.
 3. **Comunicado no sistema**, sempre, para os **vendedores** (público Vendedores) e para os **gestores** (Donos,
    filtrando por `TenantMode` quando a feature for de um modo só). O texto é escrito para quem lê: o que muda no dia
    a dia, onde fica, e — para o vendedor — como usar na venda. **Mostre o rascunho ao dono do projeto e só publique

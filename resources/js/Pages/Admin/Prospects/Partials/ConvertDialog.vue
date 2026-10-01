@@ -15,7 +15,14 @@ const form = useForm({
     plan_id: props.billing.plans[0]?.id || null,
     partner_id: null,
     subscription_status: props.billing.statuses[0]?.value || 1,
+    subscription_cycle: 1,
 })
+
+function planLabel(plan) {
+    return form.subscription_cycle === 2
+        ? `${plan.name} · ${formatMoney(plan.annual_monthly)}/mês no anual (${formatMoney(Math.round(plan.annual_monthly * 12))} por ano)`
+        : `${plan.name} · ${formatMoney(plan.price)}/mês`
+}
 
 function submit() {
     form.post(`/admin/prospeccao/${props.prospect.id}/converter`)
@@ -34,9 +41,19 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
             </p>
 
             <div>
+                <label class="block text-sm font-semibold text-zinc-700 mb-1">Ciclo</label>
+                <select v-model.number="form.subscription_cycle" :class="inputClass">
+                    <option v-for="cycle in billing.cycles" :key="cycle.value" :value="cycle.value">
+                        {{ cycle.value === 2 ? 'Anual (paga 10 meses, usa 12)' : cycle.label }}
+                    </option>
+                </select>
+                <InputError :message="form.errors.subscription_cycle" />
+            </div>
+
+            <div>
                 <label class="block text-sm font-semibold text-zinc-700 mb-1">Plano</label>
                 <select v-model="form.plan_id" :class="inputClass">
-                    <option v-for="plan in billing.plans" :key="plan.id" :value="plan.id">{{ plan.name }} · {{ formatMoney(plan.price) }}</option>
+                    <option v-for="plan in billing.plans" :key="plan.id" :value="plan.id">{{ planLabel(plan) }}</option>
                 </select>
                 <InputError :message="form.errors.plan_id" />
             </div>

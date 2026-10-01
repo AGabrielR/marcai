@@ -67,7 +67,9 @@ class ProspectController extends Controller
                     'id' => $plan->id,
                     'name' => $plan->name,
                     'price' => (float) $plan->price,
+                    'annual_monthly' => \App\Enums\BillingCycle::Anual->monthlyFromPlan((float) $plan->price),
                 ])->values(),
+                'cycles' => \App\Enums\BillingCycle::options(),
                 'partners' => $user->isAdmin()
                     ? Partner::active()->orderBy('name')->get(['id', 'name'])->values()
                     : [],

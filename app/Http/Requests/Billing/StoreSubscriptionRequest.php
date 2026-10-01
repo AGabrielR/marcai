@@ -22,6 +22,7 @@ class StoreSubscriptionRequest extends FormRequest
             'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],
             'commission' => ['required', 'numeric', 'min:0', 'max:99999.99'],
             'status' => ['required', 'integer', Rule::in(SubscriptionStatus::values())],
+            'cycle' => ['nullable', 'integer', Rule::in(\App\Enums\BillingCycle::values())],
             'started_on' => ['required', 'date_format:Y-m-d'],
             'trial_ends_on' => ['nullable', 'date_format:Y-m-d'],
             'notes' => ['nullable', 'string', 'max:500'],

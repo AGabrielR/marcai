@@ -46,6 +46,7 @@ class UpdateTenantRequest extends FormRequest
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
             'subscription_status' => ['nullable', 'integer', Rule::in(\App\Enums\SubscriptionStatus::values())],
             'subscription_price' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
+            'subscription_cycle' => ['nullable', 'integer', Rule::in(\App\Enums\BillingCycle::values())],
             'subscription_commission' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
             'started_on' => ['nullable', 'date_format:Y-m-d'],
 

@@ -14,13 +14,14 @@ class Subscription extends Model
 
     protected $fillable = [
         'tenant_id', 'plan_id', 'partner_id', 'price', 'commission',
-        'status', 'started_on', 'trial_ends_on', 'cancelled_on', 'notes',
+        'status', 'started_on', 'trial_ends_on', 'cancelled_on', 'notes', 'cycle',
     ];
 
     protected $casts = [
         'price' => 'decimal:2',
         'commission' => 'decimal:2',
         'status' => SubscriptionStatus::class,
+        'cycle' => \App\Enums\BillingCycle::class,
         'started_on' => 'date',
         'trial_ends_on' => 'date',
         'cancelled_on' => 'date',
@@ -39,6 +40,11 @@ class Subscription extends Model
     public function partner(): BelongsTo
     {
         return $this->belongsTo(Partner::class)->withTrashed();
+    }
+
+    public function chargeAmount(): float
+    {
+        return ($this->cycle ?? \App\Enums\BillingCycle::Mensal)->charge((float) $this->price);
     }
 
     public function scopeBillable($query)

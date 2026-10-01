@@ -19,6 +19,7 @@ class ConvertProspectRequest extends FormRequest
             'plan_id' => ['required', 'integer', Rule::exists('plans', 'id')->where('active', true)->withoutTrashed()],
             'partner_id' => ['nullable', 'integer', 'exists:partners,id'],
             'subscription_status' => ['required', 'integer', Rule::in(SubscriptionStatus::values())],
+            'subscription_cycle' => ['nullable', 'integer', Rule::in(\App\Enums\BillingCycle::values())],
         ];
     }
 

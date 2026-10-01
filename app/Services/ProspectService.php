@@ -575,6 +575,7 @@ class ProspectService
                     'plan_id' => $data['plan_id'],
                     'partner_id' => $user->isSeller() ? $user->partner_id : ($data['partner_id'] ?? null),
                     'status' => $data['subscription_status'] ?? SubscriptionStatus::Teste->value,
+                    'cycle' => $data['subscription_cycle'] ?? null,
                     'started_on' => now()->toDateString(),
                 ]);
             }

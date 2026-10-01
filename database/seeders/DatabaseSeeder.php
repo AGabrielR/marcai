@@ -226,7 +226,7 @@ class DatabaseSeeder extends Seeder
     protected function seedBilling(): void
     {
         $plans = collect([
-            ['name' => 'Essencial', 'price' => 89, 'commission' => 20, 'max_professionals' => 1, 'max_locations' => 1,
+            ['name' => 'Essencial', 'price' => 59, 'commission' => 20, 'max_professionals' => 1, 'max_locations' => 1,
              'description' => 'Uma unidade, um profissional, agendamentos ilimitados.'],
             ['name' => 'Profissional', 'price' => 149, 'commission' => 30, 'max_professionals' => 5, 'max_locations' => 2,
              'description' => 'Até 5 profissionais, 2 unidades, relatórios e avaliações.'],

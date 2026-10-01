@@ -52,9 +52,11 @@ class BillingService
 
     protected function fill(array $data, ?Subscription $current = null): array
     {
-        $plan = ! empty($data['plan_id']) ? Plan::find($data['plan_id']) : null;
+        $plan = ! empty($data['plan_id']) ? Plan::find($data['plan_id']) : $current?->plan;
+        $cycle = \App\Enums\BillingCycle::tryFrom((int) ($data['cycle'] ?? 0)) ?? $current?->cycle ?? \App\Enums\BillingCycle::Mensal;
 
-        $data['price'] = $data['price'] ?? $plan?->price ?? $current?->price ?? 0;
+        $data['cycle'] = $cycle->value;
+        $data['price'] = $data['price'] ?? ($plan ? $cycle->monthlyFromPlan((float) $plan->price) : null) ?? $current?->price ?? 0;
         $data['commission'] = $data['commission'] ?? $plan?->commission ?? $current?->commission ?? 0;
         $data['started_on'] = $data['started_on'] ?? $current?->started_on ?? now()->toDateString();
 
@@ -137,6 +139,9 @@ class BillingService
                         'plan' => $subscription->plan?->name,
                         'partner' => $subscription->partner?->name,
                         'price' => (float) $subscription->price,
+                        'cycle' => ($subscription->cycle ?? \App\Enums\BillingCycle::Mensal)->label(),
+                        'annual' => $subscription->cycle === \App\Enums\BillingCycle::Anual,
+                        'charge' => $subscription->chargeAmount(),
                         'commission' => $commission,
                         'net' => round((float) $subscription->price - $commission, 2),
                         'status' => [

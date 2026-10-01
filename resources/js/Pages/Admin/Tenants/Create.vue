@@ -40,6 +40,7 @@ const form = useForm({
     partner_id: null,
     subscription_status: 1,
     subscription_price: null,
+    subscription_cycle: 1,
     started_on: new Date().toISOString().slice(0, 10),
 })
 

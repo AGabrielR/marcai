@@ -42,6 +42,7 @@ const form = useForm({
     partner_id: props.subscription?.partner_id ?? null,
     subscription_status: props.subscription?.status ?? 1,
     subscription_price: props.subscription?.price ?? null,
+    subscription_cycle: props.subscription?.cycle ?? 1,
     started_on: props.subscription?.started_on ?? new Date().toISOString().slice(0, 10),
 })
 
