@@ -530,7 +530,7 @@ class ProspectService
 
         $prospect = Prospect::query()->where('demo_tenant_id', $tenant->id)->first();
 
-        if (! $prospect) {
+        if (! $prospect || ! $prospect->contacted_at) {
             return false;
         }
 
@@ -664,7 +664,7 @@ class ProspectService
 
         $prospect = Prospect::query()->where('demo_tenant_id', $tenant->id)->first();
 
-        if (! $prospect) {
+        if (! $prospect || ! $prospect->contacted_at) {
             return null;
         }
 

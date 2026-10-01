@@ -339,7 +339,7 @@ TXT;
         $digest = app(PlatformDigestService::class);
         \App\Models\TelegramNotice::query()->create(['key' => 'ligado']);
 
-        $prospect = Prospect::create(['user_id' => $admin->id, 'name' => 'Barbearia Teste', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado]);
+        $prospect = Prospect::create(['user_id' => $admin->id, 'name' => 'Barbearia Teste', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado, 'contacted_at' => now()->subMinute()]);
         $demo = $this->service()->createDemo($prospect);
 
         $this->actingAs($admin)->get('http://localhost/admin/tenants')
@@ -349,6 +349,7 @@ TXT;
 
         $service = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->first();
         \App\Models\Appointment::factory()->create(['tenant_id' => $demo->id, 'service_id' => $service->id]);
+        $this->service()->markTested($demo);
 
         $alerts = $digest->alerts();
         $this->assertCount(1, $alerts);
@@ -365,7 +366,7 @@ TXT;
     {
         \App\Models\TelegramNotice::query()->create(['key' => 'ligado']);
         $seller = $this->seller();
-        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Abriu o Link', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado]);
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Abriu o Link', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado, 'contacted_at' => now()]);
         $demo = $this->service()->createDemo($prospect);
         $browser = ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'];
 
@@ -389,10 +390,31 @@ TXT;
         app(TenantContext::class)->set(null);
 
         $alerts = app(PlatformDigestService::class)->alerts();
-        $this->assertSame(['Abriu o Link abriu a página de demonstração. Contato de Camila Ferraz. Bom momento para chamar no WhatsApp.'], $alerts);
+        $this->assertSame(['Abriu o Link abriu a página de demonstração (contatos de Camila Ferraz). Bom momento para chamar no WhatsApp.'], $alerts);
 
         $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
             ->assertInertia(fn (AssertableInertia $page) => $page->where('prospects.0.views', 2));
+    }
+
+    public function test_opens_before_any_contact_do_not_count_and_the_telegram_lists_them_in_one_line(): void
+    {
+        \App\Models\TelegramNotice::query()->create(['key' => 'ligado']);
+        $admin = $this->admin();
+        $browser = ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1'];
+        $pages = [];
+
+        foreach (['Salão A' => now(), 'Salão B' => now(), 'Salão C' => now(), 'Ainda Sem Contato' => null] as $name => $contacted) {
+            $prospect = Prospect::create(['user_id' => $admin->id, 'name' => $name, 'phone' => '6799999000'.count($pages), 'niche' => 'salao', 'status' => $contacted ? ProspectStatus::Contatado : ProspectStatus::Novo, 'contacted_at' => $contacted]);
+            $pages[$name] = $this->service()->createDemo($prospect);
+        }
+
+        foreach ($pages as $demo) {
+            $this->post($this->tenantUrl($demo, '/demonstracao/visita'), [], $browser)->assertNoContent();
+            app(TenantContext::class)->set(null);
+        }
+
+        $this->assertSame(0, Prospect::where('name', 'Ainda Sem Contato')->first()->demo_views);
+        $this->assertSame(['Abriram a página de demonstração: Salão A, Salão B e Salão C. Bom momento para chamar no WhatsApp.'], app(PlatformDigestService::class)->alerts());
     }
 
     public function test_a_real_client_page_ignores_the_view_ping_and_the_admin_area_marks_the_team_device(): void
@@ -496,6 +518,16 @@ TXT;
 
         $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
             ->assertInertia(fn (AssertableInertia $page) => $page->has('queue', 0));
+    }
+
+    public function test_a_booking_before_the_first_message_is_the_team_testing_and_changes_nothing(): void
+    {
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Ainda Novo', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->assertNull($this->service()->markTested($demo));
+        $this->assertSame(ProspectStatus::Novo, $prospect->fresh()->status);
+        $this->assertNull($prospect->fresh()->tested_at);
     }
 
     public function test_the_seller_opens_the_agenda_of_their_own_demo_page_and_comes_back_to_the_list(): void
