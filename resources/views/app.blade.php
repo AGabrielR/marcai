@@ -15,6 +15,15 @@
     <meta name="apple-mobile-web-app-title" content="{{ $appName ?? config('app.name', 'Marcaí') }}">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="theme-color" content="#F4F4F6">
+    @isset($shareMeta)
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="{{ $shareMeta['title'] }}">
+    <meta property="og:title" content="{{ $shareMeta['title'] }}">
+    <meta property="og:description" content="{{ $shareMeta['description'] }}">
+    <meta property="og:image" content="{{ $shareMeta['image'] }}">
+    <meta property="og:url" content="{{ $shareMeta['url'] }}">
+    <meta name="description" content="{{ $shareMeta['description'] }}">
+    @endisset
 
     <script>
         (function () {

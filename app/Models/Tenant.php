@@ -46,6 +46,7 @@ class Tenant extends Model
         'active' => 'boolean',
         'is_demo' => 'boolean',
         'link_shared_at' => 'datetime',
+        'demo_expires_on' => 'date',
         'disabled_modules' => 'array',
         'onboarding_dismissed_at' => 'datetime',
         'slot_interval_minutes' => 'integer',
@@ -138,6 +139,11 @@ class Tenant extends Model
     public function scopeCounted($query)
     {
         return $query->where('is_demo', false);
+    }
+
+    public function isProspectDemo(): bool
+    {
+        return $this->is_demo && $this->demo_expires_on !== null;
     }
 
     public function scopeActive($query)

@@ -109,6 +109,13 @@ const brandStyle = computed(() => ({
             </header>
 
             <main class="flex-1 px-5 pb-8">
+                <p
+                    v-if="tenant?.demo_page"
+                    class="mt-3 rounded-2xl bg-zinc-100 px-4 py-3 text-xs text-zinc-600 break-words"
+                    data-demo-banner
+                >
+                    Esta é uma página de demonstração, feita pelo Marcaí para {{ tenant.name }} ver como ficaria. Os serviços, preços e horários são de exemplo.
+                </p>
                 <slot />
             </main>
 

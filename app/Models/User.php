@@ -38,6 +38,7 @@ class User extends Authenticatable
             'role' => UserRole::class,
             'active' => 'boolean',
             'last_seen_at' => 'datetime',
+            'prospect_messages' => 'array',
         ];
     }
 

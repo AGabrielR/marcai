@@ -35,3 +35,7 @@ Schedule::command('marcai:purgar')
 Schedule::command('marcai:saude --limpar')
     ->dailyAt('03:45')
     ->onOneServer();
+
+Schedule::command('marcai:demos-vencidas')
+    ->dailyAt('03:50')
+    ->onOneServer();

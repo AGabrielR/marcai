@@ -1,0 +1,330 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\ProspectStatus;
+use App\Enums\SubscriptionStatus;
+use App\Enums\TenantMode;
+use App\Enums\UserRole;
+use App\Models\BusinessHour;
+use App\Models\Partner;
+use App\Models\Plan;
+use App\Models\Prospect;
+use App\Models\Service;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\PlatformDigestService;
+use App\Services\ProspectService;
+use App\Support\TenantContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia;
+use Tests\TenantTestCase;
+
+class ProspectTest extends TenantTestCase
+{
+    use RefreshDatabase;
+
+    protected function admin(): User
+    {
+        return User::factory()->create(['role' => UserRole::Admin, 'tenant_id' => null, 'active' => true, 'email' => 'admin@agenda.local', 'name' => 'Antonio Gabriel']);
+    }
+
+    protected function seller(string $email = 'camila@agenda.local'): User
+    {
+        $partner = Partner::create(['name' => 'Parceira '.$email, 'slug' => \Illuminate\Support\Str::slug($email)]);
+
+        return User::factory()->create(['role' => UserRole::Vendedor, 'tenant_id' => null, 'partner_id' => $partner->id, 'active' => true, 'email' => $email, 'phone' => null, 'name' => 'Camila Ferraz']);
+    }
+
+    protected function service(): ProspectService
+    {
+        return app(ProspectService::class);
+    }
+
+    public function test_a_pasted_line_finds_the_phone_and_the_instagram_in_any_order(): void
+    {
+        $service = $this->service();
+
+        $this->assertSame(
+            ['name' => 'Barbearia do Zé', 'phone' => '67999991234', 'instagram' => 'barbeariadoze'],
+            $service->parseLine('Barbearia do Zé (67) 99999-1234 @barbeariadoze')
+        );
+        $this->assertSame(
+            ['name' => 'Studio Ana', 'phone' => '67988880000', 'instagram' => null],
+            $service->parseLine('Studio Ana; 67 8888-0000')
+        );
+        $this->assertSame(
+            ['name' => '@salaodamaria', 'phone' => null, 'instagram' => 'salaodamaria'],
+            $service->parseLine('https://www.instagram.com/salaodamaria/')
+        );
+        $this->assertSame('11987654321', $service->parseLine('Doces da Lu	+55 11 98765-4321')['phone']);
+        $this->assertNull($service->parseLine('Só um nome sem contato'));
+    }
+
+    public function test_importing_creates_contacts_and_a_demo_page_for_each_and_skips_duplicates(): void
+    {
+        $seller = $this->seller();
+        $this->makeTenant(['slug' => 'cliente', 'phone' => '(67) 97777-0000']);
+        app(TenantContext::class)->set(null);
+
+        $this->actingAs($seller)->post('http://localhost/admin/prospeccao/importar', [
+            'list' => "nome;telefone;instagram\nBarbearia do Zé (67) 99999-1234 @barbeariadoze\nBarbearia Dupla 67 99999-1234\nJá Cliente 67 97777-0000\nsem contato nenhum\n\n@navalhadeouro",
+            'niche' => 'barbearia',
+            'city' => 'Campo Grande',
+            'create_demo' => true,
+        ])->assertRedirect()->assertSessionHas('prospect_import', fn (array $result) => $result['created'] === 2
+            && $result['demos'] === 2
+            && count($result['duplicates']) === 2
+            && $result['invalid'] === ['sem contato nenhum']);
+
+        $prospect = Prospect::where('instagram', 'barbeariadoze')->firstOrFail();
+        $demo = $prospect->demo;
+
+        $this->assertSame($seller->id, $prospect->user_id);
+        $this->assertSame('Campo Grande', $prospect->city);
+        $this->assertSame('barbearia-do-ze', $demo->slug);
+        $this->assertTrue($demo->is_demo);
+        $this->assertTrue($demo->isProspectDemo());
+        $this->assertSame(now()->addDays(ProspectService::DEMO_DAYS)->toDateString(), $demo->demo_expires_on->toDateString());
+        $this->assertSame('America/Campo_Grande', $demo->timezone);
+        $this->assertSame(0, $demo->users()->count());
+        $this->assertSame(5, Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->count());
+        $this->assertSame(6, BusinessHour::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->count());
+    }
+
+    public function test_a_bakery_demo_sells_products_with_delivery(): void
+    {
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Doces da Lu', 'phone' => '11987654321', 'niche' => 'confeitaria', 'status' => ProspectStatus::Novo]);
+
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->assertSame(TenantMode::Produtos, $demo->mode);
+        $this->assertTrue($demo->delivery_enabled);
+        $this->assertSame('America/Sao_Paulo', $demo->timezone);
+        $this->assertTrue(Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->get()->every(fn (Service $item) => $item->slots === 1));
+
+        $this->get($this->tenantUrl($demo, '/'))
+            ->assertOk()
+            ->assertSee('og:title', false)
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('tenant.demo_page', true));
+    }
+
+    public function test_each_seller_sees_only_their_own_list_and_the_admin_sees_everyone(): void
+    {
+        $camila = $this->seller();
+        $pedro = $this->seller('pedro@agenda.local');
+        $admin = $this->admin();
+
+        $mine = Prospect::create(['user_id' => $camila->id, 'name' => 'Da Camila', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+        $other = Prospect::create(['user_id' => $pedro->id, 'name' => 'Do Pedro', 'phone' => '67999990002', 'niche' => 'salao', 'status' => ProspectStatus::Novo]);
+
+        $this->actingAs($camila)->get('http://localhost/admin/prospeccao')
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Admin/Prospects/Index')
+                ->has('prospects', 1)
+                ->where('prospects.0.name', 'Da Camila'));
+
+        $this->actingAs($camila)->put("http://localhost/admin/prospeccao/{$other->id}", ['status' => ProspectStatus::Respondeu->value])->assertNotFound();
+        $this->actingAs($camila)->delete("http://localhost/admin/prospeccao/{$other->id}")->assertNotFound();
+        $this->actingAs($camila)->post("http://localhost/admin/prospeccao/{$other->id}/enviada")->assertNotFound();
+
+        $this->actingAs($camila)->post('http://localhost/admin/prospeccao', ['name' => 'Repetido', 'phone' => '(67) 99999-0002', 'niche' => 'barbearia'])
+            ->assertSessionHasErrors(['phone' => 'já está na lista de outra pessoa da equipe']);
+
+        $this->actingAs($admin)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('prospects', 2));
+
+        $this->assertNotNull($mine->fresh());
+    }
+
+    public function test_business_owners_never_reach_the_prospect_list(): void
+    {
+        $tenant = $this->makeTenant();
+
+        $this->actingAs($this->makeOwner($tenant))->get($this->tenantUrl($tenant, '/admin/prospeccao'))->assertNotFound();
+    }
+
+    public function test_the_ready_message_has_the_name_and_link_and_sending_schedules_the_follow_ups(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00:00'));
+        $seller = $this->seller();
+
+        $this->actingAs($seller)->post('http://localhost/admin/prospeccao', [
+            'name' => 'Barbearia do Zé',
+            'phone' => '(67) 99999-1234',
+            'niche' => 'barbearia',
+            'create_demo' => true,
+        ])->assertRedirect();
+
+        $prospect = Prospect::firstOrFail();
+        $url = $prospect->demo->url;
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('queue', 1)
+                ->where('queue.0.kind', 'first')
+                ->where('queue.0.whatsapp', '5567999991234')
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'Aqui é Camila, do Marcaí')
+                    && str_contains($text, 'com o nome de Barbearia do Zé')
+                    && str_contains($text, $url)
+                    && str_contains($text, 'página de agendamento'))
+                ->where('metrics.sent_today', 0));
+
+        $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
+        $prospect->refresh();
+        $this->assertSame(ProspectStatus::Contatado, $prospect->status);
+        $this->assertSame('2026-10-08', $prospect->next_follow_up_on->toDateString());
+
+        $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
+        $this->assertSame(0, $prospect->fresh()->follow_ups);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('queue', 0)->where('metrics.sent_today', 1));
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-08 09:00:00'));
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('queue.0.kind', 'follow_up')
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'no ar até 19/10')));
+
+        $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
+        $this->assertSame('2026-10-13', $prospect->fresh()->next_follow_up_on->toDateString());
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-13 09:00:00'));
+        $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
+        $this->assertNull($prospect->fresh()->next_follow_up_on);
+        $this->assertSame(2, $prospect->fresh()->follow_ups);
+    }
+
+    public function test_messages_are_saved_per_person_and_the_default_is_not_stored(): void
+    {
+        $seller = $this->seller();
+
+        $this->actingAs($seller)->put('http://localhost/admin/prospeccao/mensagens', [
+            'first' => 'Olá {negocio}, olha só: {link}',
+            'follow_up' => ProspectService::DEFAULT_MESSAGES['follow_up'],
+        ])->assertRedirect();
+
+        $this->assertSame(['first' => 'Olá {negocio}, olha só: {link}'], $seller->fresh()->prospect_messages);
+
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Salão Bela', 'instagram' => '@salaobela', 'niche' => 'salao', 'status' => ProspectStatus::Novo]);
+        $this->service()->createDemo($prospect);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('queue.0.message', 'Olá Salão Bela, olha só: '.$prospect->fresh()->demo->url)
+                ->where('queue.0.whatsapp', null)
+                ->where('queue.0.instagram_url', 'https://ig.me/m/salaobela'));
+    }
+
+    public function test_a_contact_without_a_page_waits_out_of_the_queue_when_the_message_needs_the_link(): void
+    {
+        $seller = $this->seller();
+        Prospect::create(['user_id' => $seller->id, 'name' => 'Sem Página', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('queue', 0)->where('prospects.0.message', null));
+    }
+
+    public function test_the_page_leaves_after_the_deadline_and_can_be_renewed(): void
+    {
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Vence Logo', 'phone' => '67999990001', 'niche' => 'unhas', 'status' => ProspectStatus::Novo]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->travel(ProspectService::DEMO_DAYS + 1)->days();
+        $this->artisan('marcai:demos-vencidas')->assertSuccessful();
+        $this->assertFalse($demo->fresh()->active);
+
+        $this->actingAs($seller)->post("http://localhost/admin/prospeccao/{$prospect->id}/renovar")->assertRedirect();
+        $this->assertTrue($demo->fresh()->active);
+        $this->assertSame(now()->addDays(ProspectService::DEMO_DAYS)->toDateString(), $demo->fresh()->demo_expires_on->toDateString());
+    }
+
+    public function test_no_more_pages_than_the_weekly_certificate_budget(): void
+    {
+        Tenant::factory()->count(ProspectService::NEW_PAGES_PER_WEEK)->create();
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Fora do Limite', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+
+        $this->actingAs($seller)->post("http://localhost/admin/prospeccao/{$prospect->id}/pagina")->assertSessionHasErrors('demo');
+        $this->assertNull($prospect->fresh()->demo_tenant_id);
+    }
+
+    public function test_a_seller_turns_the_demo_into_a_real_client_of_their_own(): void
+    {
+        $seller = $this->seller();
+        $plan = Plan::create(['name' => 'Profissional', 'slug' => 'profissional', 'price' => 149, 'commission' => 20, 'active' => true]);
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Fechou Comigo', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Apresentacao]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($seller)->get("http://localhost/admin/tenants/{$demo->id}/edit")->assertForbidden();
+
+        $this->actingAs($seller)->post("http://localhost/admin/prospeccao/{$prospect->id}/converter", [
+            'plan_id' => $plan->id,
+            'partner_id' => $this->seller('outro@agenda.local')->partner_id,
+            'subscription_status' => SubscriptionStatus::Teste->value,
+        ])->assertRedirect("http://localhost/admin/tenants/{$demo->id}/edit");
+
+        $demo->refresh();
+        $this->assertFalse($demo->is_demo);
+        $this->assertNull($demo->demo_expires_on);
+        $this->assertSame($seller->partner_id, $demo->subscription->partner_id);
+        $this->assertSame(149.0, (float) $demo->subscription->price);
+        $this->assertSame(ProspectStatus::Fechou, $prospect->fresh()->status);
+
+        $this->actingAs($seller)->get("http://localhost/admin/tenants/{$demo->id}/edit")->assertOk();
+    }
+
+    public function test_demo_pages_stay_out_of_the_client_list_and_the_new_client_alert_but_a_test_booking_is_announced(): void
+    {
+        $admin = $this->admin();
+        $digest = app(PlatformDigestService::class);
+        \App\Models\TelegramNotice::query()->create(['key' => 'ligado']);
+
+        $prospect = Prospect::create(['user_id' => $admin->id, 'name' => 'Barbearia Teste', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($admin)->get('http://localhost/admin/tenants')
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('tenants', 0));
+
+        $this->assertSame([], $digest->alerts());
+
+        $service = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->first();
+        \App\Models\Appointment::factory()->create(['tenant_id' => $demo->id, 'service_id' => $service->id]);
+
+        $alerts = $digest->alerts();
+        $this->assertCount(1, $alerts);
+        $this->assertStringContainsString('testou a página de demonstração de Barbearia Teste', $alerts[0]);
+        $this->assertSame([], $digest->alerts());
+    }
+
+    public function test_removing_a_contact_takes_its_demo_page_down(): void
+    {
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Desistiu', 'phone' => '67999990001', 'niche' => 'pet', 'status' => ProspectStatus::Novo]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($seller)->delete("http://localhost/admin/prospeccao/{$prospect->id}")->assertRedirect();
+
+        $this->assertSoftDeleted($prospect);
+        $this->assertSoftDeleted($demo);
+    }
+
+    public function test_changing_the_niche_rebuilds_the_demo_catalog(): void
+    {
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Muda Tudo', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Novo]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['niche' => 'confeitaria', 'name' => 'Muda Tudo Doces', 'color' => '#EC4899'])->assertRedirect();
+
+        $demo->refresh();
+        $this->assertSame(TenantMode::Produtos, $demo->mode);
+        $this->assertSame('Muda Tudo Doces', $demo->name);
+        $this->assertSame('#EC4899', $demo->primary_color);
+        $this->assertTrue(Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->where('name', 'Cento de brigadeiros')->exists());
+    }
+}

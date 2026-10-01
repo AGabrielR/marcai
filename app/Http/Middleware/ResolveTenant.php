@@ -42,6 +42,14 @@ class ResolveTenant
 
         View::share('appName', $tenant->name);
         View::share('appThemeColor', $tenant->primary_color);
+        View::share('shareMeta', [
+            'title' => $tenant->name,
+            'description' => $tenant->sellsProducts()
+                ? 'Faça seu pedido pelo celular, sem baixar aplicativo.'
+                : 'Agende seu horário pelo celular, sem baixar aplicativo.',
+            'image' => $request->getSchemeAndHttpHost().'/app-icon-512.png',
+            'url' => $request->getSchemeAndHttpHost(),
+        ]);
 
         return $next($request);
     }

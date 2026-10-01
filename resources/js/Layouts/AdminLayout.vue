@@ -27,6 +27,11 @@ const navigation = computed(() => isSeller.value ? [
         icon: 'M4 19h16M7 16V9m5 7V5m5 11v-4',
     },
     {
+        label: 'Prospecção',
+        href: '/admin/prospeccao',
+        icon: 'M21 21l-4.35-4.35M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm-3-7h6m-3-3v6',
+    },
+    {
         label: 'Meus clientes',
         href: '/admin/tenants',
         icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
@@ -46,6 +51,11 @@ const navigation = computed(() => isSeller.value ? [
         label: 'Visão geral',
         href: '/admin/dashboard',
         icon: 'M3 12l9-9 9 9M5 10v10h14V10',
+    },
+    {
+        label: 'Prospecção',
+        href: '/admin/prospeccao',
+        icon: 'M21 21l-4.35-4.35M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm-3-7h6m-3-3v6',
     },
     {
         label: 'Clientes',
