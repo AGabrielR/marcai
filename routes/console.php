@@ -20,6 +20,10 @@ Schedule::command('clube:mensalidades')
     ->dailyAt('06:00')
     ->onOneServer();
 
+Schedule::command('clube:pedidos-fixos')
+    ->dailyAt('06:10')
+    ->onOneServer();
+
 Schedule::command('payments:alert')
     ->dailyAt('19:00')
     ->withoutOverlapping();

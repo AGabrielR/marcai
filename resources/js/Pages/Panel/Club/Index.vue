@@ -100,6 +100,22 @@ function setStatus(member, status, question) {
     router.patch(`/painel/clube/membros/${member.id}`, { status }, { preserveScroll: true })
 }
 
+function toggleStanding(order) {
+    router.patch(`/painel/clube/pedidos-fixos/${order.id}/toggle`, {}, { preserveScroll: true })
+}
+
+function removeStanding(order) {
+    if (!confirm('Remover este pedido fixo? Os pedidos já criados continuam na agenda.')) {
+        return
+    }
+
+    router.delete(`/painel/clube/pedidos-fixos/${order.id}`, { preserveScroll: true })
+}
+
+function itemsLabel(order) {
+    return order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')
+}
+
 const editingId = ref(null)
 const editForm = useForm({ club_plan_id: null, price: null })
 
@@ -337,6 +353,32 @@ function charged(charge) {
                         <p v-if="member.status.value === 3" class="text-xs font-semibold text-red-600 mt-1" data-club-cancelled>
                             Encerrada em {{ member.cancelled_at }}<template v-if="member.cancellation_reason">: {{ member.cancellation_reason }}</template>
                         </p>
+
+                        <div
+                            v-if="page.props.tenant?.sells_products && member.status.value !== 3 && editingId !== member.id"
+                            class="mt-3 pt-3 border-t border-zinc-100 space-y-2"
+                            data-standing-orders
+                        >
+                            <div v-for="order in member.standing_orders || []" :key="order.id" class="text-sm" data-standing-order>
+                                <p class="font-semibold break-words" :class="order.active ? 'text-zinc-700' : 'text-zinc-400 line-through'">{{ order.label }}</p>
+                                <p class="text-zinc-500 break-words">{{ itemsLabel(order) }}</p>
+                                <div class="flex flex-wrap items-center gap-3 mt-1">
+                                    <span v-if="!order.active" class="text-xs font-semibold text-amber-600">Pausado</span>
+                                    <Link :href="`/painel/clube/pedidos-fixos/${order.id}/editar`" class="text-xs font-semibold brand-text">Editar</Link>
+                                    <button type="button" @click="toggleStanding(order)" class="text-xs font-semibold text-zinc-500 hover:text-zinc-800">
+                                        {{ order.active ? 'Pausar' : 'Retomar' }}
+                                    </button>
+                                    <button type="button" @click="removeStanding(order)" class="text-xs font-semibold text-zinc-500 hover:text-red-600">Remover</button>
+                                </div>
+                            </div>
+                            <Link
+                                :href="`/painel/clube/membros/${member.id}/pedidos-fixos/novo`"
+                                class="inline-flex items-center gap-1 text-xs font-semibold brand-text"
+                                data-standing-new
+                            >
+                                + Pedido fixo
+                            </Link>
+                        </div>
 
                         <form v-if="editingId === member.id" @submit.prevent="saveEdit(member)" class="grid gap-3 sm:grid-cols-2 mt-4 pt-4 border-t border-zinc-100" data-club-member-edit>
                             <div>

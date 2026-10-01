@@ -34,6 +34,7 @@ use App\Http\Controllers\Panel\ScheduleBlockController;
 use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\ReviewController as PanelReviewController;
 use App\Http\Controllers\Panel\ServiceController;
+use App\Http\Controllers\Panel\StandingOrderController;
 use App\Http\Controllers\Panel\SettingsController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\PublicSite\BookingController;
@@ -265,6 +266,12 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::delete('/clube/mensalidades/{charge}/pagamento', [ClubController::class, 'undoCharge'])->name('club.charges.undo');
         Route::patch('/clube/mensalidades/{charge}/cobrado', [ClubController::class, 'chargedCharge'])->name('club.charges.charged');
         Route::patch('/agendamentos/{appointment}/clube', [ClubController::class, 'coverage'])->name('club.coverage');
+        Route::get('/clube/membros/{membership}/pedidos-fixos/novo', [StandingOrderController::class, 'create'])->name('club.standing.create');
+        Route::post('/clube/membros/{membership}/pedidos-fixos', [StandingOrderController::class, 'store'])->name('club.standing.store');
+        Route::get('/clube/pedidos-fixos/{standing}/editar', [StandingOrderController::class, 'edit'])->whereNumber('standing')->name('club.standing.edit');
+        Route::put('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'update'])->whereNumber('standing')->name('club.standing.update');
+        Route::patch('/clube/pedidos-fixos/{standing}/toggle', [StandingOrderController::class, 'toggle'])->whereNumber('standing')->name('club.standing.toggle');
+        Route::delete('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'destroy'])->whereNumber('standing')->name('club.standing.destroy');
 
         Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/clientes/{customer}', [CustomerController::class, 'show'])->name('customers.show');

@@ -47,6 +47,11 @@ class ClubMembership extends Model
         return $this->hasMany(ClubCharge::class);
     }
 
+    public function standingOrders(): HasMany
+    {
+        return $this->hasMany(ClubStandingOrder::class);
+    }
+
     public function appointments(): HasMany
     {
         return $this->hasMany(Appointment::class);
