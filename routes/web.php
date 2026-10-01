@@ -164,6 +164,7 @@ Route::middleware(['central', 'auth', 'sales', 'team.device'])->prefix('admin')-
     Route::post('/prospeccao/{prospect}/logo', [ProspectController::class, 'logo'])->whereNumber('prospect')->name('prospects.logo');
     Route::post('/prospeccao/{prospect}/renovar', [ProspectController::class, 'renew'])->whereNumber('prospect')->name('prospects.renew');
     Route::post('/prospeccao/{prospect}/enviada', [ProspectController::class, 'sent'])->whereNumber('prospect')->name('prospects.sent');
+    Route::post('/prospeccao/{prospect}/agenda', [ProspectController::class, 'agenda'])->whereNumber('prospect')->name('prospects.agenda');
     Route::post('/prospeccao/{prospect}/converter', [ProspectController::class, 'convert'])->whereNumber('prospect')->name('prospects.convert');
 
     Route::get('/minha-conta', [PasswordController::class, 'edit'])->name('account');

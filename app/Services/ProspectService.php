@@ -36,9 +36,9 @@ class ProspectService
 
     public const VIEW_WINDOW_MINUTES = 60;
 
-    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{diferenciais}', '{sistema}', '{validade}'];
+    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}'];
 
-    public const MESSAGE_KEYS = ['first', 'switch', 'follow_up'];
+    public const MESSAGE_KEYS = ['first', 'switch', 'tested', 'follow_up'];
 
     public const DEFAULT_MESSAGES = [
         'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí.\n\n"
@@ -50,6 +50,9 @@ class ProspectService
             ."Vi que vocês já usam {sistema}. Montei uma {pagina} com o nome de {negocio} para você comparar: {link}\n\n"
             ."O que muda para você e para o seu cliente:\n{diferenciais}\n\n"
             .'Se fizer sentido, te mostro em 15 minutos e eu mesmo passo os seus serviços e preços para lá. Pode ser?',
+        'tested' => "Oi! Aqui é {meu_nome}, do Marcaí. Vi que você testou a página de {negocio}: {teste}. O que achou?\n\n"
+            ."É assim que o seu cliente faria, sozinho, a qualquer hora do dia.\n\n"
+            .'Se quiser, deixo a página com o que você oferece, os seus preços e horários de verdade hoje mesmo, e você usa uns dias com os seus clientes, sem compromisso. Te mostro em 15 minutos?',
         'follow_up' => "Oi! Conseguiu ver a página que montei para {negocio}? {link}\n\n"
             .'Ela fica no ar até {validade}. Se quiser, coloco o que você oferece e os seus preços de verdade e você testa uns dias, sem compromisso.',
     ];
@@ -72,7 +75,7 @@ class ProspectService
         $status = $filters['status'] ?? null;
 
         return $this->query($user)
-            ->when($status === 'abertos', fn (Builder $query) => $query->whereIn('status', [ProspectStatus::Novo, ProspectStatus::Contatado, ProspectStatus::Respondeu, ProspectStatus::Apresentacao]))
+            ->when($status === 'abertos', fn (Builder $query) => $query->whereIn('status', [ProspectStatus::Novo, ProspectStatus::Contatado, ProspectStatus::Testou, ProspectStatus::Respondeu, ProspectStatus::Apresentacao]))
             ->when(is_numeric($status), fn (Builder $query) => $query->where('status', (int) $status))
             ->when($search !== '', function (Builder $query) use ($search) {
                 $digits = Phone::digits($search);
@@ -594,6 +597,7 @@ class ProspectService
     {
         return match (true) {
             $prospect->status === ProspectStatus::Novo => 'first',
+            $prospect->status === ProspectStatus::Testou => $prospect->tested_at && (! $prospect->last_contact_at || $prospect->last_contact_at->lessThan($prospect->tested_at)) ? 'tested' : null,
             $prospect->status === ProspectStatus::Contatado && $prospect->follow_ups < count(self::FOLLOW_UP_AFTER_DAYS) => 'follow_up',
             default => null,
         };
@@ -631,12 +635,97 @@ class ProspectService
                 : 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',
             '{diferenciais}' => collect(self::pitch($products))->map(fn (string $line) => '• '.$line)->implode("\n"),
             '{sistema}' => $prospect->current_system ?: 'outro sistema',
+            '{teste}' => $this->lastTest($prospect),
             '{validade}' => $demo?->demo_expires_on ? $demo->demo_expires_on->format('d/m') : '',
         ];
 
         $text = strtr($template, $values);
 
         return trim(preg_replace("/[ \t]+\n/", "\n", preg_replace('/[ \t]{2,}/', ' ', $text)));
+    }
+
+    public function markTested(Tenant $tenant): ?Prospect
+    {
+        if (! $tenant->isProspectDemo()) {
+            return null;
+        }
+
+        $prospect = Prospect::query()->where('demo_tenant_id', $tenant->id)->first();
+
+        if (! $prospect) {
+            return null;
+        }
+
+        $data = ['tested_at' => now()];
+
+        if (in_array($prospect->status, [ProspectStatus::Novo, ProspectStatus::Contatado, ProspectStatus::Testou], true)) {
+            $data['status'] = ProspectStatus::Testou;
+            $data['next_follow_up_on'] = today()->toDateString();
+        }
+
+        $prospect->update($data);
+
+        return $prospect->refresh();
+    }
+
+    protected function lastTest(Prospect $prospect): string
+    {
+        if (! $prospect->demo) {
+            return '';
+        }
+
+        $test = $this->demoTests($prospect->demo)[0] ?? null;
+
+        return $test ? $test['what'].' para '.$test['when'] : '';
+    }
+
+    public function ensureDemoOwner(Tenant $tenant): User
+    {
+        return $tenant->users()->where('role', \App\Enums\UserRole::Cliente->value)->orderBy('id')->first()
+            ?? User::create([
+                'tenant_id' => $tenant->id,
+                'name' => $tenant->name,
+                'email' => null,
+                'phone' => null,
+                'password' => Str::password(24),
+                'role' => \App\Enums\UserRole::Cliente,
+                'active' => true,
+            ]);
+    }
+
+    public function panelLink(Prospect $prospect, User $user): string
+    {
+        $demo = $prospect->demo;
+
+        if (! $demo || ! $demo->isProspectDemo()) {
+            throw ValidationException::withMessages(['demo' => 'Este contato não tem página de demonstração.']);
+        }
+
+        if (! $demo->active) {
+            throw ValidationException::withMessages(['demo' => 'A página saiu do ar. Use "Mais '.self::DEMO_DAYS.' dias" para voltar com ela.']);
+        }
+
+        $this->ensureDemoOwner($demo);
+
+        $link = \Illuminate\Support\Facades\URL::temporarySignedRoute(
+            'panel.impersonate',
+            now()->addSeconds(60),
+            ['tenant' => $demo->id, 'admin' => $user->id],
+            absolute: false,
+        );
+
+        return rtrim($demo->url, '/').$link;
+    }
+
+    public function canEnterDemo(User $user, Tenant $tenant): bool
+    {
+        if ($user->isAdmin()) {
+            return true;
+        }
+
+        return $user->isSeller()
+            && $tenant->isProspectDemo()
+            && Prospect::query()->where('demo_tenant_id', $tenant->id)->where('user_id', $user->id)->exists();
     }
 
     public function demoTests(Tenant $tenant): array
@@ -708,6 +797,12 @@ class ProspectService
         }
 
         $today = CarbonImmutable::today();
+
+        if ($kind === 'tested') {
+            $prospect->update(['last_contact_at' => now(), 'next_follow_up_on' => null]);
+
+            return $prospect->refresh();
+        }
 
         if ($kind === 'first') {
             $prospect->update([

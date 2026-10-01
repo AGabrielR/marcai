@@ -6,6 +6,7 @@ enum ProspectStatus: int
 {
     case Novo = 1;
     case Contatado = 2;
+    case Testou = 7;
     case Respondeu = 3;
     case Apresentacao = 4;
     case Fechou = 5;
@@ -16,6 +17,7 @@ enum ProspectStatus: int
         return match ($this) {
             self::Novo => 'Para contatar',
             self::Contatado => 'Mensagem enviada',
+            self::Testou => 'Testou a página',
             self::Respondeu => 'Respondeu',
             self::Apresentacao => 'Apresentação marcada',
             self::Fechou => 'Virou cliente',
@@ -28,6 +30,7 @@ enum ProspectStatus: int
         return match ($this) {
             self::Novo => 'zinc',
             self::Contatado => 'blue',
+            self::Testou => 'teal',
             self::Respondeu, self::Apresentacao => 'amber',
             self::Fechou => 'green',
             self::SemInteresse => 'red',

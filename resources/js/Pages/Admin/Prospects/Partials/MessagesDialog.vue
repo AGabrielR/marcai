@@ -14,6 +14,7 @@ const page = usePage()
 const form = useForm({
     first: props.messages.current.first,
     switch: props.messages.current.switch,
+    tested: props.messages.current.tested,
     follow_up: props.messages.current.follow_up,
 })
 
@@ -29,6 +30,7 @@ const sample = computed(() => ({
     '{beneficio}': 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',
     '{diferenciais}': '• o cliente agenda sem criar conta, sem senha e sem baixar aplicativo\n• a página tem o seu logo e as suas cores, e abre rápido no celular\n• quem volta repete o último horário com um toque\n• você recebe o aviso no celular na hora, e cada profissional tem a própria agenda',
     '{sistema}': 'o Trinks',
+    '{teste}': 'Corte masculino para 03/10/2026 às 10:00',
     '{validade}': '15/10',
 }))
 
@@ -42,12 +44,14 @@ const labels = {
     '{beneficio}': 'o que o cliente faz sozinho',
     '{diferenciais}': 'lista do que o Marcaí tem de diferente',
     '{sistema}': 'o sistema que ele usa hoje',
+    '{teste}': 'o que ele marcou ou pediu na página',
     '{validade}': 'até quando a página fica no ar',
 }
 
 const titles = {
     first: 'Primeira mensagem',
     switch: 'Primeira mensagem para quem já usa outro sistema',
+    tested: 'Quando alguém testou a página (sai sozinha na fila)',
     follow_up: 'Para retomar (quem não respondeu)',
 }
 
@@ -78,7 +82,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm f
                 </span>
             </div>
 
-            <div v-for="key in ['first', 'switch', 'follow_up']" :key="key">
+            <div v-for="key in ['first', 'switch', 'tested', 'follow_up']" :key="key">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
                     <label class="text-sm font-semibold text-zinc-700">{{ titles[key] }}</label>
                     <button type="button" @click="restore(key)" class="ml-auto text-xs font-semibold text-zinc-500 hover:text-teal-600">Voltar ao padrão</button>
