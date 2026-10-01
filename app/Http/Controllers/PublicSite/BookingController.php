@@ -17,6 +17,7 @@ use App\Services\OrderService;
 use App\Services\ProfessionalService;
 use App\Services\AvailabilityService;
 use App\Services\CustomerDeviceService;
+use App\Services\FunnelService;
 use App\Services\ServiceService;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -36,11 +37,14 @@ class BookingController extends Controller
         protected AppointmentService $appointments,
         protected OrderService $orders,
         protected CustomerDeviceService $devices,
+        protected FunnelService $funnel,
     ) {}
 
     public function index(Request $request): Response
     {
         $tenant = $this->context->currentOrFail();
+
+        $this->funnel->rememberSource($request, $tenant);
 
         $services = $this->services->getActive();
         $selected = $request->integer('service')
@@ -181,6 +185,8 @@ class BookingController extends Controller
         abort_if($tenant->sellsProducts(), 404);
 
         $appointment = $this->appointments->book($tenant, $request->validated());
+
+        $this->funnel->countDemoBooking($request, $tenant);
 
         return $this->confirmed($request, $tenant, $appointment, 'Agendamento confirmado!');
     }

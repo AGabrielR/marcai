@@ -9,7 +9,10 @@ defineProps({
     metrics: { type: Object, default: () => ({}) },
     recentAppointments: { type: Array, default: () => [] },
     topTenants: { type: Array, default: () => [] },
+    funnel: { type: Object, default: null },
 })
+
+const percent = (value) => (value === null || value === undefined ? '—' : `${String(value).replace('.', ',')}%`)
 
 const cards = [
     { key: 'tenants', label: 'Clientes cadastrados', icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z' },
@@ -45,6 +48,32 @@ const cards = [
                 <p class="text-xs text-zinc-500 mt-0.5">{{ card.label }}</p>
             </div>
         </div>
+
+        <Link
+            v-if="funnel"
+            href="/admin/acessos?aba=funil"
+            class="surface-row px-4 sm:px-5 py-4 mb-8 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6 hover:bg-zinc-50 transition-colors"
+            data-funnel-card
+        >
+            <div class="min-w-0 sm:flex-1">
+                <p class="font-semibold text-zinc-800">Funil dos últimos 30 dias</p>
+                <p class="text-xs text-zinc-500 mt-0.5">Da visita na landing até a apresentação marcada</p>
+            </div>
+            <div class="grid grid-cols-3 gap-4 sm:gap-8 text-left sm:text-right">
+                <div>
+                    <p class="text-lg sm:text-xl font-bold text-zinc-800">{{ funnel.totals.visits }}</p>
+                    <p class="text-xs text-zinc-500">visitas</p>
+                </div>
+                <div>
+                    <p class="text-lg sm:text-xl font-bold text-zinc-800">{{ funnel.totals.booked }}</p>
+                    <p class="text-xs text-zinc-500">marcadas</p>
+                </div>
+                <div>
+                    <p class="text-lg sm:text-xl font-bold text-teal-600">{{ percent(funnel.rates.overall) }}</p>
+                    <p class="text-xs text-zinc-500">conversão</p>
+                </div>
+            </div>
+        </Link>
 
         <div class="grid gap-6 lg:grid-cols-5">
             <section class="lg:col-span-3">

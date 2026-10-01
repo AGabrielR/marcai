@@ -5,6 +5,7 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import MetricCard from '@/Components/MetricCard.vue'
+import FunnelReport from './Partials/FunnelReport.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { createEcho } from '@/echo'
@@ -13,6 +14,8 @@ const props = defineProps({
     tab: { type: String, default: 'agora' },
     online: { type: Object, required: true },
     logs: { type: Object, default: null },
+    funnel: { type: Object, default: null },
+    funnelPeriods: { type: Array, default: () => [] },
     filters: { type: Object, required: true },
     events: { type: Array, default: () => [] },
     tenants: { type: Array, default: () => [] },
@@ -33,10 +36,11 @@ let pending = null
 const tabs = computed(() => [
     { key: 'agora', label: 'Online agora', count: props.online.totals.users + props.online.totals.visitors },
     { key: 'registro', label: 'Registro de acessos', count: null },
+    { key: 'funil', label: 'Funil', count: null },
 ])
 
 function openTab(key) {
-    router.get('/admin/acessos', key === 'registro' ? { aba: 'registro' } : {}, { preserveScroll: true })
+    router.get('/admin/acessos', key === 'agora' ? {} : { aba: key }, { preserveScroll: true })
 }
 
 function since(timestamp) {
@@ -104,9 +108,9 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Acessos" />
 
-    <AdminLayout title="Acessos" subtitle="Quem está usando o Marcaí agora e o histórico de entradas">
+    <AdminLayout title="Acessos" subtitle="Quem está usando o Marcaí agora, o histórico de entradas e o funil da landing">
         <template #actions>
-            <RefreshButton :only="tab === 'agora' ? ['online'] : ['logs']" />
+            <RefreshButton :only="{ agora: ['online'], registro: ['logs'], funil: ['funnel'] }[tab]" />
         </template>
 
         <HorizontalScroll class="w-full sm:w-fit mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
@@ -182,7 +186,9 @@ onBeforeUnmount(() => {
             </section>
         </template>
 
-        <template v-else>
+        <FunnelReport v-else-if="tab === 'funil' && funnel" :funnel="funnel" :periods="funnelPeriods" />
+
+        <template v-else-if="tab === 'registro'">
             <form class="surface p-4 sm:p-5 mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="search">
                 <input
                     v-model="form.busca"

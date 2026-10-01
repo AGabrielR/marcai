@@ -2,6 +2,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import { readableOn } from '@/contrast'
+import { trackClick, trackVisit, withSource } from '@/funnel'
 
 import painelAgenda from '@/../images/vitrine/painel-agenda.webp'
 import painelRelatorios from '@/../images/vitrine/painel-relatorios.webp'
@@ -195,6 +196,10 @@ onMounted(() => {
 
     autoplay.value = !reducedMotion()
 
+    trackVisit().then((value) => {
+        source.value = value
+    })
+
     const stage = document.getElementById('vitrine')
 
     if (stage) {
@@ -224,6 +229,9 @@ const props = defineProps({
     demoUrl: { type: String, default: null },
     contact: { type: Object, default: () => ({}) },
 })
+
+const source = ref('')
+const demoHref = computed(() => withSource(props.demoUrl, source.value))
 
 const whatsappUrl = computed(() => {
     const message = encodeURIComponent(
@@ -321,6 +329,7 @@ const modes = [
 
             <a
                 :href="whatsappUrl"
+                @click="trackClick('clique_whatsapp')"
                 target="_blank"
                 rel="noopener"
                 class="ml-auto px-4 sm:px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-xl transition-colors"
@@ -345,6 +354,7 @@ const modes = [
             <div class="flex flex-col sm:flex-row gap-3 mt-8">
                 <a
                     :href="whatsappUrl"
+                    @click="trackClick('clique_whatsapp')"
                     target="_blank"
                     rel="noopener"
                     class="inline-flex items-center justify-center gap-2 px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors"
@@ -357,7 +367,8 @@ const modes = [
 
                 <a
                     v-if="demoUrl"
-                    :href="demoUrl"
+                    :href="demoHref"
+                    @click="trackClick('clique_apresentacao')"
                     class="inline-flex items-center justify-center gap-2 px-6 py-4 bg-white/5 hover:bg-white/10 text-white text-base font-bold rounded-2xl border border-white/10 transition-colors"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -729,7 +740,8 @@ const modes = [
                 </p>
 
                 <a
-                    :href="demoUrl"
+                    :href="demoHref"
+                    @click="trackClick('clique_apresentacao')"
                     class="inline-flex items-center justify-center gap-2 mt-8 px-7 py-4 bg-white text-teal-700 text-base font-bold rounded-2xl hover:bg-teal-50 transition-colors"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -749,7 +761,7 @@ const modes = [
 
                 <p class="text-white/70 text-sm mt-7">
                     Prefere conversar antes?
-                    <a :href="whatsappUrl" target="_blank" rel="noopener" class="font-semibold text-white underline underline-offset-4 hover:text-teal-50">
+                    <a :href="whatsappUrl" @click="trackClick('clique_whatsapp')" target="_blank" rel="noopener" class="font-semibold text-white underline underline-offset-4 hover:text-teal-50">
                         Chame no WhatsApp
                     </a>
                 </p>
@@ -766,6 +778,7 @@ const modes = [
 
                 <a
                     :href="whatsappUrl"
+                    @click="trackClick('clique_whatsapp')"
                     target="_blank"
                     rel="noopener"
                     class="inline-flex items-center justify-center gap-2 mt-7 px-7 py-4 bg-white text-teal-700 text-base font-bold rounded-2xl hover:bg-teal-50 transition-colors"

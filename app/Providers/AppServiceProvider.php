@@ -36,6 +36,7 @@ class AppServiceProvider extends ServiceProvider
 
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
+        RateLimiter::for('funnel', fn (Request $request) => Limit::perMinute(20)->by('funnel:'.$request->session()->getId()));
         RateLimiter::for('presence', fn (Request $request) => Limit::perMinute(30)->by('presence:'.$request->session()->getId()));
 
         RateLimiter::for('public-booking', function (Request $request) {

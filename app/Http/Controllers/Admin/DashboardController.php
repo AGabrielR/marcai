@@ -5,13 +5,17 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\Tenant;
+use App\Services\FunnelService;
 use App\Services\TenantService;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class DashboardController extends Controller
 {
-    public function __construct(protected TenantService $tenants) {}
+    public function __construct(
+        protected TenantService $tenants,
+        protected FunnelService $funnel,
+    ) {}
 
     public function index(): Response
     {
@@ -37,6 +41,7 @@ class DashboardController extends Controller
         return Inertia::render('Admin/Dashboard', [
             'metrics' => $this->tenants->metrics(),
             'recentAppointments' => $recent,
+            'funnel' => fn () => $this->funnel->report(30),
             'topTenants' => Tenant::query()
                 ->counted()
                 ->withCount(['appointments as appointments_count'])

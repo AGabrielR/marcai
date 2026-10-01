@@ -6,6 +6,7 @@ use App\Enums\AccessEvent;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
 use App\Services\AccessLogService;
+use App\Services\FunnelService;
 use App\Services\PresenceService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,17 +17,21 @@ class AccessController extends Controller
     public function __construct(
         protected PresenceService $presence,
         protected AccessLogService $logs,
+        protected FunnelService $funnel,
     ) {}
 
     public function index(Request $request): Response
     {
         $filters = $request->only(['tipo', 'negocio', 'busca', 'periodo']);
-        $tab = $request->query('aba') === 'registro' ? 'registro' : 'agora';
+        $tab = in_array($request->query('aba'), ['registro', 'funil'], true) ? $request->query('aba') : 'agora';
+        $days = (int) $request->query('dias', 30);
 
         return Inertia::render('Admin/Access/Index', [
             'tab' => $tab,
             'online' => fn () => $this->presence->snapshot(),
             'logs' => fn () => $tab === 'registro' ? $this->logs->search($filters) : null,
+            'funnel' => fn () => $tab === 'funil' ? $this->funnel->report($days) : null,
+            'funnelPeriods' => FunnelService::PERIODS,
             'filters' => [
                 'tipo' => $filters['tipo'] ?? '',
                 'negocio' => $filters['negocio'] ?? '',

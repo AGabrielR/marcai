@@ -30,7 +30,7 @@ function tabId() {
     return tab
 }
 
-function isRobot() {
+export function isRobot() {
     try {
         return navigator.webdriver === true || /bot|crawl|spider|slurp|preview|headless/i.test(navigator.userAgent || '')
     } catch {
