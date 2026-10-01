@@ -684,9 +684,13 @@ administrador também edita no cadastro do parceiro e copia a chave na aba Repas
 **Pix de cobrança por plano**: `plans.pix_monthly_code`/`pix_monthly_qr` e `pix_annual_code`/`pix_annual_qr` (imagem em
 `storage/app/public/plans`, trocar ou tirar apaga a anterior — `BillingService::updatePlanPix()`). O administrador gera o Pix
 no app do banco e anexa no cartão do plano. Em Assinaturas, **Cobrar** mostra o QR e o copia e cola do plano e do ciclo do
-cliente e abre o WhatsApp do dono (`owner.whatsapp`, o telefone do primeiro dono ou do negócio) com a mensagem e o copia e
-cola; avisa quando o valor do cliente difere do valor do Pix do plano (preço congelado, desconto). A imagem não vai pelo
-`wa.me`: quem quiser manda baixando.
+cliente e avisa quando o valor do cliente difere do valor do Pix do plano (preço congelado, desconto). A ação principal é
+**Enviar no painel do cliente** (`ChargeService::send()`): vira um comunicado da plataforma só para os donos daquele negócio
+(`only_tenant_id` no `recipientsFor()`, nunca vindo do formulário de comunicados), com destaque (abre sozinho), push, o QR do
+plano como imagem anexada (copiada do disco `public` para o anexo privado do comunicado) e o código em
+`announcements.copy_text`, que a `AnnouncementModal` mostra com o botão "Copiar código Pix". Em Comunicados o administrador
+vê se foi lido. A alternativa é o WhatsApp do dono (`owner.whatsapp`), com a mensagem e o copia e cola; a imagem não vai
+pelo `wa.me`.
 
 ### A conta
 

@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { closeAnnouncement, currentAnnouncement, openOnce } from '@/announcements'
 import AnnouncementAttachments from '@/Components/AnnouncementAttachments.vue'
@@ -9,6 +9,19 @@ const announcement = computed(() => currentAnnouncement.value)
 const inbox = computed(() => page.props.inbox || null)
 
 const internalLink = computed(() => announcement.value?.link_url?.startsWith('/'))
+const copied = ref(false)
+
+async function copyText() {
+    try {
+        await navigator.clipboard.writeText(announcement.value.copy_text)
+        copied.value = true
+        setTimeout(() => {
+            copied.value = false
+        }, 2500)
+    } catch {
+        copied.value = false
+    }
+}
 
 function lockScroll(locked) {
     try {
@@ -96,6 +109,12 @@ onBeforeUnmount(() => {
 
                 <div class="overflow-y-auto px-5 sm:px-6 pb-4">
                     <p class="text-sm text-zinc-700 leading-relaxed whitespace-pre-line break-words">{{ announcement.body }}</p>
+                    <div v-if="announcement.copy_text" class="mt-4 rounded-2xl bg-zinc-50 px-4 py-3" data-announcement-copy>
+                        <p class="font-mono text-xs text-zinc-600 break-all">{{ announcement.copy_text }}</p>
+                        <button type="button" @click="copyText" class="mt-2 px-4 py-2 brand-solid text-xs font-semibold rounded-full">
+                            {{ copied ? 'Copiado!' : (announcement.copy_label || 'Copiar') }}
+                        </button>
+                    </div>
                     <AnnouncementAttachments :attachments="announcement.attachments || []" class="mt-4" />
                 </div>
 

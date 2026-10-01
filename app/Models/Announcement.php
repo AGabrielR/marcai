@@ -22,6 +22,8 @@ class Announcement extends Model
         'mode',
         'title',
         'body',
+        'copy_text',
+        'copy_label',
         'link_url',
         'link_label',
         'highlight',

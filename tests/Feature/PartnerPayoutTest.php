@@ -164,4 +164,45 @@ class PartnerPayoutTest extends TenantTestCase
 
         $this->actingAs($this->seller)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", ['pix_annual_code' => 'x'])->assertForbidden();
     }
+
+    public function test_the_charge_reaches_only_the_owners_of_that_business_as_a_comunicado_with_the_pix(): void
+    {
+        Storage::fake('public');
+        Storage::fake('local');
+        $subscription = $this->client('cobrado', BillingCycle::Anual, '2026-09-03');
+        $owner = $this->makeOwner($subscription->tenant, ['phone' => '(67) 99888-7766']);
+        User::factory()->staffOf($subscription->tenant)->create();
+        $otherTenant = $this->makeTenant(['slug' => 'outro-negocio']);
+        $otherOwner = $this->makeOwner($otherTenant, ['phone' => '(67) 99888-0000', 'email' => 'outro@exemplo.com']);
+        app(\App\Support\TenantContext::class)->set(null);
+
+        $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/clientes/{$subscription->tenant_id}/cobranca")
+            ->assertSessionHasErrors(['charge' => 'Cadastre antes o Pix anual do plano Essencial (Planos → Pix de cobrança).']);
+
+        $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", [
+            'pix_annual_code' => '00020126ANUALCOPIAECOLA',
+            'annual_qr' => UploadedFile::fake()->image('qr.png'),
+        ])->assertRedirect();
+
+        $this->actingAs($this->seller)->post("http://localhost/admin/financeiro/clientes/{$subscription->tenant_id}/cobranca")->assertForbidden();
+        $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/clientes/{$subscription->tenant_id}/cobranca")->assertRedirect()->assertSessionHasNoErrors();
+
+        $announcement = \App\Models\Announcement::latest('id')->firstOrFail();
+        $this->assertSame([$owner->id], $announcement->recipients()->pluck('user_id')->all());
+        $this->assertSame('00020126ANUALCOPIAECOLA', $announcement->copy_text);
+        $this->assertTrue($announcement->highlight);
+        $this->assertStringContainsString('Valor: R$ 590,00', $announcement->body);
+        $this->assertCount(1, $announcement->attachments);
+        Storage::disk('local')->assertExists($announcement->attachments->first()->path);
+
+        $this->actingAs($owner)->get($this->tenantUrl($subscription->tenant, '/painel/dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('inbox.highlight', $announcement->id)
+                ->where('inbox.items.0.copy_text', '00020126ANUALCOPIAECOLA')
+                ->where('inbox.items.0.copy_label', 'Copiar código Pix'));
+        app(\App\Support\TenantContext::class)->set(null);
+
+        $this->actingAs($otherOwner)->get($this->tenantUrl($otherTenant, '/painel/dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('inbox.unread', 0));
+    }
 }

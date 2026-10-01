@@ -74,6 +74,8 @@ class AnnouncementService
                     'body' => $data['body'],
                     'link_url' => $data['link_url'] ?? null,
                     'link_label' => filled($data['link_url'] ?? null) ? ($data['link_label'] ?? null) : null,
+                    'copy_text' => $data['copy_text'] ?? null,
+                    'copy_label' => filled($data['copy_text'] ?? null) ? ($data['copy_label'] ?? null) : null,
                     'highlight' => (bool) ($data['highlight'] ?? false),
                     'published_at' => now(),
                 ]);
@@ -223,6 +225,7 @@ class AnnouncementService
                 ->where('tenants.active', true)
                 ->whereNull('tenants.deleted_at')
                 ->when($data['mode'] ?? null, fn ($inner, $mode) => $inner->where('tenants.mode', (int) $mode))
+                ->when($data['only_tenant_id'] ?? null, fn ($inner, $id) => $inner->where('users.tenant_id', (int) $id))
                 ->orderBy('users.id')
                 ->get();
         }
@@ -311,6 +314,8 @@ class AnnouncementService
             'body' => $announcement->body,
             'link_url' => $announcement->link_url,
             'link_label' => $announcement->link_label,
+            'copy_text' => $announcement->copy_text,
+            'copy_label' => $announcement->copy_label,
             'highlight' => $announcement->highlight,
             'sender' => $this->sender($announcement),
             'published_at' => $announcement->published_at?->toIso8601String(),
