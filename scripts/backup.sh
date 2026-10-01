@@ -51,7 +51,7 @@ main() {
     mv "${dump}.partial" "$dump"
 
     step="copia das fotos, logos e anexos"
-    docker run --rm --volumes-from marcai_app:ro -v "$root/backups:/out" alpine \
+    docker run --rm --volumes-from "$($compose ps -q app | head -n 1)":ro -v "$root/backups:/out" alpine \
         tar czf "/out/marcai-arquivos-${stamp}.tar.gz.partial" --exclude=app/private/materiais -C /var/www/html/storage app
     gzip -t "${files}.partial"
     mv "${files}.partial" "$files"

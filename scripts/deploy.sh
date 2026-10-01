@@ -4,6 +4,49 @@ set -euo pipefail
 MAX_ATTEMPTS=3
 STEP_FILE="/tmp/marcai-deploy-step"
 
+rollout_app() {
+    local compose="$1" old new ready=0
+
+    old="$($compose ps -q app | head -n 1)"
+
+    if [ -z "$old" ]; then
+        $compose up -d --no-deps app
+        return
+    fi
+
+    $compose up -d --no-deps --no-recreate --scale app=2 app || return 1
+    new="$($compose ps -q app | grep -vxF "$old" | head -n 1)"
+
+    if [ -z "$new" ]; then
+        echo "o container novo do app nao apareceu"
+        return 1
+    fi
+
+    for _ in $(seq 1 120); do
+        if [ "$(docker inspect -f '{{.State.Running}}' "$new" 2>/dev/null)" != "true" ]; then
+            break
+        fi
+
+        if docker exec "$new" php -r 'exit(@fsockopen("127.0.0.1", 9000) ? 0 : 1);' 2>/dev/null; then
+            ready=1
+            break
+        fi
+
+        sleep 1
+    done
+
+    if [ "$ready" -ne 1 ]; then
+        echo "o app novo nao ficou pronto; o antigo continua atendendo"
+        docker logs --tail 40 "$new" 2>&1 || true
+        docker rm -f "$new" >/dev/null 2>&1 || true
+        return 1
+    fi
+
+    docker stop -t 30 "$old" >/dev/null
+    docker rm "$old" >/dev/null
+    $compose up -d --no-deps --no-recreate --scale app=1 app
+}
+
 main() {
     local branch compose lock deployed_file failed_file
     ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -236,11 +279,15 @@ deploy() {
     step "build da imagem de producao"
     $compose build app || return 1
 
-    step "subir o app novo"
-    $compose up -d --no-deps app || return 1
+    step "subir o app novo ao lado do antigo"
+    rollout_app "$compose" || return 1
 
     step "subir os demais containers"
     $compose up -d || return 1
+
+    step "recarregar nginx e caddy"
+    $compose exec -T nginx nginx -s reload || return 1
+    $compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || return 1
 
     step "reiniciar queue, scheduler e reverb"
     $compose restart queue scheduler reverb || return 1

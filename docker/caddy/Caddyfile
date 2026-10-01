@@ -36,6 +36,28 @@ https:// {
 	handle {
 		reverse_proxy nginx:80 {
 			header_up X-Forwarded-Proto https
+
+			# App reiniciando (deploy): em vez do 502 cru, a página que se recarrega sozinha.
+			@atualizando status 502 504
+			handle_response @atualizando {
+				root * /srv/atualizando
+				rewrite * /index.html
+				header Cache-Control "no-store"
+				header Retry-After "10"
+				file_server {
+					status 503
+				}
+			}
+		}
+	}
+
+	handle_errors 502 503 504 {
+		root * /srv/atualizando
+		rewrite * /index.html
+		header Cache-Control "no-store"
+		header Retry-After "10"
+		file_server {
+			status 503
 		}
 	}
 }

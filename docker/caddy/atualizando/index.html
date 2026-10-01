@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="15">
+<title>Atualizando o Marcaí</title>
+<style>
+    :root { --bg: #f4f4f6; --card: #ffffff; --ink: #18181b; --muted: #71717a; --brand: #0d9488; }
+    @media (prefers-color-scheme: dark) {
+        :root { --bg: #0b0b0e; --card: #18181b; --ink: #fafafa; --muted: #a1a1aa; --brand: #14b8a6; }
+    }
+    * { box-sizing: border-box; }
+    body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    main {
+        width: 100%;
+        max-width: 420px;
+        background: var(--card);
+        border-radius: 28px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 24px 48px -24px rgba(24, 24, 27, 0.25);
+    }
+    .spinner {
+        width: 44px;
+        height: 44px;
+        margin: 0 auto 20px;
+        border-radius: 50%;
+        border: 4px solid color-mix(in srgb, var(--brand) 20%, transparent);
+        border-top-color: var(--brand);
+        animation: spin 0.9s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
+    h1 { font-size: 20px; margin: 0 0 8px; letter-spacing: -0.01em; }
+    p { margin: 0; color: var(--muted); line-height: 1.5; font-size: 15px; }
+    small { display: block; margin-top: 18px; color: var(--muted); font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+    <div class="spinner" aria-hidden="true"></div>
+    <h1>Estamos atualizando o Marcaí</h1>
+    <p>Leva só alguns segundos. A página volta sozinha assim que terminar, não precisa fazer nada.</p>
+    <small>Se você estava enviando algo, confira depois que a página voltar.</small>
+</main>
+<script>
+    (function () {
+        function retry() {
+            fetch(window.location.href, { method: 'HEAD', cache: 'no-store', credentials: 'same-origin' })
+                .then(function (response) {
+                    if (response.status < 500) {
+                        window.location.replace(window.location.href);
+                    } else {
+                        setTimeout(retry, 3000);
+                    }
+                })
+                .catch(function () {
+                    setTimeout(retry, 3000);
+                });
+        }
+
+        setTimeout(retry, 3000);
+    })();
+</script>
+</body>
+</html>

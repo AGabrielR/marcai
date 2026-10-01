@@ -10,6 +10,7 @@ services:
       LETSENCRYPT_EMAIL: ${LETSENCRYPT_EMAIL}
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./docker/caddy/atualizando:/srv/atualizando:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
@@ -18,7 +19,7 @@ services:
       - marcai
 
   nginx:
-    image: nginx:1.27-alpine
+    image: nginx:1.27.5-alpine
     container_name: marcai_nginx
     restart: unless-stopped
     volumes:
@@ -36,8 +37,9 @@ services:
       context: .
       dockerfile: docker/php/Dockerfile.prod
       target: app
-    container_name: marcai_app
     restart: unless-stopped
+    stop_signal: SIGQUIT
+    stop_grace_period: 30s
     env_file: .env
     environment:
       CONTAINER_ROLE: app

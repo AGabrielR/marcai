@@ -2606,9 +2606,22 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   chave em `telegram_notices` para não repetir; roda no mesmo `health-alert.sh` dos erros, a cada 15 minutos.
   **A primeira execução só registra o que já existe** e manda uma linha dizendo que os alertas foram ligados:
   sem isso, o primeiro ciclo anunciaria todo cliente dos últimos 30 dias como novo.
-- **O app sobe com `up -d --no-deps app` antes do `up -d` geral.** Sem o `--no-deps`, o Compose esperava o MySQL e
-  o Redis se declararem saudáveis de novo (uns 11 s, já estando no ar) com o app antigo parado — era a maior parte
-  do 502 durante o deploy. O que sobra é o tempo do entrypoint do app novo (migrations e caches, uns 3 s).
+- **Deploy sem queda: o app novo sobe ao lado do antigo.** `rollout_app()` no `deploy.sh` faz
+  `up -d --no-deps --no-recreate --scale app=2 app`, espera o container novo aceitar conexão na 9000 (o entrypoint
+  já rodou migrations e caches), e só então para o antigo (`stop_signal: SIGQUIT`, encerramento gracioso de
+  até 30 s) e volta para `--scale app=1`. Se o novo não fica pronto em 2 minutos, ele é removido e o antigo
+  continua atendendo. Três peças sustentam isso:
+  - o serviço `app` **não tem `container_name`** (escala exige). Script que precisa do container usa
+    `docker compose ps -q app | head -n 1` (o backup faz assim), nunca `marcai_app`;
+  - o nginx resolve `app` de novo a cada segundo (`resolver 127.0.0.11`, `upstream php` com `resolve` — exige
+    nginx ≥ 1.27.3, por isso a imagem é fixa em `1.27.5-alpine`) e tenta o outro container em erro de conexão
+    (`fastcgi_next_upstream`);
+  - o deploy recarrega nginx e caddy no fim (`nginx -s reload`, `caddy reload`): arquivo de configuração montado
+    por volume não recria container quando muda.
+  Durante os poucos segundos com os dois no ar, as requisições se dividem entre o código velho e o novo — migration
+  precisa ser compatível com o código anterior (acrescentar coluna, nunca renomear ou apagar no mesmo deploy).
+- **Página de "atualizando" no lugar do 502.** Se mesmo assim o nginx responder 502/504 (ou estiver fora), o Caddy
+  serve `docker/caddy/atualizando/index.html` com status 503: a página tenta de novo a cada 3 s e volta sozinha.
 - **O deploy limpa o Docker depois de dar certo.** `cleanup_docker()` apaga as imagens sem nome (cada
   build deixa a anterior órfã) e deixa o cache de build em até 4 GB (`DEPLOY_BUILD_CACHE`). Sem isso,
   66 imagens velhas e 16 GB de cache levaram o disco a 80% em uma semana. O resumo diário do Telegram
