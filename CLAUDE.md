@@ -2357,6 +2357,14 @@ em duas versões (`?modo=servicos` e `?modo=produtos`, com `.s`/`.p` marcando o 
 `node scripts/cartilha/prints.mjs <pedido> <agendamento> <avaliação>` refaz os prints 60 a 73 (vendedor, funcionário,
 confirmações), com os códigos de um pedido com entrega, de um agendamento futuro e de um concluído sem avaliação.
 
+> **O `npm install --no-save pptxgenjs` no Mac poda o `node_modules` compartilhado com o container** e leva junto o
+> `@rollup/rollup-linux-arm64-musl`: o `npm run build` do container passa a falhar. Depois de gerar os decks, rode
+> `docker compose exec node npm install` (e `git checkout package-lock.json`).
+
+Os prints das novidades (84 a 98: primeiros passos, sua semana, Divulgar e cartaz, clube em encomenda, pedido fixo,
+módulos, área do vendedor) saem de `node scripts/cartilha/prints-novidades.mjs`; o cabeçalho diz que dados locais ele
+espera.
+
 Cada slide é um objeto no array `slides` do `deck.mjs` (etiqueta, `shot: 'phone'` ou `'screen'`, os
 nomes dos PNG, título, texto, pontos ou citação, e as notas do apresentador). O `animate.py` roda
 **depois** do gerador: ele acrescenta as transições e a entrada dos prints. Mudou produto que aparece
