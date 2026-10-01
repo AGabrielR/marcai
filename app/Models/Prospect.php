@@ -56,6 +56,11 @@ class Prospect extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function views(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(ProspectView::class);
+    }
+
     public function demo(): BelongsTo
     {
         return $this->belongsTo(Tenant::class, 'demo_tenant_id');
