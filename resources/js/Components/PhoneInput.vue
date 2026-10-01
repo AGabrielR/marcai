@@ -37,7 +37,7 @@ function format(digits) {
 }
 
 function onInput(event) {
-    const digits = event.target.value.replace(/\D/g, '').slice(0, 11)
+    const digits = event.target.value.replace(/\D/g, '').replace(/^0+/, '').slice(0, 11)
     const masked = format(digits)
 
     event.target.value = masked

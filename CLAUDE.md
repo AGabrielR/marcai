@@ -2285,6 +2285,7 @@ devolve só dígitos, DDD + número, e faz duas correções:
 | `(67) 9999-0002` | `67999990002` | 10 dígitos começando com **6 a 9** é celular antigo sem o nono dígito |
 | `(11) 3333-1010` | `1133331010` | começando com **2 a 5** é fixo, e fixo não tem nono dígito |
 | `+55 67 99999-0001` | `67999990001` | o 55 do país sai; quem põe de volta é o `wa.me` |
+| `067999990003`, `0 15 67 99999-0003` | `67999990003` | o zero do DDD e o código de operadora (dois dígitos depois do zero) saem |
 
 A faixa 6–9 é o que separa uma coisa da outra: celular de 8 dígitos sempre começou com 6, 7, 8 ou 9, e
 fixo com 2, 3, 4 ou 5. Pôr o 9 num fixo cria um número que não existe — por isso a regra não é
