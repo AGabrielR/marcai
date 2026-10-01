@@ -319,4 +319,42 @@ class AccessTest extends TenantTestCase
                 ->where('tenants', fn ($tenants) => collect($tenants)->firstWhere('slug', 'usado')['last_seen'] !== null
                     && collect($tenants)->firstWhere('slug', 'parado')['last_seen'] === null));
     }
+
+    public function test_the_admin_top_bar_gets_the_online_count_and_the_socket_carries_only_numbers(): void
+    {
+        Event::fake([PresenceChanged::class]);
+        $admin = $this->admin();
+        $tenant = $this->makeTenant(['name' => 'Barbearia Navalha']);
+
+        $this->presence()->touch('aba-do-dono', $this->visit($this->makeOwner($tenant, ['name' => 'Marcos Barbeiro']), $tenant), '/painel/dashboard');
+        $this->presence()->touch('visitante', $this->visit(null, $tenant, 'sessao-v'), '/');
+        app(TenantContext::class)->set(null);
+
+        $this->actingAs($admin)->get('http://localhost/admin/dashboard')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('onlineNow', ['users' => 1, 'visitors' => 1]));
+
+        Event::assertDispatched(PresenceChanged::class, function (PresenceChanged $event) {
+            $payload = $event->broadcastWith();
+
+            return $payload['users'] === 1
+                && $payload['visitors'] === 1
+                && ! str_contains(json_encode($payload), 'Marcos')
+                && ! str_contains(json_encode($payload), 'Navalha');
+        });
+    }
+
+    public function test_sellers_and_business_owners_never_get_the_online_count(): void
+    {
+        $partner = Partner::create(['name' => 'Camila Ferraz']);
+        $seller = User::factory()->create(['role' => UserRole::Vendedor, 'tenant_id' => null, 'partner_id' => $partner->id, 'active' => true]);
+        $tenant = $this->makeTenant();
+        $owner = $this->makeOwner($tenant);
+
+        $this->actingAs($seller)->get('http://localhost/admin/tenants')
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('onlineNow', null));
+
+        $this->actingAs($owner)->get($this->tenantUrl($tenant, '/painel/dashboard'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('onlineNow', null));
+    }
 }

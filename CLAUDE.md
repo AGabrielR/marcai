@@ -1505,14 +1505,17 @@ acessos**. A lista de clientes do admin mostra ainda o **último acesso da equip
 |---|---|
 | `resources/js/presence.js` | toda aba avisa `POST /presenca` ao abrir, a cada 60 s, ao navegar e ao voltar para a aba; `sendBeacon` em `/presenca/sair` ao fechar |
 | `PresenceService` | guarda as abas numa chave só do cache (`presence:tabs`), com lock; aba sem aviso há 150 s sai |
-| `PresenceChanged` | evento em `private-platform.presence`, **sem dado nenhum**: a tela só recarrega a prop `online` |
+| `PresenceChanged` | evento em `private-platform.presence` que leva **só as contagens** (`users`, `visitors`), nunca nome: a tela de Acessos recarrega a prop `online` e o contador do topo troca o número |
+| `OnlineIndicator.vue` | ícone com o número de pessoas com login no cabeçalho do `AdminLayout`, só para administrador (prop compartilhada `onlineNow`, nula para vendedor e para quem está num negócio); leva para `/admin/acessos` |
 | `marcai:online` | scheduler a cada minuto: tira quem fechou sem avisar (celular não manda o `pagehide`) e avisa a tela |
 
 Quatro decisões:
 
 1. **Não é canal de presença do Reverb.** Nele todo membro recebe a lista dos outros: um dono veria os
    funcionários dos outros negócios. O canal privado só autoriza administrador ativo **no domínio
-   central** (`channels.php`), e o evento não carrega nome: quem busca a lista é o HTTP, com login.
+   central** (`channels.php`), e o evento carrega só as duas contagens: quem busca a lista com nomes é o HTTP, com login.
+   Quem escuta o canal sai com `stopListening(evento, função)`, nunca com `leave()`: o Echo é um só para a
+   página inteira, e o `leave()` da tela de Acessos desligava também o contador do topo.
 2. **Visitante não é identificado.** Sem login, a aba vira só contagem por negócio (e "Site do Marcaí").
    O caminho da página não aparece na tela — a confirmação tem o código do agendamento na URL.
 3. **Só avisa quando muda** (`differs()`): entrou, saiu, trocou de tela, foi para segundo plano. Batida

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\AnnouncementService;
+use App\Services\PresenceService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
@@ -67,6 +68,9 @@ class HandleInertiaRequests extends Middleware
             ] : null,
             'inbox' => $tenant && $user && $user->tenant_id === $tenant->id
                 ? fn () => app(AnnouncementService::class)->panelProps($user, $request->query('comunicado'))
+                : null,
+            'onlineNow' => ! $tenant && $user && $user->isAdmin() && $user->active
+                ? fn () => app(PresenceService::class)->totals()
                 : null,
             'flash' => [
                 'success' => fn () => $request->session()->get('success'),

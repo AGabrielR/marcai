@@ -27,6 +27,7 @@ const form = reactive({ ...props.filters })
 
 let clock = null
 let echo = null
+let channel = null
 let pending = null
 
 const tabs = computed(() => [
@@ -73,7 +74,7 @@ onMounted(() => {
     echo = createEcho(page.props.reverb)
 
     if (echo) {
-        const channel = echo.private('platform.presence')
+        channel = echo.private('platform.presence')
         channel.listen('.presence.changed', refreshOnline)
 
         try {
@@ -94,7 +95,7 @@ onBeforeUnmount(() => {
     clearTimeout(pending)
 
     try {
-        echo?.leave('platform.presence')
+        channel?.stopListening('.presence.changed', refreshOnline)
     } catch {
     }
 })

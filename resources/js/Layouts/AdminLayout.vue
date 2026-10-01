@@ -1,5 +1,6 @@
 <script setup>
 import ThemeToggle from '@/Components/ThemeToggle.vue'
+import OnlineIndicator from '@/Components/OnlineIndicator.vue'
 import { computed, ref, watch } from 'vue'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import FlashMessage from '@/Components/FlashMessage.vue'
@@ -153,8 +154,9 @@ watch(currentPath, () => {
                     <h1 class="text-lg sm:text-2xl font-bold text-zinc-900 leading-tight break-words tracking-tight">{{ title }}</h1>
                     <p v-if="subtitle" class="text-xs text-zinc-500 break-words mt-0.5">{{ subtitle }}</p>
                 </div>
-                <div class="hidden sm:flex items-center gap-1 shrink-0">
-                    <ThemeToggle />
+                <div class="flex items-center gap-1 shrink-0">
+                    <OnlineIndicator v-if="$page.props.onlineNow" />
+                    <ThemeToggle class="hidden sm:flex" />
                 </div>
                 <div
                     v-if="$slots.actions"

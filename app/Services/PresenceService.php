@@ -166,6 +166,11 @@ class PresenceService
         ];
     }
 
+    public function totals(): array
+    {
+        return $this->snapshot()['totals'];
+    }
+
     protected function mutate(callable $change): bool
     {
         try {
@@ -217,7 +222,7 @@ class PresenceService
     protected function announce(): void
     {
         try {
-            PresenceChanged::dispatch();
+            PresenceChanged::dispatch($this->totals());
         } catch (Throwable $exception) {
             Log::warning('aviso de presença não enviado', ['error' => $exception->getMessage()]);
         }
