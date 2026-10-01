@@ -269,7 +269,7 @@ const features = [
     },
     {
         title: 'Clube de assinatura',
-        body: 'O cliente fiel paga por mês e usa sem pagar cada vez, em qualquer dia ou só nos que você escolher. Você sabe quanto vai entrar antes do mês começar.',
+        body: 'O cliente fiel paga por mês: 4 manicures, barba à vontade ou 4 bolos com pedido fixo toda semana. Você sabe quanto vai entrar antes do mês começar.',
         icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Zm10-2v14',
     },
     {
@@ -286,6 +286,21 @@ const features = [
         title: 'Recado para a equipe',
         body: 'Escala do feriado, preço novo, aviso importante: chega no celular de cada um, e você vê quem já leu.',
         icon: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
+    },
+    {
+        title: 'Pronto no primeiro dia',
+        body: 'O painel mostra o que falta para a sua página ficar pronta, com um botão para cada ajuste. Dá para receber o primeiro cliente hoje.',
+        icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+    },
+    {
+        title: 'Cartaz com QR code',
+        body: 'Com o seu logotipo e a sua cor, pronto para imprimir e deixar no balcão. O cliente aponta a câmera e já está na sua página.',
+        icon: 'M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5ZM13.5 14.25h2.25v2.25H13.5v-2.25ZM18 18.75h2.25V21H18v-2.25ZM18 14.25h2.25v2.25H18v-2.25ZM13.5 18.75h2.25V21H13.5v-2.25Z',
+    },
+    {
+        title: 'Sua semana em números',
+        body: 'Na tela inicial: quantos marcaram, quantos vieram pelo link sem você digitar e quanto entrou, comparando com a semana anterior.',
+        icon: 'M3 3v18h18M7 15l4-4 3 3 5-6',
     },
 ]
 
@@ -313,6 +328,7 @@ const modes = [
             'Pedido chega no painel com alerta sonoro na hora',
             'Cliente repete o último pedido com um toque',
             'Encomenda que chega por mensagem, anotada no painel com carrinho',
+            'Clube por item: 4 bolos por mês, com pedido fixo toda semana',
             'Promoção de data comemorativa, automática ou com cupom',
         ],
     },
