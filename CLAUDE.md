@@ -2632,7 +2632,8 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
     `docker compose ps -q app | head -n 1` (o backup faz assim), nunca `marcai_app`;
   - o nginx resolve `app` de novo a cada segundo (`resolver 127.0.0.11`, `upstream php` com `resolve` — exige
     nginx ≥ 1.27.3, por isso a imagem é fixa em `1.27.5-alpine`) e tenta o outro container em erro de conexão
-    (`fastcgi_next_upstream`);
+    (`fastcgi_next_upstream`). O `fastcgi_connect_timeout 2s` é o que faz isso funcionar: o IP de um container
+    removido não recusa a conexão, só não responde, e o padrão de 60 s deixava a requisição pendurada;
   - o deploy recarrega nginx e caddy no fim (`nginx -s reload`, `caddy reload`): arquivo de configuração montado
     por volume não recria container quando muda.
   Durante os poucos segundos com os dois no ar, as requisições se dividem entre o código velho e o novo — migration
