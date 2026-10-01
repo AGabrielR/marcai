@@ -43,9 +43,6 @@ class ResolveTenant
         View::share('appName', $tenant->name);
         View::share('appThemeColor', $tenant->primary_color);
 
-        config(['app.timezone' => $tenant->timezone]);
-        date_default_timezone_set($tenant->timezone);
-
         return $next($request);
     }
 

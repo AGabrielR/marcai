@@ -19,6 +19,14 @@
     <script>
         (function () {
             try {
+                var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+                if (zone && document.cookie.indexOf('marcai_tz=' + zone) === -1) {
+                    document.cookie = 'marcai_tz=' + zone + ';path=/;max-age=31536000;samesite=lax';
+                }
+            } catch (e) {}
+
+            try {
                 var saved = localStorage.getItem('marcai:theme');
                 var dark = saved
                     ? saved === 'dark'

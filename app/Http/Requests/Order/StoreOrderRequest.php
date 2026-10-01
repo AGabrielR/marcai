@@ -4,6 +4,7 @@ namespace App\Http\Requests\Order;
 
 use App\Enums\FulfillmentType;
 use App\Rules\BrazilianPhone;
+use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -23,7 +24,7 @@ class StoreOrderRequest extends FormRequest
             'fulfillment' => ['required', 'integer', Rule::in(FulfillmentType::values())],
             'delivery_address' => ['nullable', 'string', 'max:255'],
             'location_id' => ['nullable', 'integer'],
-            'scheduled_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'scheduled_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now(app(TenantContext::class)->currentOrFail()->timezone)->toDateString()],
             'start_time' => ['required', 'date_format:H:i'],
             'customer_name' => ['required', 'string', 'max:255'],
             'customer_phone' => ['required', 'string', 'max:20', new BrazilianPhone],

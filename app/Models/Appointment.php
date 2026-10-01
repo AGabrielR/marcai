@@ -150,7 +150,9 @@ class Appointment extends Model
 
     public function scopeUpcoming($query)
     {
-        return $query->whereDate('scheduled_date', '>=', now()->toDateString());
+        $timezone = app(\App\Support\TenantContext::class)->current()?->timezone ?? config('app.timezone');
+
+        return $query->whereDate('scheduled_date', '>=', now($timezone)->toDateString());
     }
 
     public function setCustomerPhoneAttribute($value): void

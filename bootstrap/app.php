@@ -36,6 +36,7 @@ return Application::configure(basePath: dirname(__DIR__))
             ],
         );
 
+        $middleware->encryptCookies(except: [\App\Support\DisplayTimezone::COOKIE]);
         $middleware->validateCsrfTokens(except: ['erros-do-navegador', 'presenca', 'presenca/sair', 'funil']);
 
         $middleware->alias([

@@ -2343,6 +2343,23 @@ nomes dos PNG, título, texto, pontos ou citação, e as notas do apresentador).
 **depois** do gerador: ele acrescenta as transições e a entrada dos prints. Mudou produto que aparece
 em print? Refaça o print, rode os dois geradores e o `animate.py`, e confira o PDF.
 
+## Fuso horário: guardar num só, mostrar no da máquina
+
+O negócio tem `tenants.timezone` (vários em produção estão em `America/Manaus`). Três regras:
+
+1. **O PHP nunca troca de fuso por negócio.** O `ResolveTenant` fazia `date_default_timezone_set($tenant->timezone)`
+   e cada tela de negócio gravava `created_at`, `paid_at` e afins no fuso dele, enquanto o domínio central gravava
+   em Brasília — o registro de acessos ficava fora de ordem. Hoje tudo é gravado em `config('app.timezone')`.
+2. **"Hoje" do negócio é sempre explícito:** `now($tenant->timezone)` / `CarbonImmutable::now($tenant->timezone)`,
+   nunca `now()` nem `'after_or_equal:today'` (os Form Requests de agendamento e pedido montam a data do negócio).
+   `Appointment::scopeUpcoming()` usa o fuso do `TenantContext`.
+3. **Data e hora mostradas vão para o fuso de quem está vendo.** O `app.blade.php` grava o fuso do navegador no
+   cookie `marcai_tz` (fora da criptografia de cookies), e `BrazilianDate::dateTime()` converte com
+   `DisplayTimezone::current()`: cookie válido, senão o fuso do negócio, senão o do app. `BrazilianDate::date()`
+   não converte — é usada em coluna `date`, que não tem fuso.
+
+Dados gravados antes dessa correção, em negócio fora de Brasília, ficaram com a hora local do negócio.
+
 ## Regras Gerais
 
 - **Data é sempre `d/m/Y`, e com hora é `d/m/Y H:i:s`.** Use `App\Support\BrazilianDate::date()`

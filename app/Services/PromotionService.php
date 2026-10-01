@@ -295,7 +295,7 @@ class PromotionService
 
     protected function status(Promotion $promotion): array
     {
-        $today = now()->toDateString();
+        $today = now($this->timezoneOf($promotion->tenant_id))->toDateString();
 
         return match (true) {
             ! $promotion->active => ['label' => 'Desativada', 'color' => 'zinc'],
@@ -304,6 +304,11 @@ class PromotionService
             $promotion->starts_on->toDateString() > $today => ['label' => 'Agendada', 'color' => 'blue'],
             default => ['label' => 'No ar', 'color' => 'green'],
         };
+    }
+
+    protected function timezoneOf(int $tenantId): string
+    {
+        return Tenant::query()->find($tenantId)?->timezone ?? config('app.timezone');
     }
 
     public function occasions(?CarbonImmutable $today = null): array
