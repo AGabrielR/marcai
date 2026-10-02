@@ -1,4 +1,5 @@
 <script setup>
+import FilePicker from '@/Components/FilePicker.vue'
 import { useForm } from '@inertiajs/vue3'
 import Dialog from '@/Pages/Admin/Prospects/Partials/Dialog.vue'
 import InputError from '@/Components/InputError.vue'
@@ -55,7 +56,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <img v-if="plan.pix?.[cycle.key]?.qr_url && !form[`remove_${cycle.key}_qr`]" :src="plan.pix[cycle.key].qr_url" alt="QR code" class="w-24 h-24 rounded-xl bg-white object-contain" />
                     <div class="min-w-0">
                         <label class="block text-xs font-semibold text-zinc-600 mb-1">Imagem do QR code</label>
-                        <input type="file" accept="image/jpeg,image/png,image/webp" @change="form[`${cycle.key}_qr`] = $event.target.files?.[0] || null" class="text-sm text-zinc-600" />
+                        <FilePicker label="Escolher QR code" @picked="form[`${cycle.key}_qr`] = $event" />
                         <label v-if="plan.pix?.[cycle.key]?.qr_url" class="flex items-center gap-2 mt-2 text-xs text-zinc-600">
                             <input v-model="form[`remove_${cycle.key}_qr`]" type="checkbox" class="rounded border-zinc-300 text-teal-600 focus:ring-teal-500" />
                             Tirar a imagem atual

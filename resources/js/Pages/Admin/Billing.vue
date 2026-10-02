@@ -382,7 +382,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                     v-if="!tenant.subscription.billing.charge.paid"
                                     type="button"
                                     @click="markChargePaid(tenant.subscription.billing.charge)"
-                                    class="text-xs font-semibold text-teal-700 hover:underline"
+                                    class="px-2.5 py-1 rounded-lg bg-white border border-teal-300 text-xs font-semibold text-teal-700 hover:bg-teal-50"
                                     data-charge-paid
                                 >
                                     Marcar como paga
@@ -391,7 +391,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                     v-else
                                     type="button"
                                     @click="markChargeUnpaid(tenant.subscription.billing.charge)"
-                                    class="text-xs font-semibold text-zinc-500 hover:underline"
+                                    class="px-2.5 py-1 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
                                 >
                                     Desfazer
                                 </button>

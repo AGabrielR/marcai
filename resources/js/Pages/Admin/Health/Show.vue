@@ -45,7 +45,7 @@ const details = [
             </button>
         </template>
 
-        <Link href="/admin/saude" class="inline-flex items-center gap-1 text-sm font-semibold text-zinc-500 hover:text-teal-600 mb-4">
+        <Link href="/admin/saude" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 mb-4">
             ← Saúde do sistema
         </Link>
 

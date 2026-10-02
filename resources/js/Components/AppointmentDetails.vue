@@ -84,7 +84,7 @@ function setClub(covered) {
                                 :href="appointment.whatsapp_url"
                                 target="_blank"
                                 rel="noopener"
-                                class="inline-flex items-center gap-1.5 mt-2 text-xs font-semibold brand-text"
+                                class="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
                             >
                                 <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
                                     <path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Z" />
@@ -187,7 +187,7 @@ function setClub(covered) {
                             v-if="canToggleClub"
                             type="button"
                             @click="setClub(!appointment.club)"
-                            class="mt-2 text-xs font-semibold underline underline-offset-2 text-zinc-500 hover:text-zinc-800"
+                            class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 text-xs font-semibold"
                         >
                             <template v-if="sellsProducts">{{ appointment.club ? 'Cobrar este pedido normalmente' : 'Usar o clube do cliente neste pedido' }}</template>
                             <template v-else>{{ appointment.club ? 'Cobrar este atendimento normalmente' : 'Usar o clube do cliente neste atendimento' }}</template>

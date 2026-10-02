@@ -89,21 +89,21 @@ const brandStyle = computed(() => ({
                     <Link
                         v-if="!user"
                         href="/login"
-                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 hover:text-zinc-800 hover:bg-zinc-200 transition-colors"
                     >
                         Entrar
                     </Link>
                     <Link
                         v-else-if="belongsHere"
                         href="/painel/dashboard"
-                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold brand-text hover:bg-zinc-100 transition-colors"
+                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold brand-text hover:bg-zinc-200 transition-colors"
                     >
                         Meu painel
                     </Link>
                     <a
                         v-else-if="isStaff"
                         :href="centralUrl"
-                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold brand-text hover:bg-zinc-100 transition-colors"
+                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold brand-text hover:bg-zinc-200 transition-colors"
                     >
                         Voltar ao admin
                     </a>
@@ -111,7 +111,7 @@ const brandStyle = computed(() => ({
                         v-else
                         type="button"
                         @click="logout"
-                        class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 hover:text-zinc-800 hover:bg-zinc-200 transition-colors"
                     >
                         Sair
                     </button>
@@ -125,7 +125,7 @@ const brandStyle = computed(() => ({
                     <p class="break-words">
                         Esta é uma página de demonstração, feita pelo Marcaí para {{ tenant.name }} ver como ficaria. Os serviços, preços e horários são de exemplo.
                     </p>
-                    <button v-if="tenant.demo?.pitch" type="button" @click="pitchOpen = !pitchOpen" class="mt-2 font-semibold brand-text" data-demo-pitch-toggle>
+                    <button v-if="tenant.demo?.pitch" type="button" @click="pitchOpen = !pitchOpen" class="mt-2 px-3 py-1.5 rounded-xl bg-white border border-zinc-300 font-semibold brand-text hover:bg-zinc-50" data-demo-pitch-toggle>
                         {{ pitchOpen ? 'Fechar' : 'O que muda para o seu negócio' }}
                     </button>
                     <div v-if="pitchOpen" class="mt-2 space-y-2">

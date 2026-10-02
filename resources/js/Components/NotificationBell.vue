@@ -208,7 +208,7 @@ function toggleSound() {
                         v-if="history.length"
                         type="button"
                         @click="clearHistory"
-                        class="text-xs font-semibold text-zinc-500 hover:text-red-500 px-2 py-1 rounded-lg hover:bg-red-50 transition-colors"
+                        class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors"
                     >
                         Limpar
                     </button>

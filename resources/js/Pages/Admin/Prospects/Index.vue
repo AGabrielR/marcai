@@ -273,7 +273,7 @@ function contactUrl(prospect) {
                         v-if="prospect.views"
                         type="button"
                         @click="openViews = openViews === prospect.id ? null : prospect.id"
-                        class="font-semibold text-teal-700 underline decoration-dotted text-left"
+                        class="px-2.5 py-1 rounded-lg bg-white border border-teal-200 font-semibold text-teal-700 hover:bg-teal-50 text-left"
                         data-demo-views
                     >
                         abriu {{ prospect.views }} {{ prospect.views === 1 ? 'vez' : 'vezes' }}<template v-if="prospect.last_viewed_at">, a última em {{ prospect.last_viewed_at }}</template>
@@ -288,7 +288,7 @@ function contactUrl(prospect) {
                         v-if="prospect.demo.bookings"
                         type="button"
                         @click="openTests = openTests === prospect.id ? null : prospect.id"
-                        class="font-semibold text-green-700 underline decoration-dotted"
+                        class="px-2.5 py-1 rounded-lg bg-white border border-green-200 font-semibold text-green-700 hover:bg-green-50"
                         data-demo-tests
                     >
                         {{ prospect.demo.bookings }} {{ prospect.demo.bookings === 1 ? 'teste' : 'testes' }} na página · {{ openTests === prospect.id ? 'fechar' : 'ver o que testou' }}
@@ -343,7 +343,7 @@ function contactUrl(prospect) {
                     >
                         Abrir agenda
                     </button>
-                    <button v-if="prospect.demo?.is_demo" type="button" @click="renew(prospect)" class="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-500 hover:text-teal-600 hover:bg-teal-50">
+                    <button v-if="prospect.demo?.is_demo" type="button" @click="renew(prospect)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
                         Mais {{ demoDays }} dias
                     </button>
                     <button
@@ -356,7 +356,7 @@ function contactUrl(prospect) {
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
                         </svg>
-                        Virou cliente
+                        Tornar cliente
                     </button>
                     <div class="flex items-center gap-1 ml-auto">
                         <button type="button" @click="open('prospect', prospect)" class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50" aria-label="Editar">

@@ -175,7 +175,7 @@ class ProspectController extends Controller
 
         return redirect()
             ->route('admin.tenants.edit', $tenant)
-            ->with('success', 'Virou cliente! Agora crie o acesso do dono e confira os dados.');
+            ->with('success', 'Pronto, agora é cliente! Crie o acesso do dono e confira os dados.');
     }
 
     protected function find(int $id): Prospect

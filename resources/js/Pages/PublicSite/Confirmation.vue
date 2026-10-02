@@ -145,7 +145,7 @@ const longDate = computed(() => {
             <button
                 type="button"
                 @click="forgetDevice"
-                class="text-xs font-semibold text-zinc-600 underline underline-offset-2 shrink-0"
+                class="px-3 py-1.5 rounded-full bg-white text-xs font-semibold text-zinc-600 shrink-0 active:opacity-70"
                 data-forget-device
             >
                 Não lembrar

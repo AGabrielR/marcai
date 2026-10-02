@@ -232,7 +232,7 @@ const props = defineProps({
     plans: { type: Array, default: () => [] },
 })
 
-const annual = ref(false)
+const annual = ref(true)
 
 const planIncludes = [
     'Página de agendamento ou de pedidos com o seu nome, logo e cores',
