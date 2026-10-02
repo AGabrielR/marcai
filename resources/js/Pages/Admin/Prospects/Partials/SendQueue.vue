@@ -181,7 +181,7 @@ function skip() {
                     v-if="current.whatsapp"
                     type="button"
                     @click="noWhatsApp"
-                    class="px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-500 hover:text-red-500 hover:bg-red-50"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
                     data-no-whatsapp
                 >
                     Este número não tem WhatsApp
@@ -190,7 +190,7 @@ function skip() {
                     v-if="total > 1"
                     type="button"
                     @click="skip"
-                    class="px-4 py-2.5 rounded-xl text-sm font-semibold text-zinc-500 hover:bg-zinc-100"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
                 >
                     Pular
                 </button>

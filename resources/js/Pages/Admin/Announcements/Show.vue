@@ -28,7 +28,7 @@ defineProps({
                     Pessoas que abriram o comunicado. Os nomes ficam com cada negócio.
                 </p>
                 <p v-if="announcement.mode" class="text-xs text-zinc-500 mt-3">Enviado só para quem vende {{ announcement.mode.toLowerCase() }}.</p>
-                <Link href="/admin/comunicados" class="inline-block text-sm font-semibold text-teal-700 hover:text-teal-800 mt-4">Voltar</Link>
+                <Link href="/admin/comunicados" class="inline-block mt-4 px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">Voltar</Link>
             </section>
         </div>
     </AdminLayout>

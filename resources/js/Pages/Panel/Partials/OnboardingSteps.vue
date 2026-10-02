@@ -42,7 +42,7 @@ function isExternal(href) {
                 <button type="button" @click="open = !open" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200">
                     {{ open ? 'Recolher' : 'Ver passos' }}
                 </button>
-                <button type="button" @click="dismiss" class="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-500 hover:text-zinc-800">
+                <button type="button" @click="dismiss" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
                     Esconder
                 </button>
             </div>

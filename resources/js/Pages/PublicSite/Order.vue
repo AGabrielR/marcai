@@ -629,7 +629,7 @@ function submit() {
                     </div>
 
                     <div v-if="hasCoupons" data-coupon>
-                        <button v-if="!couponOpen" type="button" @click="couponOpen = true" class="text-sm font-semibold brand-text">
+                        <button v-if="!couponOpen" type="button" @click="couponOpen = true" class="px-4 py-2 rounded-2xl bg-zinc-100 text-sm font-semibold brand-text active:opacity-70">
                             Tem cupom?
                         </button>
                         <template v-else>

@@ -99,7 +99,7 @@ function forget() {
                 type="button"
                 @click="forget"
                 :disabled="forgetting"
-                class="text-xs font-semibold text-zinc-500 underline underline-offset-2 disabled:opacity-50"
+                class="px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 active:opacity-70 disabled:opacity-50"
                 data-forget-device
             >
                 Não é você?

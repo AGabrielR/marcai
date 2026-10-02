@@ -87,7 +87,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm f
             <div v-for="key in ['first', 'switch', 'tested', 'follow_up']" :key="key">
                 <div class="flex flex-wrap items-center gap-2 mb-1">
                     <label class="text-sm font-semibold text-zinc-700">{{ titles[key] }}</label>
-                    <button type="button" @click="restore(key)" class="ml-auto text-xs font-semibold text-zinc-500 hover:text-teal-600">Voltar ao padrão</button>
+                    <button type="button" @click="restore(key)" class="ml-auto px-2.5 py-1 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">Voltar ao padrão</button>
                 </div>
                 <textarea v-model="form[key]" rows="7" :class="inputClass" />
                 <InputError :message="form.errors[key]" />

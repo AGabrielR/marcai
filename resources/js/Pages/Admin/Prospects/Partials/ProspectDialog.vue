@@ -1,4 +1,5 @@
 <script setup>
+import FilePicker from '@/Components/FilePicker.vue'
 import { computed, ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
 import Dialog from './Dialog.vue'
@@ -180,7 +181,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 </label>
                 <div v-if="form.create_demo">
                     <label class="block text-xs font-semibold text-zinc-600 mb-1">Logo (opcional — a foto de perfil do Instagram serve)</label>
-                    <input type="file" accept="image/jpeg,image/png,image/webp" @change="form.logo = $event.target.files?.[0] || null" class="text-sm text-zinc-600" />
+                    <FilePicker @picked="form.logo = $event" />
                     <InputError :message="form.errors.logo || form.errors.demo" />
                 </div>
             </div>
@@ -192,7 +193,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 <button type="button" @click="logoInput?.click()" :disabled="logoForm.processing" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 disabled:opacity-60">
                     {{ prospect.demo.logo_url ? 'Trocar logo' : 'Enviar logo' }}
                 </button>
-                <button v-if="prospect.demo.logo_url" type="button" @click="removeLogo" class="px-3 py-2 rounded-xl text-xs font-semibold text-zinc-500 hover:text-red-500 hover:bg-red-50">Tirar</button>
+                <button v-if="prospect.demo.logo_url" type="button" @click="removeLogo" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50">Tirar logo</button>
                 <InputError class="basis-full" :message="logoForm.errors.logo" />
             </div>
 

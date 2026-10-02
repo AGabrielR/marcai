@@ -35,7 +35,7 @@ defineProps({
                         :color="reader.read_at ? 'green' : 'zinc'"
                     />
                 </div>
-                <Link href="/painel/comunicados" class="inline-block text-sm font-semibold brand-text mt-2">Voltar</Link>
+                <Link href="/painel/comunicados" class="inline-block mt-2 px-4 py-2 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Voltar</Link>
             </section>
         </div>
     </PanelLayout>

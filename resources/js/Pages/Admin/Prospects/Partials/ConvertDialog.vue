@@ -32,7 +32,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 </script>
 
 <template>
-    <Dialog title="Virou cliente" :subtitle="prospect.name" @close="$emit('close')">
+    <Dialog title="Tornar cliente" :subtitle="prospect.name" @close="$emit('close')">
         <form @submit.prevent="submit" class="space-y-4">
             <p class="text-sm text-zinc-600">
                 <template v-if="prospect.demo">A página de demonstração vira a página de verdade, no mesmo endereço, e deixa de vencer.</template>

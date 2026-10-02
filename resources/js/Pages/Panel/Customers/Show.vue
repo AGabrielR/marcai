@@ -135,7 +135,7 @@ function destroy() {
                 <section v-if="clubs !== null && (clubs.length || clubPlans.length)" class="surface p-5 sm:p-6" data-customer-club>
                     <div class="flex items-center justify-between gap-3 mb-3">
                         <h2 class="text-sm font-bold text-zinc-800">Clube</h2>
-                        <Link href="/painel/clube?aba=membros" class="text-xs font-semibold brand-text">Ver todos</Link>
+                        <Link href="/painel/clube?aba=membros" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">Ver todos</Link>
                     </div>
 
                     <div v-for="membership in clubs" :key="membership.id" class="surface-quiet px-4 py-3 mb-2.5">

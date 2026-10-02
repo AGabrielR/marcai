@@ -270,7 +270,7 @@ function charged(charge) {
                                 <p class="text-sm font-semibold text-zinc-800 break-words">{{ selectedCustomer.name }}</p>
                                 <p class="text-xs text-zinc-500">{{ selectedCustomer.phone }}</p>
                             </div>
-                            <button type="button" @click="memberForm.customer_id = null" class="text-xs font-semibold brand-text shrink-0">Trocar</button>
+                            <button type="button" @click="memberForm.customer_id = null" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 shrink-0">Trocar</button>
                         </div>
                         <template v-else>
                             <TextInput v-model="customerSearch" placeholder="Busque pelo nome ou telefone" />
@@ -364,16 +364,16 @@ function charged(charge) {
                                 <p class="text-zinc-500 break-words">{{ itemsLabel(order) }}</p>
                                 <div class="flex flex-wrap items-center gap-3 mt-1">
                                     <span v-if="!order.active" class="text-xs font-semibold text-amber-600">Pausado</span>
-                                    <Link :href="`/painel/clube/pedidos-fixos/${order.id}/editar`" class="text-xs font-semibold brand-text">Editar</Link>
-                                    <button type="button" @click="toggleStanding(order)" class="text-xs font-semibold text-zinc-500 hover:text-zinc-800">
+                                    <Link :href="`/painel/clube/pedidos-fixos/${order.id}/editar`" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">Editar</Link>
+                                    <button type="button" @click="toggleStanding(order)" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 text-xs font-semibold">
                                         {{ order.active ? 'Pausar' : 'Retomar' }}
                                     </button>
-                                    <button type="button" @click="removeStanding(order)" class="text-xs font-semibold text-zinc-500 hover:text-red-600">Remover</button>
+                                    <button type="button" @click="removeStanding(order)" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50">Remover</button>
                                 </div>
                             </div>
                             <Link
                                 :href="`/painel/clube/membros/${member.id}/pedidos-fixos/novo`"
-                                class="inline-flex items-center gap-1 text-xs font-semibold brand-text"
+                                class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
                                 data-standing-new
                             >
                                 + Pedido fixo
@@ -524,7 +524,7 @@ function charged(charge) {
                                 {{ charge.plan }} · {{ charge.period }} · pago em {{ charge.paid_at }}<template v-if="charge.payment_method"> ({{ charge.payment_method.label }})</template>
                             </p>
                         </div>
-                        <button type="button" @click="undo(charge)" class="self-start sm:self-auto text-xs font-semibold text-zinc-500 hover:text-red-600 transition-colors shrink-0">
+                        <button type="button" @click="undo(charge)" class="self-start sm:self-auto px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 transition-colors shrink-0">
                             Desfazer
                         </button>
                     </div>

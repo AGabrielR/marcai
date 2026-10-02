@@ -49,7 +49,7 @@ function logout() {
                 <button
                     type="button"
                     @click="logout"
-                    class="block w-full px-5 py-3 rounded-2xl text-zinc-500 hover:text-zinc-300 text-sm font-semibold transition-colors"
+                    class="block w-full px-5 py-3 rounded-2xl border border-white/15 text-zinc-300 hover:text-white hover:bg-white/5 text-sm font-semibold transition-colors"
                 >
                     Sair desta conta e entrar com outra
                 </button>

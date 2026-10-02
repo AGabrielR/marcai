@@ -661,7 +661,7 @@ não lidos dele. Reajustar um plano **não** pode mexer no que já foi combinado
 o **valor por mês**: no anual, `price` = preço do plano × 10 ÷ 12 (`monthlyFromPlan()`, R$ 59 vira R$ 49,17). Por isso
 receita mensal, comissão, desconto de indicação e relatórios **não mudaram uma linha**: todos já somavam `price` por mês.
 A cobrança de verdade é `Subscription::chargeAmount()` — no anual, `price × 12` **arredondado para reais inteiros**
-(R$ 590, não R$ 590,04). O ciclo entra no cadastro do cliente, no "Virou cliente" da Prospecção e no Financeiro; para o
+(R$ 590, não R$ 590,04). O ciclo entra no cadastro do cliente, no "Tornar cliente" da Prospecção e no Financeiro; para o
 vendedor, trocar o ciclo depois da venda vira pedido de aprovação como o plano e o preço (`subscription_cycle` no
 `WATCHED`). A migration 000060 baixou o Essencial de R$ 89 para R$ 59; assinatura existente mantém o preço combinado.
 
@@ -1650,7 +1650,7 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   (`queue`) junta a primeira mensagem de quem tem página e as retomadas do dia (`FOLLOW_UP_AFTER_DAYS` = 3 e 5 dias,
   depois sai da fila). `POST …/enviada` grava o envio e ignora um segundo clique no mesmo minuto. A tela avisa a partir de
   `DAILY_SEND_TIP` envios no dia: muita mensagem igual para quem não tem o número salvo faz o WhatsApp bloquear o número.
-- **Virou cliente** (`convert()`) transforma a própria página em cliente (`is_demo` falso, sem prazo), cria a assinatura
+- **Tornar cliente** (`convert()`) transforma a própria página em cliente (`is_demo` falso, sem prazo), cria a assinatura
   com o parceiro do vendedor (o `partner_id` enviado por vendedor é ignorado) e leva para a edição do cliente, onde se
   cria o acesso do dono. A partir daí o aviso de cliente novo sai no Telegram normalmente.
 - **Abriu a página:** o `PublicLayout` faz `POST /demonstracao/visita` (só em página de demonstração, sem login, fora de
@@ -1678,7 +1678,7 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
 - **Abrir agenda:** `POST /admin/prospeccao/{id}/agenda` devolve o mesmo link assinado de 60 s do suporte
   (`panel.impersonate`), agora também para o **vendedor dono do contato** (`canEnterDemo()`; o administrador continua
   entrando em qualquer cliente). A página de demonstração ganha um dono provisório na primeira entrada
-  (`ensureDemoOwner()`, sem e-mail nem telefone, senha aleatória); o "Virou cliente" e a edição do cliente trocam esse
+  (`ensureDemoOwner()`, sem e-mail nem telefone, senha aleatória); o "Tornar cliente" e a edição do cliente trocam esse
   dono pelo de verdade (`syncOwner()` atualiza o primeiro dono). Sair do painel de uma demonstração volta para a Prospecção.
 - **A lista se atualiza sozinha** a cada 60 s e ao voltar para a aba (`router.reload` de `prospects`, `queue` e `metrics`),
   só com a aba visível e sem janela aberta. A fila de envio mantém o contato da vez e o texto que a pessoa estava
@@ -1931,7 +1931,7 @@ Configurações → Horários, sem deploy.
 
 `/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e
 `config('app.contact_phone')`. **Os planos aparecem na landing** (`#planos`, desde 01/10/2026; antes a regra era
-nunca mostrar preço), com "o primeiro mês é grátis". Eles **vêm do Financeiro** (`HomeController` manda os `Plan::active()`), nunca de número digitado
+nunca mostrar preço), com "o primeiro mês é grátis" e o **Anual** já selecionado. Eles **vêm do Financeiro** (`HomeController` manda os `Plan::active()`), nunca de número digitado
 no `Welcome.vue`: mudou o preço no Financeiro, a landing muda junto. O cartão mostra pessoas, unidades e a `description`
 do plano, e o botão abre o WhatsApp com o plano e o ciclo escolhidos. "Em todos os planos" só lista o que o Essencial
 já tem — Relatórios, acesso por pessoa e comunicados são argumento do Profissional na apresentação de planos.
@@ -2132,6 +2132,14 @@ Outras regras das telas públicas:
   define qual agenda será consultada.
 - O header tem um acesso discreto ao login (`Entrar`, ou `Meu painel` se já estiver logado). É o
   único ponto de entrada do dono do negócio a partir do endereço público.
+
+### Botão tem cara de botão
+
+Toda ação clicável tem fundo ou borda: texto solto (só cor, sublinhado ou `hover:bg-*`) parece rótulo e ninguém clica.
+O secundário é `bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50`; o destrutivo secundário acrescenta
+`hover:text-red-600 hover:border-red-200 hover:bg-red-50`. Nas telas públicas, sem borda: `bg-zinc-100` em pílula.
+Link de navegação dentro de texto ("Saiba mais") continua link. Campo de arquivo nunca é o `<input type="file">` cru
+(o "Escolher arquivo" do navegador): use `FilePicker.vue` (botão + nome do arquivo) ou um `<label>` com estilo de botão.
 
 ### Seletor de Cor
 
