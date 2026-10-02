@@ -1,12 +1,16 @@
 <script setup>
 import { computed, ref } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import { installPrompt, isIos, isStandalone, promptInstall } from '@/pwa'
+import IosInstallGuide from '@/Components/IosInstallGuide.vue'
 
 defineProps({
     variant: { type: String, default: 'panel' },
 })
 
 const showHelp = ref(false)
+const page = usePage()
+const appName = computed(() => page.props.tenant?.name || 'Marcaí')
 
 const visible = computed(() => !isStandalone.value && (installPrompt.value || isIos.value))
 
@@ -46,30 +50,17 @@ async function click() {
         <div v-if="showHelp" class="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-5 sm:pb-0">
             <div class="absolute inset-0 bg-black/50" @click="showHelp = false" />
 
-            <div class="relative surface w-full max-w-sm p-6">
-                <h2 class="text-base font-bold text-zinc-900 mb-1">Instalar na tela de início</h2>
-                <p class="text-sm text-zinc-500 mb-5">
-                    No iPhone e no iPad a instalação é feita pelo próprio Safari, em dois toques.
+            <div class="relative surface w-full max-w-sm p-5 sm:p-6 max-h-[92vh] overflow-y-auto" data-install-help>
+                <h2 class="text-base font-bold text-zinc-900">Instalar no iPhone</h2>
+                <p class="text-sm text-zinc-500 mt-1 mb-4">
+                    Fica um ícone na tela de início, abre em tela cheia e recebe os avisos no celular.
                 </p>
 
-                <ol class="space-y-3 text-sm text-zinc-700">
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg brand-soft text-xs font-bold flex items-center justify-center shrink-0">1</span>
-                        Toque no botão de compartilhar, na barra do Safari.
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg brand-soft text-xs font-bold flex items-center justify-center shrink-0">2</span>
-                        Escolha <strong>Adicionar à Tela de Início</strong>.
-                    </li>
-                    <li class="flex gap-3">
-                        <span class="w-6 h-6 rounded-lg brand-soft text-xs font-bold flex items-center justify-center shrink-0">3</span>
-                        Confirme em <strong>Adicionar</strong>. Pronto, o ícone fica no seu celular.
-                    </li>
-                </ol>
+                <IosInstallGuide :name="appName" />
 
                 <button
                     type="button"
-                    class="mt-6 w-full px-4 py-2.5 rounded-xl brand-solid text-sm font-semibold transition-colors"
+                    class="mt-5 w-full px-4 py-2.5 rounded-xl brand-solid text-sm font-semibold transition-colors"
                     @click="showHelp = false"
                 >
                     Entendi

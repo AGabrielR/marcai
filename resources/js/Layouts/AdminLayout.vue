@@ -1,5 +1,6 @@
 <script setup>
 import ThemeToggle from '@/Components/ThemeToggle.vue'
+import InstallAppButton from '@/Components/InstallAppButton.vue'
 import OnlineIndicator from '@/Components/OnlineIndicator.vue'
 import SellerInbox from '@/Components/SellerInbox.vue'
 import AnnouncementModal from '@/Components/AnnouncementModal.vue'
@@ -152,6 +153,7 @@ watch(currentPath, () => {
             <div class="px-4 pb-4 pt-3">
                 <div class="sm:hidden flex items-center gap-1 -ml-2 mb-2">
                     <ThemeToggle variant="dock" />
+                    <InstallAppButton variant="dock" />
                 </div>
                 <p class="text-sm font-semibold text-white break-words">{{ user?.name }}</p>
                 <p class="text-xs text-zinc-400 mb-3 break-all">{{ user?.email }}</p>
@@ -179,6 +181,7 @@ watch(currentPath, () => {
                 <div class="flex items-center gap-1 shrink-0">
                     <OnlineIndicator v-if="$page.props.onlineNow" />
                     <SellerInbox v-if="$page.props.inbox" />
+                    <InstallAppButton class="hidden sm:inline-flex" />
                     <ThemeToggle class="hidden sm:flex" />
                 </div>
                 <div
