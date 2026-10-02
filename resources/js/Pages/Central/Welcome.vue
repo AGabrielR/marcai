@@ -179,6 +179,10 @@ function pickStep(index) {
 onMounted(() => {
     document.documentElement.classList.add('reveal-ready')
 
+    if (window.location.hash === '#planos') {
+        setTimeout(() => document.getElementById('planos')?.scrollIntoView(), 250)
+    }
+
     if (!('IntersectionObserver' in window)) {
         document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'))
         return
@@ -770,7 +774,7 @@ const modes = [
             </div>
         </section>
 
-        <section v-if="plans.length" id="planos" class="max-w-6xl mx-auto px-5 pb-16" data-reveal data-plans>
+        <section v-if="plans.length" id="planos" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-24" data-reveal data-plans>
             <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
                 <div class="flex-1 min-w-0">
                     <h2 class="text-2xl sm:text-3xl font-bold text-white">Planos</h2>

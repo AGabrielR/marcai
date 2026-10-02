@@ -242,7 +242,7 @@ TXT;
         $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('queue.0.kind', 'follow_up')
-                ->where('queue.0.message', fn ($text) => str_contains($text, 'no ar até 19/10')));
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'no ar até 19/10') && str_contains($text, '/?origem=prospeccao#planos')));
 
         $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
         $this->assertSame('2026-10-13', $prospect->fresh()->next_follow_up_on->toDateString());
@@ -514,7 +514,8 @@ TXT;
         $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('queue.0.kind', 'tested')
-                ->where('queue.0.message', fn ($text) => str_contains($text, 'Vi que você testou a página de Testou Mesmo: Barba para '.\Carbon\Carbon::parse($date)->format('d/m/Y').' às 10:00')));
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'Vi que você testou a página de Testou Mesmo: Barba para '.\Carbon\Carbon::parse($date)->format('d/m/Y').' às 10:00')
+                    && str_contains($text, 'Os planos e valores estão aqui: '.ProspectService::plansUrl())));
 
         $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
         $this->assertSame(ProspectStatus::Testou, $prospect->fresh()->status);

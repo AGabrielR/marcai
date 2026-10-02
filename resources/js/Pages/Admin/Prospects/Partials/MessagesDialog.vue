@@ -33,6 +33,7 @@ const sample = computed(() => ({
     '{sistema}': 'o Trinks',
     '{teste}': 'Corte masculino para 03/10/2026 às 10:00',
     '{validade}': '15/10',
+    '{planos}': 'https://marcaionline.com.br/?origem=prospeccao#planos',
 }))
 
 const labels = {
@@ -48,6 +49,7 @@ const labels = {
     '{sistema}': 'o sistema que ele usa hoje',
     '{teste}': 'o que ele marcou ou pediu na página',
     '{validade}': 'até quando a página fica no ar',
+    '{planos}': 'link dos planos e valores no site',
 }
 
 const titles = {
