@@ -94,6 +94,9 @@ Route::post('/funil', [FunnelController::class, 'store'])
     ->name('funnel.store');
 
 Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
+Route::get('/app-icon-maskable-{size}.png', [AppManifestController::class, 'maskable'])
+    ->whereNumber('size')
+    ->name('app-icon.maskable');
 Route::get('/app-icon-{size}.png', [AppManifestController::class, 'icon'])
     ->whereNumber('size')
     ->name('app-icon');
