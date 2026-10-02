@@ -86,6 +86,7 @@ class TenantController extends Controller
             'referral_rules' => [
                 'percent_each' => \App\Services\ReferralService::PERCENT_EACH,
                 'max_percent' => \App\Services\ReferralService::MAX_PERCENT,
+                'caps' => Plan::active()->ordered()->get()->map(fn (Plan $plan) => ['name' => $plan->name, 'max' => (int) $plan->referral_max_percent])->values(),
             ],
         ];
     }
@@ -169,7 +170,7 @@ class TenantController extends Controller
 
         $this->tenants->update($tenant, collect($data)->except([
             'owner_name', 'owner_email', 'owner_phone', 'owner_password',
-            'plan_id', 'partner_id', 'subscription_status', 'subscription_price', 'subscription_cycle',
+            'plan_id', 'partner_id', 'subscription_status', 'subscription_price', 'subscription_cycle', 'subscription_trial_ends_on',
             'subscription_commission', 'started_on',
         ])->all());
         $this->tenants->syncOwner($tenant, $data);
@@ -233,6 +234,7 @@ class TenantController extends Controller
             'cycle' => ($subscription->cycle ?? \App\Enums\BillingCycle::Mensal)->value,
             'commission' => (float) $subscription->commission,
             'started_on' => $subscription->started_on?->toDateString(),
+            'trial_ends_on' => $subscription->trial_ends_on?->toDateString(),
             'counted_partner_id' => ! $tenant->is_demo && $subscription->status->billable() ? $subscription->partner_id : null,
         ];
     }
@@ -263,6 +265,7 @@ class TenantController extends Controller
             'status' => $data['subscription_status'] ?? SubscriptionStatus::Teste->value,
             'price' => $data['subscription_price'] ?? null,
             'cycle' => $data['subscription_cycle'] ?? null,
+            'trial_ends_on' => $data['subscription_trial_ends_on'] ?? null,
             'commission' => $data['subscription_commission'] ?? null,
             'started_on' => $data['started_on'] ?? now()->toDateString(),
         ];

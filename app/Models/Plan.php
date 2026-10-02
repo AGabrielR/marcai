@@ -12,7 +12,7 @@ class Plan extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'name', 'slug', 'description', 'price', 'commission',
+        'name', 'slug', 'description', 'price', 'commission', 'referral_max_percent',
         'max_professionals', 'max_locations', 'active', 'sort_order',
         'pix_monthly_code', 'pix_monthly_qr', 'pix_annual_code', 'pix_annual_qr',
     ];

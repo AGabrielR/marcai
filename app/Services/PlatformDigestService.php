@@ -63,7 +63,7 @@ class PlatformDigestService
         $lines = [
             'Marcaí · resumo de '.$day->format('d/m'),
             '',
-            "Negócios: {$live} no ar, {$billing['active']} pagando, {$billing['trial']} em teste."
+            "Negócios: {$live} no ar, {$billing['active']} pagando, {$billing['trial']} no mês grátis."
                 .($newTenants->isNotEmpty() ? ' Novos: '.$newTenants->implode(', ').'.' : ''),
             "Agendamentos e pedidos: {$created} ".($created === 1 ? 'criado' : 'criados')
                 ." no dia; na agenda do dia, {$concluded} ".($concluded === 1 ? 'concluído' : 'concluídos')
@@ -89,6 +89,7 @@ class PlatformDigestService
             ...$this->demoTestedAlerts(),
             ...$this->demoViewedAlerts(),
             ...$this->payoutAlerts(),
+            ...$this->chargeAlerts(),
         ];
 
         if (! TelegramNotice::query()->exists()) {
@@ -102,6 +103,7 @@ class PlatformDigestService
         $known = TelegramNotice::query()->whereIn('key', array_keys($candidates))->pluck('key')->all();
         $messages = $lockouts;
         $opened = [];
+        $overdue = [];
 
         foreach ($candidates as $key => $message) {
             if (in_array($key, $known, true)) {
@@ -109,6 +111,12 @@ class PlatformDigestService
             }
 
             TelegramNotice::query()->create(['key' => $key]);
+
+            if (is_array($message) && isset($message['overdue'])) {
+                $overdue[] = $message['overdue'];
+
+                continue;
+            }
 
             if (is_array($message)) {
                 $opened[$message['owner']][] = $message['name'];
@@ -126,7 +134,33 @@ class PlatformDigestService
                 : 'Abriram a página de demonstração'.$whose.': '.$this->listNames($names).'. Bom momento para chamar no WhatsApp.';
         }
 
+        if ($overdue !== []) {
+            $messages[] = (count($overdue) === 1 ? 'Mensalidade sem pagamento no vencimento: ' : 'Mensalidades sem pagamento no vencimento: ')
+                .implode('; ', $overdue)
+                .'. Pague para usar: se não pagou, bloqueie em Clientes (desativar). Se já pagou, marque em Financeiro → Assinaturas.';
+        }
+
         return $messages;
+    }
+
+    protected function chargeAlerts(): array
+    {
+        $service = app(SubscriptionChargeService::class);
+        $service->generateCurrent();
+        $alerts = [];
+
+        if ($opening = $service->monthOpening()) {
+            $alerts[$opening['key']] = $opening['message'];
+        }
+
+        foreach ($service->overdue() as $charge) {
+            $alerts['charge-due:'.$charge->id] = [
+                'overdue' => $charge->tenant?->name.', '.mb_strtolower($service->label($charge)).', '.$service->money((float) $charge->amount)
+                    .', venc. '.BrazilianDate::date($charge->due_on),
+            ];
+        }
+
+        return $alerts;
     }
 
     protected function lockoutAlerts(): array

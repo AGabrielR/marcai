@@ -24,7 +24,7 @@ class PlanCrudTest extends TenantTestCase
             ->post('http://localhost/admin/financeiro/planos', [
                 'name' => 'Essencial',
                 'price' => 99.9,
-                'commission' => 19.9,
+                'referral_max_percent' => 20,
                 'max_professionals' => 5,
                 'max_locations' => 2,
                 'active' => true,
@@ -35,6 +35,8 @@ class PlanCrudTest extends TenantTestCase
 
         $this->assertSame(5, $plan->max_professionals);
         $this->assertSame(2, $plan->max_locations);
+        $this->assertSame(20, $plan->referral_max_percent);
+        $this->assertSame(0.0, (float) $plan->commission);
     }
 
     public function test_admin_edits_a_plan_and_its_limits(): void
@@ -48,7 +50,7 @@ class PlanCrudTest extends TenantTestCase
             ->put("http://localhost/admin/financeiro/planos/{$plan->id}", [
                 'name' => 'Essencial Plus',
                 'price' => 129.9,
-                'commission' => 25,
+                'referral_max_percent' => 30,
                 'max_professionals' => 10,
                 'max_locations' => null,
                 'active' => true,
@@ -58,6 +60,7 @@ class PlanCrudTest extends TenantTestCase
         $plan->refresh();
 
         $this->assertSame('Essencial Plus', $plan->name);
+        $this->assertSame(30, $plan->referral_max_percent);
         $this->assertSame(10, $plan->max_professionals);
         $this->assertNull($plan->max_locations);
     }
@@ -82,7 +85,7 @@ class PlanCrudTest extends TenantTestCase
             ->post('http://localhost/admin/financeiro/planos', [
                 'name' => 'Sem limite',
                 'price' => 199,
-                'commission' => 40,
+                'referral_max_percent' => 50,
                 'active' => true,
             ])
             ->assertRedirect();
@@ -99,7 +102,7 @@ class PlanCrudTest extends TenantTestCase
             ->post('http://localhost/admin/financeiro/planos', [
                 'name' => 'Invalido',
                 'price' => 10,
-                'commission' => 1,
+                'referral_max_percent' => 20,
                 'max_professionals' => 0,
                 'active' => true,
             ])

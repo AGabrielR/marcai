@@ -22,9 +22,16 @@ class ReferralService
             ->count();
     }
 
+    public function maxPercentFor(Tenant $tenant): int
+    {
+        $cap = $tenant->subscription?->plan?->referral_max_percent;
+
+        return (int) ($cap ?? self::MAX_PERCENT);
+    }
+
     public function discountPercent(Tenant $tenant): int
     {
-        return (int) min(self::MAX_PERCENT, $this->activeReferrals($tenant) * self::PERCENT_EACH);
+        return (int) min($this->maxPercentFor($tenant), $this->activeReferrals($tenant) * self::PERCENT_EACH);
     }
 
     public function discountFor(Tenant $tenant): float
@@ -53,9 +60,10 @@ class ReferralService
     {
         $referrals = $this->activeReferrals($tenant);
         $percent = $this->discountPercent($tenant);
-        $missing = $percent >= self::MAX_PERCENT
+        $max = $this->maxPercentFor($tenant);
+        $missing = $percent >= $max
             ? 0
-            : (int) ceil((self::MAX_PERCENT - $percent) / self::PERCENT_EACH);
+            : (int) ceil(($max - $percent) / self::PERCENT_EACH);
 
         return [
             'referrals' => $referrals,
@@ -64,7 +72,7 @@ class ReferralService
             'price_after' => $this->priceAfterDiscount($tenant),
             'missing_to_max' => $missing,
             'percent_each' => self::PERCENT_EACH,
-            'max_percent' => self::MAX_PERCENT,
+            'max_percent' => $max,
         ];
     }
 

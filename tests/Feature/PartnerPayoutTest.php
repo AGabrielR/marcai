@@ -71,8 +71,17 @@ class PartnerPayoutTest extends TenantTestCase
         $this->assertSame(11.8 + 118.0, (float) $september->amount);
         $this->assertCount(2, $september->details);
 
+        $this->assertSame([], $service->generate(CarbonImmutable::parse('2026-10-01'))->all());
+
+        $charges = app(\App\Services\SubscriptionChargeService::class);
+        $admin = $this->admin;
+        $charges->generate(CarbonImmutable::parse('2026-10-01'))
+            ->filter(fn ($charge) => in_array($charge->tenant->slug, ['mensal', 'futuro'], true))
+            ->each(fn ($charge) => $charges->markPaid($charge, $admin));
+
         $october = $service->generate(CarbonImmutable::parse('2026-10-01'))->first();
         $this->assertSame(round(59 * 0.2 * 2, 2), (float) $october->amount);
+        $this->assertCount(2, $october->details);
     }
 
     public function test_a_paid_payout_is_frozen_and_only_the_admin_marks_it(): void
@@ -169,7 +178,8 @@ class PartnerPayoutTest extends TenantTestCase
     {
         Storage::fake('public');
         Storage::fake('local');
-        $subscription = $this->client('cobrado', BillingCycle::Anual, '2026-09-03');
+        $this->travelTo(CarbonImmutable::parse('2026-10-05 09:00:00'));
+        $subscription = $this->client('cobrado', BillingCycle::Anual, '2026-10-03');
         $owner = $this->makeOwner($subscription->tenant, ['phone' => '(67) 99888-7766']);
         User::factory()->staffOf($subscription->tenant)->create();
         $otherTenant = $this->makeTenant(['slug' => 'outro-negocio']);
@@ -192,6 +202,9 @@ class PartnerPayoutTest extends TenantTestCase
         $this->assertSame('00020126ANUALCOPIAECOLA', $announcement->copy_text);
         $this->assertTrue($announcement->highlight);
         $this->assertStringContainsString('Valor: R$ 590,00', $announcement->body);
+        $this->assertStringContainsString('Vencimento: 10/10/2026', $announcement->body);
+        $this->assertSame('Anuidade 2026/2027 do Marcaí', $announcement->title);
+        $this->assertNotNull($subscription->charges()->first()->charged_at);
         $this->assertCount(1, $announcement->attachments);
         Storage::disk('local')->assertExists($announcement->attachments->first()->path);
 

@@ -42,6 +42,11 @@ class Subscription extends Model
         return $this->belongsTo(Partner::class)->withTrashed();
     }
 
+    public function charges(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(SubscriptionCharge::class);
+    }
+
     public function chargeAmount(): float
     {
         return ($this->cycle ?? \App\Enums\BillingCycle::Mensal)->charge((float) $this->price);

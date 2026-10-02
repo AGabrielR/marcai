@@ -28,7 +28,12 @@ const subscription = computed(() => props.tenant.subscription)
 const annual = computed(() => subscription.value?.cycle_value === 2)
 const plan = computed(() => props.plans.find((item) => item.id === subscription.value?.plan_id) || null)
 const pix = computed(() => plan.value?.pix?.[annual.value ? 'annual' : 'monthly'] || null)
-const amount = computed(() => subscription.value?.charge ?? 0)
+const pending = computed(() => {
+    const charge = subscription.value?.billing?.charge
+
+    return charge && !charge.paid ? charge : null
+})
+const amount = computed(() => pending.value?.amount ?? subscription.value?.charge ?? 0)
 const tableAmount = computed(() => (plan.value ? (annual.value ? plan.value.annual_total : plan.value.price) : null))
 const differs = computed(() => tableAmount.value !== null && Math.abs(tableAmount.value - amount.value) >= 0.01)
 const myName = computed(() => (page.props.auth?.user?.name || '').split(' ')[0])
@@ -38,7 +43,7 @@ const message = computed(() => {
     const lines = [
         `${greeting} Aqui é ${myName.value}, do Marcaí.`,
         '',
-        `Segue o Pix da sua assinatura (${subscription.value?.plan || 'plano'}, ${annual.value ? 'anual' : 'mensal'}): ${money(amount.value)}.`,
+        `Segue o Pix da sua assinatura (${subscription.value?.plan || 'plano'}, ${annual.value ? 'anual' : 'mensal'}): ${money(amount.value)}${pending.value ? `, vencimento ${pending.value.due_on}` : ''}.`,
     ]
 
     if (pix.value?.code) {
@@ -70,6 +75,14 @@ async function copyCode() {
 <template>
     <Dialog :title="`Cobrar ${tenant.name}`" :subtitle="`${subscription?.plan || 'Sem plano'} · ${annual ? 'anual' : 'mensal'} · ${money(amount)}`" @close="$emit('close')">
         <div class="space-y-4" data-charge>
+            <p v-if="pending" class="text-sm text-zinc-600">
+                {{ pending.label }}, vencimento {{ pending.due_on }}.
+                <template v-if="pending.charged_at"> Cobrança já enviada em {{ pending.charged_at.slice(0, 10) }}.</template>
+            </p>
+            <p v-else-if="subscription?.billing?.free_until" class="rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
+                Este cliente está no mês grátis até {{ subscription.billing.free_until }}. A primeira mensalidade aparece no mês em que ela vence.
+            </p>
+
             <p v-if="!pix?.code && !pix?.qr_url" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 Este plano ainda não tem Pix de cobrança {{ annual ? 'anual' : 'mensal' }}. Cadastre em Planos → Pix de cobrança.
             </p>
