@@ -56,13 +56,13 @@ class ServiceService
         unset($data['image'], $data['remove_image']);
 
         if ($removeImage && $service->image_path) {
-            Storage::disk('public')->delete($service->image_path);
+            $this->deleteImage($service->image_path);
             $data['image_path'] = null;
         }
 
         if ($image) {
             if ($service->image_path) {
-                Storage::disk('public')->delete($service->image_path);
+                $this->deleteImage($service->image_path);
             }
 
             $data['image_path'] = $image->store('services', 'public');
@@ -79,11 +79,18 @@ class ServiceService
         $tenant = $service->tenant;
 
         if ($service->image_path) {
-            Storage::disk('public')->delete($service->image_path);
+            $this->deleteImage($service->image_path);
         }
 
         $service->delete();
         $this->availability->bumpVersion($tenant);
+    }
+
+    protected function deleteImage(string $path): void
+    {
+        if (! \App\Support\DemoTemplates::isShared($path)) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     public function toggleActive(Service $service): Service

@@ -165,6 +165,27 @@ TXT;
         $this->assertSame([4, 4, 5, 3, 3, 1], $services->pluck('slots')->all());
     }
 
+    public function test_every_demo_item_has_a_shared_photo_that_the_owner_can_replace_without_deleting_it(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        foreach (\App\Support\DemoTemplates::all() as $key => $template) {
+            foreach ($template['items'] as $item) {
+                $this->assertFileExists(resource_path('demo-photos/'.($item[4] ?? 'faltando').'.jpg'), "{$key}: {$item[0]}");
+            }
+        }
+
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Doce Mel', 'phone' => '67999990001', 'niche' => 'confeitaria', 'status' => ProspectStatus::Novo]);
+        $demo = $this->service()->createDemo($prospect);
+        $service = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->orderBy('sort_order')->firstOrFail();
+
+        $this->assertSame('demo-photos/confeitaria-bolo-pote.jpg', $service->image_path);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($service->image_path);
+
+        app(\App\Services\ServiceService::class)->delete($service);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists('demo-photos/confeitaria-bolo-pote.jpg');
+    }
+
     public function test_each_seller_sees_only_their_own_list_and_the_admin_sees_everyone(): void
     {
         $camila = $this->seller();
