@@ -29,10 +29,48 @@ const props = defineProps({
     sellers: { type: Object, default: () => ({}) },
     centralUrl: { type: String, default: '' },
     payouts: { type: Array, default: () => [] },
+    commissionRange: { type: String, default: '' },
+    referralEach: { type: Number, default: 10 },
 })
 
 const pixPlan = ref(null)
 const chargeTenant = ref(null)
+
+function chargeStatus(charge) {
+    if (charge.paid) {
+        return `paga em ${charge.paid_at.slice(0, 10)}`
+    }
+
+    if (charge.overdue) {
+        return `venceu em ${charge.due_on}, sem pagamento`
+    }
+
+    if (charge.due_today) {
+        return 'vence hoje'
+    }
+
+    return `vence ${charge.due_on}${charge.charged_at ? ', cobrança enviada' : ''}`
+}
+
+function chargeTone(charge) {
+    if (charge.paid) {
+        return 'text-green-600'
+    }
+
+    return charge.overdue || charge.due_today ? 'text-red-600' : 'text-zinc-600'
+}
+
+function markChargePaid(charge) {
+    router.post(`/admin/financeiro/mensalidades/${charge.id}/pago`, {}, { preserveScroll: true })
+}
+
+function markChargeUnpaid(charge) {
+    if (!confirm('Voltar esta mensalidade para em aberto?')) {
+        return
+    }
+
+    router.delete(`/admin/financeiro/mensalidades/${charge.id}/pago`, { preserveScroll: true })
+}
 
 function approveChange(id) {
     router.post(`/admin/financeiro/alteracoes/${id}/aprovar`, {}, { preserveScroll: true })
@@ -61,7 +99,7 @@ const tabs = [
 
 
 const planForm = useForm({
-    name: '', description: '', price: null, commission: null,
+    name: '', description: '', price: null, referral_max_percent: 50,
     max_professionals: null, max_locations: null, active: true, sort_order: 0,
 })
 
@@ -73,7 +111,7 @@ function editPlan(plan) {
     planForm.name = plan.name
     planForm.description = plan.description || ''
     planForm.price = plan.price
-    planForm.commission = plan.commission
+    planForm.referral_max_percent = plan.referral_max_percent
     planForm.max_professionals = plan.max_professionals
     planForm.max_locations = plan.max_locations
     planForm.active = plan.active
@@ -255,7 +293,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 <MetricCard label="Receita recorrente (MRR)" :value="money(summary.mrr)" tone="green" :hint="`${summary.active} assinatura(s) ativa(s)`" />
                 <MetricCard label="Projeção anual" :value="money(summary.arr)" />
                 <MetricCard label="Ticket médio" :value="money(summary.average_ticket)" />
-                <MetricCard label="Em teste" :value="summary.trial" hint="Ainda sem cobrança" />
+                <MetricCard label="Mês grátis" :value="summary.trial" hint="Ainda sem cobrança" />
             </div>
 
             <div class="surface p-5 sm:p-6">
@@ -335,6 +373,33 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <span v-if="tenant.subscription?.started_on"> · desde {{ tenant.subscription.started_on }}</span>
                             <span v-if="tenant.subscription?.annual"> · anual, {{ money(tenant.subscription.charge) }} por ano</span>
                         </p>
+                        <div v-if="tenant.subscription?.billing" class="flex items-center gap-x-3 gap-y-1 flex-wrap mt-1" data-charge-state>
+                            <template v-if="tenant.subscription.billing.charge">
+                                <p class="text-xs font-semibold break-words" :class="chargeTone(tenant.subscription.billing.charge)">
+                                    {{ tenant.subscription.billing.charge.label }} · {{ money(tenant.subscription.billing.charge.amount) }} · {{ chargeStatus(tenant.subscription.billing.charge) }}
+                                </p>
+                                <button
+                                    v-if="!tenant.subscription.billing.charge.paid"
+                                    type="button"
+                                    @click="markChargePaid(tenant.subscription.billing.charge)"
+                                    class="text-xs font-semibold text-teal-700 hover:underline"
+                                    data-charge-paid
+                                >
+                                    Marcar como paga
+                                </button>
+                                <button
+                                    v-else
+                                    type="button"
+                                    @click="markChargeUnpaid(tenant.subscription.billing.charge)"
+                                    class="text-xs font-semibold text-zinc-500 hover:underline"
+                                >
+                                    Desfazer
+                                </button>
+                            </template>
+                            <p v-if="tenant.subscription.billing.free_until" class="text-xs font-semibold text-blue-600">
+                                Grátis até {{ tenant.subscription.billing.free_until }}
+                            </p>
+                        </div>
                     </div>
 
                     <div v-if="tenant.subscription" class="hidden sm:flex gap-5 text-right shrink-0">
@@ -398,9 +463,10 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </div>
 
                     <div>
-                        <InputLabel value="Comissão do parceiro" required />
-                        <MoneyInput v-model="planForm.commission" placeholder="19,90" />
-                        <InputError :message="planForm.errors.commission" />
+                        <InputLabel value="Desconto máximo por indicação" required />
+                        <NumberInput v-model="planForm.referral_max_percent" placeholder="20" suffix="%" :max-digits="3" />
+                        <p class="text-xs text-zinc-500 mt-1.5">Cada indicação ativa dá {{ referralEach }}% de desconto a quem indicou, até este teto. A comissão do vendedor não é do plano: vem da faixa da carteira dele.</p>
+                        <InputError :message="planForm.errors.referral_max_percent" />
                     </div>
 
                     <div>
@@ -479,12 +545,12 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
                     <div class="mt-4 pt-4 border-t border-zinc-100 grid grid-cols-2 gap-3">
                         <div>
-                            <p class="text-sm font-bold text-amber-600">{{ money(plan.commission) }}</p>
-                            <p class="text-[11px] text-zinc-400">comissão</p>
+                            <p class="text-sm font-bold text-amber-600">{{ commissionRange }}</p>
+                            <p class="text-[11px] text-zinc-400">comissão, pela faixa do vendedor</p>
                         </div>
                         <div>
-                            <p class="text-sm font-bold text-green-600">{{ money(plan.net) }}</p>
-                            <p class="text-[11px] text-zinc-400">fica com você</p>
+                            <p class="text-sm font-bold text-zinc-700">até {{ plan.referral_max_percent }}%</p>
+                            <p class="text-[11px] text-zinc-400">desconto por indicação</p>
                         </div>
                     </div>
 

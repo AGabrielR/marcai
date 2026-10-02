@@ -7,6 +7,7 @@ use App\Enums\SubscriptionStatus;
 use App\Models\Partner;
 use App\Models\PartnerPayout;
 use App\Models\Subscription;
+use App\Models\SubscriptionCharge;
 use App\Models\User;
 use App\Support\BrazilianDate;
 use Carbon\CarbonImmutable;
@@ -52,6 +53,10 @@ class PayoutService
 
     public function lines(Partner $partner, CarbonImmutable $month): array
     {
+        if ($month->format('Y-m') >= SubscriptionChargeService::SINCE) {
+            return $this->paidLines($partner, $month);
+        }
+
         $start = $month->startOfMonth();
         $end = $month->endOfMonth();
 
@@ -85,6 +90,36 @@ class PayoutService
                     'tenant' => $subscription->tenant?->name,
                     'plan' => $subscription->plan?->name,
                     'cycle' => $cycle->label(),
+                    'amount' => $amount,
+                ];
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    protected function paidLines(Partner $partner, CarbonImmutable $month): array
+    {
+        $percent = $this->commissions->percentFor($partner);
+
+        return SubscriptionCharge::query()
+            ->with(['tenant', 'subscription.plan'])
+            ->where('period', $month->format('Y-m'))
+            ->whereNotNull('paid_at')
+            ->whereHas('subscription', fn ($query) => $query->where('partner_id', $partner->id))
+            ->whereHas('tenant', fn ($query) => $query->counted())
+            ->get()
+            ->map(function (SubscriptionCharge $charge) use ($percent) {
+                $amount = round((float) $charge->amount * $percent / 100, 2);
+
+                if ($amount <= 0) {
+                    return null;
+                }
+
+                return [
+                    'tenant' => $charge->tenant?->name,
+                    'plan' => $charge->subscription?->plan?->name,
+                    'cycle' => ($charge->cycle ?? BillingCycle::Mensal)->label(),
                     'amount' => $amount,
                 ];
             })

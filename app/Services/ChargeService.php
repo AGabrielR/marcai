@@ -7,7 +7,6 @@ use App\Enums\BillingCycle;
 use App\Models\Announcement;
 use App\Models\Tenant;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -39,10 +38,23 @@ class ChargeService
             throw ValidationException::withMessages(['charge' => 'Este negócio não tem dono com acesso ativo para receber a cobrança.']);
         }
 
-        $amount = 'R$ '.number_format($subscription->chargeAmount(), 2, ',', '.');
-        $title = $cycle === BillingCycle::Anual
-            ? 'Pagamento da assinatura anual do Marcaí'
-            : 'Pagamento da assinatura do Marcaí · '.PayoutService::periodLabel(CarbonImmutable::now(config('app.timezone'))->format('Y-m'));
+        $charges = app(SubscriptionChargeService::class);
+        $charges->generateCurrent();
+        $charge = $charges->pendingFor($subscription);
+
+        if (! $charge) {
+            $free = $charges->stateFor($subscription)['free_until'];
+
+            throw ValidationException::withMessages([
+                'charge' => $free
+                    ? 'Este cliente está no mês grátis até '.$free.'. A primeira mensalidade aparece no mês em que ela vence.'
+                    : 'Não há mensalidade em aberto para este cliente.',
+            ]);
+        }
+
+        $amount = $charges->money((float) $charge->amount);
+        $title = $charges->label($charge).' do Marcaí';
+        $due = \App\Support\BrazilianDate::date($charge->due_on);
 
         $how = array_filter([
             $pix['code'] ? 'Toque em "Copiar código Pix" e cole no app do seu banco, na opção Pix copia e cola.' : null,
@@ -51,8 +63,10 @@ class ChargeService
 
         $body = "Olá! Segue o Pix da sua assinatura do Marcaí.\n\n"
             .'Plano: '.$plan->name.' ('.mb_strtolower($cycle->label()).")\n"
-            .'Valor: '.$amount."\n\n"
+            .'Valor: '.$amount."\n"
+            .'Vencimento: '.$due."\n\n"
             .implode("\n", $how)."\n\n"
+            ."O pagamento até o vencimento mantém o seu painel e a sua página de agendamento no ar.\n\n"
             .'Qualquer dúvida, é só chamar '.config('app.contact_name').' no WhatsApp: '.config('app.contact_phone').'.';
 
         $attachments = [];
@@ -62,7 +76,7 @@ class ChargeService
             $attachments[] = new UploadedFile($absolute, 'qrcode-pix.'.pathinfo($absolute, PATHINFO_EXTENSION), mime_content_type($absolute) ?: null, null, true);
         }
 
-        return $this->announcements->publish($admin, null, [
+        $announcement = $this->announcements->publish($admin, null, [
             'title' => $title,
             'body' => $body,
             'audience' => AnnouncementAudience::Donos->value,
@@ -72,5 +86,9 @@ class ChargeService
             'copy_label' => 'Copiar código Pix',
             'attachments' => $attachments,
         ]);
+
+        $charges->markCharged($charge);
+
+        return $announcement;
     }
 }

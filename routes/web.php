@@ -134,6 +134,8 @@ Route::middleware(['central', 'auth', 'admin', 'team.device'])->prefix('admin')-
     Route::delete('/financeiro/planos/{plan}', [BillingController::class, 'destroyPlan'])->name('billing.plans.destroy');
     Route::post('/financeiro/planos/{plan}/pix', [BillingController::class, 'updatePlanPix'])->name('billing.plans.pix');
     Route::post('/financeiro/clientes/{tenant}/cobranca', [BillingController::class, 'sendCharge'])->name('billing.charge');
+    Route::post('/financeiro/mensalidades/{charge}/pago', [BillingController::class, 'markChargePaid'])->whereNumber('charge')->name('billing.charges.paid');
+    Route::delete('/financeiro/mensalidades/{charge}/pago', [BillingController::class, 'markChargeUnpaid'])->whereNumber('charge')->name('billing.charges.unpaid');
     Route::post('/financeiro/repasses/{payout}/pago', [BillingController::class, 'markPayoutPaid'])->whereNumber('payout')->name('billing.payouts.paid');
     Route::post('/financeiro/parceiros', [BillingController::class, 'storePartner'])->name('billing.partners.store');
     Route::put('/financeiro/parceiros/{partner}', [BillingController::class, 'updatePartner'])->name('billing.partners.update');

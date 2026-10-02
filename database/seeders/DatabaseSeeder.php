@@ -226,11 +226,11 @@ class DatabaseSeeder extends Seeder
     protected function seedBilling(): void
     {
         $plans = collect([
-            ['name' => 'Essencial', 'price' => 59, 'commission' => 20, 'max_professionals' => 1, 'max_locations' => 1,
+            ['name' => 'Essencial', 'referral_max_percent' => 20, 'price' => 59, 'commission' => 20, 'max_professionals' => 1, 'max_locations' => 1,
              'description' => 'Uma unidade, um profissional, agendamentos ilimitados.'],
-            ['name' => 'Profissional', 'price' => 149, 'commission' => 30, 'max_professionals' => 5, 'max_locations' => 2,
+            ['name' => 'Profissional', 'referral_max_percent' => 30, 'price' => 149, 'commission' => 30, 'max_professionals' => 5, 'max_locations' => 2,
              'description' => 'Até 5 profissionais, 2 unidades, relatórios e avaliações.'],
-            ['name' => 'Negócio', 'price' => 249, 'commission' => 50, 'max_professionals' => null, 'max_locations' => null,
+            ['name' => 'Negócio', 'referral_max_percent' => 50, 'price' => 249, 'commission' => 50, 'max_professionals' => null, 'max_locations' => null,
              'description' => 'Profissionais e unidades ilimitados, suporte prioritário.'],
         ])->map(fn (array $plan, int $index) => Plan::create($plan + [
             'slug' => Str::slug($plan['name']),

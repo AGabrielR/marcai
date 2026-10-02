@@ -81,6 +81,18 @@ class ReferralDiscountTest extends TenantTestCase
         $this->assertSame(44.5, $this->referrals->priceAfterDiscount($host));
     }
 
+    public function test_the_cap_follows_the_plan(): void
+    {
+        $this->plan()->update(['referral_max_percent' => 20]);
+        $host = $this->makeTenant(['slug' => 'anfitriao']);
+        $this->subscribe($host);
+        $this->referTo($host, 4);
+
+        $this->assertSame(20, $this->referrals->discountPercent($host->refresh()));
+        $this->assertSame(0, $this->referrals->summaryFor($host)['missing_to_max']);
+        $this->assertSame(20, $this->referrals->summaryFor($host)['max_percent']);
+    }
+
     public function test_a_cancelled_referral_does_not_count(): void
     {
         $host = $this->makeTenant(['slug' => 'anfitriao']);

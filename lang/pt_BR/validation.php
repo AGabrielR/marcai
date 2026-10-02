@@ -84,6 +84,7 @@ return [
     'custom' => [],
 
     'attributes' => [
+        'subscription_trial_ends_on' => 'fim do mês grátis',
         'name' => 'nome',
         'email' => 'e-mail',
         'password' => 'senha',

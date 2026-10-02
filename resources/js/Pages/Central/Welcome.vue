@@ -774,7 +774,7 @@ const modes = [
             <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
                 <div class="flex-1 min-w-0">
                     <h2 class="text-2xl sm:text-3xl font-bold text-white">Planos</h2>
-                    <p class="text-zinc-400 mt-2">Escolha pelo tamanho do seu negócio. Dá para trocar de plano quando crescer.</p>
+                    <p class="text-zinc-400 mt-2">O primeiro mês é grátis, em qualquer plano. Escolha pelo tamanho do seu negócio e troque quando crescer.</p>
                 </div>
 
                 <div class="flex gap-1 bg-black/30 p-1 rounded-2xl w-fit shrink-0">
@@ -812,7 +812,7 @@ const modes = [
                     </p>
                     <p class="text-sm text-zinc-400 mt-1 min-h-[1.25rem]">
                         <template v-if="annual">{{ formatMoney(plan.annual_total) }} por ano, em vez de {{ formatMoney(plan.price * 12) }}</template>
-                        <template v-else>Cobrado mês a mês</template>
+                        <template v-else>Primeiro mês grátis, depois mês a mês</template>
                     </p>
                     <p v-if="plan.description" class="text-sm text-zinc-300 mt-4 break-words">{{ plan.description }}</p>
 

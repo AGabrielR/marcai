@@ -12,7 +12,7 @@ enum SubscriptionStatus: int
     public function label(): string
     {
         return match ($this) {
-            self::Teste => 'Em teste',
+            self::Teste => 'Mês grátis',
             self::Ativa => 'Ativa',
             self::Inadimplente => 'Inadimplente',
             self::Cancelada => 'Cancelada',

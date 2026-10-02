@@ -373,6 +373,15 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                         <InputError :message="form.errors.started_on" />
                     </div>
 
+                    <div v-if="Number(form.subscription_status) === 1 || form.subscription_trial_ends_on" data-free-month>
+                        <InputLabel value="Grátis até" />
+                        <TextInput v-model="form.subscription_trial_ends_on" type="date" :disabled="isSeller && isEdit" />
+                        <p class="text-xs text-zinc-500 mt-1.5">
+                            {{ form.subscription_trial_ends_on ? '' : 'Em branco: um mês depois do início (primeiro mês grátis). ' }}A mensalidade vence todo dia 10; a primeira vence no dia 10 seguinte ao fim do mês grátis.
+                        </p>
+                        <InputError :message="form.errors.subscription_trial_ends_on" />
+                    </div>
+
                     <div class="sm:col-span-2 surface-sunken border-0 px-4 py-3.5" data-commission-preview>
                         <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                             {{ isSeller ? 'Sua comissão' : 'Comissão do vendedor' }}
@@ -492,7 +501,8 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     </select>
                     <p class="text-xs text-zinc-500 mt-2">
                         Quem indicou ganha {{ billing.referral_rules?.percent_each || 10 }}% de desconto por
-                        indicação ativa, até {{ billing.referral_rules?.max_percent || 50 }}%.
+                        indicação ativa, até o teto do plano dele<template v-if="billing.referral_rules?.caps?.length">:
+                        {{ billing.referral_rules.caps.map((cap) => `${cap.name} ${cap.max}%`).join(', ') }}</template>.
                     </p>
                     <InputError :message="form.errors.referred_by_id" />
                 </div>

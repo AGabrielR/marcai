@@ -18,6 +18,7 @@ class BillingService
     public function __construct(
         protected CommissionService $commissions,
         protected ReferralService $referrals,
+        protected SubscriptionChargeService $charges,
     ) {}
 
     public function getAll(): Collection
@@ -58,7 +59,21 @@ class BillingService
         $data['cycle'] = $cycle->value;
         $data['price'] = $data['price'] ?? ($plan ? $cycle->monthlyFromPlan((float) $plan->price) : null) ?? $current?->price ?? 0;
         $data['commission'] = $data['commission'] ?? $plan?->commission ?? $current?->commission ?? 0;
-        $data['started_on'] = $data['started_on'] ?? $current?->started_on ?? now()->toDateString();
+        $data['started_on'] = $data['started_on'] ?? $current?->started_on?->toDateString() ?? now()->toDateString();
+
+        if (array_key_exists('trial_ends_on', $data) && empty($data['trial_ends_on'])) {
+            unset($data['trial_ends_on']);
+        }
+
+        $raw = $data['status'] ?? null;
+        $status = ($raw instanceof SubscriptionStatus ? $raw : SubscriptionStatus::tryFrom((int) $raw)) ?? $current?->status ?? SubscriptionStatus::Teste;
+        $trial = $data['trial_ends_on'] ?? $current?->trial_ends_on?->toDateString();
+
+        if (! $trial && $status === SubscriptionStatus::Teste) {
+            $trial = \Carbon\CarbonImmutable::parse($data['started_on'])->addMonthNoOverflow()->toDateString();
+        }
+
+        $data['trial_ends_on'] = $trial;
 
         return $data;
     }
@@ -153,6 +168,7 @@ class BillingService
                             'color' => $subscription->status->color(),
                         ],
                         'started_on' => BrazilianDate::date($subscription->started_on),
+                        'billing' => $this->charges->stateFor($subscription),
                     ] : null,
                 ];
             })

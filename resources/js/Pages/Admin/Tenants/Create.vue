@@ -42,6 +42,7 @@ const form = useForm({
     subscription_price: null,
     subscription_cycle: 1,
     started_on: new Date().toISOString().slice(0, 10),
+    subscription_trial_ends_on: '',
 })
 
 function submit() {

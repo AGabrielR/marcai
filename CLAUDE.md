@@ -667,11 +667,25 @@ vendedor, trocar o ciclo depois da venda vira pedido de aprovação como o plano
 
 ### Repasse aos vendedores e Pix de cobrança
 
+**Mensalidades: pague para usar** (`SubscriptionChargeService`, `subscription_charges`, uma linha por assinatura e
+período `Y-m`, `unique(subscription_id, period)`). A mensalidade de cada mês vence no **dia 10** (`DUE_DAY`); o anual é uma
+cobrança só, no primeiro mês cobrado e a cada 12 meses. O **mês grátis** é `subscriptions.trial_ends_on` (status `Teste`,
+rotulado "Mês grátis"; `BillingService::fill()` põe início + 1 mês quando vem em branco): o primeiro mês cobrado é aquele
+cujo dia 10 já está depois do fim do grátis. Sem mês grátis, o mês de entrada é cobrado, vencendo no dia 10 ou no próprio
+dia da entrada, se for depois. Nada é gerado antes de `SINCE` (2026-10). `generate()` é idempotente como o dos repasses
+(o que está pago congela; em aberto recalcula valor com o desconto de indicação; quem deixou de dever perde a linha em
+aberto, menos assinatura cancelada, que guarda o histórico). Gera ao abrir o Financeiro, ao Cobrar e a cada rodada dos
+alertas. **Marcar como paga** (Financeiro → Assinaturas, só administrador) passa `Mês grátis`/`Inadimplente` para `Ativa`.
+**O bloqueio é manual**: o sistema não desativa ninguém. O Telegram avisa no dia 1 (a partir das 08:00, `NOTICE_HOUR`) a
+lista do mês para cobrar e, no dia do vencimento a partir das 08:00, cada mensalidade sem pagamento (`charge-due:{id}`,
+uma vez, juntas numa mensagem), fora assinatura cancelada. Cobrar pelo painel usa a mensalidade em aberto mais antiga
+(título, valor e vencimento dela) e grava `charged_at`.
+
 **Repasse** (`PayoutService`, `partner_payouts`, aba **Repasses** do Financeiro): a comissão de cada mês vence no dia 10
-do mês seguinte (`DUE_DAY`). Entra só assinatura **Ativa** (Inadimplente não: "se o cliente me pagar, eu repasso") de
-negócio que conta, com `started_on` até o fim do mês. Mensal: a comissão do mês (`commissionFor()`). **Anual: a comissão do
-ano inteiro, adiantada**, só no mês do aniversário de `started_on` — percentual da faixa × a cobrança anual
-(`BillingCycle::Anual->charge()` do valor com desconto de indicação), não 12 × a comissão mensal arredondada.
+do mês seguinte (`DUE_DAY`). **A partir de `SubscriptionChargeService::SINCE`, só entra mensalidade paga** daquele período
+(`paidLines()`): percentual da faixa × o valor da mensalidade (no anual, a anuidade inteira, adiantada no mês dela). Mês
+grátis e mensalidade não paga não geram comissão. Antes disso valia a regra antiga (assinatura **Ativa** com `started_on`
+até o fim do mês; anual no mês do aniversário de `started_on`).
 `marcai:repasses` (dia 1, 01:00) fecha o mês anterior; a tela e o lembrete chamam o mesmo `generate()`, idempotente:
 recalcula o que está em aberto e **nunca mexe no que já foi pago** (o valor pago fica congelado, com `details` por cliente).
 Valor zerado apaga a linha em aberto. O lembrete sai no Telegram a partir do dia 10 (`payoutAlerts()`, chave
@@ -735,7 +749,11 @@ Quatro regras:
 ### Desconto por indicação
 
 `tenants.referred_by_id` liga quem entrou a quem indicou. `ReferralService` dá **10% por indicação
-ativa, até 50%**. Indicação cancelada ou de demonstração não conta.
+ativa, até o teto do plano de quem indicou** (`plans.referral_max_percent`: Essencial 20%, Profissional 30%, Negócio 50%,
+editável no cadastro do plano; sem plano, `MAX_PERCENT`). Indicação cancelada ou de demonstração não conta.
+
+O cadastro de plano **não tem mais comissão**: `plans.commission` fica na tabela com zero, como histórico, e o cartão do
+plano mostra a faixa de comissão dos vendedores (20% a 35%) e o teto de indicação.
 
 O `summary()` do Financeiro passou a separar `mrr_gross`, `referral_discounts` e `mrr` líquido —
 sem isso o desconto sumia dentro do MRR e o programa parecia de graça.
@@ -1913,7 +1931,7 @@ Configurações → Horários, sem deploy.
 
 `/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e
 `config('app.contact_phone')`. **Os planos aparecem na landing** (`#planos`, desde 01/10/2026; antes a regra era
-nunca mostrar preço). Eles **vêm do Financeiro** (`HomeController` manda os `Plan::active()`), nunca de número digitado
+nunca mostrar preço), com "o primeiro mês é grátis". Eles **vêm do Financeiro** (`HomeController` manda os `Plan::active()`), nunca de número digitado
 no `Welcome.vue`: mudou o preço no Financeiro, a landing muda junto. O cartão mostra pessoas, unidades e a `description`
 do plano, e o botão abre o WhatsApp com o plano e o ciclo escolhidos. "Em todos os planos" só lista o que o Essencial
 já tem — Relatórios, acesso por pessoa e comunicados são argumento do Profissional na apresentação de planos.

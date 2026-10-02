@@ -31,6 +31,8 @@ class BillingController extends Controller
 
     public function index(): Response
     {
+        app(\App\Services\SubscriptionChargeService::class)->generateCurrent();
+
         return Inertia::render('Admin/Billing', [
             'pendingChanges' => $this->changes->pending()
                 ->map(fn ($item) => $this->changes->describe($item))
@@ -39,6 +41,8 @@ class BillingController extends Controller
             'payouts' => app(\App\Services\PayoutService::class)->forAdmin(),
             'tenants' => $this->billing->byTenant(),
             'centralUrl' => rtrim(config('app.url'), '/'),
+            'commissionRange' => $this->commissionRange(),
+            'referralEach' => \App\Services\ReferralService::PERCENT_EACH,
             'partners' => $this->billing->byPartner(),
             'sellers' => \App\Models\Partner::with('seller')->get()->mapWithKeys(fn ($p) => [$p->id => $p->seller ? ['name' => $p->seller->name, 'email' => $p->seller->email, 'phone' => \App\Support\Phone::format($p->seller->phone), 'active' => $p->seller->active] : null]),
             'plans' => Plan::ordered()->get()->map(fn (Plan $plan) => [
@@ -46,8 +50,7 @@ class BillingController extends Controller
                 'name' => $plan->name,
                 'description' => $plan->description,
                 'price' => (float) $plan->price,
-                'commission' => (float) $plan->commission,
-                'net' => round((float) $plan->price - (float) $plan->commission, 2),
+                'referral_max_percent' => (int) $plan->referral_max_percent,
                 'max_professionals' => $plan->max_professionals,
                 'max_locations' => $plan->max_locations,
                 'sort_order' => $plan->sort_order,
@@ -84,6 +87,19 @@ class BillingController extends Controller
         ]);
     }
 
+    protected function commissionRange(): string
+    {
+        $percents = app(\App\Services\CommissionService::class)->tiers()->pluck('percent')->map(fn ($value) => (float) $value);
+
+        if ($percents->isEmpty()) {
+            return '—';
+        }
+
+        $label = fn (float $value) => rtrim(rtrim(number_format($value, 2, ',', ''), '0'), ',').'%';
+
+        return $percents->min() === $percents->max() ? $label($percents->min()) : $label($percents->min()).' a '.$label($percents->max());
+    }
+
     public function storePlan(StorePlanRequest $request): RedirectResponse
     {
         $data = $request->validated();
@@ -113,6 +129,22 @@ class BillingController extends Controller
         app(\App\Services\ChargeService::class)->send(\Illuminate\Support\Facades\Auth::user(), $tenant);
 
         return back()->with('success', 'Cobrança enviada para o painel de '.$tenant->name.'. Ela abre sozinha no próximo acesso e avisa no celular de quem ligou os avisos.');
+    }
+
+    public function markChargePaid(int $charge): RedirectResponse
+    {
+        $service = app(\App\Services\SubscriptionChargeService::class);
+        $charge = $service->markPaid($service->findOrFail($charge), \Illuminate\Support\Facades\Auth::user());
+
+        return back()->with('success', $service->label($charge).' de '.$charge->tenant?->name.' marcada como paga.');
+    }
+
+    public function markChargeUnpaid(int $charge): RedirectResponse
+    {
+        $service = app(\App\Services\SubscriptionChargeService::class);
+        $charge = $service->markUnpaid($service->findOrFail($charge));
+
+        return back()->with('success', $service->label($charge).' de '.$charge->tenant?->name.' voltou para em aberto.');
     }
 
     public function markPayoutPaid(int $payout): RedirectResponse
