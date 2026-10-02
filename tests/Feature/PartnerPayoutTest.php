@@ -145,7 +145,7 @@ class PartnerPayoutTest extends TenantTestCase
         $this->makeOwner($subscription->tenant, ['phone' => '(67) 99888-7766', 'name' => 'Rosa Lima']);
 
         $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", [
-            'pix_annual_code' => '00020126ANUAL',
+            'pix_annual_code' => $this->pix(590),
             'annual_qr' => UploadedFile::fake()->image('qr.png'),
         ])->assertRedirect();
 
@@ -154,7 +154,7 @@ class PartnerPayoutTest extends TenantTestCase
 
         $this->actingAs($this->admin)->get('http://localhost/admin/financeiro')
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('plans.0.pix.annual.code', '00020126ANUAL')
+                ->where('plans.0.pix.annual.code', $this->pix(590))
                 ->where('plans.0.pix.annual.qr_url', '/storage/'.$this->plan->pix_annual_qr)
                 ->where('plans.0.pix.monthly.code', null)
                 ->where('tenants.0.owner.whatsapp', '5567998887766')
@@ -164,7 +164,7 @@ class PartnerPayoutTest extends TenantTestCase
 
         $old = $this->plan->pix_annual_qr;
         $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", [
-            'pix_annual_code' => '00020126ANUAL',
+            'pix_annual_code' => $this->pix(590),
             'remove_annual_qr' => true,
         ])->assertRedirect();
 
@@ -172,6 +172,39 @@ class PartnerPayoutTest extends TenantTestCase
         $this->assertNull($this->plan->fresh()->pix_annual_qr);
 
         $this->actingAs($this->seller)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", ['pix_annual_code' => 'x'])->assertForbidden();
+    }
+
+    protected function pix(float $amount): string
+    {
+        $field = fn (string $id, string $value) => $id.str_pad((string) strlen($value), 2, '0', STR_PAD_LEFT).$value;
+        $payload = $field('00', '01').$field('26', $field('00', 'br.gov.bcb.pix').$field('01', 'chave-teste'))
+            .$field('52', '0000').$field('53', '986').$field('54', number_format($amount, 2, '.', ''))
+            .$field('58', 'BR').$field('59', 'MARCAI').$field('60', 'COXIM').$field('62', $field('05', '***')).'6304';
+
+        return $payload.\App\Support\PixCode::crc($payload);
+    }
+
+    public function test_a_pix_with_the_wrong_value_or_a_broken_code_is_refused(): void
+    {
+        $url = "http://localhost/admin/financeiro/planos/{$this->plan->id}/pix";
+
+        $this->assertTrue(\App\Support\PixCode::valid($this->pix(59)));
+        $this->assertSame(590.0, \App\Support\PixCode::amount($this->pix(590)));
+
+        $this->actingAs($this->admin)->post($url, ['pix_monthly_code' => $this->pix(590), 'pix_annual_code' => $this->pix(590)])
+            ->assertSessionHasErrors(['pix_monthly_code' => 'Este Pix cobra R$ 590,00, mas o plano mensal custa R$ 59,00. Confira se não colou o código de outro plano.'])
+            ->assertSessionDoesntHaveErrors('pix_annual_code');
+
+        $this->actingAs($this->admin)->post($url, ['pix_monthly_code' => substr($this->pix(59), 0, -6)])
+            ->assertSessionHasErrors('pix_monthly_code');
+
+        $this->actingAs($this->admin)->post($url, ['pix_monthly_code' => $this->pix(59), 'pix_annual_code' => $this->pix(590)])
+            ->assertSessionHasNoErrors();
+
+        $this->actingAs($this->admin)->get('http://localhost/admin/financeiro')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('plans.0.pix.monthly.amount', 59)
+                ->where('plans.0.pix.annual.expected', 590));
     }
 
     public function test_the_charge_reaches_only_the_owners_of_that_business_as_a_comunicado_with_the_pix(): void
@@ -190,7 +223,7 @@ class PartnerPayoutTest extends TenantTestCase
             ->assertSessionHasErrors(['charge' => 'Cadastre antes o Pix anual do plano Essencial (Planos → Pix de cobrança).']);
 
         $this->actingAs($this->admin)->post("http://localhost/admin/financeiro/planos/{$this->plan->id}/pix", [
-            'pix_annual_code' => '00020126ANUALCOPIAECOLA',
+            'pix_annual_code' => $this->pix(590),
             'annual_qr' => UploadedFile::fake()->image('qr.png'),
         ])->assertRedirect();
 
@@ -199,7 +232,7 @@ class PartnerPayoutTest extends TenantTestCase
 
         $announcement = \App\Models\Announcement::latest('id')->firstOrFail();
         $this->assertSame([$owner->id], $announcement->recipients()->pluck('user_id')->all());
-        $this->assertSame('00020126ANUALCOPIAECOLA', $announcement->copy_text);
+        $this->assertSame($this->pix(590), $announcement->copy_text);
         $this->assertTrue($announcement->highlight);
         $this->assertStringContainsString('Valor: R$ 590,00', $announcement->body);
         $this->assertStringContainsString('Vencimento: 10/10/2026', $announcement->body);
@@ -211,7 +244,7 @@ class PartnerPayoutTest extends TenantTestCase
         $this->actingAs($owner)->get($this->tenantUrl($subscription->tenant, '/painel/dashboard'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('inbox.highlight', $announcement->id)
-                ->where('inbox.items.0.copy_text', '00020126ANUALCOPIAECOLA')
+                ->where('inbox.items.0.copy_text', $this->pix(590))
                 ->where('inbox.items.0.copy_label', 'Copiar código Pix'));
         app(\App\Support\TenantContext::class)->set(null);
 

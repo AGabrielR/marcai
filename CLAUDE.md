@@ -696,7 +696,10 @@ Valor zerado apaga a linha em aberto. O lembrete sai no Telegram a partir do dia
 administrador também edita no cadastro do parceiro e copia a chave na aba Repasses.
 
 **Pix de cobrança por plano**: `plans.pix_monthly_code`/`pix_monthly_qr` e `pix_annual_code`/`pix_annual_qr` (imagem em
-`storage/app/public/plans`, trocar ou tirar apaga a anterior — `BillingService::updatePlanPix()`). O administrador gera o Pix
+`storage/app/public/plans`, trocar ou tirar apaga a anterior — `BillingService::updatePlanPix()`). `UpdatePlanPixRequest` lê o
+código (`App\Support\PixCode`: campos EMV, CRC16 e o valor do campo 54) e recusa código quebrado e Pix com valor diferente do
+plano naquele ciclo (`Plan::pixAmountFor()`): já aconteceu de o Pix anual do Essencial (R$ 590) ser colado no mensal de outros
+planos. O cartão do plano mostra "com valor errado" para o que foi salvo antes da trava, e o Cobrar compara com o valor do Pix. O administrador gera o Pix
 no app do banco e anexa no cartão do plano. Em Assinaturas, **Cobrar** mostra o QR e o copia e cola do plano e do ciclo do
 cliente e avisa quando o valor do cliente difere do valor do Pix do plano (preço congelado, desconto). A ação principal é
 **Enviar no painel do cliente** (`ChargeService::send()`): vira um comunicado da plataforma só para os donos daquele negócio

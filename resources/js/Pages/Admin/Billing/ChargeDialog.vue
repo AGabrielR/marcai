@@ -34,7 +34,13 @@ const pending = computed(() => {
     return charge && !charge.paid ? charge : null
 })
 const amount = computed(() => pending.value?.amount ?? subscription.value?.charge ?? 0)
-const tableAmount = computed(() => (plan.value ? (annual.value ? plan.value.annual_total : plan.value.price) : null))
+const tableAmount = computed(() => {
+    if (pix.value?.amount !== null && pix.value?.amount !== undefined) {
+        return pix.value.amount
+    }
+
+    return plan.value ? (annual.value ? plan.value.annual_total : plan.value.price) : null
+})
 const differs = computed(() => tableAmount.value !== null && Math.abs(tableAmount.value - amount.value) >= 0.01)
 const myName = computed(() => (page.props.auth?.user?.name || '').split(' ')[0])
 

@@ -37,7 +37,16 @@ class Plan extends Model
         return [
             'code' => $annual ? $this->pix_annual_code : $this->pix_monthly_code,
             'qr_url' => $qr ? '/storage/'.$qr : null,
+            'amount' => \App\Support\PixCode::amount($annual ? $this->pix_annual_code : $this->pix_monthly_code),
+            'expected' => $this->pixAmountFor($cycle),
         ];
+    }
+
+    public function pixAmountFor(\App\Enums\BillingCycle $cycle): float
+    {
+        return $cycle === \App\Enums\BillingCycle::Anual
+            ? round((float) $this->price * \App\Enums\BillingCycle::ANNUAL_MONTHS_PAID)
+            : round((float) $this->price, 2);
     }
 
     public function scopeActive($query)

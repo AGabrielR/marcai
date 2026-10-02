@@ -36,6 +36,18 @@ const props = defineProps({
 const pixPlan = ref(null)
 const chargeTenant = ref(null)
 
+function pixState(pix) {
+    if (!pix?.code && !pix?.qr_url) {
+        return { label: 'falta', tone: 'text-amber-600' }
+    }
+
+    if (pix.amount !== null && pix.amount !== undefined && Math.abs(pix.amount - pix.expected) >= 0.01) {
+        return { label: `com valor errado (${money(pix.amount)})`, tone: 'text-red-600' }
+    }
+
+    return { label: 'ok', tone: 'text-green-600' }
+}
+
 function chargeStatus(charge) {
     if (charge.paid) {
         return `paga em ${charge.paid_at.slice(0, 10)}`
@@ -566,8 +578,8 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-2">
                         <p class="text-[11px] text-zinc-500 flex-1 min-w-0">
                             Anual: <span class="font-semibold text-zinc-700">{{ money(plan.annual_total) }}</span> ·
-                            Pix: <span class="font-semibold" :class="plan.pix?.monthly?.code || plan.pix?.monthly?.qr_url ? 'text-green-600' : 'text-amber-600'">{{ plan.pix?.monthly?.code || plan.pix?.monthly?.qr_url ? 'mensal ok' : 'mensal falta' }}</span>,
-                            <span class="font-semibold" :class="plan.pix?.annual?.code || plan.pix?.annual?.qr_url ? 'text-green-600' : 'text-amber-600'">{{ plan.pix?.annual?.code || plan.pix?.annual?.qr_url ? 'anual ok' : 'anual falta' }}</span>
+                            Pix: <span class="font-semibold" :class="pixState(plan.pix?.monthly).tone">mensal {{ pixState(plan.pix?.monthly).label }}</span>,
+                            <span class="font-semibold" :class="pixState(plan.pix?.annual).tone">anual {{ pixState(plan.pix?.annual).label }}</span>
                         </p>
                         <button type="button" @click="pixPlan = plan" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50" data-plan-pix>
                             Pix de cobrança
