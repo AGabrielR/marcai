@@ -60,6 +60,32 @@ class ManifestTest extends TenantTestCase
         $this->assertSame(192, imagesy($image));
     }
 
+    public function test_a_square_logo_fills_the_whole_icon_and_the_maskable_one_keeps_a_safe_margin(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $logo = imagecreatetruecolor(300, 300);
+        imagefilledrectangle($logo, 0, 0, 300, 300, imagecolorallocate($logo, 20, 20, 20));
+        imagefilledrectangle($logo, 0, 0, 300, 10, imagecolorallocate($logo, 200, 160, 60));
+        imagefilledrectangle($logo, 120, 120, 180, 180, imagecolorallocate($logo, 200, 160, 60));
+        ob_start();
+        imagepng($logo);
+        \Illuminate\Support\Facades\Storage::disk('public')->put('tenants/logo.png', ob_get_clean());
+        $tenant = $this->makeTenant(['primary_color' => '#FF0066', 'logo_path' => 'tenants/logo.png']);
+
+        $this->get($this->tenantUrl($tenant, '/manifest.webmanifest'))
+            ->assertJsonPath('icons.2.src', '/app-icon-maskable-512.png')
+            ->assertJsonPath('icons.2.purpose', 'maskable');
+
+        $full = imagecreatefromstring($this->get($this->tenantUrl($tenant, '/app-icon-512.png'))->getContent());
+        $top = imagecolorsforindex($full, imagecolorat($full, 256, 5));
+        $this->assertSame([200, 160, 60], [$top['red'], $top['green'], $top['blue']]);
+
+        $maskable = imagecreatefromstring($this->get($this->tenantUrl($tenant, '/app-icon-maskable-512.png'))->getContent());
+        $corner = imagecolorsforindex($maskable, imagecolorat($maskable, 3, 3));
+        $this->assertNotSame([255, 0, 102], [$corner['red'], $corner['green'], $corner['blue']]);
+        $this->assertSame(512, imagesx($maskable));
+    }
+
     public function test_unsupported_icon_size_is_rejected(): void
     {
         $tenant = $this->makeTenant();

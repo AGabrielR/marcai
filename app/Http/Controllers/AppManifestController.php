@@ -12,6 +12,10 @@ class AppManifestController extends Controller
 {
     protected const SIZES = [180, 192, 512];
 
+    protected const VERSION = 2;
+
+    protected const MARK_BACKGROUND = [24, 24, 27];
+
     public function __construct(protected TenantContext $context) {}
 
     public function manifest(): JsonResponse
@@ -40,7 +44,7 @@ class AppManifestController extends Controller
             'icons' => [
                 ['src' => '/app-icon-192.png', 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],
                 ['src' => '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any'],
-                ['src' => '/app-icon-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
+                ['src' => '/app-icon-maskable-512.png', 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'maskable'],
             ],
         ], 200, [
             'Content-Type' => 'application/manifest+json',
@@ -50,13 +54,23 @@ class AppManifestController extends Controller
 
     public function icon(int $size): Response
     {
+        return $this->serve($size, false);
+    }
+
+    public function maskable(int $size): Response
+    {
+        return $this->serve($size, true);
+    }
+
+    protected function serve(int $size, bool $maskable): Response
+    {
         abort_unless(in_array($size, self::SIZES, true), 404);
 
         $tenant = $this->context->current();
-        $cacheKey = $this->cacheKey($tenant, $size);
+        $cacheKey = $this->cacheKey($tenant, $size, $maskable);
 
         if (! Storage::disk('public')->exists($cacheKey)) {
-            Storage::disk('public')->put($cacheKey, $this->render($tenant, $size));
+            Storage::disk('public')->put($cacheKey, $this->render($tenant, $size, $maskable));
         }
 
         return response(Storage::disk('public')->get($cacheKey), 200, [
@@ -65,33 +79,50 @@ class AppManifestController extends Controller
         ]);
     }
 
-    protected function cacheKey(?Tenant $tenant, int $size): string
+    protected function cacheKey(?Tenant $tenant, int $size, bool $maskable = false): string
     {
+        $kind = ($maskable ? 'maskable-' : '').$size.'-v'.self::VERSION;
+
         if (! $tenant) {
-            return "app-icons/central-{$size}.png";
+            return "app-icons/central-{$kind}.png";
         }
 
         $stamp = substr(md5($tenant->logo_path.$tenant->primary_color.$tenant->name), 0, 10);
 
-        return "app-icons/{$tenant->id}-{$stamp}-{$size}.png";
+        return "app-icons/{$tenant->id}-{$stamp}-{$kind}.png";
     }
 
-    protected function render(?Tenant $tenant, int $size): string
+    protected function render(?Tenant $tenant, int $size, bool $maskable = false): string
     {
         $canvas = imagecreatetruecolor($size, $size);
         imagesavealpha($canvas, true);
 
-        [$r, $g, $b] = $this->rgb($tenant?->primary_color ?? '#0D9488');
-        imagefilledrectangle($canvas, 0, 0, $size, $size, imagecolorallocate($canvas, $r, $g, $b));
-
         $source = $this->source($tenant);
+        $logo = $tenant && $tenant->logo_path && $source;
+
+        if (! $tenant) {
+            [$r, $g, $b] = self::MARK_BACKGROUND;
+        } elseif ($logo) {
+            [$r, $g, $b] = $this->edgeColor($source) ?? $this->rgb($tenant->primary_color ?? '#0D9488');
+        } else {
+            [$r, $g, $b] = $this->rgb($tenant->primary_color ?? '#0D9488');
+        }
+
+        imagefilledrectangle($canvas, 0, 0, $size, $size, imagecolorallocate($canvas, $r, $g, $b));
 
         if ($source) {
             if ($tenant && ! $tenant->logo_path) {
                 $this->recolor($source, $this->readableOn($r, $g, $b));
             }
 
-            $this->drawContained($canvas, $source, $size);
+            if (! $tenant) {
+                $this->drawMark($canvas, $source, $size, $maskable);
+            } elseif ($logo && ! $maskable && $this->nearlySquare($source)) {
+                $this->drawCovered($canvas, $source, $size);
+            } else {
+                $this->drawContained($canvas, $source, $size, $maskable ? 0.16 : ($logo ? 0.06 : 0.16));
+            }
+
             imagedestroy($source);
         }
 
@@ -159,9 +190,76 @@ class AppManifestController extends Controller
         }
     }
 
-    protected function drawContained($canvas, $source, int $size): void
+    protected function nearlySquare($source): bool
     {
-        $padding = (int) round($size * 0.16);
+        $ratio = imagesx($source) / max(1, imagesy($source));
+
+        return $ratio >= 0.8 && $ratio <= 1.25;
+    }
+
+    protected function edgeColor($source): ?array
+    {
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $step = max(1, (int) floor(min($width, $height) / 40));
+        $points = [];
+
+        for ($i = 0; $i < $width; $i += $step) {
+            $points[] = [$i, 0];
+            $points[] = [$i, $height - 1];
+        }
+
+        for ($i = 0; $i < $height; $i += $step) {
+            $points[] = [0, $i];
+            $points[] = [$width - 1, $i];
+        }
+
+        $sum = [0, 0, 0];
+        $opaque = 0;
+
+        foreach ($points as [$x, $y]) {
+            $color = imagecolorsforindex($source, imagecolorat($source, $x, $y));
+
+            if ($color['alpha'] > 40) {
+                continue;
+            }
+
+            $sum[0] += $color['red'];
+            $sum[1] += $color['green'];
+            $sum[2] += $color['blue'];
+            $opaque++;
+        }
+
+        if ($opaque < count($points) / 2) {
+            return null;
+        }
+
+        return array_map(fn ($total) => (int) round($total / $opaque), $sum);
+    }
+
+    protected function drawCovered($canvas, $source, int $size): void
+    {
+        $width = imagesx($source);
+        $height = imagesy($source);
+        $side = min($width, $height);
+
+        imagealphablending($canvas, true);
+        imagecopyresampled($canvas, $source, 0, 0, (int) floor(($width - $side) / 2), (int) floor(($height - $side) / 2), $size, $size, $side, $side);
+    }
+
+    protected function drawMark($canvas, $source, int $size, bool $maskable): void
+    {
+        $inner = 480 / 512;
+        $scaled = $maskable ? $size * 0.8 / $inner * 0.9 : $size / $inner;
+        $offset = (int) round(($size - $scaled) / 2);
+
+        imagealphablending($canvas, true);
+        imagecopyresampled($canvas, $source, $offset, $offset, 0, 0, (int) round($scaled), (int) round($scaled), imagesx($source), imagesy($source));
+    }
+
+    protected function drawContained($canvas, $source, int $size, float $margin = 0.16): void
+    {
+        $padding = (int) round($size * $margin);
         $box = $size - ($padding * 2);
 
         $width = imagesx($source);

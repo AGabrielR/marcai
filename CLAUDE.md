@@ -2316,8 +2316,13 @@ Duas regras:
 `AppManifestController` serve `/manifest.webmanifest` **por tenant**: nome, cor, descrição e
 ícones saem do cliente resolvido pelo `TenantContext`. No domínio central, sai a marca do Marcaí.
 
-`/app-icon-{180,192,512}.png` é gerado com GD — o logotipo do cliente centralizado sobre a cor
-primária dele, com 16% de margem (exigência de ícone maskable). O resultado é gravado em
+`/app-icon-{180,192,512}.png` é gerado com GD e **preenche o quadrado inteiro** (o iPhone e o Android arredondam por conta
+própria): logo do cliente quase quadrado (proporção 0,8 a 1,25) cobre tudo, cortado no centro; logo comprido fica com 6% de
+margem sobre a **cor da borda do próprio logo** (`edgeColor()`, média dos pixels opacos da borda; transparente cai na cor
+primária), para não aparecer moldura de outra cor; o Marcaí (domínio central) é o fundo escuro da marca até a borda; sem
+logo, a marca do Marcaí sobre a cor primária. O manifest aponta o `maskable` para `/app-icon-maskable-512.png`, com o
+conteúdo dentro da zona segura (16% de margem) na mesma cor de fundo, porque o Android recorta em círculo. `VERSION` entra
+na chave do cache: mudou o desenho, suba o número. Quem já instalou só vê o ícone novo depois de remover e instalar de novo. O resultado é gravado em
 `storage/app/public/app-icons/`, com o hash de `logo_path + cor + nome` na chave: trocar o logo
 gera um arquivo novo, sem precisar limpar cache.
 
