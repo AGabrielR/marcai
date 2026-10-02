@@ -473,9 +473,12 @@ class ProspectService
             }
         }
 
-        foreach ($template['items'] as $index => [$name, $description, $price, $slots]) {
+        foreach ($template['items'] as $index => $item) {
+            [$name, $description, $price, $slots] = $item;
+
             Service::withoutGlobalScope('tenant')->create([
                 'tenant_id' => $tenant->id,
+                'image_path' => DemoTemplates::photoPath($item[4] ?? null),
                 'name' => $name,
                 'slug' => Str::slug($name),
                 'description' => $description,

@@ -21,11 +21,11 @@ class DemoTemplates
                 'slot_interval' => 30,
                 'hours' => $workweek,
                 'items' => [
-                    ['Corte masculino', 'Máquina e tesoura, com acabamento na navalha.', 40, 1],
-                    ['Barba', 'Toalha quente, navalha e hidratação.', 30, 1],
-                    ['Corte e barba', 'O combo completo.', 65, 2],
-                    ['Pezinho', 'Acabamento entre um corte e outro.', 15, 1],
-                    ['Sobrancelha', 'Limpeza na navalha ou na pinça.', 15, 1],
+                    ['Corte masculino', 'Máquina e tesoura, com acabamento na navalha.', 40, 1, 'barbearia-corte'],
+                    ['Barba', 'Toalha quente, navalha e hidratação.', 30, 1, 'barbearia-barba'],
+                    ['Corte e barba', 'O combo completo.', 65, 2, 'barbearia-corte-barba'],
+                    ['Pezinho', 'Acabamento entre um corte e outro.', 15, 1, 'barbearia-pezinho'],
+                    ['Sobrancelha', 'Limpeza na navalha ou na pinça.', 15, 1, 'barbearia-sobrancelha'],
                 ],
             ],
             'salao' => [
@@ -36,11 +36,11 @@ class DemoTemplates
                 'slot_interval' => 30,
                 'hours' => $workweek,
                 'items' => [
-                    ['Corte feminino', 'Lavagem, corte e finalização.', 80, 2],
-                    ['Escova', 'Modelagem com secador e escova.', 50, 1],
-                    ['Hidratação', 'Tratamento com máscara e finalização.', 70, 2],
-                    ['Coloração', 'Tintura completa.', 150, 4],
-                    ['Progressiva', 'Alisamento com finalização.', 220, 6],
+                    ['Corte feminino', 'Lavagem, corte e finalização.', 80, 2, 'salao-corte'],
+                    ['Escova', 'Modelagem com secador e escova.', 50, 1, 'salao-escova'],
+                    ['Hidratação', 'Tratamento com máscara e finalização.', 70, 2, 'salao-hidratacao'],
+                    ['Coloração', 'Tintura completa.', 150, 4, 'salao-coloracao'],
+                    ['Progressiva', 'Alisamento com finalização.', 220, 6, 'salao-progressiva'],
                 ],
             ],
             'unhas' => [
@@ -51,11 +51,11 @@ class DemoTemplates
                 'slot_interval' => 30,
                 'hours' => $workweek,
                 'items' => [
-                    ['Manicure', 'Cutícula, lixa e esmaltação.', 30, 1],
-                    ['Pedicure', 'Cuidado completo dos pés.', 35, 2],
-                    ['Mão e pé', 'Manicure e pedicure no mesmo horário.', 60, 3],
-                    ['Alongamento em gel', 'Aplicação completa.', 150, 4],
-                    ['Manutenção do gel', 'Até 21 dias da aplicação.', 90, 3],
+                    ['Manicure', 'Cutícula, lixa e esmaltação.', 30, 1, 'unhas-manicure'],
+                    ['Pedicure', 'Cuidado completo dos pés.', 35, 2, 'unhas-pedicure'],
+                    ['Mão e pé', 'Manicure e pedicure no mesmo horário.', 60, 3, 'unhas-mao-pe'],
+                    ['Alongamento em gel', 'Aplicação completa.', 150, 4, 'unhas-gel'],
+                    ['Manutenção do gel', 'Até 21 dias da aplicação.', 90, 3, 'unhas-manutencao'],
                 ],
             ],
             'estetica' => [
@@ -66,11 +66,11 @@ class DemoTemplates
                 'slot_interval' => 30,
                 'hours' => $workweek,
                 'items' => [
-                    ['Design de sobrancelha', 'Com pinça e linha.', 40, 1],
-                    ['Design com henna', 'Design e coloração com henna.', 55, 2],
-                    ['Limpeza de pele', 'Limpeza profunda com extração.', 120, 3],
-                    ['Lash lifting', 'Curvatura e tintura dos cílios.', 110, 3],
-                    ['Depilação de buço', 'Com cera.', 20, 1],
+                    ['Design de sobrancelha', 'Com pinça e linha.', 40, 1, 'estetica-sobrancelha'],
+                    ['Design com henna', 'Design e coloração com henna.', 55, 2, 'estetica-henna'],
+                    ['Limpeza de pele', 'Limpeza profunda com extração.', 120, 3, 'estetica-limpeza'],
+                    ['Lash lifting', 'Curvatura e tintura dos cílios.', 110, 3, 'cilios-lash-lifting'],
+                    ['Depilação de buço', 'Com cera.', 20, 1, 'estetica-buco'],
                 ],
             ],
             'cilios' => [
@@ -81,12 +81,12 @@ class DemoTemplates
                 'slot_interval' => 30,
                 'hours' => $workweek,
                 'items' => [
-                    ['Extensão fio a fio', 'Aplicação completa, efeito natural.', 150, 4],
-                    ['Volume brasileiro', 'Aplicação completa com fios em Y.', 170, 4],
-                    ['Volume russo', 'Aplicação completa com leques feitos à mão.', 200, 5],
-                    ['Manutenção', 'Até 21 dias depois da aplicação.', 100, 3],
-                    ['Lash lifting', 'Curvatura e tintura dos fios naturais.', 120, 3],
-                    ['Remoção', 'Retirada segura da extensão.', 40, 1],
+                    ['Extensão fio a fio', 'Aplicação completa, efeito natural.', 150, 4, 'cilios-fio-a-fio'],
+                    ['Volume brasileiro', 'Aplicação completa com fios em Y.', 170, 4, 'cilios-volume-brasileiro'],
+                    ['Volume russo', 'Aplicação completa com leques feitos à mão.', 200, 5, 'cilios-volume-russo'],
+                    ['Manutenção', 'Até 21 dias depois da aplicação.', 100, 3, 'cilios-manutencao'],
+                    ['Lash lifting', 'Curvatura e tintura dos fios naturais.', 120, 3, 'cilios-lash-lifting'],
+                    ['Remoção', 'Retirada segura da extensão.', 40, 1, 'cilios-remocao'],
                 ],
             ],
             'personal' => [
@@ -97,9 +97,9 @@ class DemoTemplates
                 'slot_interval' => 60,
                 'hours' => [[self::WEEKDAYS, '06:00', '12:00'], [self::WEEKDAYS, '15:00', '21:00'], [[6], '07:00', '11:00']],
                 'items' => [
-                    ['Aula avulsa', 'Treino individual de 1 hora.', 80, 1],
-                    ['Avaliação física', 'Medidas, testes e plano de treino.', 120, 1],
-                    ['Aula em dupla', 'Treino de 1 hora para duas pessoas.', 120, 1],
+                    ['Aula avulsa', 'Treino individual de 1 hora.', 80, 1, 'personal-aula'],
+                    ['Avaliação física', 'Medidas, testes e plano de treino.', 120, 1, 'personal-avaliacao'],
+                    ['Aula em dupla', 'Treino de 1 hora para duas pessoas.', 120, 1, 'personal-dupla'],
                 ],
             ],
             'pet' => [
@@ -110,10 +110,10 @@ class DemoTemplates
                 'slot_interval' => 30,
                 'hours' => [[self::WEEKDAYS, '08:00', '18:00'], [[6], '08:00', '14:00']],
                 'items' => [
-                    ['Banho (porte pequeno)', 'Banho, secagem, unhas e ouvidos.', 50, 2],
-                    ['Banho (porte médio)', 'Banho, secagem, unhas e ouvidos.', 70, 2],
-                    ['Banho e tosa higiênica', 'Banho completo e tosa das áreas íntimas e patas.', 80, 3],
-                    ['Tosa completa', 'Banho e tosa na máquina ou na tesoura.', 110, 4],
+                    ['Banho (porte pequeno)', 'Banho, secagem, unhas e ouvidos.', 50, 2, 'pet-banho-pequeno'],
+                    ['Banho (porte médio)', 'Banho, secagem, unhas e ouvidos.', 70, 2, 'pet-banho-medio'],
+                    ['Banho e tosa higiênica', 'Banho completo e tosa das áreas íntimas e patas.', 80, 3, 'pet-banho-tosa'],
+                    ['Tosa completa', 'Banho e tosa na máquina ou na tesoura.', 110, 4, 'pet-tosa'],
                 ],
             ],
             'confeitaria' => [
@@ -126,11 +126,11 @@ class DemoTemplates
                 'delivery_fee' => 10,
                 'min_notice' => 1440,
                 'items' => [
-                    ['Bolo de pote', 'Recheios variados.', 12, 1],
-                    ['Cento de brigadeiros', 'Brigadeiro tradicional.', 120, 1],
-                    ['Bolo de aniversário (1 kg)', 'Massa e recheio à escolha.', 95, 1],
-                    ['Torta de limão', 'Serve 10 fatias.', 70, 1],
-                    ['Caixa com 6 brownies', 'Brownie de chocolate meio amargo.', 42, 1],
+                    ['Bolo de pote', 'Recheios variados.', 12, 1, 'confeitaria-bolo-pote'],
+                    ['Cento de brigadeiros', 'Brigadeiro tradicional.', 120, 1, 'confeitaria-brigadeiros'],
+                    ['Bolo de aniversário (1 kg)', 'Massa e recheio à escolha.', 95, 1, 'confeitaria-bolo-aniversario'],
+                    ['Torta de limão', 'Serve 10 fatias.', 70, 1, 'confeitaria-torta-limao'],
+                    ['Caixa com 6 brownies', 'Brownie de chocolate meio amargo.', 42, 1, 'confeitaria-brownies'],
                 ],
             ],
             'marmitas' => [
@@ -143,13 +143,35 @@ class DemoTemplates
                 'delivery_fee' => 6,
                 'min_notice' => 120,
                 'items' => [
-                    ['Marmita tradicional', 'Arroz, feijão, carne do dia e salada.', 22, 1],
-                    ['Marmita fit', 'Frango grelhado, arroz integral e legumes.', 26, 1],
-                    ['Cento de salgados fritos', 'Coxinha, kibe e bolinha de queijo.', 85, 1],
-                    ['Kit 5 marmitas congeladas', 'Para a semana inteira.', 105, 1],
+                    ['Marmita tradicional', 'Arroz, feijão, carne do dia e salada.', 22, 1, 'marmitas-tradicional'],
+                    ['Marmita fit', 'Frango grelhado, arroz integral e legumes.', 26, 1, 'marmitas-fit'],
+                    ['Cento de salgados fritos', 'Coxinha, kibe e bolinha de queijo.', 85, 1, 'marmitas-salgados'],
+                    ['Kit 5 marmitas congeladas', 'Para a semana inteira.', 105, 1, 'marmitas-congeladas'],
                 ],
             ],
         ];
+    }
+
+    public const PHOTO_DIRECTORY = 'demo-photos';
+
+    public static function photoPath(?string $photo): ?string
+    {
+        if (! $photo || ! is_file(resource_path(self::PHOTO_DIRECTORY.'/'.$photo.'.jpg'))) {
+            return null;
+        }
+
+        $path = self::PHOTO_DIRECTORY.'/'.$photo.'.jpg';
+
+        if (! \Illuminate\Support\Facades\Storage::disk('public')->exists($path)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->put($path, (string) file_get_contents(resource_path($path)));
+        }
+
+        return $path;
+    }
+
+    public static function isShared(?string $path): bool
+    {
+        return $path !== null && str_starts_with($path, self::PHOTO_DIRECTORY.'/');
     }
 
     public static function keys(): array
