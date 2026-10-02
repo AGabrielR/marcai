@@ -51,9 +51,12 @@ class ProspectService
             .'Se fizer sentido, te mostro em 15 minutos e eu mesmo passo os seus serviços e preços para lá. Pode ser?',
         'tested' => "Oi! Aqui é {meu_nome}, do Marcaí. Vi que você testou a página de {negocio}: {teste}. O que achou?\n\n"
             ."É assim que o seu cliente faria, sozinho, a qualquer hora do dia.\n\n"
-            .'Se quiser, deixo a página com o que você oferece, os seus preços e horários de verdade hoje mesmo, e você usa uns dias com os seus clientes, sem compromisso. Te mostro em 15 minutos?',
+            ."Se quiser, deixo a página com o que você oferece, os seus preços e horários de verdade hoje mesmo, e você usa o primeiro mês grátis com os seus clientes.\n\n"
+            ."Os planos e valores estão aqui: {planos}\n\n"
+            .'Te mostro em 15 minutos?',
         'follow_up' => "Oi! Conseguiu ver a página que montei para {negocio}? {link}\n\n"
-            .'Ela fica no ar até {validade}. Se quiser, coloco o que você oferece e os seus preços de verdade e você testa uns dias, sem compromisso.',
+            ."Ela fica no ar até {validade}. Se quiser, coloco o que você oferece e os seus preços de verdade, e o primeiro mês é grátis.\n\n"
+            .'Os planos e valores, para você ver com calma: {planos}',
     ];
 
     public function __construct(
@@ -652,11 +655,17 @@ class ProspectService
             '{sistema}' => $prospect->current_system ?: 'outro sistema',
             '{teste}' => $this->lastTest($prospect),
             '{validade}' => $demo?->demo_expires_on ? $demo->demo_expires_on->format('d/m') : '',
+            '{planos}' => self::plansUrl(),
         ];
 
         $text = strtr($template, $values);
 
         return trim(preg_replace("/[ \t]+\n/", "\n", preg_replace('/[ \t]{2,}/', ' ', $text)));
+    }
+
+    public static function plansUrl(): string
+    {
+        return rtrim((string) config('app.url'), '/').'/?origem=prospeccao#planos';
     }
 
     public function markTested(Tenant $tenant): ?Prospect

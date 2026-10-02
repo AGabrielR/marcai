@@ -1690,6 +1690,9 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   site) grava `tested_at` e, se o contato estava em Para contatar, Mensagem enviada ou Testou, muda para Testou e põe na
   fila do dia, em primeiro lugar, com a mensagem `tested` (`{teste}` = o último agendamento ou pedido). Enviar tira da fila
   até um novo teste.
+- **Planos e valores na mensagem:** `tested` e `follow_up` levam `{planos}` (`ProspectService::plansUrl()`,
+  `/?origem=prospeccao#planos`): a landing abre já nos planos (o `Welcome.vue` rola até `#planos` depois de montar, porque o
+  conteúdo nasce depois do carregamento) e o funil conta a visita na origem **Prospecção**. A primeira mensagem não leva preço.
 - O Telegram avisa quando alguém **agenda ou pede na página de demonstração** (`demoTestedAlerts()`, uma vez por página),
   e o resumo diário traz quantas mensagens de prospecção saíram e quantos estão em conversa.
 
@@ -1817,7 +1820,7 @@ Quatro regras:
    `discountLoginVisit()`: devolve a visita do dia daquela sessão (o cache guarda a origem dela) e marca a
    sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
-Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`.
+Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`.
 
 ## Monitoramento de erros (interno)
 

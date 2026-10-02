@@ -21,6 +21,7 @@ class FunnelService
         'google' => 'Google',
         'whatsapp' => 'WhatsApp',
         'indicacao' => 'Indicação',
+        'prospeccao' => 'Prospecção',
         'direto' => 'Direto',
         'outros' => 'Outros',
     ];
