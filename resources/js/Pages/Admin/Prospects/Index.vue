@@ -276,14 +276,14 @@ function contactUrl(prospect) {
                         class="font-semibold text-teal-700 underline decoration-dotted text-left"
                         data-demo-views
                     >
-                        abriu {{ prospect.views }} {{ prospect.views === 1 ? 'vez' : 'vezes' }}, a última em {{ prospect.last_viewed_at }}
+                        abriu {{ prospect.views }} {{ prospect.views === 1 ? 'vez' : 'vezes' }}<template v-if="prospect.last_viewed_at">, a última em {{ prospect.last_viewed_at }}</template>
                     </button>
                     <ul v-if="openViews === prospect.id && prospect.opens.length" class="basis-full mt-1 space-y-1" data-demo-opens>
                         <li v-for="open in prospect.opens" :key="open.id" class="rounded-lg bg-white px-3 py-1.5 text-zinc-700 break-words">
                             {{ open.when }} · {{ open.device }}
                         </li>
                     </ul>
-                    <span v-else-if="prospect.status >= 2 && prospect.demo.is_demo" class="text-zinc-400">ainda não abriu</span>
+                    <span v-if="!prospect.views && prospect.status >= 2 && prospect.demo.is_demo" class="text-zinc-400">ainda não abriu</span>
                     <button
                         v-if="prospect.demo.bookings"
                         type="button"
