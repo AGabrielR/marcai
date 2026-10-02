@@ -398,7 +398,8 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                                 sobre {{ money(commissionPreview.paid) }}<template v-if="commissionPreview.discount"> (já com o desconto de indicação)</template>.
                             </p>
                             <p v-else class="text-xs text-zinc-500 mt-1">
-                                Nada enquanto a assinatura estiver {{ (selectedStatus?.label || '').toLowerCase() }}. Quando ficar ativa:
+                                <template v-if="Number(form.subscription_status) === 1">Nada no mês grátis. A partir da primeira mensalidade paga:</template>
+                                <template v-else>Nada enquanto a assinatura estiver {{ (selectedStatus?.label || '').toLowerCase() }}. Quando ficar ativa:</template>
                                 {{ money(commissionPreview.amount) }} por mês ({{ percentLabel(commissionPreview.percent) }}<template v-if="commissionPreview.tier">, faixa {{ commissionPreview.tier }}</template>).
                             </p>
                             <p class="text-xs text-zinc-400 mt-1">
