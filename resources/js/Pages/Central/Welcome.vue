@@ -374,16 +374,27 @@ const modes = [
     <div class="theme-static min-h-screen bg-zinc-950 overflow-x-clip">
         <header class="max-w-6xl mx-auto px-5 py-6 flex items-center gap-3">
             <img src="/brand/marcai-mark.svg" alt="Marcaí" class="w-10 h-10 rounded-xl" />
-            <p class="text-lg font-bold text-white">Marcaí</p>
+            <p class="text-lg font-bold text-white max-[379px]:hidden">Marcaí</p>
 
+            <Link
+                href="/login"
+                class="ml-auto inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-white/20 text-sm font-semibold text-white hover:bg-white/10 transition-colors whitespace-nowrap"
+                data-landing-login
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
+                </svg>
+                Entrar
+            </Link>
             <a
                 :href="whatsappUrl"
                 @click="trackClick('clique_whatsapp')"
                 target="_blank"
                 rel="noopener"
-                class="ml-auto px-4 sm:px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-xl transition-colors"
+                class="px-4 sm:px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
             >
-                Falar com a gente
+                <span class="sm:hidden">WhatsApp</span>
+                <span class="hidden sm:inline">Falar com a gente</span>
             </a>
         </header>
 
@@ -941,7 +952,7 @@ const modes = [
                     <Link href="/termos" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Termos de Uso</Link>
                     <Link href="/privacidade" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Privacidade</Link>
                     <Link href="/login" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">
-                        Área do administrador
+                        Entrar (clientes e vendedores)
                     </Link>
                 </div>
             </div>

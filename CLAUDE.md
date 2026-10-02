@@ -2325,7 +2325,11 @@ O service worker (`public/sw.js`) é deliberadamente burro: cache só de CSS/JS/
 offline. **Nunca coloque resposta de Inertia em cache** — agenda vencida é pior que tela de erro.
 
 `resources/js/pwa.js` guarda o `beforeinstallprompt`; no iOS, que não tem esse evento, o
-`InstallAppButton` abre as instruções do Safari. Registro do worker só acontece em `https:`.
+`InstallAppButton` abre o `IosInstallGuide.vue`: um iPhone desenhado em HTML que passa sozinho pelos passos (a cada 2,8 s,
+parado com `prefers-reduced-motion`), sincronizado com a lista. No Safari do iOS 26 o Compartilhar fica atrás do **•••**, então
+são 5 passos (com o aviso de que em iOS antigo se começa pelo 2); Chrome, Firefox e Edge no iPhone têm o Compartilhar ao lado
+do endereço (4 passos). Texto com `<b>` dentro de item `flex` vira coluna separada: o guia antigo ficava desalinhado por isso.
+O botão aparece também no `AdminLayout`, para o vendedor instalar o painel dele. Registro do worker só acontece em `https:`.
 
 ### Troca de senha
 
