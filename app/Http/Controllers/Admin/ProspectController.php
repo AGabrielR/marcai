@@ -44,6 +44,7 @@ class ProspectController extends Controller
                 ->map($format)
                 ->filter(fn (array $item) => $item['message'] !== null)
                 ->sortBy(fn (array $item) => match (true) {
+                    $item['kind'] === 'requested' => -1,
                     $item['kind'] === 'tested' => 0,
                     $item['kind'] === 'follow_up' && $item['views'] > 0 => 1,
                     $item['kind'] === 'follow_up' => 2,
@@ -61,6 +62,7 @@ class ProspectController extends Controller
                 'follow_up_days' => ProspectService::FOLLOW_UP_AFTER_DAYS,
             ],
             'demoDays' => ProspectService::DEMO_DAYS,
+            'siteLink' => rtrim((string) config('app.url'), '/').'/pagina-gratis'.($user->isAdmin() ? '' : '?vendedor='.$user->id),
             'importResult' => $request->session()->get('prospect_import'),
             'billing' => [
                 'plans' => Plan::active()->ordered()->get()->map(fn (Plan $plan) => [

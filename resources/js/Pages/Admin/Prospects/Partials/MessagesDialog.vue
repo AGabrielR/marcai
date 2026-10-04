@@ -53,6 +53,7 @@ const labels = {
 }
 
 const titles = {
+    requested: 'Para quem pediu a página pelo site (sai sozinha na fila, em primeiro)',
     first: 'Primeira mensagem',
     switch: 'Primeira mensagem para quem já usa outro sistema',
     tested: 'Quando alguém testou a página (sai sozinha na fila)',

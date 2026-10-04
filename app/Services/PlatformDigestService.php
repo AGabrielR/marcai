@@ -88,6 +88,7 @@ class PlatformDigestService
             ...$this->idleAlerts(),
             ...$this->demoTestedAlerts(),
             ...$this->demoViewedAlerts(),
+            ...$this->siteRequestAlerts(),
             ...$this->payoutAlerts(),
             ...$this->chargeAlerts(),
         ];
@@ -202,6 +203,27 @@ class PlatformDigestService
         return $reminder ? [$reminder['key'] => $reminder['message']] : [];
     }
 
+    protected function siteRequestAlerts(): array
+    {
+        $alerts = [];
+
+        \App\Models\Prospect::query()
+            ->with(['user', 'demo'])
+            ->where('source', \App\Enums\ProspectSource::Site->value)
+            ->where('created_at', '>=', now()->subDays(7))
+            ->get()
+            ->each(function ($prospect) use (&$alerts) {
+                $segment = \App\Support\DemoTemplates::get($prospect->niche)['label'];
+                $where = $prospect->city ? ', '.$prospect->city : '';
+                $whose = $prospect->user && ! $prospect->user->isAdmin() ? ' (link de '.$prospect->user->name.')' : '';
+
+                $alerts['site-request:'.$prospect->id] = 'Pedido de página grátis pelo site: '.$prospect->name.' ('.$segment.$where.')'.$whose.'. '
+                    .($prospect->demo_tenant_id ? 'A página já está no ar e o contato está no topo da fila da Prospecção.' : 'A página não foi criada (limite da semana); o contato está na Prospecção.');
+            });
+
+        return $alerts;
+    }
+
     protected function demoViewedAlerts(): array
     {
         $alerts = [];
@@ -209,6 +231,7 @@ class PlatformDigestService
         \App\Models\Prospect::query()
             ->with(['user', 'demo'])
             ->where('demo_first_viewed_at', '>=', now()->subDays(30))
+            ->where('source', '!=', \App\Enums\ProspectSource::Site->value)
             ->get()
             ->filter(fn ($prospect) => $prospect->demo && $prospect->demo->isProspectDemo())
             ->each(function ($prospect) use (&$alerts) {

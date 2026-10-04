@@ -22,6 +22,7 @@ const props = defineProps({
     statuses: { type: Array, default: () => [] },
     messages: { type: Object, required: true },
     demoDays: { type: Number, default: 14 },
+    siteLink: { type: String, default: '' },
     importResult: { type: Object, default: null },
     billing: { type: Object, required: true },
 })
@@ -97,6 +98,20 @@ function close() {
     selected.value = null
 }
 
+const siteLinkCopied = ref(false)
+
+async function copySiteLink() {
+    try {
+        await navigator.clipboard.writeText(props.siteLink)
+        siteLinkCopied.value = true
+        setTimeout(() => {
+            siteLinkCopied.value = false
+        }, 2500)
+    } catch {
+        siteLinkCopied.value = false
+    }
+}
+
 async function copyLink(prospect) {
     try {
         await navigator.clipboard.writeText(prospect.demo.url)
@@ -161,6 +176,9 @@ function contactUrl(prospect) {
 
     <AdminLayout title="Prospecção" subtitle="Lista de quem abordar, página de demonstração e mensagem pronta">
         <template #actions>
+            <button type="button" @click="copySiteLink" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50" data-copy-site-link>
+                {{ siteLinkCopied ? 'Link copiado!' : 'Meu link de página grátis' }}
+            </button>
             <button type="button" @click="open('messages')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
                 Mensagens
             </button>
@@ -250,6 +268,7 @@ function contactUrl(prospect) {
                         <div class="flex flex-wrap items-center gap-2">
                             <p class="font-semibold text-zinc-800 break-words min-w-0">{{ prospect.name }}</p>
                             <StatusBadge :label="prospect.status_label" :color="prospect.status_color" />
+                            <StatusBadge v-if="prospect.from_site" label="Pediu pelo site" color="green" />
                             <StatusBadge v-if="prospect.whatsapp_invalid" label="Sem WhatsApp" color="red" />
                             <StatusBadge v-if="prospect.uses_other_system" :label="prospect.current_system ? `Usa ${prospect.current_system}` : 'Usa outro sistema'" color="blue" />
                         </div>

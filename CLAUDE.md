@@ -1702,6 +1702,23 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
 - O Telegram avisa quando alguém **agenda ou pede na página de demonstração** (`demoTestedAlerts()`, uma vez por página),
   e o resumo diário traz quantas mensagens de prospecção saíram e quantos estão em conversa.
 
+### Página grátis pelo site (`/pagina-gratis`)
+
+O dono do negócio monta a própria página de demonstração, sem prospecção ativa: `FreePageController` (domínio central) →
+`ProspectService::requestFromSite()`. O contato nasce com `prospects.source = ProspectSource::Site`, status Para contatar e
+**`contacted_at` já preenchido** (foi ele que pediu: aberturas e testes contam desde o início), e a fila mostra a mensagem
+`requested` em primeiro lugar (`nextKind()` = `requested`; enviar vira Mensagem enviada como a primeira mensagem). Fica na
+lista do administrador, ou do vendedor quando o link traz `?vendedor={id}` (só vendedor ou administrador ativo; outro id cai no
+administrador). Cada vendedor copia o próprio link em **Meu link de página grátis**, na Prospecção.
+
+Freios: `throttle:free-page` (3 por hora e 6 por dia por IP, erro no campo `name`), campo armadilha `website`, telefone
+obrigatório (`BrazilianPhone`), repetido (mesmo telefone ou @, ou cliente que já usa) não cria nada e responde só "já temos o seu
+contato" — **nunca** devolve o link de uma página existente, senão qualquer um digitando o número de outra pessoa a acharia.
+Páginas pelo site têm cota própria (`SITE_PAGES_PER_WEEK` = 15, dentro das 40 da semana): um robô não consome as páginas dos
+vendedores; esgotada, o contato entra sem página. O funil conta `FunnelEvent::PaginaPedida` (servidor, pela origem enviada no
+formulário) e o Telegram avisa cada pedido (`site-request:{id}`, sem o telefone). A política de privacidade (seções 2 e 3)
+descreve esses dados e a base legal. A landing leva para lá no herói e no fechamento.
+
 Toda página de negócio passou a ter `og:title`, `og:description` e `og:image` (o ícone do app com a marca, `/app-icon-512.png`),
 para o link aparecer com nome e logo na prévia do WhatsApp.
 

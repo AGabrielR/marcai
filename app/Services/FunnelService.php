@@ -162,7 +162,7 @@ class FunnelService
 
         $sources = $rows->groupBy('source')
             ->map(fn ($items, string $source) => ['key' => $source, 'label' => self::SOURCES[$source] ?? $source] + $this->sumByEvent($items))
-            ->sortByDesc(fn (array $item) => [$item['booked'], $item['visits']])
+            ->sortByDesc(fn (array $item) => [$item['pages'] + $item['booked'], $item['visits']])
             ->values()
             ->all();
 
@@ -214,6 +214,7 @@ class FunnelService
             'demo_clicks' => $sum(FunnelEvent::CliqueApresentacao),
             'whatsapp_clicks' => $sum(FunnelEvent::CliqueWhatsapp),
             'booked' => $sum(FunnelEvent::ApresentacaoMarcada),
+            'pages' => $sum(FunnelEvent::PaginaPedida),
         ];
     }
 
