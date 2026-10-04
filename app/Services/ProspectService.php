@@ -28,6 +28,8 @@ class ProspectService
 
     public const NEW_PAGES_PER_WEEK = 40;
 
+    public const SITE_PAGES_PER_WEEK = 15;
+
     public const FOLLOW_UP_AFTER_DAYS = [3, 5];
 
     public const DAILY_SEND_TIP = 25;
@@ -36,11 +38,15 @@ class ProspectService
 
     public const VIEW_WINDOW_MINUTES = 60;
 
-    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{tipo}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}'];
+    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{tipo}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}', '{planos}'];
 
-    public const MESSAGE_KEYS = ['first', 'switch', 'tested', 'follow_up'];
+    public const MESSAGE_KEYS = ['requested', 'first', 'switch', 'tested', 'follow_up'];
 
     public const DEFAULT_MESSAGES = [
+        'requested' => "Oi, {nome}! Aqui é {meu_nome}, do Marcaí. Vi que você montou a página de {negocio} no nosso site: {link}\n\n"
+            ."Os serviços, preços e horários que estão lá são de exemplo. Se quiser, eu deixo com o que você oferece e os seus preços de verdade, e você usa o primeiro mês grátis com os seus clientes.\n\n"
+            ."Os planos e valores estão aqui: {planos}\n\n"
+            .'Te mostro em 15 minutos?',
         'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí, um sistema de {tipo} online para negócios como o seu: {beneficio}, e você recebe o aviso no celular na hora.\n\n"
             ."Para você ver como fica, montei uma página com o nome de {negocio}. É só tocar: {link}\n\n"
             ."Seu cliente não precisa criar conta, senha nem baixar aplicativo. O que aparece ali é exemplo: eu ajusto com o que você oferece e os seus preços.\n\n"
@@ -387,6 +393,51 @@ class ProspectService
         return null;
     }
 
+    public function siteOwner(?int $sellerId = null): ?User
+    {
+        $seller = $sellerId
+            ? User::query()->whereKey($sellerId)->where('active', true)->whereIn('role', [\App\Enums\UserRole::Vendedor->value, \App\Enums\UserRole::Admin->value])->first()
+            : null;
+
+        return $seller ?? User::query()->where('role', \App\Enums\UserRole::Admin->value)->where('active', true)->orderBy('id')->first();
+    }
+
+    public function sitePagesLeftThisWeek(): int
+    {
+        $created = Prospect::query()
+            ->where('source', \App\Enums\ProspectSource::Site->value)
+            ->whereNotNull('demo_tenant_id')
+            ->where('created_at', '>=', now()->subDays(7))
+            ->count();
+
+        return max(0, min(self::SITE_PAGES_PER_WEEK - $created, $this->pagesLeftThisWeek()));
+    }
+
+    public function requestFromSite(array $data, ?int $sellerId = null): array
+    {
+        $owner = $this->siteOwner($sellerId);
+        $data = $this->clean(collect($data)->only(['name', 'contact_name', 'phone', 'instagram', 'city', 'niche'])->all());
+
+        if (! $owner || $this->duplicateReason($owner, $data['phone'] ?? null, $data['instagram'] ?? null)) {
+            return ['status' => 'known', 'url' => null, 'prospect' => null];
+        }
+
+        $prospect = Prospect::create($data + [
+            'user_id' => $owner->id,
+            'status' => ProspectStatus::Novo,
+            'source' => \App\Enums\ProspectSource::Site,
+            'contacted_at' => now(),
+        ]);
+
+        if ($this->sitePagesLeftThisWeek() < 1) {
+            return ['status' => 'queued', 'url' => null, 'prospect' => $prospect];
+        }
+
+        $demo = $this->createDemo($prospect);
+
+        return ['status' => 'created', 'url' => $demo->url, 'prospect' => $prospect->refresh()];
+    }
+
     public function pagesLeftThisWeek(): int
     {
         $created = Tenant::withTrashed()->where('created_at', '>=', now()->subDays(7))->count();
@@ -616,6 +667,7 @@ class ProspectService
     public function nextKind(Prospect $prospect): ?string
     {
         return match (true) {
+            $prospect->status === ProspectStatus::Novo && $prospect->source === \App\Enums\ProspectSource::Site => 'requested',
             $prospect->status === ProspectStatus::Novo => 'first',
             $prospect->status === ProspectStatus::Testou => $prospect->tested_at && (! $prospect->last_contact_at || $prospect->last_contact_at->lessThan($prospect->tested_at)) ? 'tested' : null,
             $prospect->status === ProspectStatus::Contatado && $prospect->follow_ups < count(self::FOLLOW_UP_AFTER_DAYS) => 'follow_up',
@@ -831,10 +883,10 @@ class ProspectService
             return $prospect->refresh();
         }
 
-        if ($kind === 'first') {
+        if ($kind === 'first' || $kind === 'requested') {
             $prospect->update([
                 'status' => ProspectStatus::Contatado,
-                'contacted_at' => now(),
+                'contacted_at' => $prospect->contacted_at ?? now(),
                 'last_contact_at' => now(),
                 'next_follow_up_on' => $today->addDays(self::FOLLOW_UP_AFTER_DAYS[0])->toDateString(),
             ]);
@@ -901,6 +953,7 @@ class ProspectService
             'whatsapp_invalid' => $prospect->whatsapp_invalid,
             'current_system' => $prospect->current_system,
             'status' => $prospect->status->value,
+            'from_site' => $prospect->source === \App\Enums\ProspectSource::Site,
             'status_label' => $prospect->status->label(),
             'status_color' => $prospect->status->color(),
             'follow_ups' => $prospect->follow_ups,

@@ -38,6 +38,14 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 
         RateLimiter::for('funnel', fn (Request $request) => Limit::perMinute(20)->by('funnel:'.$request->session()->getId()));
+        RateLimiter::for('free-page', fn (Request $request) => [
+            Limit::perHour(3)->by('free-page:hour:'.$request->ip())->response(fn () => back()->withErrors([
+                'name' => 'Muitos pedidos seguidos daqui. Tente de novo mais tarde ou fale com a gente no WhatsApp.',
+            ])),
+            Limit::perDay(6)->by('free-page:day:'.$request->ip())->response(fn () => back()->withErrors([
+                'name' => 'Muitos pedidos seguidos daqui. Tente de novo amanhã ou fale com a gente no WhatsApp.',
+            ])),
+        ]);
         RateLimiter::for('presence', fn (Request $request) => Limit::perMinute(30)->by('presence:'.$request->session()->getId()));
 
         RateLimiter::for('public-booking', function (Request $request) {

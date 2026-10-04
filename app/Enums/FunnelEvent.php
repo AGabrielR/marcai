@@ -8,6 +8,7 @@ enum FunnelEvent: int
     case CliqueApresentacao = 2;
     case CliqueWhatsapp = 3;
     case ApresentacaoMarcada = 4;
+    case PaginaPedida = 5;
 
     public function label(): string
     {
@@ -16,6 +17,7 @@ enum FunnelEvent: int
             self::CliqueApresentacao => 'Cliques em apresentação',
             self::CliqueWhatsapp => 'Cliques no WhatsApp',
             self::ApresentacaoMarcada => 'Apresentações marcadas',
+            self::PaginaPedida => 'Páginas grátis pedidas',
         };
     }
 
@@ -26,6 +28,7 @@ enum FunnelEvent: int
             self::CliqueApresentacao => 'clique_apresentacao',
             self::CliqueWhatsapp => 'clique_whatsapp',
             self::ApresentacaoMarcada => 'apresentacao_marcada',
+            self::PaginaPedida => 'pagina_pedida',
         };
     }
 

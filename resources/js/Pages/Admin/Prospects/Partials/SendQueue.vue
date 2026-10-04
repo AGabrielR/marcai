@@ -18,6 +18,7 @@ const copied = ref(false)
 const error = ref('')
 
 const kindLabels = {
+    requested: 'Pediu a página pelo site',
     first: 'Primeira mensagem',
     tested: 'Testou a página',
     follow_up: 'Retomar contato',
@@ -137,7 +138,7 @@ function skip() {
         <div v-if="current">
             <div class="flex flex-wrap items-center gap-2 mb-1">
                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ current.name }}</p>
-                <StatusBadge :label="kindLabels[current.kind]" :color="current.kind === 'follow_up' ? 'amber' : current.kind === 'tested' ? 'green' : 'teal'" />
+                <StatusBadge :label="kindLabels[current.kind]" :color="current.kind === 'follow_up' ? 'amber' : current.kind === 'tested' || current.kind === 'requested' ? 'green' : 'teal'" />
                 <StatusBadge v-if="current.kind === 'first' && current.uses_other_system" label="Já usa outro sistema" color="blue" />
                 <StatusBadge v-if="current.views" :label="`Abriu a página ${current.views}x`" color="green" />
             </div>

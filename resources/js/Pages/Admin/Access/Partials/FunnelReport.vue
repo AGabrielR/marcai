@@ -15,6 +15,7 @@ const stages = computed(() => [
     { key: 'visits', label: 'Visitas na landing', value: props.funnel.totals.visits },
     { key: 'demo_clicks', label: 'Cliques em apresentação', value: props.funnel.totals.demo_clicks, rate: props.funnel.rates.click, rateLabel: 'das visitas' },
     { key: 'booked', label: 'Apresentações marcadas', value: props.funnel.totals.booked, rate: props.funnel.rates.booking, rateLabel: 'dos cliques' },
+    { key: 'pages', label: 'Páginas grátis pedidas', value: props.funnel.totals.pages ?? 0 },
     { key: 'whatsapp_clicks', label: 'Cliques no WhatsApp', value: props.funnel.totals.whatsapp_clicks },
 ])
 
@@ -39,7 +40,7 @@ function pickPeriod(days) {
             <span class="text-xs text-zinc-400">{{ funnel.from_label }} a {{ funnel.to_label }}</span>
         </div>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
             <MetricCard
                 v-for="stage in stages"
                 :key="stage.key"
@@ -63,10 +64,11 @@ function pickPeriod(days) {
             <div v-if="funnel.sources.length" class="space-y-2">
                 <div v-for="source in funnel.sources" :key="source.key" class="surface-row px-4 sm:px-5 py-4" data-funnel-source>
                     <p class="font-semibold text-zinc-800 break-words">{{ source.label }}</p>
-                    <div class="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1 text-sm text-zinc-600">
+                    <div class="mt-2 grid grid-cols-2 sm:grid-cols-5 gap-x-4 gap-y-1 text-sm text-zinc-600">
                         <span>{{ source.visits }} visitas</span>
                         <span>{{ source.demo_clicks }} cliques em apresentação</span>
                         <span>{{ source.booked }} apresentações</span>
+                        <span>{{ source.pages ?? 0 }} páginas grátis</span>
                         <span>{{ source.whatsapp_clicks }} no WhatsApp</span>
                     </div>
                 </div>

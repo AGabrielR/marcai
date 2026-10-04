@@ -89,6 +89,12 @@ Route::get('/materiais/{key}', [MaterialController::class, 'public'])
     ->middleware(['central', 'throttle:60,1'])
     ->name('materials.public');
 
+Route::get('/pagina-gratis', [\App\Http\Controllers\FreePageController::class, 'show'])
+    ->middleware(['central'])
+    ->name('free-page');
+Route::post('/pagina-gratis', [\App\Http\Controllers\FreePageController::class, 'store'])
+    ->middleware(['central', 'throttle:free-page'])
+    ->name('free-page.store');
 Route::post('/funil', [FunnelController::class, 'store'])
     ->middleware(['central', 'throttle:funnel'])
     ->name('funnel.store');

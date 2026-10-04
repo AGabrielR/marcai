@@ -265,6 +265,7 @@ function planWhatsapp(plan) {
 
 const source = ref('')
 const demoHref = computed(() => withSource(props.demoUrl, source.value))
+const freePageHref = computed(() => (source.value ? `/pagina-gratis?origem=${encodeURIComponent(source.value)}` : '/pagina-gratis'))
 
 const whatsappUrl = computed(() => {
     const message = encodeURIComponent(
@@ -412,18 +413,16 @@ const modes = [
             </p>
 
             <div class="flex flex-col sm:flex-row gap-3 mt-8">
-                <a
-                    :href="whatsappUrl"
-                    @click="trackClick('clique_whatsapp')"
-                    target="_blank"
-                    rel="noopener"
+                <Link
+                    :href="freePageHref"
                     class="inline-flex items-center justify-center gap-2 px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors"
+                    data-free-page-cta
                 >
-                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.1-.2.2-.3.3-.5 0-.2 0-.4-.1-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.5.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.6-.3ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3a8.2 8.2 0 1 1 7.2 3.9Z" />
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M5.6 18.4l2.1-2.1m8.6-8.6 2.1-2.1" />
                     </svg>
-                    Quero saber mais
-                </a>
+                    Monte sua página grátis
+                </Link>
 
                 <a
                     v-if="demoUrl"
@@ -447,8 +446,10 @@ const modes = [
             </div>
 
             <p class="text-zinc-500 text-sm mt-5">
-                Falar com <span class="text-zinc-300 font-semibold">{{ contact.name }}</span> ·
-                <span class="text-zinc-300 font-semibold">{{ contact.phone }}</span>
+                Prefere conversar?
+                <a :href="whatsappUrl" @click="trackClick('clique_whatsapp')" target="_blank" rel="noopener" class="font-semibold text-zinc-300 underline underline-offset-4 hover:text-white">
+                    Chame {{ contact.name }} no WhatsApp
+                </a>
             </p>
             </div>
 
@@ -901,6 +902,12 @@ const modes = [
                     </svg>
                     Agendar minha apresentação
                 </a>
+                <Link
+                    :href="freePageHref"
+                    class="inline-flex items-center justify-center gap-2 mt-3 sm:mt-8 sm:ml-3 px-7 py-4 border border-white/40 text-white text-base font-bold rounded-2xl hover:bg-white/10 transition-colors"
+                >
+                    Ou monte sua página grátis
+                </Link>
 
                 <ul class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-center gap-y-2.5 sm:gap-x-6 mt-8 w-fit sm:max-w-2xl mx-auto text-left">
                     <li v-for="item in demoPoints" :key="item" class="flex items-start gap-2">

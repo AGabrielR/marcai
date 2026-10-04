@@ -23,6 +23,7 @@ class Prospect extends Model
         'niche',
         'color',
         'status',
+        'source',
         'follow_ups',
         'contacted_at',
         'last_contact_at',
@@ -37,8 +38,13 @@ class Prospect extends Model
         'demo_last_viewed_at',
     ];
 
+    protected $attributes = [
+        'source' => 1,
+    ];
+
     protected $casts = [
         'status' => ProspectStatus::class,
+        'source' => \App\Enums\ProspectSource::class,
         'follow_ups' => 'integer',
         'contacted_at' => 'datetime',
         'last_contact_at' => 'datetime',

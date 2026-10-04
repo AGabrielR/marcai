@@ -9,11 +9,17 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue'])
 
-const classes = computed(() =>
-    props.variant === 'public'
-        ? 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition'
-        : 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition'
-)
+const classes = computed(() => {
+    if (props.variant === 'public') {
+        return 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition'
+    }
+
+    if (props.variant === 'dark') {
+        return 'w-full rounded-2xl bg-white/5 border border-white/10 px-4 py-3.5 text-[15px] text-white placeholder-zinc-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition'
+    }
+
+    return 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition'
+})
 
 function format(digits) {
     if (!digits) {

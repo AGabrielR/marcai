@@ -65,6 +65,14 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     Veja como funciona e como desligar na seção 7
                 </li>
             </ul>
+            <p>De quem pede uma página grátis no site do Marcaí:</p>
+            <ul>
+                <li>
+                    <strong>Nome do negócio, WhatsApp e tipo de negócio</strong> e, se a pessoa informar, o próprio nome, a
+                    cidade e o Instagram — usados só para montar a página de demonstração e para a equipe do Marcaí
+                    conversar com a pessoa sobre ela
+                </li>
+            </ul>
             <p>De quem usa o painel:</p>
             <ul>
                 <li><strong>Nome, telefone e e-mail</strong> (o e-mail é opcional; dá para entrar só com telefone)</li>
@@ -92,6 +100,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 Por isso <strong>não pedimos um "aceito" no formulário de agendamento</strong>: quando os dados são
                 indispensáveis para prestar o serviço que a pessoa está pedindo, o consentimento não é a base
                 adequada — e um checkbox nessa situação daria uma falsa impressão de escolha.
+            </p>
+            <p>
+                Quem pede uma página grátis no site está pedindo um contato da nossa equipe: a base legal é a dos
+                <strong>procedimentos preliminares de um contrato, a pedido da pessoa</strong> (art. 7º, V). Basta
+                responder pedindo para não ser mais chamado que o contato sai da nossa lista.
             </p>
             <p>
                 <strong>Não usamos os dados para publicidade</strong>, não fazemos perfilamento e não vendemos nem
