@@ -226,14 +226,21 @@ function updateStatus(appointment, status) {
                 v-for="row in agenda.rows"
                 :key="row.time"
                 class="surface-row px-4 sm:px-5 py-4"
-                :class="row.appointments.length ? 'border-zinc-200 hover:shadow-sm' : 'border-dashed border-zinc-200'"
+                :class="[row.appointments.length ? 'border-zinc-200 hover:shadow-sm' : 'border-dashed border-zinc-200', row.travel ? 'travel-row' : '']"
+                :data-travel-row="row.travel ? 'true' : null"
             >
                 <div class="flex items-center gap-3 sm:gap-4">
                     <div class="w-14 sm:w-16 shrink-0">
                         <p class="text-sm font-bold text-zinc-700">{{ row.time }}</p>
                     </div>
 
-                    <p v-if="!row.appointments.length" class="text-sm text-zinc-400">
+                    <p v-if="row.travel" class="text-sm text-zinc-600 break-words min-w-0">
+                        <span class="font-semibold">Deslocamento</span>
+                        <span v-if="row.travel.area"> até {{ row.travel.area }}</span>
+                        <span class="text-zinc-400"> · {{ row.travel.customer_name }} às {{ row.travel.starts_at }}</span>
+                    </p>
+
+                    <p v-else-if="!row.appointments.length" class="text-sm text-zinc-400">
                         {{ agenda.is_orders ? 'Janela livre' : 'Livre' }}
                     </p>
 
@@ -267,6 +274,9 @@ function updateStatus(appointment, status) {
                                 </span>
                                 <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.club.plan">
                                     Clube
+                                </span>
+                                <span v-if="appointment.at_home" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
+                                    Na casa do cliente
                                 </span>
                             </div>
 
@@ -303,6 +313,16 @@ function updateStatus(appointment, status) {
                                 <path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.1-.2.2-.3.3-.5 0-.2 0-.4-.1-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.5.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.6-.3ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3a8.2 8.2 0 1 1 7.2 3.9Z" />
                             </svg>
                             WhatsApp
+                        </a>
+                        <a
+                            v-if="appointment.map_url"
+                            :href="appointment.map_url"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
+                            data-map-link
+                        >
+                            Mapa
                         </a>
                         <button
                             v-if="appointment.status.value === 1"

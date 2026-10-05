@@ -28,6 +28,10 @@ class StorePanelAppointmentRequest extends FormRequest
             'notes' => ['nullable', 'string', 'max:500'],
             'frequency' => ['required', 'integer', Rule::in(RecurrenceFrequency::values())],
             'occurrences' => ['required', 'integer', 'min:1', 'max:52'],
+            'at_home' => ['nullable', 'boolean'],
+            'service_area_id' => ['nullable', 'integer'],
+            'address' => ['nullable', 'string', 'max:160'],
+            'address_reference' => ['nullable', 'string', 'max:80'],
         ];
     }
 

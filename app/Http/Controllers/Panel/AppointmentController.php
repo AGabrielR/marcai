@@ -12,6 +12,7 @@ use App\Models\AppointmentSeries;
 use App\Models\Location;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\ServiceArea;
 use App\Services\AppointmentService;
 use App\Services\AvailabilityService;
 use App\Services\LocationService;
@@ -65,6 +66,7 @@ class AppointmentController extends Controller
             return redirect()->route('panel.orders.create');
         }
         $scope = $request->user()->agendaProfessionalId();
+        $homeAreas = $tenant->usesHomeService() ? ServiceArea::query()->active()->orderBy('sort_order')->orderBy('name')->get() : collect();
 
         return Inertia::render('Panel/Appointments/Create', [
             'services' => $this->services->getActive()->map(fn (Service $service) => [
@@ -74,6 +76,13 @@ class AppointmentController extends Controller
                 'slots' => $service->slots,
                 'color' => $service->color,
                 'duration' => $service->slots * $tenant->slot_interval_minutes,
+                'place' => $homeAreas->isNotEmpty() && ! $service->requiresQuote() ? $service->placeOrDefault()->value : 1,
+            ])->values(),
+            'homeAreas' => $homeAreas->map(fn (ServiceArea $area) => [
+                'id' => $area->id,
+                'name' => $area->name,
+                'travel_minutes' => $area->travel_minutes,
+                'fee' => $area->feeAmount(),
             ])->values(),
             'locations' => $tenant->usesLocations()
                 ? $this->locations->getActive()->map(fn (Location $location) => [
@@ -130,6 +139,7 @@ class AppointmentController extends Controller
             'date' => ['required', 'date_format:Y-m-d'],
             'location' => ['nullable', 'integer'],
             'professional' => ['nullable', 'integer'],
+            'area' => ['nullable', 'integer'],
         ]);
 
         $service = Service::active()->find($request->integer('service'));
@@ -137,6 +147,10 @@ class AppointmentController extends Controller
         if (! $service) {
             return response()->json(['slots' => []]);
         }
+
+        $travel = $request->integer('area') && $tenant->usesHomeService() && $service->placeOrDefault()->allowsHome()
+            ? (ServiceArea::active()->find($request->integer('area'))?->travelSlots((int) $tenant->slot_interval_minutes) ?? 0)
+            : 0;
 
         $location = $tenant->usesLocations() && $request->integer('location')
             ? Location::active()->find($request->integer('location'))
@@ -154,7 +168,8 @@ class AppointmentController extends Controller
                 $request->string('date')->toString(),
                 $service,
                 $location,
-                $professional
+                $professional,
+                $travel
             ),
         ]);
     }
@@ -171,6 +186,8 @@ class AppointmentController extends Controller
             'occurrences' => ['required', 'integer', 'min:1', 'max:52'],
             'location_id' => ['nullable', 'integer'],
             'professional_id' => ['nullable', 'integer'],
+            'at_home' => ['nullable', 'boolean'],
+            'service_area_id' => ['nullable', 'integer'],
         ]);
 
         return response()->json([

@@ -180,4 +180,71 @@ class HomeServiceTest extends TenantTestCase
         $this->actingAs($otherOwner)->delete($this->tenantUrl($other, "/painel/configuracoes/domicilio/regioes/{$area->id}"))->assertNotFound();
         $this->assertNotNull($area->fresh());
     }
+
+    protected function panelBooking(Tenant $tenant, array $data): \Illuminate\Testing\TestResponse
+    {
+        $owner = User::where('tenant_id', $tenant->id)->first() ?? $this->makeOwner($tenant);
+
+        return $this->actingAs($owner)->post($this->tenantUrl($tenant, '/painel/agendamentos'), array_merge([
+            'customer_name' => 'Ana Paula',
+            'customer_phone' => '(67) 99812-0001',
+            'frequency' => 1,
+            'occurrences' => 1,
+        ], $data));
+    }
+
+    public function test_the_owner_books_a_home_visit_from_the_panel_with_recurrence(): void
+    {
+        $tenant = $this->homeTenant();
+        $service = $this->makeService($tenant, 2, ['place' => ServicePlace::Escolha]);
+        $area = $this->area($tenant, 'Jardim dos Estados', 25, 8);
+
+        $this->panelBooking($tenant, ['service_id' => $service->id, 'scheduled_date' => $this->nextWeekday(4), 'start_time' => '10:00', 'at_home' => true, 'service_area_id' => $area->id])
+            ->assertSessionHasErrors('address');
+
+        $this->panelBooking($tenant, [
+            'service_id' => $service->id,
+            'scheduled_date' => $this->nextWeekday(4),
+            'start_time' => '10:00',
+            'occurrences' => 2,
+            'at_home' => true,
+            'service_area_id' => $area->id,
+            'address' => 'R. Ceará, 312',
+        ])->assertRedirect();
+
+        $appointments = Appointment::withoutGlobalScope('tenant')->orderBy('scheduled_date')->get();
+        $this->assertCount(2, $appointments);
+        $this->assertTrue($appointments->every(fn (Appointment $item) => $item->service_area_id === $area->id && $item->travel_slots === 1 && $item->delivery_address === 'R. Ceará, 312'));
+        $this->assertSame(round((float) $service->price + 8, 2), round((float) $appointments->first()->price, 2));
+
+        $slots = collect($this->getJson($this->tenantUrl($tenant, "/painel/agendamentos/disponibilidade?service={$service->id}&date={$this->nextWeekday(4)}&area={$area->id}"))->json('slots'))->keyBy('time');
+        $this->assertFalse($slots['09:00']['available']);
+        $this->assertFalse($slots['11:00']['available']);
+        $this->assertTrue($slots['11:30']['available']);
+    }
+
+    public function test_a_home_visit_can_move_a_little_on_the_same_day_but_keeps_its_travel(): void
+    {
+        $tenant = $this->homeTenant();
+        $owner = $this->makeOwner($tenant);
+        $service = $this->makeService($tenant, 2, ['place' => ServicePlace::Domicilio]);
+        $area = $this->area($tenant, 'Centro', 30);
+        $date = $this->nextWeekday(3);
+
+        $this->book($tenant, ['service_id' => $service->id, 'scheduled_date' => $date, 'start_time' => '10:00', 'service_area_id' => $area->id, 'address' => 'Rua X, 1'])->assertRedirect();
+        $appointment = Appointment::withoutGlobalScope('tenant')->firstOrFail();
+
+        $url = $this->tenantUrl($tenant, "/painel/agendamentos/{$appointment->id}/reagendar");
+        $this->actingAs($owner)->patch($url, ['scheduled_date' => $date, 'start_time' => '09:00'])->assertSessionHasErrors('start_time');
+        $this->patch($url, ['scheduled_date' => $date, 'start_time' => '10:30'])->assertSessionHasNoErrors();
+
+        $appointment->refresh();
+        $this->assertSame('10:30:00', $appointment->start_time);
+        $this->assertSame(1, $appointment->travel_slots);
+
+        $rows = collect($this->get($this->tenantUrl($tenant, '/painel/dashboard?date='.$date))->viewData('page')['props']['agenda']['rows'])->keyBy('time');
+        $this->assertSame('Centro', $rows['10:00']['travel']['area']);
+        $this->assertSame('10:30', $rows['10:00']['travel']['starts_at']);
+        $this->assertNull($rows['09:30']['travel']);
+    }
 }

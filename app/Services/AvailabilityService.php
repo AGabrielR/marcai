@@ -216,7 +216,8 @@ class AvailabilityService
         ?Service $service = null,
         ?Location $location = null,
         ?Professional $professional = null,
-        int $travelSlots = 0
+        int $travelSlots = 0,
+        array $ignore = []
     ): array {
         if ($tenant->sellsProducts()) {
             return $this->windowsForOrders($tenant, $date);
@@ -224,7 +225,7 @@ class AvailabilityService
 
         $grid = $this->dayGrid($tenant, $date);
         $needed = $service ? max(1, (int) $service->slots) : 1;
-        $taken = $this->takenFor($grid, $location, $professional);
+        $taken = array_diff_key($this->takenFor($grid, $location, $professional), array_flip($ignore));
         $closed = $this->closedFor($grid, $location, $professional);
         $interval = $grid['interval'];
 
@@ -377,12 +378,29 @@ class AvailabilityService
         string $time,
         ?Location $location = null,
         ?Professional $professional = null,
-        int $travelSlots = 0
+        int $travelSlots = 0,
+        array $ignore = []
     ): bool {
-        $slots = $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots);
+        $slots = $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots, $ignore);
 
         return (new Collection($slots))
             ->first(fn ($slot) => $slot['time'] === substr($time, 0, 5) && $slot['available']) !== null;
+    }
+
+    public function occupiedSlots(Tenant $tenant, \App\Models\Appointment $appointment): array
+    {
+        $interval = max(5, (int) $tenant->slot_interval_minutes);
+        $day = CarbonImmutable::parse($appointment->scheduled_date->toDateString(), $tenant->timezone);
+        $cursor = $day->setTimeFromTimeString($appointment->start_time)->subMinutes(((int) $appointment->travel_slots) * $interval);
+        $end = $day->setTimeFromTimeString($appointment->end_time);
+        $slots = [];
+
+        while ($cursor->lessThan($end)) {
+            $slots[] = $cursor->format('H:i');
+            $cursor = $cursor->addMinutes($interval);
+        }
+
+        return $slots;
     }
 
     public function endTimeFor(Tenant $tenant, Service $service, string $time): string

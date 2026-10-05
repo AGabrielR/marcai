@@ -52,8 +52,16 @@ class RecurrenceService
         $dates = $this->dates($frequency, $data['scheduled_date'], (int) ($data['occurrences'] ?? 1));
         $time = substr($data['start_time'], 0, 5);
 
-        return array_map(function (string $date) use ($tenant, $service, $location, $professional, $time) {
-            $available = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional);
+        try {
+            $area = $this->appointments->homeArea($tenant, $service, $data, false);
+        } catch (ValidationException) {
+            $area = null;
+        }
+
+        $travel = $area ? $area->travelSlots((int) $tenant->slot_interval_minutes) : 0;
+
+        return array_map(function (string $date) use ($tenant, $service, $location, $professional, $time, $travel) {
+            $available = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travel);
 
             return [
                 'date' => $date,
@@ -78,8 +86,12 @@ class RecurrenceService
 
         $created = [];
         $skipped = [];
+        $area = $this->appointments->homeArea($tenant, $service, $data);
+        $travel = $area ? $area->travelSlots((int) $tenant->slot_interval_minutes) : 0;
+        $fee = $area && $area->feeAmount() > 0 ? $area->feeAmount() : null;
+        $address = $area ? $this->appointments->homeAddress($data) : null;
 
-        DB::transaction(function () use ($tenant, $data, $service, $location, $professional, $frequency, $occurrences, $time, $dates, &$created, &$skipped) {
+        DB::transaction(function () use ($tenant, $data, $service, $location, $professional, $frequency, $occurrences, $time, $dates, $area, $travel, $fee, $address, &$created, &$skipped) {
             $series = null;
             $customer = $this->customers->resolve(
                 $tenant,
@@ -110,13 +122,13 @@ class RecurrenceService
             foreach ($dates as $date) {
                 $this->availability->forgetDate($tenant, $date);
 
-                if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional)) {
+                if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travel)) {
                     $skipped[] = $date;
 
                     continue;
                 }
 
-                $created[] = $appointment = Appointment::create($this->appointments->withPromotion($tenant, $service, $date, null, [
+                $attributes = $this->appointments->withPromotion($tenant, $service, $date, null, [
                     'tenant_id' => $tenant->id,
                     'customer_id' => $customer?->id,
                     'service_id' => $service->id,
@@ -135,7 +147,17 @@ class RecurrenceService
                     'status' => AppointmentStatus::Confirmado,
                     'channel' => BookingChannel::Painel,
                     'notes' => $data['notes'] ?? null,
-                ]));
+                    'service_area_id' => $area?->id,
+                    'travel_slots' => $travel,
+                    'delivery_address' => $address,
+                    'delivery_fee' => $fee,
+                ]);
+
+                if ($fee !== null && $attributes['price'] !== null) {
+                    $attributes['price'] = round((float) $attributes['price'] + $fee, 2);
+                }
+
+                $created[] = $appointment = Appointment::create($attributes);
 
                 $this->clubs->cover($appointment);
                 $this->availability->forgetDate($tenant, $date);
