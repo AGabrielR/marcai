@@ -1430,7 +1430,7 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
 | Peça | Papel |
 |---|---|
 | `quote_requests` | o pedido: `code` (16 caracteres, é a senha do link público), `QuoteStatus`, descrição, `details` (respostas do formulário), dias preferidos, e a resposta: `price`, `duration_minutes`, `sessions`, `reply`, `valid_until` (30 dias) |
-| `quote_attachments` | fotos no disco **`local`** (privado), `QuoteAttachmentKind` (Referência; Comprovante e Rascunho são das próximas partes) |
+| `quote_attachments` | arquivos no disco **`local`** (privado), `QuoteAttachmentKind` (Referência, Comprovante do sinal; Rascunho é da próxima parte) |
 | `appointments.quote_request_id` | a sessão marcada pelo orçamento |
 | `QuoteService` | criar, responder, recusar, agenda do orçamento, marcar, formatar (painel e público) |
 | `QuoteAlert` / `SendQuoteAlertPush` | aviso ao dono (`.quote.alert` no canal do tenant + push `sendToOwners`) |
@@ -1446,7 +1446,20 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
 - **Painel** (`Panel\QuoteController`, grupo `tenant.owner`): `/painel/orcamentos`, com abas por etapa, responder, recusar e
   "Avisar no WhatsApp" (`whatsappLink()`, com o link do pedido). O item "Orçamentos" do menu só aparece com `tenant.has_quotes`
   (há serviço por orçamento), então não muda a contagem de links do teste de fumaça.
-- **LGPD:** `CustomerService::anonymizeHistory()` troca nome, telefone e descrição do pedido e **apaga as fotos**. Na auditoria,
+- **Sinal (opcional por orçamento).** O dono cadastra chave Pix, nome e prazo em "Pix e sinal" (`tenants.pix_key`, `pix_name`,
+  `quote_deposit_hours`, um de `QuoteService::DEPOSIT_HOURS`) e, ao responder, informa `quote_requests.deposit` (exige chave Pix e
+  não passa do valor de uma sessão). Marcar o horário com sinal pendente cria o agendamento **Pendente** e leva o pedido para
+  `AguardandoSinal`, com `deposit_due_at` = agora + prazo (ou o início da sessão, se vier antes). A pessoa envia o comprovante
+  (`POST /orcamento/{code}/comprovante`, imagem ou PDF, um só: o novo apaga o anterior) → `ConferirComprovante` + `QuoteAlert`.
+  O dono confere no banco e clica **Confirmar sinal** (agendamento vira Confirmado, `appointments.deposit_paid` recebe o sinal,
+  pedido vai para `Agendado`) ou **Não recebi** (volta a `AguardandoSinal`, `deposit_refused_at`, com pelo menos
+  `REFUSED_GRACE_HOURS` de prazo). `marcai:orcamentos-sinal` (a cada 5 min) cancela o agendamento de quem passou do prazo **sem
+  comprovante**, devolve o pedido para Respondido e avisa o dono; com comprovante enviado o horário espera a conferência.
+  O Marcaí nunca confirma pagamento sozinho. Sessões seguintes só são marcadas depois do sinal (`bookable()`).
+- **Sinal e A receber:** `deposit_paid` **não** entra em `DUE_SQL`/`amountDue()` (o faturamento do atendimento concluído é o
+  preço inteiro, sinal incluído). O que falta cobrar é `Appointment::CHARGE_SQL`/`amountToCharge()`, usado em `PaymentService`,
+  `PaymentAlertService`, `PaymentController` e na mensagem de cobrança. Ao somar "a cobrar", use esses; ao somar receita, `DUE_SQL`.
+- **LGPD:** `CustomerService::anonymizeHistory()` troca nome, telefone e descrição do pedido e **apaga as fotos** (e o comprovante). Na auditoria,
   descrição, respostas e recado do pedido são dado pessoal (`AuditRules::PERSONAL_BY_MODEL`).
 
 ## Página inicial do dono: primeiros passos, sua semana e Divulgar

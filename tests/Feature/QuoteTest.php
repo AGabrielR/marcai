@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AppointmentStatus;
+use App\Enums\QuoteAttachmentKind;
 use App\Enums\QuoteForm;
 use App\Enums\QuoteStatus;
 use App\Events\QuoteAlert;
@@ -12,6 +14,8 @@ use App\Models\Service;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Services\CustomerService;
+use App\Services\PaymentService;
+use App\Services\QuoteService;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -257,5 +261,161 @@ class QuoteTest extends TenantTestCase
         ])->assertSessionHasErrors(['website', 'images.0']);
 
         $this->assertSame(0, QuoteRequest::withoutGlobalScope('tenant')->count());
+    }
+
+    protected function owner(Tenant $tenant): User
+    {
+        return User::where('tenant_id', $tenant->id)->first() ?? $this->makeOwner($tenant);
+    }
+
+    protected function enablePix(Tenant $tenant, int $hours = 24): void
+    {
+        $this->actingAs($this->owner($tenant))->put($this->tenantUrl($tenant, '/painel/orcamentos/pix'), [
+            'pix_key' => 'estudio@exemplo.com',
+            'pix_name' => 'Rafael Tinta',
+            'quote_deposit_hours' => $hours,
+        ])->assertRedirect();
+
+        auth()->logout();
+    }
+
+    protected function bookWithDeposit(Tenant $tenant, array $answer = []): QuoteRequest
+    {
+        $this->enablePix($tenant);
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+        $this->respond($tenant, $quote, array_merge(['deposit' => 150], $answer));
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(3), 'start_time' => '09:00'])
+            ->assertRedirect('/orcamento/'.$quote->code);
+
+        return $quote->fresh();
+    }
+
+    public function test_a_deposit_needs_the_pix_key_and_cannot_be_more_than_one_session(): void
+    {
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $owner = $this->makeOwner($tenant);
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+        $url = $this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/responder");
+        $answer = ['price' => 900, 'duration_minutes' => 240, 'sessions' => 2];
+
+        $this->actingAs($owner)->post($url, $answer + ['deposit' => 150])->assertSessionHasErrors('deposit');
+
+        $this->put($this->tenantUrl($tenant, '/painel/orcamentos/pix'), ['pix_key' => 'estudio@exemplo.com', 'quote_deposit_hours' => 5])->assertSessionHasErrors('quote_deposit_hours');
+        $this->put($this->tenantUrl($tenant, '/painel/orcamentos/pix'), ['pix_key' => 'estudio@exemplo.com', 'quote_deposit_hours' => 24])->assertRedirect();
+
+        $this->post($url, $answer + ['deposit' => 451])->assertSessionHasErrors('deposit');
+        $this->post($url, $answer + ['deposit' => 150])->assertSessionHasNoErrors();
+
+        $this->assertEquals(150, $quote->fresh()->deposit);
+
+        $staff = User::factory()->staffOf($tenant)->create();
+        $this->actingAs($staff)->put($this->tenantUrl($tenant, '/painel/orcamentos/pix'), ['pix_key' => 'outra', 'quote_deposit_hours' => 24])->assertForbidden();
+    }
+
+    public function test_the_deposit_holds_the_slot_and_the_studio_confirms_the_receipt(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->bookWithDeposit($tenant);
+        $appointment = Appointment::withoutGlobalScope('tenant')->where('quote_request_id', $quote->id)->firstOrFail();
+
+        $this->assertSame(QuoteStatus::AguardandoSinal, $quote->status);
+        $this->assertSame(AppointmentStatus::Pendente, $appointment->status);
+        $this->assertTrue($quote->deposit_due_at->between(now()->addHours(23), now()->addHours(24)->addMinute()));
+
+        $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('quote.deposit', 150)
+                ->where('quote.pix_key', 'estudio@exemplo.com')
+                ->where('quote.bookable', false)
+                ->where('quote.receipt', null)
+                ->where('quote.steps.3.state', 'now'));
+
+        $receiptUrl = $this->tenantUrl($tenant, "/orcamento/{$quote->code}/comprovante");
+        $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->create('virus.svg', 10, 'image/svg+xml')])->assertSessionHasErrors('receipt');
+        $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->image('pix.jpg')])->assertRedirect();
+        $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->create('pix.pdf', 40, 'application/pdf')])->assertRedirect();
+
+        $quote->refresh();
+        $receipts = $quote->attachments->where('kind', QuoteAttachmentKind::Comprovante);
+        $this->assertSame(QuoteStatus::ConferirComprovante, $quote->status);
+        $this->assertCount(1, $receipts);
+        $this->assertSame('application/pdf', $receipts->first()->mime);
+        Event::assertDispatched(QuoteAlert::class, fn (QuoteAlert $event) => str_contains($event->title, 'enviou o comprovante'));
+        $this->get($this->tenantUrl($tenant, "/orcamento/{$quote->code}/fotos/{$receipts->first()->id}"))->assertOk();
+
+        $owner = $this->owner($tenant);
+        $this->actingAs($owner)->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/sinal/nao-recebi"))->assertRedirect();
+        auth()->logout();
+
+        $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('quote.status', QuoteStatus::AguardandoSinal->value)
+                ->where('quote.deposit_refused', true));
+
+        $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->image('pix-de-novo.png')])->assertRedirect();
+
+        $this->actingAs($owner)->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/sinal"))->assertRedirect();
+
+        $quote->refresh();
+        $appointment->refresh();
+        $this->assertSame(QuoteStatus::Agendado, $quote->status);
+        $this->assertNotNull($quote->deposit_paid_at);
+        $this->assertSame(AppointmentStatus::Confirmado, $appointment->status);
+        $this->assertEquals(150, $appointment->deposit_paid);
+        $this->assertStringContainsString(rawurlencode('Recebi o seu sinal'), app(QuoteService::class)->whatsappLink($quote));
+
+        $appointment->update(['status' => AppointmentStatus::Concluido]);
+        $pending = app(PaymentService::class)->pending($tenant);
+        $this->assertEquals(750, $pending->first()->amountToCharge());
+        $this->assertEquals(750, app(PaymentService::class)->summary($tenant)['total']);
+    }
+
+    public function test_the_slot_is_released_when_the_deposit_does_not_arrive_in_time(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $waiting = $this->bookWithDeposit($tenant);
+
+        $checking = $this->request($tenant, $this->tattoo($tenant));
+        $this->respond($tenant, $checking, ['deposit' => 100]);
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$checking->code}/agendar"), ['scheduled_date' => $this->nextWeekday(3), 'start_time' => '14:00'])->assertRedirect();
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$checking->code}/comprovante"), ['receipt' => UploadedFile::fake()->image('pix.jpg')])->assertRedirect();
+
+        $this->travel(2)->hours();
+        $this->artisan('marcai:orcamentos-sinal')->assertSuccessful();
+        $this->assertSame(QuoteStatus::AguardandoSinal, $waiting->fresh()->status);
+
+        $this->travel(23)->hours();
+        $this->artisan('marcai:orcamentos-sinal')->expectsOutput('1 horário liberado por falta de sinal.')->assertSuccessful();
+
+        $waiting->refresh();
+        $this->assertSame(QuoteStatus::Respondido, $waiting->status);
+        $this->assertNull($waiting->deposit_due_at);
+        $this->assertSame(AppointmentStatus::Cancelado, Appointment::withoutGlobalScope('tenant')->where('quote_request_id', $waiting->id)->first()->status);
+        $this->assertTrue(app(QuoteService::class)->bookable($waiting));
+        $this->assertSame(QuoteStatus::ConferirComprovante, $checking->fresh()->status);
+        Event::assertDispatched(QuoteAlert::class, fn (QuoteAlert $event) => str_contains($event->title, 'não chegou no prazo'));
+    }
+
+    public function test_a_receipt_is_only_taken_while_the_deposit_is_awaited(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+        $this->respond($tenant, $quote);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/comprovante"), ['receipt' => UploadedFile::fake()->image('pix.jpg')])
+            ->assertSessionHasErrors('receipt');
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(3), 'start_time' => '09:00'])->assertRedirect();
+        $this->assertSame(QuoteStatus::Agendado, $quote->fresh()->status);
+
+        $this->actingAs($this->owner($tenant))->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/sinal"))->assertSessionHasErrors('deposit');
     }
 }

@@ -77,7 +77,7 @@ class AuditRules
         'Announcement' => 'Comunicado',
         'AnnouncementAttachment' => 'Anexo de comunicado',
         'QuoteRequest' => 'Pedido de orçamento',
-        'QuoteAttachment' => 'Foto do orçamento',
+        'QuoteAttachment' => 'Arquivo do orçamento',
     ];
 
     public const PRODUCT_TYPES = [
@@ -222,6 +222,24 @@ class AuditRules
         'source' => 'origem',
         'uses_other_system' => 'usa outro sistema',
         'whatsapp_invalid' => 'sem WhatsApp',
+        'quote_form' => 'pede orçamento',
+        'quote_request_id' => 'pedido de orçamento',
+        'duration_minutes' => 'duração da sessão (min)',
+        'sessions' => 'sessões',
+        'reply' => 'recado',
+        'responded_at' => 'respondido em',
+        'responded_by_id' => 'respondido por',
+        'valid_until' => 'válido até',
+        'preferred_days' => 'dias preferidos',
+        'kind' => 'tipo',
+        'deposit' => 'sinal',
+        'deposit_due_at' => 'prazo do sinal',
+        'deposit_sent_at' => 'comprovante enviado em',
+        'deposit_refused_at' => 'sinal não encontrado em',
+        'deposit_paid_at' => 'sinal confirmado em',
+        'deposit_confirmed_by_id' => 'sinal confirmado por',
+        'deposit_paid' => 'sinal pago',
+        'quote_deposit_hours' => 'prazo do sinal (h)',
     ];
 
     public static function audits(Model $model): bool

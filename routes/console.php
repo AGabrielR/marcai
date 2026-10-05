@@ -43,3 +43,7 @@ Schedule::command('marcai:demos-vencidas')
 Schedule::command('marcai:repasses')
     ->monthlyOn(1, '01:00')
     ->onOneServer();
+
+Schedule::command('marcai:orcamentos-sinal')
+    ->everyFiveMinutes()
+    ->withoutOverlapping();

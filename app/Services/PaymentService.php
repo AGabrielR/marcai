@@ -49,7 +49,7 @@ class PaymentService
             ->where('tenant_id', $tenant->id)
             ->where('status', AppointmentStatus::Concluido)
             ->whereNull('paid_at')
-            ->whereRaw(Appointment::DUE_SQL.' > 0')
+            ->whereRaw(Appointment::CHARGE_SQL.' > 0')
             ->with(['service', 'location', 'professional', 'items'])
             ->orderBy('scheduled_date')
             ->orderBy('start_time');
@@ -68,7 +68,7 @@ class PaymentService
 
         return [
             'count' => $pending->count(),
-            'total' => round((float) $pending->sum(fn (Appointment $item) => $item->amountDue()), 2),
+            'total' => round((float) $pending->sum(fn (Appointment $item) => $item->amountToCharge()), 2),
             'oldest_date' => $pending->first()?->scheduled_date?->toDateString(),
             'overdue' => $pending
                 ->filter(fn (Appointment $item) => $item->scheduled_date->toDateString() < $today)

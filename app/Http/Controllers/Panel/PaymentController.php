@@ -30,7 +30,7 @@ class PaymentController extends Controller
         return Inertia::render('Panel/Payments/Index', [
             'pending' => $this->payments->pending($tenant)
                 ->map(fn (Appointment $appointment) => $this->appointments->format($appointment) + [
-                    'amount_due' => $appointment->amountDue(),
+                    'amount_due' => $appointment->amountToCharge(),
                     'whatsapp_charge_url' => WhatsAppMessage::chargeLink($appointment),
                     'charged_at' => BrazilianDate::dateTime($appointment->charged_at),
                 ])

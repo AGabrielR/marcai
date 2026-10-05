@@ -18,12 +18,15 @@ class Appointment extends Model
 
     public const DUE_SQL = 'price - COALESCE(club_amount, 0)';
 
+    public const CHARGE_SQL = 'price - COALESCE(club_amount, 0) - COALESCE(deposit_paid, 0)';
+
     protected $fillable = [
         'tenant_id',
         'customer_id',
         'customer_device_id',
         'club_membership_id',
         'club_amount',
+        'deposit_paid',
         'club_standing_order_id',
         'promotion_id',
         'discount',
@@ -67,6 +70,7 @@ class Appointment extends Model
         'delivery_fee' => 'decimal:2',
         'discount' => 'decimal:2',
         'club_amount' => 'decimal:2',
+        'deposit_paid' => 'decimal:2',
     ];
 
     public function promotion(): BelongsTo
@@ -77,6 +81,11 @@ class Appointment extends Model
     public function amountDue(): float
     {
         return round(max(0, (float) $this->price - (float) ($this->club_amount ?? 0)), 2);
+    }
+
+    public function amountToCharge(): float
+    {
+        return round(max(0, $this->amountDue() - (float) ($this->deposit_paid ?? 0)), 2);
     }
 
     public function clubMembership(): BelongsTo

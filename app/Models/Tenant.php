@@ -40,6 +40,9 @@ class Tenant extends Model
         'delivery_fee',
         'orders_per_window',
         'whatsapp_template',
+        'pix_key',
+        'pix_name',
+        'quote_deposit_hours',
     ];
 
     protected $casts = [
@@ -61,6 +64,7 @@ class Tenant extends Model
         'delivery_enabled' => 'boolean',
         'delivery_fee' => 'decimal:2',
         'orders_per_window' => 'integer',
+        'quote_deposit_hours' => 'integer',
         'mode' => TenantMode::class,
     ];
 

@@ -275,7 +275,7 @@ class WhatsAppMessage
     public static function chargeMessage(Appointment $appointment): string
     {
         $tenant = $appointment->tenant;
-        $valor = number_format($appointment->amountDue(), 2, ',', '.');
+        $valor = number_format($appointment->amountToCharge(), 2, ',', '.');
         $data = $appointment->scheduled_date->format('d/m/Y');
 
         return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "

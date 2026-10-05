@@ -207,6 +207,7 @@ Route::middleware('tenant')->group(function () {
     Route::get('/orcamento/{code}', [PublicQuoteController::class, 'show'])->middleware('throttle:60,1')->name('quote.show');
     Route::get('/orcamento/{code}/disponibilidade', [PublicQuoteController::class, 'availability'])->middleware('throttle:120,1')->name('quote.availability');
     Route::post('/orcamento/{code}/agendar', [PublicQuoteController::class, 'book'])->middleware('throttle:20,1')->name('quote.book');
+    Route::post('/orcamento/{code}/comprovante', [PublicQuoteController::class, 'receipt'])->middleware('throttle:10,60')->name('quote.receipt');
     Route::get('/orcamento/{code}/fotos/{attachment}', [PublicQuoteController::class, 'image'])->whereNumber('attachment')->middleware('throttle:120,1')->name('quote.image');
     Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:20,1')->name('device.forget');
     Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:30,1')->name('promotion.quote');
@@ -353,6 +354,9 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/orcamentos', [QuoteController::class, 'index'])->name('quotes.index');
         Route::post('/orcamentos/{quote}/responder', [QuoteController::class, 'respond'])->whereNumber('quote')->name('quotes.respond');
         Route::post('/orcamentos/{quote}/recusar', [QuoteController::class, 'refuse'])->whereNumber('quote')->name('quotes.refuse');
+        Route::post('/orcamentos/{quote}/sinal', [QuoteController::class, 'confirmDeposit'])->whereNumber('quote')->name('quotes.deposit.confirm');
+        Route::post('/orcamentos/{quote}/sinal/nao-recebi', [QuoteController::class, 'refuseDeposit'])->whereNumber('quote')->name('quotes.deposit.refuse');
+        Route::put('/orcamentos/pix', [QuoteController::class, 'updateSettings'])->name('quotes.settings');
         Route::get('/orcamentos/{quote}/fotos/{attachment}', [QuoteController::class, 'image'])->whereNumber(['quote', 'attachment'])->name('quotes.image');
     });
 });

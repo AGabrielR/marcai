@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney } from '@/format'
 
@@ -20,6 +20,11 @@ const loading = ref(false)
 const copied = ref(false)
 
 const form = useForm({ scheduled_date: '', start_time: '' })
+const receiptForm = useForm({ receipt: null })
+const keyCopied = ref(false)
+const page = usePage()
+const receiptError = computed(() => receiptForm.errors.receipt || page.props.errors?.receipt)
+const remainder = computed(() => Math.max(0, Number(props.quote.price || 0) - Number(props.quote.deposit || 0)))
 
 const answered = computed(() => props.quote.price !== null)
 const statusTone = computed(() => ({
@@ -27,6 +32,8 @@ const statusTone = computed(() => ({
     2: 'bg-blue-100 text-blue-800',
     3: 'bg-green-100 text-green-800',
     4: 'bg-zinc-100 text-zinc-700',
+    5: 'bg-amber-100 text-amber-800',
+    6: 'bg-blue-100 text-blue-800',
 }[props.quote.status] || 'bg-zinc-100 text-zinc-700'))
 
 const months = computed(() => {
@@ -85,6 +92,31 @@ function submit() {
     })
 }
 
+function sendReceipt(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+
+    if (!file) {
+        return
+    }
+
+    receiptForm.receipt = file
+    receiptForm.post(`/orcamento/${props.quote.code}/comprovante`, {
+        forceFormData: true,
+        preserveScroll: true,
+        onFinish: () => receiptForm.reset(),
+    })
+}
+
+async function copyKey() {
+    try {
+        await navigator.clipboard.writeText(props.quote.pix_key)
+        keyCopied.value = true
+    } catch {
+        keyCopied.value = false
+    }
+}
+
 async function copyLink() {
     try {
         await navigator.clipboard.writeText(window.location.href)
@@ -106,6 +138,8 @@ async function copyLink() {
                     <template v-if="quote.status === 1">{{ quote.first_name }}, recebemos o seu pedido</template>
                     <template v-else-if="quote.status === 4">{{ quote.first_name }}, sobre o seu pedido</template>
                     <template v-else-if="quote.status === 3">{{ quote.first_name }}, seu horário está marcado</template>
+                    <template v-else-if="quote.status === 5">{{ quote.first_name }}, seu horário está reservado</template>
+                    <template v-else-if="quote.status === 6">{{ quote.first_name }}, recebemos o seu comprovante</template>
                     <template v-else>{{ quote.first_name }}, o seu orçamento chegou</template>
                 </h1>
                 <p class="text-sm text-zinc-500 mt-1 break-words">{{ quote.service }}<span v-if="quote.professional"> · com {{ quote.professional }}</span></p>
@@ -133,7 +167,77 @@ async function copyLink() {
                         <p class="text-base min-[360px]:text-lg font-bold text-zinc-900">{{ quote.sessions }}</p>
                     </div>
                 </div>
+                <p v-if="quote.deposit && quote.status === 2" class="text-sm text-zinc-700 leading-relaxed" data-deposit-terms>
+                    Para segurar o horário, o estúdio pede um sinal de <strong>{{ formatMoney(quote.deposit) }}</strong> pelo Pix, em até {{ quote.deposit_hours }} horas depois de você escolher o dia.
+                    <template v-if="quote.sessions === 1">O restante ({{ formatMoney(remainder) }}) é pago no dia.</template>
+                </p>
+                <p v-else-if="quote.deposit && quote.deposit_paid" class="text-sm font-semibold text-green-700">Sinal de {{ formatMoney(quote.deposit) }} confirmado pelo estúdio.</p>
                 <p v-if="quote.valid_until && quote.status === 2" class="text-xs text-zinc-500">Orçamento válido até {{ quote.valid_until }}.</p>
+            </div>
+
+            <div v-if="quote.status === 5" class="rounded-3xl bg-zinc-50 p-5 space-y-4" data-deposit-card>
+                <p v-if="quote.deposit_refused" class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" data-deposit-refused>
+                    O estúdio não encontrou o seu Pix. Confira no app do banco e envie o comprovante de novo.
+                </p>
+                <div>
+                    <p class="text-xs font-bold text-zinc-500">Sinal</p>
+                    <p class="text-3xl font-bold text-zinc-900">{{ formatMoney(quote.deposit) }}</p>
+                </div>
+                <p class="text-sm text-zinc-700 leading-relaxed">
+                    Envie pelo Pix até <strong>{{ quote.deposit_due }}</strong>. Sem o sinal nesse prazo, o horário volta a ficar livre.
+                </p>
+                <div class="rounded-2xl bg-white px-4 py-3">
+                    <p class="text-xs text-zinc-500">Chave Pix do estúdio</p>
+                    <p class="text-[15px] font-semibold text-zinc-900 break-all" data-pix-key>{{ quote.pix_key }}</p>
+                    <p v-if="quote.pix_name" class="text-xs text-zinc-500 mt-0.5 break-words">Em nome de {{ quote.pix_name }}</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" @click="copyKey" class="px-4 py-2.5 rounded-full bg-zinc-200 text-sm font-semibold text-zinc-800">
+                        {{ keyCopied ? 'Chave copiada!' : 'Copiar chave Pix' }}
+                    </button>
+                    <label
+                        class="px-4 py-2.5 rounded-full text-sm font-semibold cursor-pointer active:opacity-80"
+                        :class="receiptForm.processing ? 'opacity-60 pointer-events-none' : ''"
+                        :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
+                    >
+                        {{ receiptForm.processing ? 'Enviando…' : 'Enviar o comprovante' }}
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only" @change="sendReceipt" data-receipt-input />
+                    </label>
+                </div>
+                <p v-if="receiptError" class="text-sm text-red-600">{{ receiptError }}</p>
+                <p class="text-xs text-zinc-500 leading-relaxed">Mandou o Pix? Envie o print ou o PDF do comprovante: o estúdio é avisado na hora e, quando confirmar, esta página muda sozinha.</p>
+            </div>
+
+            <div v-if="quote.status === 6" class="rounded-3xl bg-zinc-50 p-5 space-y-4" data-receipt-card>
+                <p class="text-sm text-zinc-700 leading-relaxed">O estúdio foi avisado e vai conferir no banco. Seu horário continua reservado enquanto isso.</p>
+                <div v-if="quote.receipt" class="flex items-center gap-3 rounded-2xl bg-white p-3">
+                    <a :href="quote.receipt.url" target="_blank" rel="noopener" class="w-14 h-14 rounded-xl overflow-hidden bg-zinc-100 shrink-0 flex items-center justify-center text-xs font-bold text-zinc-500">
+                        <span v-if="quote.receipt.is_pdf">PDF</span>
+                        <img v-else :src="quote.receipt.url" alt="Comprovante enviado" class="w-full h-full object-cover" />
+                    </a>
+                    <div class="min-w-0">
+                        <p class="text-sm font-semibold text-zinc-900">Sinal de {{ formatMoney(quote.deposit) }}</p>
+                        <p class="text-xs text-zinc-500 break-words">{{ quote.receipt.name }} · enviado em {{ quote.receipt.sent_at }}</p>
+                    </div>
+                </div>
+                <label class="inline-block px-4 py-2.5 rounded-full bg-zinc-200 text-sm font-semibold text-zinc-800 cursor-pointer" :class="receiptForm.processing ? 'opacity-60 pointer-events-none' : ''">
+                    {{ receiptForm.processing ? 'Enviando…' : 'Trocar o arquivo' }}
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only" @change="sendReceipt" />
+                </label>
+                <p v-if="receiptError" class="text-sm text-red-600">{{ receiptError }}</p>
+            </div>
+
+            <div v-if="quote.steps.length" class="space-y-3" data-quote-steps>
+                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Andamento</p>
+                <div v-for="step in quote.steps" :key="step.label" class="flex items-center gap-3">
+                    <span
+                        class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center"
+                        :class="step.state === 'done' ? 'bg-green-600' : step.state === 'now' ? 'border-[3px] brand-border' : 'border-2 border-zinc-300'"
+                    >
+                        <svg v-if="step.state === 'done'" class="w-3 h-3 text-white" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" /></svg>
+                    </span>
+                    <span class="text-sm break-words min-w-0" :class="step.state === 'now' ? 'font-bold text-zinc-900' : step.state === 'done' ? 'text-zinc-700' : 'text-zinc-500'">{{ step.label }}</span>
+                </div>
             </div>
 
             <div v-if="quote.reply" class="rounded-3xl bg-zinc-50 px-5 py-4">
@@ -142,7 +246,7 @@ async function copyLink() {
             </div>
 
             <div v-if="quote.appointments.length" class="space-y-2">
-                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Horários marcados</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ quote.status === 5 || quote.status === 6 ? 'Horário reservado' : 'Horários marcados' }}</p>
                 <Link
                     v-for="item in quote.appointments"
                     :key="item.code"
