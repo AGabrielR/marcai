@@ -127,7 +127,18 @@ function setClub(covered) {
                         </dd>
                     </div>
 
-                    <div v-if="appointment.fulfillment || appointment.location">
+                    <div v-if="appointment.at_home" data-home-details>
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Onde</dt>
+                        <dd class="text-sm text-zinc-700 space-y-0.5">
+                            <p class="font-semibold">Na casa do cliente<span v-if="appointment.service_area"> · {{ appointment.service_area }}</span></p>
+                            <p class="break-words">{{ appointment.delivery_address }}</p>
+                            <p v-if="appointment.travel_minutes" class="text-zinc-500 text-xs">{{ appointment.travel_minutes }} min de deslocamento reservados antes do horário</p>
+                            <p v-if="appointment.delivery_fee > 0" class="text-zinc-500 text-xs">Taxa de deslocamento: {{ formatMoney(appointment.delivery_fee) }} (já no total)</p>
+                            <a v-if="appointment.map_url" :href="appointment.map_url" target="_blank" rel="noopener noreferrer" class="inline-flex mt-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50" data-map-link>Abrir no mapa</a>
+                        </dd>
+                    </div>
+
+                    <div v-else-if="appointment.fulfillment || appointment.location">
                         <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Onde</dt>
                         <dd class="text-sm text-zinc-700">
                             <p v-if="appointment.fulfillment" class="font-semibold">{{ appointment.fulfillment.label }}</p>

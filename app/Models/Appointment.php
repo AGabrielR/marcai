@@ -27,6 +27,8 @@ class Appointment extends Model
         'club_membership_id',
         'club_amount',
         'deposit_paid',
+        'service_area_id',
+        'travel_slots',
         'club_standing_order_id',
         'promotion_id',
         'discount',
@@ -71,6 +73,7 @@ class Appointment extends Model
         'discount' => 'decimal:2',
         'club_amount' => 'decimal:2',
         'deposit_paid' => 'decimal:2',
+        'travel_slots' => 'integer',
     ];
 
     public function promotion(): BelongsTo
@@ -86,6 +89,16 @@ class Appointment extends Model
     public function amountToCharge(): float
     {
         return round(max(0, $this->amountDue() - (float) ($this->deposit_paid ?? 0)), 2);
+    }
+
+    public function serviceArea(): BelongsTo
+    {
+        return $this->belongsTo(ServiceArea::class)->withoutGlobalScope('tenant')->withTrashed();
+    }
+
+    public function atHome(): bool
+    {
+        return $this->service_area_id !== null;
     }
 
     public function clubMembership(): BelongsTo

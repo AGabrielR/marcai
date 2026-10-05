@@ -43,6 +43,7 @@ class Tenant extends Model
         'pix_key',
         'pix_name',
         'quote_deposit_hours',
+        'home_service_enabled',
     ];
 
     protected $casts = [
@@ -65,6 +66,7 @@ class Tenant extends Model
         'delivery_fee' => 'decimal:2',
         'orders_per_window' => 'integer',
         'quote_deposit_hours' => 'integer',
+        'home_service_enabled' => 'boolean',
         'mode' => TenantMode::class,
     ];
 
@@ -167,6 +169,11 @@ class Tenant extends Model
     public function usesLocations(): bool
     {
         return $this->locations_enabled;
+    }
+
+    public function usesHomeService(): bool
+    {
+        return (bool) $this->home_service_enabled && ! $this->sellsProducts();
     }
 
     public function usesProfessionals(): bool

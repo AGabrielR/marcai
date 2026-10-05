@@ -7,6 +7,7 @@ const props = defineProps({
     service: { type: Object, required: true },
     slotInterval: { type: Number, default: 30 },
     quoteForms: { type: Array, default: () => [] },
+    places: { type: Array, default: () => [] },
 })
 
 const form = useForm({
@@ -15,6 +16,7 @@ const form = useForm({
     price: props.service.price ?? '',
     slots: props.service.slots,
     quote_form: props.service.quote_form ?? null,
+    place: props.service.place ?? 1,
     color: props.service.color,
     image: null,
     remove_image: false,
@@ -34,7 +36,7 @@ function submit() {
 
     <PanelLayout :title="service.name" subtitle="Editar serviço">
         <form @submit.prevent="submit">
-            <ServiceForm :form="form" :slot-interval="slotInterval" :quote-forms="quoteForms" :current-image="service.image_url" />
+            <ServiceForm :form="form" :slot-interval="slotInterval" :quote-forms="quoteForms" :places="places" :current-image="service.image_url" />
 
             <div class="flex items-center gap-3 mt-6">
                 <button

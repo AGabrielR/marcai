@@ -26,6 +26,7 @@ const props = defineProps({
     clubs: { type: Array, default: () => [] },
     promotions: { type: Array, default: () => [] },
     hasCoupons: { type: Boolean, default: false },
+    homeService: { type: Object, default: null },
 })
 
 const quote = ref(null)
@@ -60,6 +61,7 @@ const stepLabels = {
     service: 'Serviço',
     location: 'Local',
     professional: 'Profissional',
+    where: 'Onde',
     date: 'Data',
     time: 'Horário',
     details: 'Seus dados',
@@ -73,6 +75,9 @@ const date = ref('')
 const calendar = ref(props.calendar)
 const slots = ref(props.slots)
 const loading = ref(false)
+const atHome = ref(false)
+const choosingArea = ref(false)
+const areaId = ref(null)
 
 const form = useForm({
     service_id: null,
@@ -85,6 +90,10 @@ const form = useForm({
     customer_email: '',
     notes: '',
     coupon: '',
+    at_home: false,
+    service_area_id: null,
+    address: '',
+    address_reference: '',
     website: '',
 })
 
@@ -144,8 +153,20 @@ const flow = computed(() => {
         steps.push('professional')
     }
 
-    return [...steps, 'service', 'date', 'time', 'details']
+    return [...steps, 'service', ...(needsWhere.value ? ['where'] : []), 'date', 'time', 'details']
 })
+
+const needsWhere = computed(() => Boolean(props.homeService) && Number(service.value?.place || 1) !== 1)
+const area = computed(() => props.homeService?.areas.find((item) => item.id === areaId.value) || null)
+const travelFee = computed(() => (atHome.value && area.value ? Number(area.value.fee || 0) : 0))
+
+function placeBadge(item) {
+    if (!props.homeService || Number(item.place || 1) === 1) {
+        return ''
+    }
+
+    return Number(item.place) === 2 ? 'Na sua casa' : 'No local ou na sua casa'
+}
 
 const stepKey = computed(() => flow.value[step.value - 1])
 const stepLabel = computed(() => stepLabels[stepKey.value])
@@ -226,6 +247,10 @@ function availabilityUrl(serviceValue, dateValue) {
         params.set('professional', professionalId.value)
     }
 
+    if (atHome.value && areaId.value) {
+        params.set('area', areaId.value)
+    }
+
     return `/disponibilidade?${params.toString()}`
 }
 
@@ -277,11 +302,56 @@ async function chooseService(item) {
     date.value = ''
     form.scheduled_date = ''
     slots.value = []
+    resetWhere(item)
 
-    await loadCalendar(item.id)
+    if (!needsWhere.value) {
+        await loadCalendar(item.id)
+    }
 
     step.value += 1
     offerClub(item.id)
+}
+
+function resetWhere(item) {
+    const home = Boolean(props.homeService) && Number(item?.place || 1) === 2
+    atHome.value = home
+    choosingArea.value = home
+    areaId.value = null
+    form.at_home = home
+    form.service_area_id = null
+}
+
+async function choosePlace() {
+    atHome.value = false
+    choosingArea.value = false
+    areaId.value = null
+    form.at_home = false
+    form.service_area_id = null
+    date.value = ''
+    form.scheduled_date = ''
+    form.start_time = ''
+
+    await loadCalendar(serviceId.value)
+
+    step.value += 1
+}
+
+function chooseHome() {
+    atHome.value = true
+    choosingArea.value = true
+    form.at_home = true
+}
+
+async function chooseArea(item) {
+    areaId.value = item.id
+    form.service_area_id = item.id
+    date.value = ''
+    form.scheduled_date = ''
+    form.start_time = ''
+
+    await loadCalendar(serviceId.value)
+
+    step.value += 1
 }
 
 function resetSelection() {
@@ -378,11 +448,14 @@ async function applyShortcut(shortcut) {
     form.scheduled_date = ''
     form.start_time = ''
     slots.value = []
+    resetWhere(props.services.find((item) => item.id === shortcut.service.id))
 
-    await loadCalendar(shortcut.service.id)
+    if (!needsWhere.value) {
+        await loadCalendar(shortcut.service.id)
+    }
 
     const missing = flow.value.find((key) =>
-        (key === 'location' && !locationId.value) || (key === 'professional' && !professionalId.value)
+        (key === 'location' && !locationId.value) || (key === 'professional' && !professionalId.value) || key === 'where'
     )
 
     step.value = flow.value.indexOf(missing || 'date') + 1
@@ -516,6 +589,7 @@ function submit() {
                         <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
                         <span v-if="item.requires_quote" class="block text-xs text-zinc-500 break-words">Valor por orçamento · conte a sua ideia e mande fotos</span>
                         <span v-else class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                        <span v-if="placeBadge(item)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-place-badge>{{ placeBadge(item) }}</span>
                         <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
                             {{ promotionFor(promotions, item.id).label }} · {{ promotionFor(promotions, item.id).period }}
                         </span>
@@ -562,6 +636,50 @@ function submit() {
                 </button>
 
                 <p v-if="form.errors.location_id" class="text-sm text-red-600 pt-1">{{ form.errors.location_id }}</p>
+            </section>
+
+            <section v-if="stepKey === 'where'" class="pt-5 space-y-5" data-where-step>
+                <div v-if="Number(service?.place) === 3" class="grid grid-cols-2 gap-2.5">
+                    <button
+                        type="button"
+                        @click="choosePlace"
+                        class="rounded-3xl px-4 py-4 text-left active:scale-[0.98] transition-transform bg-zinc-50"
+                        data-where-place
+                    >
+                        <span class="block font-semibold text-[15px] text-zinc-900">No local</span>
+                        <span class="block text-xs text-zinc-400 mt-0.5 break-words">{{ homeService.place_address || 'Você vai até lá' }}</span>
+                    </button>
+                    <button
+                        type="button"
+                        @click="chooseHome"
+                        class="rounded-3xl px-4 py-4 text-left active:scale-[0.98] transition-transform"
+                        :class="atHome ? '' : 'bg-zinc-50'"
+                        :style="atHome ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
+                        data-where-home
+                    >
+                        <span class="block font-semibold text-[15px]" :class="atHome ? '' : 'text-zinc-900'">Na minha casa</span>
+                        <span class="block text-xs mt-0.5" :class="atHome ? 'opacity-70' : 'text-zinc-400'">Vamos até você</span>
+                    </button>
+                </div>
+
+                <div v-if="choosingArea" class="space-y-2.5">
+                    <p class="text-sm font-semibold text-zinc-900">Qual é a sua região?</p>
+                    <button
+                        v-for="item in homeService.areas"
+                        :key="item.id"
+                        type="button"
+                        @click="chooseArea(item)"
+                        class="w-full flex items-center justify-between gap-3 rounded-2xl px-5 min-h-[56px] text-left active:scale-[0.98] transition-transform"
+                        :class="areaId === item.id ? '' : 'bg-zinc-50'"
+                        :style="areaId === item.id ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
+                        data-area
+                    >
+                        <span class="font-semibold text-[15px] break-words min-w-0" :class="areaId === item.id ? '' : 'text-zinc-900'">{{ item.name }}</span>
+                        <span class="text-xs font-semibold shrink-0" :class="areaId === item.id ? 'opacity-80' : 'text-zinc-500'">{{ item.fee > 0 ? `+ ${formatMoney(item.fee)}` : 'Sem taxa' }}</span>
+                    </button>
+                    <p class="text-xs text-zinc-400 pt-1">Os horários já contam o tempo de chegar até você. Sua região não está na lista? Chame no WhatsApp para combinar.</p>
+                    <p v-if="form.errors.service_area_id" class="text-sm text-red-600">{{ form.errors.service_area_id }}</p>
+                </div>
             </section>
 
             <section v-if="stepKey === 'date'" class="pt-5">
@@ -634,7 +752,8 @@ function submit() {
                         {{ longDate(date) }} · {{ form.start_time }} · {{ durationLabel(service?.duration || 0) }}
                     </p>
                     <p v-if="professional" class="opacity-60 text-xs mt-1">Com {{ professional.name }}</p>
-                    <p v-if="location" class="opacity-60 text-xs mt-1 flex items-start gap-1.5">
+                    <p v-if="atHome && area" class="opacity-60 text-xs mt-1">Na sua casa · {{ area.name }}<span v-if="travelFee > 0"> · deslocamento {{ formatMoney(travelFee) }}</span></p>
+                    <p v-if="location && !atHome" class="opacity-60 text-xs mt-1 flex items-start gap-1.5">
                         <svg class="w-3.5 h-3.5 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11Z" />
                             <circle cx="12" cy="10" r="2.5" />
@@ -642,11 +761,11 @@ function submit() {
                         <span>{{ location.name }}<span v-if="location.address"> · {{ location.address }}</span></span>
                     </p>
                     <p v-if="quote && quote.discount > 0" class="mt-2" data-promotion-price>
-                        <span class="text-sm line-through opacity-60 mr-1.5">{{ formatMoney(service?.price) }}</span>
-                        <span class="text-lg font-bold">{{ formatMoney(Number(service?.price || 0) - quote.discount) }}</span>
+                        <span class="text-sm line-through opacity-60 mr-1.5">{{ formatMoney(Number(service?.price || 0) + travelFee) }}</span>
+                        <span class="text-lg font-bold">{{ formatMoney(Number(service?.price || 0) - quote.discount + travelFee) }}</span>
                         <span class="block text-xs opacity-80 mt-0.5">{{ quote.promotion }}: -{{ formatMoney(quote.discount) }}</span>
                     </p>
-                    <p v-else class="text-lg font-bold mt-2">{{ formatPrice(service?.price) }}</p>
+                    <p v-else class="text-lg font-bold mt-2">{{ service?.price === null || service?.price === undefined ? formatPrice(service?.price) : formatMoney(Number(service.price) + travelFee) }}</p>
                 </div>
 
                 <form id="booking-form" @submit.prevent="submit" class="space-y-4">
@@ -679,6 +798,34 @@ function submit() {
                         />
                         <p v-if="form.errors.customer_email" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_email }}</p>
                     </div>
+
+                    <template v-if="atHome">
+                        <div>
+                            <label for="home-address" class="block text-xs font-semibold text-zinc-500 mb-1.5">Endereço do atendimento</label>
+                            <input
+                                id="home-address"
+                                v-model="form.address"
+                                type="text"
+                                maxlength="160"
+                                autocomplete="street-address"
+                                class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition"
+                                placeholder="Rua, número e complemento"
+                                data-home-address
+                            />
+                            <p v-if="form.errors.address" class="text-sm text-red-600 mt-1.5">{{ form.errors.address }}</p>
+                        </div>
+                        <div>
+                            <label for="home-reference" class="block text-xs font-semibold text-zinc-500 mb-1.5">Ponto de referência <span class="text-zinc-300">(opcional)</span></label>
+                            <input
+                                id="home-reference"
+                                v-model="form.address_reference"
+                                type="text"
+                                maxlength="80"
+                                class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition"
+                                placeholder="Ex.: portão azul, interfone 42"
+                            />
+                        </div>
+                    </template>
 
                     <div>
                         <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="text-zinc-300">(opcional)</span></label>
@@ -715,6 +862,7 @@ function submit() {
 
                     <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
                     <p v-if="form.errors.location_id" class="text-sm text-red-600">{{ form.errors.location_id }}</p>
+                    <p v-if="form.errors.service_area_id" class="text-sm text-red-600">{{ form.errors.service_area_id }}</p>
                     <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
                         <label>Site<input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" /></label>
                     </div>

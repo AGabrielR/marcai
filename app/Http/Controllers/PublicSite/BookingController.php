@@ -10,6 +10,7 @@ use App\Models\Appointment;
 use App\Models\Location;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\ServiceArea;
 use App\Models\Tenant;
 use App\Services\AppointmentService;
 use App\Services\LocationService;
@@ -100,6 +101,8 @@ class BookingController extends Controller
             ]);
         }
 
+        $homeService = $this->homeService($tenant, $available);
+
         return Inertia::render('PublicSite/Booking', [
             'services' => $services->map(fn (Service $service) => [
                 'id' => $service->id,
@@ -111,6 +114,7 @@ class BookingController extends Controller
                 'image_url' => $service->image_url,
                 'duration' => $service->slots * $tenant->slot_interval_minutes,
                 'requires_quote' => $service->requiresQuote(),
+                'place' => $homeService && ! $service->requiresQuote() ? $service->placeOrDefault()->value : 1,
             ])->values(),
             'locations' => $available->map(fn (Location $item) => [
                 'id' => $item->id,
@@ -142,7 +146,30 @@ class BookingController extends Controller
             'clubs' => app(\App\Services\ClubService::class)->publicPlans($tenant),
             'promotions' => app(\App\Services\PromotionService::class)->publicPromotions($tenant),
             'hasCoupons' => app(\App\Services\PromotionService::class)->hasCoupons($tenant),
+            'homeService' => $homeService,
         ]);
+    }
+
+    protected function homeService(Tenant $tenant, $locations): ?array
+    {
+        if (! $tenant->usesHomeService()) {
+            return null;
+        }
+
+        $areas = ServiceArea::query()->active()->orderBy('sort_order')->orderBy('name')->get();
+
+        if ($areas->isEmpty()) {
+            return null;
+        }
+
+        return [
+            'areas' => $areas->map(fn (ServiceArea $area) => [
+                'id' => $area->id,
+                'name' => $area->name,
+                'fee' => $area->feeAmount(),
+            ])->values(),
+            'place_address' => $locations->count() === 1 ? $locations->first()->address : ($locations->isEmpty() ? $tenant->address : null),
+        ];
     }
 
     public function availability(Request $request): JsonResponse
@@ -154,6 +181,7 @@ class BookingController extends Controller
             'date' => ['required', 'date_format:Y-m-d'],
             'location' => ['nullable', 'integer'],
             'professional' => ['nullable', 'integer'],
+            'area' => ['nullable', 'integer'],
         ]);
 
         $service = Service::active()->find($request->integer('service'));
@@ -173,10 +201,16 @@ class BookingController extends Controller
             $professional = Professional::active()->find($request->integer('professional'));
         }
 
+        $travel = 0;
+
+        if ($request->integer('area') && $tenant->usesHomeService() && $service->placeOrDefault()->allowsHome()) {
+            $travel = ServiceArea::active()->find($request->integer('area'))?->travelSlots((int) $tenant->slot_interval_minutes) ?? 0;
+        }
+
         return response()->json([
             'date' => $request->string('date')->toString(),
-            'slots' => $this->availability->slotsForService($tenant, $request->string('date')->toString(), $service, $location, $professional),
-            'calendar' => $this->availability->calendar($tenant, $service, $location, $professional),
+            'slots' => $this->availability->slotsForService($tenant, $request->string('date')->toString(), $service, $location, $professional, $travel),
+            'calendar' => $this->availability->calendar($tenant, $service, $location, $professional, null, $travel),
         ]);
     }
 

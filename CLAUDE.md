@@ -1472,6 +1472,26 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
 - **LGPD:** `CustomerService::anonymizeHistory()` troca nome, telefone e descrição do pedido e **apaga as fotos** (e o comprovante). Na auditoria,
   descrição, respostas e recado do pedido são dado pessoal (`AuditRules::PERSONAL_BY_MODEL`).
 
+## Atendimento a domicílio
+
+Opcional por negócio (`tenants.home_service_enabled`, só em modo serviços: `Tenant::usesHomeService()`), em Configurações → A domicílio
+(`?aba=home`, `Panel\ServiceAreaController`, só o dono). O dono cadastra **regiões** (`service_areas`: nome, `travel_minutes`, `fee`
+opcional) e diz em cada serviço **onde é feito** (`services.place`, `ServicePlace`: No local, Na casa do cliente, O cliente escolhe).
+Sem nenhuma região ativa, tudo funciona como "no local". Não há cálculo de distância, mapa nem serviço externo: "Abrir no mapa" é só um
+link de busca com o endereço.
+
+| Regra | Como |
+|---|---|
+| deslocamento | **só a ida**: `appointments.travel_slots` = `ServiceArea::travelSlots()` (minutos ÷ intervalo da agenda, **arredondado para cima**) |
+| motor | `takenSlots()` ocupa também os `travel_slots` **antes** do início; `slotsForService(..., $travelSlots)` exige esses blocos livres no **mesmo período** do expediente ("Sem tempo para o deslocamento"), e a antecedência mínima conta a partir da saída |
+| público | o assistente ganha o passo `where` depois do serviço (região e, em "O cliente escolhe", No local × Na minha casa); `/disponibilidade?area=` aplica o deslocamento; o tempo **não** vai para a página, só nome e taxa |
+| gravação | `AppointmentService::homeArea()` (região do próprio negócio, ativa, e endereço obrigatório); o endereço vai em `delivery_address` ("Rua · Referência: …") e a taxa em `delivery_fee` |
+| valor | `price` = preço do serviço (já com promoção) **+ taxa**; o clube cobre só o serviço (`club_amount` = preço − `delivery_fee`), então a taxa sempre sobra para cobrar |
+| WhatsApp | `{local}` vira "na sua casa (endereço)", sem a referência; o padrão sem unidade ganha o trecho depois de `às {hora}` |
+| LGPD | o endereço usa a coluna de entrega, já apagada por `anonymizeHistory()` |
+
+Agendamento pelo painel a domicílio, o deslocamento desenhado na agenda do dia e o reagendamento com região ainda não existem.
+
 ## Página inicial do dono: primeiros passos, sua semana e Divulgar
 
 A Agenda do dia (`Panel\DashboardController`) leva duas props que **só o dono** recebe (funcionário: `null`):

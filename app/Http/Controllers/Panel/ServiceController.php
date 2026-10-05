@@ -37,6 +37,7 @@ class ServiceController extends Controller
         return Inertia::render('Panel/Services/Create', [
             'slotInterval' => $tenant->slot_interval_minutes,
             'quoteForms' => QuoteForm::options(),
+            'places' => $tenant->usesHomeService() ? \App\Enums\ServicePlace::options() : [],
         ]);
     }
 
@@ -57,6 +58,7 @@ class ServiceController extends Controller
             'service' => $this->format($service),
             'slotInterval' => $tenant->slot_interval_minutes,
             'quoteForms' => QuoteForm::options(),
+            'places' => $tenant->usesHomeService() ? \App\Enums\ServicePlace::options() : [],
         ]);
     }
 
@@ -100,6 +102,7 @@ class ServiceController extends Controller
             'price' => $service->price,
             'slots' => $service->slots,
             'quote_form' => $service->quote_form?->value,
+            'place' => $service->placeOrDefault()->value,
             'color' => $service->color,
             'image_url' => $service->image_url,
             'active' => $service->active,

@@ -19,6 +19,7 @@ class UpdateServiceRequest extends FormRequest
             'price' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
             'slots' => ['required', 'integer', 'min:1', 'max:20'],
             'quote_form' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Enums\QuoteForm::values())],
+            'place' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Enums\ServicePlace::values())],
             'color' => ['required', 'string', 'max:9'],
             'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
             'remove_image' => ['boolean'],
