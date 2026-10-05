@@ -28,12 +28,18 @@ class QuoteRequest extends Model
         'details',
         'preferred_days',
         'price',
+        'deposit',
         'duration_minutes',
         'sessions',
         'reply',
         'responded_at',
         'responded_by_id',
         'valid_until',
+        'deposit_due_at',
+        'deposit_sent_at',
+        'deposit_refused_at',
+        'deposit_paid_at',
+        'deposit_confirmed_by_id',
     ];
 
     protected $casts = [
@@ -45,6 +51,11 @@ class QuoteRequest extends Model
         'sessions' => 'integer',
         'responded_at' => 'datetime',
         'valid_until' => 'date',
+        'deposit' => 'decimal:2',
+        'deposit_due_at' => 'datetime',
+        'deposit_sent_at' => 'datetime',
+        'deposit_refused_at' => 'datetime',
+        'deposit_paid_at' => 'datetime',
     ];
 
     public function setCustomerPhoneAttribute($value): void
@@ -75,6 +86,11 @@ class QuoteRequest extends Model
     public function respondedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'responded_by_id')->withTrashed();
+    }
+
+    public function hasDeposit(): bool
+    {
+        return (float) $this->deposit > 0;
     }
 
     public function attachments(): HasMany

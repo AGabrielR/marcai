@@ -42,6 +42,7 @@ class AuditService
         'marcai:purgar' => 'exclusão definitiva depois de 90 dias',
         'marcai:demos-vencidas' => 'páginas de demonstração vencidas',
         'marcai:repasses' => 'fechamento dos repasses',
+        'marcai:orcamentos-sinal' => 'prazo do sinal do orçamento',
         'marcai:telegram' => 'alertas do sistema',
         'migrate' => 'atualização do sistema',
         'tinker' => 'ajuste manual pelo servidor',

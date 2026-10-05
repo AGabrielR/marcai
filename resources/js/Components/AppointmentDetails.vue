@@ -163,6 +163,10 @@ function setClub(covered) {
                             <span>Total</span>
                             <span :class="fullyCovered ? 'line-through text-zinc-400 font-semibold' : ''">{{ formatMoney(appointment.price) }}</span>
                         </p>
+                        <p v-if="appointment.deposit_paid > 0" class="flex justify-between gap-3 text-xs font-semibold text-green-600" data-deposit-line>
+                            <span>Sinal já pago</span>
+                            <span class="shrink-0">-{{ formatMoney(appointment.deposit_paid) }}</span>
+                        </p>
                         <template v-if="appointment.club">
                             <p v-if="fullyCovered" class="text-xs mt-1 font-semibold brand-text" data-club-covered>
                                 Coberto pelo {{ appointment.club.plan }}: não entra em A receber.

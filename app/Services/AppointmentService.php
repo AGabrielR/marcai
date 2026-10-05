@@ -438,6 +438,7 @@ class AppointmentService
 
         return $this->format($appointment) + [
             'amount_due' => $appointment->amountDue(),
+            'deposit_paid' => $appointment->deposit_paid !== null ? (float) $appointment->deposit_paid : null,
             'club' => $membership ? [
                 'membership_id' => $membership->id,
                 'plan' => $membership->plan?->name,

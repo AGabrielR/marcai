@@ -6,6 +6,7 @@ use App\Enums\Weekday;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quote\BookQuoteRequest;
 use App\Http\Requests\Quote\StoreQuoteRequest;
+use App\Http\Requests\Quote\StoreReceiptRequest;
 use App\Models\Professional;
 use App\Models\QuoteRequest;
 use App\Models\Service;
@@ -95,6 +96,15 @@ class QuoteController extends Controller
         $this->quotes->book($quote, $request->validated());
 
         return redirect('/orcamento/'.$quote->code)->with('success', 'Horário marcado!');
+    }
+
+    public function receipt(StoreReceiptRequest $request, string $code): RedirectResponse
+    {
+        $quote = $this->find($code);
+
+        $this->quotes->sendReceipt($quote, $request->file('receipt'));
+
+        return redirect('/orcamento/'.$quote->code)->with('success', 'Comprovante enviado! O estúdio foi avisado.');
     }
 
     public function image(string $code, int $attachment): StreamedResponse

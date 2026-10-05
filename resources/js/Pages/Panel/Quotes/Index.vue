@@ -20,15 +20,51 @@ const props = defineProps({
     durations: { type: Array, default: () => [] },
     professionals: { type: Array, default: () => [] },
     hasQuoteServices: { type: Boolean, default: false },
+    settings: { type: Object, default: () => ({}) },
 })
 
 const NEW = 1
 const ANSWERED = 2
+const AWAITING_DEPOSIT = 5
+const CHECK_RECEIPT = 6
 const copied = ref(false)
+const showSettings = ref(false)
+
+const settingsForm = useForm({
+    pix_key: props.settings.pix_key || '',
+    pix_name: props.settings.pix_name || '',
+    quote_deposit_hours: props.settings.quote_deposit_hours || 24,
+})
+
+function saveSettings() {
+    settingsForm.put('/painel/orcamentos/pix', {
+        preserveScroll: true,
+        onSuccess: () => {
+            showSettings.value = false
+        },
+    })
+}
+
+function confirmDeposit() {
+    if (!confirm(`Confirmar que o sinal de ${formatMoney(props.selected.deposit)} entrou na sua conta?`)) {
+        return
+    }
+
+    router.post(`/painel/orcamentos/${props.selected.id}/sinal`, {}, { preserveScroll: true })
+}
+
+function refuseDeposit() {
+    if (!confirm('Avisar que o Pix não chegou? A pessoa vê o aviso e pode enviar o comprovante de novo.')) {
+        return
+    }
+
+    router.post(`/painel/orcamentos/${props.selected.id}/sinal/nao-recebi`, {}, { preserveScroll: true })
+}
 
 function blankForm() {
     return {
         price: props.selected?.price ?? '',
+        deposit: props.selected?.deposit ?? '',
         duration_minutes: props.selected?.duration_minutes ?? 120,
         sessions: props.selected?.sessions ?? 1,
         professional_id: props.selected?.professional_id ?? (props.professionals.length === 1 ? props.professionals[0].id : null),
@@ -86,8 +122,42 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
     <PanelLayout title="Orçamentos" subtitle="Pedidos que chegaram pela sua página, do pedido até o horário marcado">
         <template #actions>
+            <button type="button" @click="showSettings = !showSettings" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50" data-quote-settings-toggle>
+                Pix e sinal
+            </button>
             <RefreshButton :only="['quotes', 'counts', 'selected']" />
         </template>
+
+        <form v-if="showSettings" @submit.prevent="saveSettings" class="surface p-4 sm:p-6 mb-6 space-y-4" data-quote-settings>
+            <div>
+                <p class="text-base font-bold text-zinc-800">Pix e sinal</p>
+                <p class="text-sm text-zinc-500 mt-0.5">Para segurar o horário, você pode pedir um sinal ao responder o orçamento. A pessoa vê a chave Pix na página do pedido e envia o comprovante por lá.</p>
+            </div>
+            <div class="grid gap-3 sm:grid-cols-3">
+                <div>
+                    <label class="block text-sm font-semibold text-zinc-700 mb-1">Chave Pix</label>
+                    <input v-model="settingsForm.pix_key" type="text" maxlength="140" placeholder="E-mail, celular, CPF/CNPJ ou chave aleatória" :class="inputClass" />
+                    <InputError :message="settingsForm.errors.pix_key" />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-zinc-700 mb-1">Em nome de</label>
+                    <input v-model="settingsForm.pix_name" type="text" maxlength="120" placeholder="Como aparece no app do banco" :class="inputClass" />
+                    <InputError :message="settingsForm.errors.pix_name" />
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-zinc-700 mb-1">Prazo para o sinal</label>
+                    <select v-model="settingsForm.quote_deposit_hours" :class="inputClass">
+                        <option v-for="item in settings.hours_options" :key="item.value" :value="item.value">{{ item.label }} depois de escolher o horário</option>
+                    </select>
+                    <InputError :message="settingsForm.errors.quote_deposit_hours" />
+                </div>
+            </div>
+            <p class="text-xs text-zinc-500">Sem o sinal no prazo, o horário volta a ficar livre sozinho e você recebe o aviso. Com o comprovante enviado, o horário espera a sua conferência.</p>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" :disabled="settingsForm.processing" class="px-5 py-2.5 rounded-xl brand-solid text-sm font-semibold disabled:opacity-60">Salvar</button>
+                <button type="button" @click="showSettings = false" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Fechar</button>
+            </div>
+        </form>
 
         <EmptyState
             v-if="!hasQuoteServices && !quotes.length && !selected"
@@ -174,6 +244,14 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                 <InputError :message="form.errors.duration_minutes" />
                             </div>
                             <div>
+                                <label class="block text-sm font-semibold text-zinc-700 mb-1">Sinal <span class="font-normal text-zinc-400">(opcional)</span></label>
+                                <MoneyInput v-model="form.deposit" placeholder="Sem sinal" />
+                                <InputError :message="form.errors.deposit" />
+                                <p v-if="!settings.pix_key" class="text-xs text-zinc-500 mt-1">
+                                    Para pedir sinal, <button type="button" @click="showSettings = true" class="font-semibold brand-text underline">cadastre a chave Pix</button>.
+                                </p>
+                            </div>
+                            <div>
                                 <label class="block text-sm font-semibold text-zinc-700 mb-1">Sessões</label>
                                 <NumberInput v-model="form.sessions" placeholder="1" :max-digits="2" />
                                 <InputError :message="form.errors.sessions" />
@@ -204,11 +282,43 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <p class="text-xs text-zinc-500">Ao enviar, a página do pedido mostra o valor e libera só os horários em que a sessão cabe inteira na agenda.</p>
                     </form>
 
+                    <div v-if="selected.status === CHECK_RECEIPT" class="rounded-2xl bg-red-50 p-4 space-y-3" data-quote-receipt>
+                        <p class="text-sm font-bold text-zinc-800">O sinal entrou?</p>
+                        <div v-if="selected.receipt" class="flex items-center gap-3">
+                            <a :href="selected.receipt.url" target="_blank" rel="noopener" class="w-20 h-20 rounded-xl overflow-hidden bg-white shrink-0 flex items-center justify-center text-sm font-bold text-zinc-500">
+                                <span v-if="selected.receipt.is_pdf">PDF</span>
+                                <img v-else :src="selected.receipt.url" alt="Comprovante" class="w-full h-full object-cover" />
+                            </a>
+                            <div class="min-w-0">
+                                <p class="text-sm text-zinc-700 break-words">Comprovante enviado em {{ selected.receipt.sent_at }}</p>
+                                <a :href="selected.receipt.url" target="_blank" rel="noopener" class="text-xs font-semibold brand-text underline">Abrir o arquivo</a>
+                            </div>
+                        </div>
+                        <p class="text-sm text-zinc-700">Confira no app do seu banco se chegaram <strong>{{ formatMoney(selected.deposit) }}</strong> de {{ selected.customer_name }}. O Marcaí não acessa o seu banco: a palavra final é sua.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="confirmDeposit" class="px-5 py-2.5 rounded-xl brand-solid text-sm font-semibold" data-deposit-confirm>Confirmar sinal</button>
+                            <button type="button" @click="refuseDeposit" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50" data-deposit-refuse>Não recebi</button>
+                        </div>
+                        <p class="text-xs text-zinc-500">Ao confirmar, o horário fica garantido e a página da pessoa muda para “Sinal confirmado”. Em “Não recebi”, ela vê o aviso para conferir o Pix.</p>
+                    </div>
+
+                    <div v-if="selected.status === AWAITING_DEPOSIT" class="rounded-2xl bg-amber-50 p-4 space-y-3" data-quote-awaiting>
+                        <p class="text-sm text-zinc-700">
+                            Esperando o sinal de <strong>{{ formatMoney(selected.deposit) }}</strong> até <strong>{{ selected.deposit_due }}</strong>. Sem ele, o horário volta a ficar livre sozinho.
+                        </p>
+                        <p v-if="selected.deposit_refused_at" class="text-xs text-amber-700">Você avisou que o Pix não chegou em {{ selected.deposit_refused_at }}.</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" @click="confirmDeposit" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Já recebi o sinal</button>
+                        </div>
+                    </div>
+
                     <div v-if="selected.status !== NEW" class="surface-quiet rounded-2xl p-4 space-y-3">
                         <p v-if="selected.price !== null" class="text-sm text-zinc-700">
                             <strong>{{ formatMoney(selected.price) }}</strong> · {{ durations.find((item) => item.value === selected.duration_minutes)?.label }} por sessão · {{ selected.sessions }} {{ selected.sessions === 1 ? 'sessão' : 'sessões' }}
+                            <span v-if="selected.deposit"> · sinal {{ formatMoney(selected.deposit) }}</span>
                             <span v-if="selected.valid_until" class="text-zinc-500"> · válido até {{ selected.valid_until }}</span>
                         </p>
+                        <p v-if="selected.deposit_paid_at" class="text-sm font-semibold text-green-700">Sinal confirmado em {{ selected.deposit_paid_at }}.</p>
                         <div class="flex flex-wrap gap-2">
                             <a v-if="selected.whatsapp_url" :href="selected.whatsapp_url" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl brand-solid text-sm font-semibold" data-quote-whatsapp>
                                 Avisar no WhatsApp

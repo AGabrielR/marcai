@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\QuoteAttachmentKind;
 use App\Enums\QuoteStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quote\RespondQuoteRequest;
+use App\Http\Requests\Quote\UpdateQuoteSettingsRequest;
 use App\Models\Professional;
 use App\Models\QuoteRequest;
 use App\Services\QuoteService;
@@ -40,17 +42,18 @@ class QuoteController extends Controller
                 'id' => $quote->id,
                 'customer_name' => $quote->customer_name,
                 'excerpt' => Str::limit($quote->description, 90),
-                'summary' => collect($quote->details ?? [])->values()->push($quote->attachments->count() ? $quote->attachments->count().' foto(s)' : null)->filter()->implode(' · '),
+                'summary' => collect($quote->details ?? [])->values()->push(($photos = $quote->attachments->where('kind', QuoteAttachmentKind::Referencia)->count()) ? $photos.' foto(s)' : null)->filter()->implode(' · '),
                 'created_at' => BrazilianDate::dateTime($quote->created_at),
             ])->values(),
             'counts' => $this->quotes->counts(),
-            'statuses' => collect(QuoteStatus::cases())->map(fn (QuoteStatus $item) => ['value' => $item->value, 'label' => $item->label()])->values(),
+            'statuses' => collect(QuoteStatus::ordered())->map(fn (QuoteStatus $item) => ['value' => $item->value, 'label' => $item->label()])->values(),
             'selected' => $selected ? $this->quotes->formatForPanel($selected) : null,
             'durations' => $this->quotes->durationOptions(),
             'professionals' => $tenant->usesProfessionals()
                 ? Professional::query()->active()->orderBy('name')->get(['id', 'name'])->values()
                 : [],
             'hasQuoteServices' => $this->quotes->quoteServices($tenant)->isNotEmpty(),
+            'settings' => $this->quotes->settings($tenant),
         ]);
     }
 
@@ -73,6 +76,33 @@ class QuoteController extends Controller
 
         return redirect('/painel/orcamentos?etapa='.QuoteStatus::Recusado->value.'&pedido='.$quote->id)
             ->with('success', 'Pedido recusado.');
+    }
+
+    public function confirmDeposit(int $quote): RedirectResponse
+    {
+        $quote = $this->quotes->findOrFail($quote);
+
+        $this->quotes->confirmDeposit($quote, Auth::user());
+
+        return redirect('/painel/orcamentos?pedido='.$quote->id)
+            ->with('success', 'Sinal confirmado. O horário está garantido; avise a pessoa pelo WhatsApp.');
+    }
+
+    public function refuseDeposit(int $quote): RedirectResponse
+    {
+        $quote = $this->quotes->findOrFail($quote);
+
+        $this->quotes->refuseDeposit($quote);
+
+        return redirect('/painel/orcamentos?pedido='.$quote->id)
+            ->with('success', 'A pessoa vai ver o aviso para conferir o Pix e enviar de novo.');
+    }
+
+    public function updateSettings(UpdateQuoteSettingsRequest $request): RedirectResponse
+    {
+        $this->quotes->updateSettings($this->context->currentOrFail(), $request->validated());
+
+        return back()->with('success', 'Pix e sinal salvos.');
     }
 
     public function image(int $quote, int $attachment): StreamedResponse

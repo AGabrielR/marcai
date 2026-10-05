@@ -60,8 +60,10 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 <li>
                     <strong>Pedido de orçamento</strong>, quando o serviço é feito por orçamento (uma tatuagem, por
                     exemplo): a descrição do que a pessoa quer, as respostas que ela escolheu e as fotos de referência que
-                    enviou. As fotos ficam em área privada: só o negócio e quem tem o link do pedido as veem. Quando a
-                    pessoa é removida em definitivo, a descrição e as fotos são apagadas
+                    enviou e, quando o negócio pede sinal, o comprovante do Pix (imagem ou PDF). Fotos e comprovante ficam
+                    em área privada: só o negócio e quem tem o link do pedido os veem. O Marcaí não acessa conta bancária
+                    nem confirma pagamento: quem confere o sinal é o negócio. Quando a pessoa é removida em definitivo, a
+                    descrição, as fotos e o comprovante são apagados
                 </li>
                 <li><strong>Avaliação</strong>, quando a pessoa escolhe responder — sempre opcional</li>
                 <li>
