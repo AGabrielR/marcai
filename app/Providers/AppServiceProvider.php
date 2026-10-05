@@ -9,20 +9,28 @@ use App\Events\PaymentPending;
 use App\Listeners\SendAppointmentPush;
 use App\Listeners\SendClubAlertPush;
 use App\Listeners\SendPaymentAlertPush;
+use App\Services\AuditService;
 use App\Support\Phone;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Console\Events\CommandFinished;
+use Illuminate\Console\Events\CommandStarting;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
         $this->app->singleton(TenantContext::class);
+        $this->app->singleton(AuditService::class);
     }
 
     public function boot(): void
@@ -34,6 +42,17 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(AppointmentReminder::class, SendAppointmentPush::class);
         Event::listen(PaymentPending::class, SendPaymentAlertPush::class);
         Event::listen(ClubAlert::class, SendClubAlertPush::class);
+
+        Event::listen(['eloquent.created: *', 'eloquent.updated: *', 'eloquent.deleted: *', 'eloquent.restored: *'], function (string $name, array $payload) {
+            if (($payload[0] ?? null) instanceof Model) {
+                app(AuditService::class)->handle(Str::between($name, 'eloquent.', ':'), $payload[0]);
+            }
+        });
+        Queue::before(fn (JobProcessing $event) => AuditService::startJob($event->job->resolveName()));
+        Queue::after(fn () => AuditService::endJob());
+        Queue::failing(fn () => AuditService::endJob());
+        Event::listen(CommandStarting::class, fn (CommandStarting $event) => AuditService::startCommand($event->command));
+        Event::listen(CommandFinished::class, fn () => AuditService::endCommand());
 
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 

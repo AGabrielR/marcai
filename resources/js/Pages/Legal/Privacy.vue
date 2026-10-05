@@ -94,6 +94,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     <strong>Registro de acesso</strong>: data e hora de cada entrada e saída do painel, das tentativas
                     com senha errada, o endereço IP e o tipo de aparelho (por exemplo, "Chrome no Android")
                 </li>
+                <li>
+                    <strong>Histórico de alterações</strong>: quem criou, alterou ou removeu cada registro no sistema,
+                    quando e de qual endereço IP, com o valor anterior e o novo de cada campo. Senhas e dados pessoais de
+                    quem agenda ou pede não entram no histórico: fica só a indicação de que mudaram
+                </li>
             </ul>
             <p>
                 <strong>Não coletamos</strong> CPF, dados bancários, cartão, localização ou qualquer identificador
@@ -173,6 +178,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 <strong>Os registros de acesso ao painel</strong> (data, hora, endereço IP e tipo de aparelho) ficam
                 guardados por <strong>6 meses</strong>, como exige o Marco Civil da Internet (Lei 12.965/2014, art. 15),
                 e depois são apagados sozinhos. Só a administração do Marcaí vê esses registros, para segurança e suporte.
+            </p>
+            <p>
+                <strong>O histórico de alterações</strong> fica guardado por <strong>12 meses</strong> e depois é apagado
+                sozinho. Serve para segurança e para responder "quem mudou isso?": o dono de cada negócio vê o histórico do
+                próprio negócio, sem endereço IP, e a administração do Marcaí vê o de todos.
             </p>
         </section>
 
