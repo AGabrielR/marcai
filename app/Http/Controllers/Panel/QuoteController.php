@@ -6,6 +6,7 @@ use App\Enums\QuoteAttachmentKind;
 use App\Enums\QuoteStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quote\RespondQuoteRequest;
+use App\Http\Requests\Quote\StoreDraftRequest;
 use App\Http\Requests\Quote\UpdateQuoteSettingsRequest;
 use App\Models\Professional;
 use App\Models\QuoteRequest;
@@ -44,6 +45,9 @@ class QuoteController extends Controller
                 'excerpt' => Str::limit($quote->description, 90),
                 'summary' => collect($quote->details ?? [])->values()->push(($photos = $quote->attachments->where('kind', QuoteAttachmentKind::Referencia)->count()) ? $photos.' foto(s)' : null)->filter()->implode(' · '),
                 'created_at' => BrazilianDate::dateTime($quote->created_at),
+                'session' => ($next = $quote->appointments->first())
+                    ? 'Sessão em '.$next->scheduled_date->format('d/m').' às '.substr((string) $next->start_time, 0, 5)
+                    : null,
             ])->values(),
             'counts' => $this->quotes->counts(),
             'statuses' => collect(QuoteStatus::ordered())->map(fn (QuoteStatus $item) => ['value' => $item->value, 'label' => $item->label()])->values(),
@@ -96,6 +100,25 @@ class QuoteController extends Controller
 
         return redirect('/painel/orcamentos?pedido='.$quote->id)
             ->with('success', 'A pessoa vai ver o aviso para conferir o Pix e enviar de novo.');
+    }
+
+    public function sendDraft(StoreDraftRequest $request, int $quote): RedirectResponse
+    {
+        $quote = $this->quotes->findOrFail($quote);
+
+        $this->quotes->sendDraft($quote, $request->file('attachments', []), $request->validated('draft_note'));
+
+        return redirect('/painel/orcamentos?pedido='.$quote->id)
+            ->with('success', 'Rascunho na página da pessoa. Avise pelo WhatsApp com um toque.');
+    }
+
+    public function skipDraft(int $quote): RedirectResponse
+    {
+        $quote = $this->quotes->findOrFail($quote);
+
+        $this->quotes->skipDraft($quote);
+
+        return redirect('/painel/orcamentos?pedido='.$quote->id)->with('success', 'Pedido pronto para a sessão, sem rascunho.');
     }
 
     public function updateSettings(UpdateQuoteSettingsRequest $request): RedirectResponse

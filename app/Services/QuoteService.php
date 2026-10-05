@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\AppointmentStatus;
 use App\Enums\QuoteAttachmentKind;
+use App\Enums\QuoteForm;
 use App\Enums\QuoteStatus;
 use App\Enums\Weekday;
 use App\Events\QuoteAlert;
@@ -44,6 +45,8 @@ class QuoteService
 
     public const REFUSED_GRACE_HOURS = 2;
 
+    public const MAX_DRAFTS = 4;
+
     public function __construct(
         protected CustomerService $customers,
         protected AvailabilityService $availability,
@@ -58,6 +61,7 @@ class QuoteService
     public function getAll(?QuoteStatus $status = null): Collection
     {
         return $this->query()
+            ->with(['appointments' => fn ($query) => $query->blocking()->orderBy('scheduled_date')->orderBy('start_time')])
             ->when($status, fn ($query) => $query->where('status', $status->value))
             ->latest('id')
             ->limit(200)
@@ -152,6 +156,7 @@ class QuoteService
             'deposit' => $deposit > 0 ? $deposit : null,
             'duration_minutes' => (int) $data['duration_minutes'],
             'sessions' => $sessions,
+            'needs_draft' => (bool) ($data['needs_draft'] ?? false),
             'professional_id' => $professional?->id,
             'reply' => $data['reply'] ?? null,
             'responded_at' => now(),
@@ -164,7 +169,7 @@ class QuoteService
 
     public function refuse(QuoteRequest $quote, User $user, ?string $reply): QuoteRequest
     {
-        if ($quote->status === QuoteStatus::Agendado || $quote->status->holdsDeposit()) {
+        if ($quote->status->scheduled() || $quote->status->holdsDeposit()) {
             throw ValidationException::withMessages(['reply' => 'Este pedido já tem horário marcado. Cancele o agendamento, se for o caso.']);
         }
 
@@ -180,7 +185,7 @@ class QuoteService
 
     public function bookable(QuoteRequest $quote): bool
     {
-        return in_array($quote->status, [QuoteStatus::Respondido, QuoteStatus::Agendado], true)
+        return ($quote->status === QuoteStatus::Respondido || $quote->status->scheduled())
             && $quote->duration_minutes
             && $this->remainingSessions($quote) > 0
             && ! $this->expired($quote);
@@ -254,9 +259,95 @@ class QuoteService
             $appointment->update(['deposit_paid' => min((float) $quote->deposit, (float) $appointment->price)]);
         }
 
-        $quote->update(['status' => QuoteStatus::Agendado]);
+        $quote->update(['status' => $this->stageAfterDeposit($quote)]);
 
         return $appointment;
+    }
+
+    public function sendDraft(QuoteRequest $quote, array $files, ?string $note): QuoteRequest
+    {
+        if (! $quote->status->draftStage()) {
+            throw ValidationException::withMessages(['attachments' => 'Este pedido não está na etapa do rascunho.']);
+        }
+
+        $previous = $quote->attachments()->where('kind', QuoteAttachmentKind::Rascunho->value)->get();
+        $stored = [];
+
+        try {
+            DB::transaction(function () use ($quote, $files, $note, &$stored) {
+                foreach (array_slice($files, 0, self::MAX_DRAFTS) as $position => $file) {
+                    $stored[] = $this->storeAttachment($quote, $file, QuoteAttachmentKind::Rascunho, $position)->path;
+                }
+
+                $quote->update([
+                    'status' => QuoteStatus::RascunhoEnviado,
+                    'draft_note' => filled($note) ? $note : null,
+                    'draft_sent_at' => now(),
+                    'draft_approved_at' => null,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk(self::DISK)->delete($stored);
+
+            throw $exception;
+        }
+
+        foreach ($previous as $old) {
+            Storage::disk(self::DISK)->delete($old->path);
+            $old->forceDelete();
+        }
+
+        return $quote->refresh();
+    }
+
+    public function skipDraft(QuoteRequest $quote): QuoteRequest
+    {
+        if (! $quote->status->draftStage()) {
+            throw ValidationException::withMessages(['attachments' => 'Este pedido não está na etapa do rascunho.']);
+        }
+
+        $quote->update(['status' => QuoteStatus::Agendado, 'needs_draft' => false]);
+
+        return $quote->refresh();
+    }
+
+    public function approveDraft(QuoteRequest $quote): QuoteRequest
+    {
+        if ($quote->status !== QuoteStatus::RascunhoEnviado) {
+            throw ValidationException::withMessages(['feedback' => 'Não há rascunho esperando a sua aprovação.']);
+        }
+
+        $quote->update(['status' => QuoteStatus::Agendado, 'draft_approved_at' => now()]);
+
+        QuoteAlert::dispatch($quote->tenant, $quote->customer_name.' aprovou o rascunho', 'Tudo pronto para a sessão.', '/painel/orcamentos?pedido='.$quote->id);
+
+        return $quote->refresh();
+    }
+
+    public function requestDraftChange(QuoteRequest $quote, string $feedback): QuoteRequest
+    {
+        if ($quote->status !== QuoteStatus::RascunhoEnviado) {
+            throw ValidationException::withMessages(['feedback' => 'Não há rascunho esperando a sua aprovação.']);
+        }
+
+        $quote->update([
+            'status' => QuoteStatus::FazerRascunho,
+            'draft_feedback' => $feedback,
+            'draft_feedback_at' => now(),
+        ]);
+
+        QuoteAlert::dispatch($quote->tenant, $quote->customer_name.' pediu um ajuste no rascunho', Str::limit($feedback, 90), '/painel/orcamentos?pedido='.$quote->id);
+
+        return $quote->refresh();
+    }
+
+    protected function stageAfterDeposit(QuoteRequest $quote): QuoteStatus
+    {
+        if ($quote->status->draftStage()) {
+            return $quote->status;
+        }
+
+        return $quote->needs_draft && ! $quote->draft_approved_at ? QuoteStatus::FazerRascunho : QuoteStatus::Agendado;
     }
 
     public function sendReceipt(QuoteRequest $quote, UploadedFile $file): QuoteAttachment
@@ -311,7 +402,7 @@ class QuoteService
             }
 
             $quote->update([
-                'status' => QuoteStatus::Agendado,
+                'status' => $this->stageAfterDeposit($quote),
                 'deposit_paid_at' => now(),
                 'deposit_confirmed_by_id' => $user->id,
                 'deposit_due_at' => null,
@@ -428,6 +519,17 @@ class QuoteService
         return $value ? CarbonImmutable::instance($value)->setTimezone($timezone)->format('d/m \à\s H:i') : null;
     }
 
+    protected function files(QuoteRequest $quote, QuoteAttachmentKind $kind, string $prefix): array
+    {
+        return $quote->attachments
+            ->where('kind', $kind)
+            ->map(fn (QuoteAttachment $attachment) => [
+                'id' => $attachment->id,
+                'name' => $attachment->original_name,
+                'url' => $prefix.$attachment->id,
+            ])->values()->all();
+    }
+
     protected function receipt(QuoteRequest $quote, string $prefix): ?array
     {
         $file = $quote->attachments->firstWhere('kind', QuoteAttachmentKind::Comprovante);
@@ -463,6 +565,15 @@ class QuoteService
             };
         }
 
+        if ($quote->needs_draft || $quote->draft_approved_at) {
+            $steps[] = match (true) {
+                $quote->draft_approved_at !== null && ! $quote->status->draftStage() => ['label' => 'Rascunho aprovado', 'state' => 'done'],
+                $quote->status === QuoteStatus::RascunhoEnviado => ['label' => 'Aprovar o rascunho', 'state' => 'now'],
+                $quote->status === QuoteStatus::FazerRascunho => ['label' => 'Rascunho em preparo pelo estúdio', 'state' => 'now'],
+                default => ['label' => 'Rascunho do desenho', 'state' => 'next'],
+            };
+        }
+
         $steps[] = ['label' => 'Tudo pronto para a sessão', 'state' => $quote->status === QuoteStatus::Agendado ? 'done' : 'next'];
 
         return $steps;
@@ -492,8 +603,9 @@ class QuoteService
         $text = match (true) {
             $quote->status === QuoteStatus::Recusado => "Oi, {$first}! Respondi o seu pedido de orçamento em {$name}: {$url}",
             $quote->status === QuoteStatus::AguardandoSinal => "Oi, {$first}! Seu horário em {$name} está reservado. Para garantir, mande o sinal de ".$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone)." e envie o comprovante por aqui: {$url}",
-            $quote->status === QuoteStatus::Agendado && $quote->deposit_paid_at !== null => "Oi, {$first}! Recebi o seu sinal de ".$this->money((float) $quote->deposit).". Seu horário em {$name} está confirmado. Os detalhes ficam aqui: {$url}",
-            in_array($quote->status, [QuoteStatus::Agendado, QuoteStatus::ConferirComprovante], true) => "Oi, {$first}! Seu horário em {$name} está marcado. Os detalhes ficam aqui: {$url}",
+            $quote->status === QuoteStatus::RascunhoEnviado => "Oi, {$first}! O rascunho do seu desenho está pronto. Dá uma olhada e me diz se aprova: {$url}",
+            $quote->status->scheduled() && $quote->deposit_paid_at !== null => "Oi, {$first}! Recebi o seu sinal de ".$this->money((float) $quote->deposit).". Seu horário em {$name} está confirmado. Os detalhes ficam aqui: {$url}",
+            $quote->status->scheduled() || $quote->status === QuoteStatus::ConferirComprovante => "Oi, {$first}! Seu horário em {$name} está marcado. Os detalhes ficam aqui: {$url}",
             default => "Oi, {$first}! O orçamento que você pediu em {$name} está pronto. Veja o valor e escolha o horário por aqui: {$url}",
         };
 
@@ -521,6 +633,14 @@ class QuoteService
             'deposit_paid_at' => BrazilianDate::dateTime($quote->deposit_paid_at),
             'deposit_refused_at' => BrazilianDate::dateTime($quote->deposit_refused_at),
             'receipt' => $this->receipt($quote, '/painel/orcamentos/'.$quote->id.'/fotos/'),
+            'needs_draft' => (bool) $quote->needs_draft,
+            'draft_default' => $quote->service?->quote_form === QuoteForm::Tatuagem,
+            'drafts' => $this->files($quote, QuoteAttachmentKind::Rascunho, '/painel/orcamentos/'.$quote->id.'/fotos/'),
+            'draft_note' => $quote->draft_note,
+            'draft_sent_at' => BrazilianDate::dateTime($quote->draft_sent_at),
+            'draft_feedback' => $quote->draft_feedback,
+            'draft_feedback_at' => BrazilianDate::dateTime($quote->draft_feedback_at),
+            'draft_approved_at' => BrazilianDate::dateTime($quote->draft_approved_at),
             'duration_minutes' => $quote->duration_minutes,
             'sessions' => $quote->sessions,
             'reply' => $quote->reply,
@@ -549,7 +669,8 @@ class QuoteService
     public function formatForPublic(QuoteRequest $quote): array
     {
         $tenant = $quote->tenant;
-        $answered = in_array($quote->status, [QuoteStatus::Respondido, QuoteStatus::Agendado, QuoteStatus::AguardandoSinal, QuoteStatus::ConferirComprovante], true);
+        $answered = $quote->status === QuoteStatus::Respondido || $quote->status->scheduled() || $quote->status->holdsDeposit();
+        $draftVisible = $quote->status === QuoteStatus::RascunhoEnviado || ($quote->draft_approved_at !== null && $quote->status === QuoteStatus::Agendado);
         $waiting = $quote->status->holdsDeposit();
 
         return [
@@ -571,6 +692,10 @@ class QuoteService
             'pix_name' => $waiting ? $tenant->pix_name : null,
             'receipt' => $waiting ? $this->receipt($quote, '/orcamento/'.$quote->code.'/fotos/') : null,
             'steps' => $this->steps($quote),
+            'drafts' => $draftVisible ? $this->files($quote, QuoteAttachmentKind::Rascunho, '/orcamento/'.$quote->code.'/fotos/') : [],
+            'draft_note' => $draftVisible ? $quote->draft_note : null,
+            'draft_approved' => $quote->draft_approved_at !== null && $quote->status === QuoteStatus::Agendado,
+            'draft_feedback' => $quote->status === QuoteStatus::FazerRascunho ? $quote->draft_feedback : null,
             'duration_minutes' => $answered ? $quote->duration_minutes : null,
             'duration_label' => $answered ? $this->durationLabel((int) $quote->duration_minutes) : null,
             'sessions' => $answered ? $quote->sessions : null,
@@ -673,7 +798,7 @@ class QuoteService
         return $quote->attachments()->create([
             'kind' => $kind,
             'path' => $path,
-            'original_name' => Str::limit($file->getClientOriginalName() ?: ($kind === QuoteAttachmentKind::Comprovante ? 'comprovante' : 'foto'), 120, ''),
+            'original_name' => Str::limit($file->getClientOriginalName() ?: ($kind === QuoteAttachmentKind::Referencia ? 'foto' : strtolower($kind->label())), 120, ''),
             'mime' => (string) $file->getMimeType(),
             'size' => (int) $file->getSize(),
             'position' => $position,

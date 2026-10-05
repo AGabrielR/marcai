@@ -22,6 +22,7 @@ class RespondQuoteRequest extends FormRequest
             'sessions' => ['required', 'integer', 'min:1', 'max:10'],
             'professional_id' => ['nullable', 'integer'],
             'reply' => ['nullable', 'string', 'max:1000'],
+            'needs_draft' => ['nullable', 'boolean'],
         ];
     }
 

@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney } from '@/format'
 
@@ -21,6 +21,8 @@ const copied = ref(false)
 
 const form = useForm({ scheduled_date: '', start_time: '' })
 const receiptForm = useForm({ receipt: null })
+const draftForm = useForm({ feedback: '' })
+const approving = ref(false)
 const keyCopied = ref(false)
 const page = usePage()
 const receiptError = computed(() => receiptForm.errors.receipt || page.props.errors?.receipt)
@@ -34,6 +36,8 @@ const statusTone = computed(() => ({
     4: 'bg-zinc-100 text-zinc-700',
     5: 'bg-amber-100 text-amber-800',
     6: 'bg-blue-100 text-blue-800',
+    7: 'bg-teal-100 text-teal-800',
+    8: 'bg-blue-100 text-blue-800',
 }[props.quote.status] || 'bg-zinc-100 text-zinc-700'))
 
 const months = computed(() => {
@@ -108,6 +112,15 @@ function sendReceipt(event) {
     })
 }
 
+function requestChange() {
+    draftForm.post(`/orcamento/${props.quote.code}/rascunho/ajuste`, { preserveScroll: true, onSuccess: () => draftForm.reset() })
+}
+
+function approveDraft() {
+    approving.value = true
+    router.post(`/orcamento/${props.quote.code}/rascunho/aprovar`, {}, { preserveScroll: true, onFinish: () => { approving.value = false } })
+}
+
 async function copyKey() {
     try {
         await navigator.clipboard.writeText(props.quote.pix_key)
@@ -140,6 +153,8 @@ async function copyLink() {
                     <template v-else-if="quote.status === 3">{{ quote.first_name }}, seu horário está marcado</template>
                     <template v-else-if="quote.status === 5">{{ quote.first_name }}, seu horário está reservado</template>
                     <template v-else-if="quote.status === 6">{{ quote.first_name }}, recebemos o seu comprovante</template>
+                    <template v-else-if="quote.status === 7">{{ quote.first_name }}, o rascunho está em preparo</template>
+                    <template v-else-if="quote.status === 8">{{ quote.first_name }}, o rascunho chegou</template>
                     <template v-else>{{ quote.first_name }}, o seu orçamento chegou</template>
                 </h1>
                 <p class="text-sm text-zinc-500 mt-1 break-words">{{ quote.service }}<span v-if="quote.professional"> · com {{ quote.professional }}</span></p>
@@ -225,6 +240,60 @@ async function copyLink() {
                     <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="sr-only" @change="sendReceipt" />
                 </label>
                 <p v-if="receiptError" class="text-sm text-red-600">{{ receiptError }}</p>
+            </div>
+
+            <div v-if="quote.status === 7" class="rounded-3xl bg-zinc-50 p-5 space-y-3" data-draft-waiting>
+                <p class="text-sm text-zinc-700 leading-relaxed">O estúdio está preparando o rascunho do desenho. Quando ele chegar, você vê aqui e aprova ou pede um ajuste.</p>
+                <p v-if="quote.draft_feedback" class="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-700 break-words whitespace-pre-line"><span class="font-semibold">Você pediu:</span> {{ quote.draft_feedback }}</p>
+            </div>
+
+            <div v-if="quote.drafts.length" class="rounded-3xl bg-zinc-50 p-4 space-y-4" data-draft-card>
+                <p class="text-xs font-bold text-zinc-500 px-1">{{ quote.draft_approved ? 'Rascunho aprovado' : 'Rascunho do desenho' }}</p>
+                <div class="grid gap-2" :class="quote.drafts.length > 1 ? 'grid-cols-2' : 'grid-cols-1'">
+                    <a v-for="image in quote.drafts" :key="image.id" :href="image.url" target="_blank" rel="noopener" class="block rounded-2xl overflow-hidden bg-white" :class="quote.drafts.length > 1 ? 'aspect-square' : ''">
+                        <img :src="image.url" :alt="image.name" class="w-full h-full object-cover" loading="lazy" />
+                    </a>
+                </div>
+                <p class="text-xs text-zinc-500 px-1">Toque na imagem para ampliar.</p>
+                <div v-if="quote.draft_note" class="rounded-2xl bg-white px-4 py-3">
+                    <p class="text-xs font-bold text-zinc-500">Recado do estúdio</p>
+                    <p class="text-sm text-zinc-700 mt-1 whitespace-pre-line break-words">{{ quote.draft_note }}</p>
+                </div>
+                <template v-if="quote.status === 8">
+                    <div class="space-y-2">
+                        <label for="draft-feedback" class="block text-sm font-bold text-zinc-900">Quer algum ajuste? <span class="font-medium text-zinc-500">(opcional)</span></label>
+                        <textarea
+                            id="draft-feedback"
+                            v-model="draftForm.feedback"
+                            rows="3"
+                            maxlength="1000"
+                            placeholder="Ex.: as folhas um pouco menores"
+                            class="w-full rounded-2xl bg-white px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-400 focus:outline-none brand-ring"
+                        />
+                        <p v-if="draftForm.errors.feedback || $page.props.errors?.feedback" class="text-sm text-red-600">{{ draftForm.errors.feedback || $page.props.errors?.feedback }}</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button
+                            type="button"
+                            @click="requestChange"
+                            :disabled="!draftForm.feedback.trim() || draftForm.processing"
+                            class="py-3.5 rounded-2xl bg-zinc-200 text-sm font-bold text-zinc-800 disabled:opacity-40"
+                            data-draft-change
+                        >
+                            Pedir ajuste
+                        </button>
+                        <button
+                            type="button"
+                            @click="approveDraft"
+                            :disabled="approving"
+                            class="py-3.5 rounded-2xl text-sm font-bold active:opacity-80 disabled:opacity-40"
+                            :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
+                            data-draft-approve
+                        >
+                            Aprovar o rascunho
+                        </button>
+                    </div>
+                </template>
             </div>
 
             <div v-if="quote.steps.length" class="space-y-3" data-quote-steps>

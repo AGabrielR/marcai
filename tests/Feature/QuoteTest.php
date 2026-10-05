@@ -418,4 +418,96 @@ class QuoteTest extends TenantTestCase
 
         $this->actingAs($this->owner($tenant))->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/sinal"))->assertSessionHasErrors('deposit');
     }
+
+    public function test_the_draft_comes_after_the_deposit_and_the_customer_approves_or_asks_for_changes(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->bookWithDeposit($tenant, ['needs_draft' => true]);
+        $owner = $this->owner($tenant);
+
+        $this->actingAs($owner)->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/rascunho"), ['attachments' => [UploadedFile::fake()->image('cedo.jpg')]])
+            ->assertSessionHasErrors('attachments');
+
+        $this->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/sinal"))->assertRedirect();
+        $this->assertSame(QuoteStatus::FazerRascunho, $quote->fresh()->status);
+
+        $draftUrl = $this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/rascunho");
+        $this->post($draftUrl, ['attachments' => [UploadedFile::fake()->create('virus.svg', 10, 'image/svg+xml')]])->assertSessionHasErrors('attachments.0');
+        $this->post($draftUrl, ['attachments' => [UploadedFile::fake()->image('v1.jpg')], 'draft_note' => 'Primeira versão'])->assertRedirect();
+        auth()->logout();
+
+        $quote->refresh();
+        $this->assertSame(QuoteStatus::RascunhoEnviado, $quote->status);
+        $this->assertStringContainsString(rawurlencode('rascunho do seu desenho'), app(QuoteService::class)->whatsappLink($quote));
+
+        $page = fn () => $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code));
+        $page()->assertInertia(fn (AssertableInertia $page) => $page
+            ->has('quote.drafts', 1)
+            ->where('quote.draft_note', 'Primeira versão')
+            ->has('quote.images', 0));
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/rascunho/ajuste"), ['feedback' => ''])->assertSessionHasErrors('feedback');
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/rascunho/ajuste"), ['feedback' => 'Folhas menores, por favor'])->assertRedirect();
+
+        $this->assertSame(QuoteStatus::FazerRascunho, $quote->fresh()->status);
+        Event::assertDispatched(QuoteAlert::class, fn (QuoteAlert $event) => str_contains($event->title, 'pediu um ajuste'));
+        $page()->assertInertia(fn (AssertableInertia $page) => $page->has('quote.drafts', 0)->where('quote.draft_feedback', 'Folhas menores, por favor'));
+
+        $first = $quote->fresh()->attachments->firstWhere('kind', QuoteAttachmentKind::Rascunho);
+        $this->actingAs($owner)->post($draftUrl, ['attachments' => [UploadedFile::fake()->image('v2.jpg'), UploadedFile::fake()->image('v2-detalhe.jpg')]])->assertRedirect();
+        auth()->logout();
+        Storage::disk('local')->assertMissing($first->path);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/rascunho/aprovar"))->assertRedirect();
+
+        $quote->refresh();
+        $this->assertSame(QuoteStatus::Agendado, $quote->status);
+        $this->assertNotNull($quote->draft_approved_at);
+        $page()->assertInertia(fn (AssertableInertia $page) => $page->has('quote.drafts', 2)->where('quote.draft_approved', true)->where('quote.steps.4.label', 'Rascunho aprovado'));
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/rascunho/aprovar"))->assertSessionHasErrors('feedback');
+    }
+
+    public function test_without_deposit_the_draft_starts_at_booking_and_can_be_skipped(): void
+    {
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+        $this->respond($tenant, $quote, ['price' => 1000, 'sessions' => 2, 'needs_draft' => true]);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(1), 'start_time' => '09:00'])->assertRedirect();
+        $this->assertSame(QuoteStatus::FazerRascunho, $quote->fresh()->status);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(3), 'start_time' => '09:00'])->assertRedirect();
+        $this->assertSame(QuoteStatus::FazerRascunho, $quote->fresh()->status);
+        $this->assertSame(2, app(QuoteService::class)->bookedSessions($quote));
+
+        $this->actingAs($this->owner($tenant))->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/rascunho/pular"))->assertRedirect();
+        $this->assertSame(QuoteStatus::Agendado, $quote->fresh()->status);
+        $this->assertFalse($quote->fresh()->needs_draft);
+    }
+
+    public function test_browsing_the_quote_page_does_not_use_up_the_limit_of_the_actions(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->bookWithDeposit($tenant);
+        $receiptUrl = $this->tenantUrl($tenant, "/orcamento/{$quote->code}/comprovante");
+
+        foreach (range(1, 15) as $ignored) {
+            $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code))->assertOk();
+        }
+
+        $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->image('pix.jpg')])->assertSessionHasNoErrors();
+        $this->assertSame(QuoteStatus::ConferirComprovante, $quote->fresh()->status);
+
+        foreach (range(1, 9) as $ignored) {
+            $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->image('pix.jpg')]);
+        }
+
+        $this->post($receiptUrl, ['receipt' => UploadedFile::fake()->image('pix.jpg')])->assertSessionHasErrors('receipt');
+    }
 }
