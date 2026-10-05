@@ -1430,7 +1430,7 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
 | Peça | Papel |
 |---|---|
 | `quote_requests` | o pedido: `code` (16 caracteres, é a senha do link público), `QuoteStatus`, descrição, `details` (respostas do formulário), dias preferidos, e a resposta: `price`, `duration_minutes`, `sessions`, `reply`, `valid_until` (30 dias) |
-| `quote_attachments` | arquivos no disco **`local`** (privado), `QuoteAttachmentKind` (Referência, Comprovante do sinal; Rascunho é da próxima parte) |
+| `quote_attachments` | arquivos no disco **`local`** (privado), `QuoteAttachmentKind` (Referência, Comprovante do sinal, Rascunho) |
 | `appointments.quote_request_id` | a sessão marcada pelo orçamento |
 | `QuoteService` | criar, responder, recusar, agenda do orçamento, marcar, formatar (painel e público) |
 | `QuoteAlert` / `SendQuoteAlertPush` | aviso ao dono (`.quote.alert` no canal do tenant + push `sendToOwners`) |
@@ -1441,7 +1441,7 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
 - Pode marcar enquanto `bookable()`: respondido ou agendado, com sessões sobrando (`remainingSessions()`, contando só
   agendamentos `blocking()`) e dentro da validade (vencido só se nenhuma sessão foi marcada).
 - **Público** (`PublicSite\QuoteController`): `/orcamento` (formulário), `/orcamento/{code}` (acompanhar, ver o valor e escolher o
-  horário), `/disponibilidade`, `/agendar` e `/fotos/{id}`. `throttle:quote-request` (5 por hora e 15 por dia por IP, por negócio),
+  horário), `/disponibilidade`, `/agendar`, `/comprovante`, `/rascunho/aprovar`, `/rascunho/ajuste` e `/fotos/{id}`. `throttle:quote-request` (5 por hora e 15 por dia por IP, por negócio),
   campo armadilha `website`, fotos JPG, PNG ou WEBP (nunca SVG), até 4 de 6 MB. As fotos saem com `nosniff`.
 - **Painel** (`Panel\QuoteController`, grupo `tenant.owner`): `/painel/orcamentos`, com abas por etapa, responder, recusar e
   "Avisar no WhatsApp" (`whatsappLink()`, com o link do pedido). O item "Orçamentos" do menu só aparece com `tenant.has_quotes`
@@ -1456,6 +1456,16 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
   `REFUSED_GRACE_HOURS` de prazo). `marcai:orcamentos-sinal` (a cada 5 min) cancela o agendamento de quem passou do prazo **sem
   comprovante**, devolve o pedido para Respondido e avisa o dono; com comprovante enviado o horário espera a conferência.
   O Marcaí nunca confirma pagamento sozinho. Sessões seguintes só são marcadas depois do sinal (`bookable()`).
+- **Rascunho (opcional por orçamento, `needs_draft`; vem marcado quando o formulário é de Tatuagem).** Depois do sinal confirmado
+  (ou do horário marcado, sem sinal) o pedido vai para `FazerRascunho` (`stageAfterDeposit()`). O dono anexa até 4 imagens
+  (`QuoteAttachmentKind::Rascunho`, `POST /painel/orcamentos/{id}/rascunho`, o envio novo apaga o anterior) e um recado →
+  `RascunhoEnviado`, e avisa pelo WhatsApp. Na página do pedido a pessoa **aprova** (→ `Agendado`, `draft_approved_at`) ou **pede
+  ajuste** com texto (→ `FazerRascunho`, `draft_feedback`), e o dono recebe `QuoteAlert` nos dois casos. "Seguir sem rascunho"
+  desliga `needs_draft` e vai para `Agendado`. Nas etapas do rascunho a pessoa ainda pode marcar as sessões seguintes
+  (`QuoteStatus::scheduled()`), e o rascunho só aparece na página pública quando foi enviado ou aprovado.
+- **Limite das ações públicas do pedido** (marcar, comprovante, aprovar, ajuste): limitador nomeado `quote-action`, por rota, código e
+  IP. **Não use `throttle:N,M` numérico** nessas rotas: sem nome, o Laravel usa uma chave só por IP para todas as rotas com limite
+  numérico, e quem abria a página do pedido algumas vezes tomava 429 ao enviar o comprovante.
 - **Sinal e A receber:** `deposit_paid` **não** entra em `DUE_SQL`/`amountDue()` (o faturamento do atendimento concluído é o
   preço inteiro, sinal incluído). O que falta cobrar é `Appointment::CHARGE_SQL`/`amountToCharge()`, usado em `PaymentService`,
   `PaymentAlertService`, `PaymentController` e na mensagem de cobrança. Ao somar "a cobrar", use esses; ao somar receita, `DUE_SQL`.

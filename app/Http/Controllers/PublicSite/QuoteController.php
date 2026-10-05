@@ -5,6 +5,7 @@ namespace App\Http\Controllers\PublicSite;
 use App\Enums\Weekday;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Quote\BookQuoteRequest;
+use App\Http\Requests\Quote\DraftFeedbackRequest;
 use App\Http\Requests\Quote\StoreQuoteRequest;
 use App\Http\Requests\Quote\StoreReceiptRequest;
 use App\Models\Professional;
@@ -105,6 +106,24 @@ class QuoteController extends Controller
         $this->quotes->sendReceipt($quote, $request->file('receipt'));
 
         return redirect('/orcamento/'.$quote->code)->with('success', 'Comprovante enviado! O estúdio foi avisado.');
+    }
+
+    public function approveDraft(string $code): RedirectResponse
+    {
+        $quote = $this->find($code);
+
+        $this->quotes->approveDraft($quote);
+
+        return redirect('/orcamento/'.$quote->code)->with('success', 'Rascunho aprovado! O estúdio foi avisado.');
+    }
+
+    public function requestDraftChange(DraftFeedbackRequest $request, string $code): RedirectResponse
+    {
+        $quote = $this->find($code);
+
+        $this->quotes->requestDraftChange($quote, $request->validated('feedback'));
+
+        return redirect('/orcamento/'.$quote->code)->with('success', 'Pedido de ajuste enviado. O estúdio vai mandar uma nova versão.');
     }
 
     public function image(string $code, int $attachment): StreamedResponse

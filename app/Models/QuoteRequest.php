@@ -40,6 +40,12 @@ class QuoteRequest extends Model
         'deposit_refused_at',
         'deposit_paid_at',
         'deposit_confirmed_by_id',
+        'needs_draft',
+        'draft_note',
+        'draft_sent_at',
+        'draft_feedback',
+        'draft_feedback_at',
+        'draft_approved_at',
     ];
 
     protected $casts = [
@@ -56,6 +62,10 @@ class QuoteRequest extends Model
         'deposit_sent_at' => 'datetime',
         'deposit_refused_at' => 'datetime',
         'deposit_paid_at' => 'datetime',
+        'needs_draft' => 'boolean',
+        'draft_sent_at' => 'datetime',
+        'draft_feedback_at' => 'datetime',
+        'draft_approved_at' => 'datetime',
     ];
 
     public function setCustomerPhoneAttribute($value): void

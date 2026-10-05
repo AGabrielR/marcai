@@ -10,6 +10,8 @@ enum QuoteStatus: int
     case Recusado = 4;
     case AguardandoSinal = 5;
     case ConferirComprovante = 6;
+    case FazerRascunho = 7;
+    case RascunhoEnviado = 8;
 
     public function label(): string
     {
@@ -18,6 +20,8 @@ enum QuoteStatus: int
             self::Respondido => 'Respondido',
             self::AguardandoSinal => 'Aguardando sinal',
             self::ConferirComprovante => 'Conferir comprovante',
+            self::FazerRascunho => 'Fazer rascunho',
+            self::RascunhoEnviado => 'Rascunho enviado',
             self::Agendado => 'Pronto para a sessão',
             self::Recusado => 'Recusado',
         };
@@ -30,6 +34,8 @@ enum QuoteStatus: int
             self::Respondido => 'Orçamento respondido',
             self::AguardandoSinal => 'Aguardando o sinal',
             self::ConferirComprovante => 'Comprovante em conferência',
+            self::FazerRascunho => 'Rascunho em preparo',
+            self::RascunhoEnviado => 'Rascunho para aprovar',
             self::Agendado => 'Horário marcado',
             self::Recusado => 'Pedido não atendido',
         };
@@ -42,6 +48,8 @@ enum QuoteStatus: int
             self::Respondido => 'blue',
             self::AguardandoSinal => 'amber',
             self::ConferirComprovante => 'red',
+            self::FazerRascunho => 'teal',
+            self::RascunhoEnviado => 'blue',
             self::Agendado => 'green',
             self::Recusado => 'zinc',
         };
@@ -52,6 +60,16 @@ enum QuoteStatus: int
         return in_array($this, [self::Novo, self::Respondido, self::AguardandoSinal, self::ConferirComprovante], true);
     }
 
+    public function draftStage(): bool
+    {
+        return in_array($this, [self::FazerRascunho, self::RascunhoEnviado], true);
+    }
+
+    public function scheduled(): bool
+    {
+        return $this === self::Agendado || $this->draftStage();
+    }
+
     public function holdsDeposit(): bool
     {
         return in_array($this, [self::AguardandoSinal, self::ConferirComprovante], true);
@@ -59,7 +77,7 @@ enum QuoteStatus: int
 
     public static function ordered(): array
     {
-        return [self::Novo, self::Respondido, self::AguardandoSinal, self::ConferirComprovante, self::Agendado, self::Recusado];
+        return [self::Novo, self::Respondido, self::AguardandoSinal, self::ConferirComprovante, self::FazerRascunho, self::RascunhoEnviado, self::Agendado, self::Recusado];
     }
 
     public static function values(): array

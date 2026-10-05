@@ -131,6 +131,8 @@ class CustomerService
             'description' => Customer::REMOVED_NAME,
             'details' => null,
             'reply' => null,
+            'draft_note' => null,
+            'draft_feedback' => null,
         ]);
 
         foreach ($quoteIds->chunk(500) as $ids) {

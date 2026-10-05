@@ -41,7 +41,7 @@ class AuditRules
     ];
 
     public const PERSONAL_BY_MODEL = [
-        Models\QuoteRequest::class => ['description', 'details', 'reply'],
+        Models\QuoteRequest::class => ['description', 'details', 'reply', 'draft_note', 'draft_feedback'],
         Models\QuoteAttachment::class => ['original_name'],
     ];
 
@@ -240,6 +240,12 @@ class AuditRules
         'deposit_confirmed_by_id' => 'sinal confirmado por',
         'deposit_paid' => 'sinal pago',
         'quote_deposit_hours' => 'prazo do sinal (h)',
+        'needs_draft' => 'manda rascunho',
+        'draft_note' => 'recado do rascunho',
+        'draft_sent_at' => 'rascunho enviado em',
+        'draft_feedback' => 'ajuste pedido',
+        'draft_feedback_at' => 'ajuste pedido em',
+        'draft_approved_at' => 'rascunho aprovado em',
     ];
 
     public static function audits(Model $model): bool

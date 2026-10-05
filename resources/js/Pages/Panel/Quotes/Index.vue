@@ -9,6 +9,7 @@ import RefreshButton from '@/Components/RefreshButton.vue'
 import MoneyInput from '@/Components/MoneyInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
 import InputError from '@/Components/InputError.vue'
+import AttachmentPicker from '@/Components/AttachmentPicker.vue'
 import { formatMoney } from '@/format'
 
 const props = defineProps({
@@ -27,6 +28,25 @@ const NEW = 1
 const ANSWERED = 2
 const AWAITING_DEPOSIT = 5
 const CHECK_RECEIPT = 6
+const MAKE_DRAFT = 7
+const DRAFT_SENT = 8
+const draftForm = useForm({ attachments: [], draft_note: '' })
+
+function sendDraft() {
+    draftForm.post(`/painel/orcamentos/${props.selected.id}/rascunho`, {
+        forceFormData: true,
+        preserveScroll: true,
+        onSuccess: () => draftForm.reset(),
+    })
+}
+
+function skipDraft() {
+    if (!confirm('Seguir sem rascunho? O pedido vai direto para Pronto para a sessão.')) {
+        return
+    }
+
+    router.post(`/painel/orcamentos/${props.selected.id}/rascunho/pular`, {}, { preserveScroll: true })
+}
 const copied = ref(false)
 const showSettings = ref(false)
 
@@ -69,6 +89,7 @@ function blankForm() {
         sessions: props.selected?.sessions ?? 1,
         professional_id: props.selected?.professional_id ?? (props.professionals.length === 1 ? props.professionals[0].id : null),
         reply: props.selected?.reply ?? '',
+        needs_draft: props.selected ? (props.selected.status === NEW ? props.selected.draft_default : props.selected.needs_draft) : false,
     }
 }
 
@@ -78,6 +99,8 @@ watch(() => props.selected?.id, () => {
     form.defaults(blankForm())
     form.reset()
     form.clearErrors()
+    draftForm.reset()
+    draftForm.clearErrors()
     copied.value = false
 })
 
@@ -170,7 +193,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
         </EmptyState>
 
         <template v-else>
-            <HorizontalScroll class="w-full sm:w-fit mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
+            <HorizontalScroll class="w-full sm:w-fit max-w-full mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
                 <button
                     v-for="item in statuses"
                     :key="item.value"
@@ -201,6 +224,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         </span>
                         <span class="block text-sm text-zinc-600 mt-1 break-words">{{ quote.excerpt }}</span>
                         <span v-if="quote.summary" class="block text-xs text-zinc-500 mt-1 break-words">{{ quote.summary }}</span>
+                        <span v-if="quote.session" class="block text-xs font-semibold text-zinc-700 mt-1">{{ quote.session }}</span>
                     </button>
                     <p v-if="!quotes.length" class="surface px-5 py-6 text-sm text-zinc-500">Nada nesta etapa.</p>
                 </div>
@@ -270,6 +294,10 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <textarea v-model="form.reply" rows="3" maxlength="1000" placeholder="Ex.: dá para fazer em uma sessão; te mostro o desenho antes" :class="inputClass" />
                             <InputError :message="form.errors.reply" />
                         </div>
+                        <label class="flex items-start gap-2.5 text-sm text-zinc-700 cursor-pointer">
+                            <input v-model="form.needs_draft" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-zinc-300 accent-[var(--brand)]" data-needs-draft />
+                            <span>Mandar um rascunho do desenho para a pessoa aprovar antes da sessão</span>
+                        </label>
                         <p v-if="form.sessions > 1 && form.price" class="text-xs text-zinc-500">Cada sessão entra na agenda com {{ formatMoney(form.price / form.sessions) }}.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="submit" :disabled="form.processing" class="px-5 py-2.5 rounded-xl brand-solid text-sm font-semibold disabled:opacity-60">
@@ -309,6 +337,45 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <p v-if="selected.deposit_refused_at" class="text-xs text-amber-700">Você avisou que o Pix não chegou em {{ selected.deposit_refused_at }}.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" @click="confirmDeposit" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Já recebi o sinal</button>
+                        </div>
+                    </div>
+
+                    <div v-if="selected.status === MAKE_DRAFT || selected.status === DRAFT_SENT" class="surface-quiet rounded-2xl p-4 space-y-3" data-quote-draft>
+                        <p class="text-sm font-bold text-zinc-800">Rascunho</p>
+                        <p v-if="selected.status === MAKE_DRAFT && selected.draft_feedback" class="rounded-xl bg-amber-50 px-3 py-2.5 text-sm text-amber-800 whitespace-pre-line break-words">
+                            <strong>Ajuste pedido em {{ selected.draft_feedback_at }}:</strong> {{ selected.draft_feedback }}
+                        </p>
+                        <template v-if="selected.status === DRAFT_SENT">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                <a v-for="image in selected.drafts" :key="image.id" :href="image.url" target="_blank" rel="noopener" class="aspect-square rounded-2xl overflow-hidden bg-zinc-100">
+                                    <img :src="image.url" :alt="image.name" class="w-full h-full object-cover" loading="lazy" />
+                                </a>
+                            </div>
+                            <p class="text-sm text-zinc-600">Enviado em {{ selected.draft_sent_at }}. Esperando a pessoa aprovar ou pedir ajuste na página do pedido.</p>
+                        </template>
+                        <form @submit.prevent="sendDraft" class="space-y-3">
+                            <AttachmentPicker v-model="draftForm.attachments" :errors="draftForm.errors" :max="4" :max-mb="6" />
+                            <div>
+                                <label class="block text-sm font-semibold text-zinc-700 mb-1">Recado para a pessoa <span class="font-normal text-zinc-400">(opcional)</span></label>
+                                <textarea v-model="draftForm.draft_note" rows="3" maxlength="1000" placeholder="Ex.: puxei as folhas para o lado do pulso; se quiser mudar algo, me diz" :class="inputClass" />
+                                <InputError :message="draftForm.errors.draft_note" />
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="submit" :disabled="draftForm.processing || !draftForm.attachments.length" class="px-5 py-2.5 rounded-xl brand-solid text-sm font-semibold disabled:opacity-60" data-draft-send>
+                                    {{ selected.status === DRAFT_SENT ? 'Trocar o rascunho' : 'Enviar rascunho' }}
+                                </button>
+                                <button type="button" @click="skipDraft" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Seguir sem rascunho</button>
+                            </div>
+                            <p class="text-xs text-zinc-500">O rascunho aparece na página do pedido, onde a pessoa aprova ou pede ajuste. Depois de enviar, avise pelo WhatsApp com um toque.</p>
+                        </form>
+                    </div>
+
+                    <div v-if="selected.draft_approved_at && selected.drafts.length && selected.status !== DRAFT_SENT" class="surface-quiet rounded-2xl p-4 space-y-3">
+                        <p class="text-sm font-bold text-zinc-800">Rascunho aprovado em {{ selected.draft_approved_at }}</p>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                            <a v-for="image in selected.drafts" :key="image.id" :href="image.url" target="_blank" rel="noopener" class="aspect-square rounded-2xl overflow-hidden bg-zinc-100">
+                                <img :src="image.url" :alt="image.name" class="w-full h-full object-cover" loading="lazy" />
+                            </a>
                         </div>
                     </div>
 

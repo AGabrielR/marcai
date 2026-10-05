@@ -82,6 +82,22 @@ class AppServiceProvider extends ServiceProvider
             ];
         });
 
+        RateLimiter::for('quote-action', function (Request $request) {
+            $name = (string) $request->route()?->getName();
+            $field = match ($name) {
+                'quote.book' => 'start_time',
+                'quote.receipt' => 'receipt',
+                default => 'feedback',
+            };
+            $refuse = fn () => back()->withErrors([$field => 'Muitas tentativas seguidas. Espere um pouco e tente de novo.']);
+            $code = (string) $request->route('code');
+
+            return [
+                Limit::perMinute(10)->by('quote-action:'.$name.':'.$code.':'.$request->ip())->response($refuse),
+                Limit::perHour(30)->by('quote-action-hour:'.$name.':'.$code.':'.$request->ip())->response($refuse),
+            ];
+        });
+
         RateLimiter::for('public-booking', function (Request $request) {
             $refuse = fn () => back()->withErrors([
                 'start_time' => 'Muitos agendamentos seguidos daqui. Espere alguns minutos e tente de novo.',
