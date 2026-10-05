@@ -6,6 +6,7 @@ import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import MetricCard from '@/Components/MetricCard.vue'
 import FunnelReport from './Partials/FunnelReport.vue'
+import AuditTrail from '@/Components/AuditTrail.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { createEcho } from '@/echo'
@@ -21,6 +22,9 @@ const props = defineProps({
     tenants: { type: Array, default: () => [] },
     periods: { type: Array, default: () => [] },
     retentionMonths: { type: Number, required: true },
+    audit: { type: Object, default: null },
+    auditFilters: { type: Object, default: () => ({}) },
+    auditOptions: { type: Object, default: null },
 })
 
 const page = usePage()
@@ -37,6 +41,7 @@ const tabs = computed(() => [
     { key: 'agora', label: 'Online agora', count: props.online.totals.users + props.online.totals.visitors },
     { key: 'registro', label: 'Registro de acessos', count: null },
     { key: 'funil', label: 'Funil', count: null },
+    { key: 'alteracoes', label: 'Alterações', count: null },
 ])
 
 function openTab(key) {
@@ -108,9 +113,9 @@ onBeforeUnmount(() => {
 <template>
     <Head title="Acessos" />
 
-    <AdminLayout title="Acessos" subtitle="Quem está usando o Marcaí agora, o histórico de entradas e o funil da landing">
+    <AdminLayout title="Acessos" subtitle="Quem está usando o Marcaí agora, o histórico de entradas, as alterações e o funil da landing">
         <template #actions>
-            <RefreshButton :only="{ agora: ['online'], registro: ['logs'], funil: ['funnel'] }[tab]" />
+            <RefreshButton :only="{ agora: ['online'], registro: ['logs'], funil: ['funnel'], alteracoes: ['audit'] }[tab]" />
         </template>
 
         <HorizontalScroll class="w-full sm:w-fit mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
@@ -187,6 +192,16 @@ onBeforeUnmount(() => {
         </template>
 
         <FunnelReport v-else-if="tab === 'funil' && funnel" :funnel="funnel" :periods="funnelPeriods" />
+
+        <AuditTrail
+            v-else-if="tab === 'alteracoes' && auditOptions"
+            :entries="audit"
+            :filters="auditFilters"
+            :options="auditOptions"
+            :tenants="tenants"
+            url="/admin/acessos"
+            :query="{ aba: 'alteracoes' }"
+        />
 
         <template v-else-if="tab === 'registro'">
             <form class="surface p-4 sm:p-5 mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="search">

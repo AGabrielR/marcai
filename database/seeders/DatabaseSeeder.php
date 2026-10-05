@@ -39,6 +39,17 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        \App\Services\AuditService::disable();
+
+        try {
+            $this->seedEverything();
+        } finally {
+            \App\Services\AuditService::enable();
+        }
+    }
+
+    protected function seedEverything(): void
+    {
         if (User::where('email', 'admin@agenda.local')->exists()) {
             return;
         }

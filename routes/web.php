@@ -21,6 +21,7 @@ use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
+use App\Http\Controllers\Panel\AuditController;
 use App\Http\Controllers\Panel\AnnouncementController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\ClubController;
@@ -338,5 +339,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/equipe/{member}/editar', [TeamController::class, 'edit'])->name('team.edit');
         Route::put('/equipe/{member}', [TeamController::class, 'update'])->name('team.update');
         Route::patch('/equipe/{member}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
+
+        Route::get('/historico', [AuditController::class, 'index'])->name('audit.index');
     });
 });

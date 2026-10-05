@@ -118,6 +118,8 @@ public function delete(Model $m): void
   pessoal nenhum. Dado operacional agregado. Ver *Funil da landing*.
 - **`ProspectView` também não usa `SoftDeletes`** (nem `updated_at`): é uma linha por abertura da página de demonstração,
   só com o tipo de aparelho (`UserAgent::describe()`, sem IP), e some junto com o contato. Dado operacional. Ver *Prospecção*.
+- **`AuditLog` também não usa `SoftDeletes`** (nem `updated_at`): é o histórico de alterações, gravado direto com
+  `DB::table` (sem evento de model, para não se auditar) e apagado de verdade depois de 12 meses. Ver *Auditoria*.
 - **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
   ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
   navegador, como o push. Ver *O de sempre*.
@@ -1834,6 +1836,39 @@ Gravar nunca derruba o login: `record()` tem `try/catch` e devolve `null`.
 (03:45) apaga o que passou. A política de privacidade diz isso nas seções 2, 5 e 7 — mudou o prazo,
 mude o texto junto.
 
+## Auditoria (histórico de alterações)
+
+Todo `created`, `updated`, `deleted` e `restored` de model é gravado em `audit_logs` por um listener curinga
+(`eloquent.*: *`, no `AppServiceProvider`) que chama `AuditService::handle()`. Não há trait nem observer por model: model
+novo já entra sozinho. Fora da auditoria só o que é dado operacional (`AuditRules::EXCLUDED`: registro de acesso, erros,
+avisos do Telegram, funil, aberturas da demonstração, push, aparelho lembrado, leitura de comunicado).
+
+| Quem fez (`AuditActor`) | Como é reconhecido |
+|---|---|
+| Pessoa | usuário logado (`actor_id` e o nome no momento) |
+| Suporte | usuário logado com `impersonator` na sessão: grava o **administrador**, não o dono |
+| Site | requisição sem login (quem agenda, pede ou monta a página grátis) |
+| Automático | job da fila (`Queue::before`) ou comando (`CommandStarting`, com rótulo em `AuditService::COMMANDS`) |
+
+Regras:
+
+- **Gravar nunca derruba a ação**: `try/catch`, guarda contra recursão e insert com `DB::table`.
+- **Alteração** guarda só os campos que mudaram, com antes e depois já legíveis (enum pelo `label()`, data em `d/m/Y`, id de
+  `BelongsTo` pelo nome do registro). Campos de ruído (`AuditRules::IGNORED`: `last_seen_at`, aberturas da demonstração,
+  `reminded_at`…) não geram linha. Remover (soft) é `Removeu`; `forceDelete` é `ApagouDeVez`.
+- **Senha e segredos** viram "(oculto)"; **dado pessoal** (`AuditRules::PERSONAL`, e o `Customer` inteiro) vira "(dado
+  pessoal)", só marcando que mudou. Assim o histórico não guarda o nome nem o telefone de quem agenda e não fura a
+  exclusão de 90 dias. O rótulo do cliente é "#id", e o do agendamento é a data e a hora.
+- **O dono vê** `/painel/historico` (grupo `tenant.owner`, item "Histórico" do menu): só o próprio `tenant_id`, só os tipos de
+  `AuditRules::OWNER_TYPES` (nada de assinatura, mensalidade, repasse ou prospecção), sem IP, e quem é da equipe do
+  Marcaí aparece como "Equipe do Marcaí" ou "Suporte do Marcaí". **O administrador vê** tudo em Acessos → Alterações, com
+  negócio, IP e o nome de quem do suporte entrou.
+- **Retenção de 12 meses** (`RETENTION_MONTHS`), apagada pelo `marcai:saude --limpar`. A política de privacidade (seções 2 e 5)
+  diz isso.
+- Mudança feita com `->update()` em query (sem model) **não** passa por evento e não aparece. Para algo que precisa de
+  histórico, altere pelo model. O `DatabaseSeeder` desliga a auditoria (`AuditService::disable()`).
+- Teste que precisa do nome do comando usa o trait `WithConsoleEvents`: sem ele o Laravel não dispara `CommandStarting` em teste.
+
 ## Funil da landing (administrador)
 
 Aba **Funil** em `/admin/acessos?aba=funil` (7, 30 ou 90 dias) e um cartão na Visão geral: visitas na
@@ -2664,6 +2699,7 @@ Correção de defeito e mudança interna não precisam de nada disso, a não ser
 | Equipe | tenant (dono) | `/painel/equipe` | `Panel\TeamController` | `TeamService` |
 | Saúde do sistema (admin) | central (admin) | `/admin/saude` | `Admin\SystemHealthController` | `ErrorReportService` |
 | Acessos e online (admin) | central (admin) | `/admin/acessos` | `Admin\AccessController` | `PresenceService`, `AccessLogService` |
+| Histórico de alterações | tenant (dono) / central (admin) | `/painel/historico`, `/admin/acessos?aba=alteracoes` | `Panel\AuditController`, `Admin\AccessController` | `AuditService` |
 | Funil da landing | central (admin) / central (público) | `/admin/acessos?aba=funil`, `POST /funil` | `Admin\AccessController`, `FunnelController` | `FunnelService` |
 | Aviso de aba aberta | central+tenant | `POST /presenca`, `/presenca/sair` | `PresenceController` | `PresenceService` |
 | Erros do navegador | central+tenant | `POST /erros-do-navegador` | `BrowserErrorController` | `ErrorReportService` |
@@ -2753,8 +2789,8 @@ O que ele cobre:
 
 | Arquivo | Garante |
 |---|---|
-| `panel.spec.js` | o menu lateral do dono tem **17 links**, `--brand` chega na tela, as 16 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
-| `admin.spec.js` | as 11 telas do administrador (Acessos com as duas abas) e as 4 do vendedor renderizam, a lista de online muda **sozinha** pelo Reverb quando chega um aviso de aba, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
+| `panel.spec.js` | o menu lateral do dono tem **18 links**, `--brand` chega na tela, as 17 telas do painel abrem sem erro de JavaScript, nenhuma rola para o lado, corta texto (`expectNothingTruncated`) nem deixa a gaveta fechada aparecer na borda — em **375px e 320px**, para o dono e para o funcionário —, o título "Agenda do dia" aparece inteiro em 390px, o modo produtos troca o vocabulário, o funcionário vê **4 links** e toma **403** (sem redirect) nas telas do dono, e abre um comunicado pelo sino — a modal trava a rolagem e destrava ao fechar; o dono anexa um PNG e um GIF e o funcionário vê as duas imagens carregadas na modal (o teste remove o comunicado no fim) |
+| `admin.spec.js` | as 12 telas do administrador (Acessos com as abas Registro, Funil e Alterações) e as 4 do vendedor renderizam, a lista de online muda **sozinha** pelo Reverb quando chega um aviso de aba, sem rolar para o lado nem cortar texto em 375px e 320px, e o vendedor toma **403** no Financeiro (nunca redirect, nunca tela preta), e um erro provocado na página pública aparece em `/admin/saude` |
 | `public.spec.js` | a landing abre, o assistente público percorre o funil até **oferecer horário**, quem agenda e volta no mesmo contexto vê "Repetir o da última vez" e chega à escolha de horário com tudo preenchido (outro contexto não vê; "Não é você?" esquece), a página pública de serviço e a de pedido não cortam nem rolam em 320px, e `/termos` e `/privacidade` abrem nos dois contextos. O teste do "de sempre" **cria um agendamento de verdade** na barbearia local a cada execução |
 
 Quatro regras para não perder o valor dele:
