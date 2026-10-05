@@ -372,6 +372,7 @@ const modes = [
             'Clube: pacote mensal, com o uso e a mensalidade controlados',
             'Promoção de data comemorativa, automática ou com cupom',
             'Trabalho sob medida: orçamento com fotos, sinal por Pix e rascunho para aprovar',
+            'Atendimento a domicílio: o horário já conta o tempo de chegar, com taxa por região',
         ],
     },
     {

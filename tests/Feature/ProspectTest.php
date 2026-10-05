@@ -165,6 +165,31 @@ TXT;
         $this->assertSame([4, 4, 5, 3, 3, 1], $services->pluck('slots')->all());
     }
 
+    public function test_a_home_manicure_demo_comes_with_areas_and_home_services(): void
+    {
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Bia Unhas', 'phone' => '67999990001', 'niche' => 'unhas-domicilio', 'status' => ProspectStatus::Novo]);
+
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->assertTrue($demo->usesHomeService());
+        $this->assertSame(['Bairros próximos', 'Centro', 'Bairros mais distantes'], \App\Models\ServiceArea::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->orderBy('sort_order')->pluck('name')->all());
+        $this->assertSame(0, \App\Models\Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->where('place', '!=', \App\Enums\ServicePlace::Domicilio->value)->count());
+
+        $this->get($this->tenantUrl($demo, '/'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('homeService.areas', 3)->where('services.0.place', \App\Enums\ServicePlace::Domicilio->value));
+
+        $this->assertSame('unhas-domicilio', $this->service()->nicheFromCategory('Manicure a domicílio'));
+        $this->assertSame('unhas-domicilio', $this->service()->nicheFromCategory('Atendimento domiciliar de manicure e pedicure'));
+        $this->assertSame('unhas', $this->service()->nicheFromCategory('Manicure e pedicure'));
+
+        $this->service()->applyTemplate($demo, \App\Support\DemoTemplates::get('barbearia'));
+
+        $this->assertFalse($demo->refresh()->usesHomeService());
+        $this->assertSame(0, \App\Models\ServiceArea::withoutGlobalScope('tenant')->withTrashed()->where('tenant_id', $demo->id)->count());
+        $this->assertSame(0, \App\Models\Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->where('place', '!=', \App\Enums\ServicePlace::NoLocal->value)->count());
+    }
+
     public function test_a_tattoo_demo_asks_for_a_quote_and_its_category_is_detected(): void
     {
         $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Tinta Viva', 'phone' => '67999990001', 'niche' => 'tatuagem', 'status' => ProspectStatus::Novo]);

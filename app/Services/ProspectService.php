@@ -2,11 +2,13 @@
 
 namespace App\Services;
 
+use App\Enums\ServicePlace;
 use App\Enums\ProspectStatus;
 use App\Enums\SubscriptionStatus;
 use App\Enums\TenantMode;
 use App\Models\BusinessHour;
 use App\Models\Location;
+use App\Models\ServiceArea;
 use App\Models\Prospect;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -47,6 +49,7 @@ class ProspectService
         'tatuagem' => '/\b(tatua\w*|tattoo\w*|piercing\w*|body ?piercer|bodypiercing)\b/',
         'barbearia' => '/\b(barbearia|barber\w*|barbeiro)\b/',
         'cilios' => '/\b(cilios|lash\w*)\b/',
+        'unhas-domicilio' => '/\b(manicure|pedicure|unhas?|nails?)\b.*\b(domicili\w*|em casa)\b|\b(domicili\w*)\b.*\b(manicure|pedicure|unhas?|nails?)\b/',
         'unhas' => '/\b(manicure|pedicure|unhas?|nails?|esmalteria)\b/',
         'estetica' => '/\b(estetica|esteticista|sobrancelhas?|depilacao|micropigmentacao|spa)\b/',
         'psicologia' => '/\b(psicolog\w*)\b/',
@@ -601,11 +604,24 @@ class ProspectService
             'delivery_enabled' => $products,
             'delivery_fee' => $template['delivery_fee'] ?? null,
             'locations_enabled' => ! empty($template['locations']),
+            'home_service_enabled' => ! empty($template['areas']),
         ]);
 
         BusinessHour::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
         Service::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
         Location::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
+        ServiceArea::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
+
+        foreach ($template['areas'] ?? [] as $index => [$name, $minutes, $fee]) {
+            ServiceArea::withoutGlobalScope('tenant')->create([
+                'tenant_id' => $tenant->id,
+                'name' => $name,
+                'travel_minutes' => $minutes,
+                'fee' => $fee,
+                'active' => true,
+                'sort_order' => $index + 1,
+            ]);
+        }
 
         foreach ($template['locations'] ?? [] as $index => [$name, $reference]) {
             Location::withoutGlobalScope('tenant')->create([
@@ -642,6 +658,7 @@ class ProspectService
                 'price' => $price,
                 'slots' => $products ? 1 : $slots,
                 'quote_form' => $products ? null : ($item[5] ?? null),
+                'place' => ! $products && ! empty($template['areas']) ? ($template['place'] ?? ServicePlace::Escolha) : ServicePlace::NoLocal,
                 'color' => $tenant->primary_color,
                 'active' => true,
                 'sort_order' => $index + 1,

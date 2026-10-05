@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Enums\QuoteForm;
+use App\Enums\ServicePlace;
 use App\Enums\TenantMode;
 
 class DemoTemplates
@@ -44,6 +45,28 @@ class DemoTemplates
                     ['Hidratação', 'Tratamento com máscara e finalização.', 70, 2, 'salao-hidratacao'],
                     ['Coloração', 'Tintura completa.', 150, 4, 'salao-coloracao'],
                     ['Progressiva', 'Alisamento com finalização.', 220, 6, 'salao-progressiva'],
+                ],
+            ],
+            'unhas-domicilio' => [
+                'label' => 'Manicure a domicílio',
+                'example' => 'marcar a manicure em casa',
+                'segment' => 'Manicure a domicílio',
+                'mode' => TenantMode::Servicos,
+                'color' => '#DB2777',
+                'slot_interval' => 30,
+                'min_notice' => 120,
+                'hours' => [[self::WEEKDAYS, '08:00', '19:00'], [[6], '08:00', '16:00']],
+                'place' => ServicePlace::Domicilio,
+                'areas' => [
+                    ['Bairros próximos', 20, null],
+                    ['Centro', 30, null],
+                    ['Bairros mais distantes', 45, 10],
+                ],
+                'items' => [
+                    ['Manicure em casa', 'Cutícula, lixa e esmaltação, no conforto da sua casa.', 40, 2, 'unhas-manicure'],
+                    ['Pedicure em casa', 'Cuidado completo dos pés, sem sair de casa.', 45, 2, 'unhas-pedicure'],
+                    ['Mão e pé em casa', 'Manicure e pedicure no mesmo horário.', 80, 3, 'unhas-mao-pe'],
+                    ['Manutenção do gel', 'Até 21 dias da aplicação.', 100, 3, 'unhas-manutencao'],
                 ],
             ],
             'unhas' => [
