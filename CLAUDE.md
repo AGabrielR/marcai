@@ -1709,6 +1709,8 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   `locations_enabled`, então cada quadra tem a própria agenda e o assistente começa por "Escolha o local". Trocar para um
   segmento sem `locations` apaga os locais e desliga o recurso. Psicologia e Nutrição são agenda comum, com 4 horas de
   antecedência mínima (`min_notice`) e sem prontuário: dado de saúde não entra no Marcaí.
+- **Tatuagem e piercing**: o 6º campo de um item do template é o `QuoteForm` do serviço; "Tatuagem sob medida" nasce sem preço e
+  pedindo orçamento (ver *Orçamentos*), e flash e piercing agendam direto. Sem chave Pix, a página de demonstração não pede sinal.
 - **Mensagens em variações** (`App\Support\ProspectMessages`): `users.prospect_messages` guarda uma **lista** de variações
   `{kind, channel (any|whatsapp|instagram), niche (nulo = todos), text}`; nulo = `defaults()`. Para cada contato e canal,
   `pick()` fica com as mais específicas (segmento vale 2, canal vale 1) e alterna entre elas pelo id do contato, para as
@@ -2649,6 +2651,9 @@ confirmações), com os códigos de um pedido com entrega, de um agendamento fut
 > **O `npm install --no-save pptxgenjs` no Mac poda o `node_modules` compartilhado com o container** e leva junto o
 > `@rollup/rollup-linux-arm64-musl`: o `npm run build` do container passa a falhar. Depois de gerar os decks, rode
 > `docker compose exec node npm install` (e `git checkout package-lock.json`).
+
+Os prints de orçamento (108 a 112) saem de `node scripts/cartilha/prints-orcamento.mjs <id novo> <id conferir comprovante> <código aguardando sinal> <código rascunho enviado>`,
+com os pedidos do estúdio local `tinta-viva-teste` nessas etapas.
 
 Os prints das novidades (84 a 98: primeiros passos, sua semana, Divulgar e cartaz, clube em encomenda, pedido fixo,
 módulos, área do vendedor) saem de `node scripts/cartilha/prints-novidades.mjs`; o cabeçalho diz que dados locais ele

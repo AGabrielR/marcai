@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\QuoteForm;
 use App\Enums\TenantMode;
 
 class DemoTemplates
@@ -142,6 +143,22 @@ class DemoTemplates
                     ['Quadra por 2 horas', 'Para o jogo com a turma toda.', 220, 4, 'arena-2h'],
                     ['Aula particular de beach tennis', '1 hora com professor, raquete e bolas inclusas.', 100, 2, 'arena-aula-particular'],
                     ['Aula em grupo de beach tennis', '1 hora com professor, para até 4 alunos.', 160, 2, 'arena-aula-grupo'],
+                ],
+            ],
+            'tatuagem' => [
+                'label' => 'Tatuagem e piercing',
+                'example' => 'pedir o orçamento da tatuagem',
+                'segment' => 'Tatuagem e piercing',
+                'mode' => TenantMode::Servicos,
+                'color' => '#BE123C',
+                'slot_interval' => 30,
+                'min_notice' => 240,
+                'hours' => [[[2, 3, 4, 5, 6], '10:00', '19:00']],
+                'items' => [
+                    ['Tatuagem sob medida', 'Conte a sua ideia e mande referências: o estúdio responde com o valor e o tempo, e você escolhe o horário.', null, 8, 'tatuagem-sob-medida', QuoteForm::Tatuagem],
+                    ['Flash tattoo', 'Desenho pronto do catálogo do estúdio, em tamanho pequeno.', 250, 4, 'tatuagem-flash'],
+                    ['Piercing com joia', 'Lóbulo, hélix, nariz ou septo, com joia de titânio inclusa.', 120, 1, 'piercing-aplicacao'],
+                    ['Troca de joia', 'Troca e limpeza do piercing, com a joia escolhida no estúdio.', 40, 1, 'piercing-troca'],
                 ],
             ],
             'psicologia' => [

@@ -341,7 +341,7 @@ const features = [
 const modes = [
     {
         tag: 'Para quem atende por horário',
-        title: 'Barbearia, salão, manicure, personal, estética',
+        title: 'Barbearia, salão, manicure, estética, tatuagem',
         items: [
             'Serviços com duração própria — combo ocupa dois horários seguidos',
             'Horário de funcionamento por dia, com intervalo de almoço',
@@ -350,6 +350,7 @@ const modes = [
             'Quem volta repete o de sempre com um toque',
             'Clube: pacote mensal, com o uso e a mensalidade controlados',
             'Promoção de data comemorativa, automática ou com cupom',
+            'Trabalho sob medida: orçamento com fotos, sinal por Pix e rascunho para aprovar',
         ],
     },
     {
