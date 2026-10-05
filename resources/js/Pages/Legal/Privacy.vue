@@ -73,6 +73,18 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     conversar com a pessoa sobre ela
                 </li>
             </ul>
+            <p>De negócios que a equipe do Marcaí procura para apresentar o sistema:</p>
+            <ul>
+                <li>
+                    <strong>Nome do negócio, cidade e o WhatsApp ou Instagram que o próprio negócio divulga</strong>
+                    (por exemplo, no Google Maps ou no perfil público), usados só para oferecer o Marcaí
+                </li>
+                <li>
+                    Se a pessoa pedir para não receber mais mensagens, guardamos apenas uma
+                    <strong>impressão digital cifrada</strong> do telefone e do Instagram, sem o número em si, para que
+                    ninguém da equipe volte a chamar
+                </li>
+            </ul>
             <p>De quem usa o painel:</p>
             <ul>
                 <li><strong>Nome, telefone e e-mail</strong> (o e-mail é opcional; dá para entrar só com telefone)</li>
@@ -105,6 +117,11 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 Quem pede uma página grátis no site está pedindo um contato da nossa equipe: a base legal é a dos
                 <strong>procedimentos preliminares de um contrato, a pedido da pessoa</strong> (art. 7º, V). Basta
                 responder pedindo para não ser mais chamado que o contato sai da nossa lista.
+            </p>
+            <p>
+                O contato com negócios que não pediram nada usa o <strong>legítimo interesse</strong> (art. 7º, IX):
+                é uma oferta comercial a um negócio, pelo canal que ele mesmo divulga. As mensagens prontas dizem como parar, e
+                quem pede para não receber mais entra na lista de bloqueio na hora, inclusive para importações futuras.
             </p>
             <p>
                 <strong>Não usamos os dados para publicidade</strong>, não fazemos perfilamento e não vendemos nem

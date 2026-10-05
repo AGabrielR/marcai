@@ -43,7 +43,7 @@ function submit() {
                 <p class="text-xs text-zinc-400 mt-1">
                     {{ lines }} {{ lines === 1 ? 'linha' : 'linhas' }}. Pode digitar, colar de uma planilha ou do Google Maps: selecione a lista de
                     resultados (ou o painel de cada lugar), copie e cole aqui, um depois do outro. O sistema acha o nome, o telefone e o
-                    Instagram sozinho e ignora nota, endereço e horário.
+                    Instagram sozinho e ignora nota, endereço e horário. Quem pediu para não receber mensagens fica de fora.
                 </p>
                 <InputError :message="form.errors.list" />
             </div>
@@ -51,6 +51,7 @@ function submit() {
             <div class="grid gap-4 sm:grid-cols-2">
                 <div>
                     <label class="block text-sm font-semibold text-zinc-700 mb-1">Segmento</label>
+                    <p class="text-xs text-zinc-500 mb-1.5">Vindo do Google Maps, cada negócio fica com o segmento da própria categoria (ou do nome). Este vale para quem não tiver.</p>
                     <select v-model="form.niche" class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500">
                         <option v-for="niche in niches" :key="niche.value" :value="niche.value">{{ niche.label }}</option>
                     </select>
@@ -58,6 +59,7 @@ function submit() {
                 </div>
                 <div>
                     <label class="block text-sm font-semibold text-zinc-700 mb-1">Cidade</label>
+                    <p class="text-xs text-zinc-500 mb-1.5">Quando o endereço do Google Maps traz a cidade, ela é usada. Esta vale para os outros.</p>
                     <input v-model="form.city" type="text" placeholder="Campo Grande" class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition" />
                     <InputError :message="form.errors.city" />
                 </div>

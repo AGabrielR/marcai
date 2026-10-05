@@ -98,9 +98,9 @@ TXT;
         $parsed = $this->service()->parseText($list);
 
         $this->assertSame([
-            ['name' => 'Barbearia El Camiño Coophasul', 'phone' => '67992814455', 'instagram' => null],
-            ['name' => 'Fenix Barbearia', 'phone' => '6733211020', 'instagram' => null],
-            ['name' => 'Barbearia Cotegipe', 'phone' => '67996001122', 'instagram' => 'barbeariacotegipe'],
+            ['name' => 'Barbearia El Camiño Coophasul', 'phone' => '67992814455', 'instagram' => null, 'niche' => 'barbearia', 'city' => null],
+            ['name' => 'Fenix Barbearia', 'phone' => '6733211020', 'instagram' => null, 'niche' => 'barbearia', 'city' => null],
+            ['name' => 'Barbearia Cotegipe', 'phone' => '67996001122', 'instagram' => 'barbeariacotegipe', 'niche' => 'barbearia', 'city' => 'Campo Grande'],
         ], $parsed['entries']);
         $this->assertSame(['ZAYD BARBEARIA'], $parsed['invalid']);
     }
@@ -261,10 +261,11 @@ TXT;
                 ->has('queue', 1)
                 ->where('queue.0.kind', 'first')
                 ->where('queue.0.whatsapp', '5567999991234')
-                ->where('queue.0.message', fn ($text) => str_contains($text, 'Aqui é Camila, do Marcaí, um sistema de agendamento online para negócios como o seu')
-                    && str_contains($text, 'com o nome de Barbearia do Zé')
+                ->where('queue.0.message', fn ($text) => str_contains($text, 'Camila')
+                    && str_contains($text, 'Barbearia do Zé')
                     && str_contains($text, $url)
-                    && str_contains($text, 'não precisa criar conta, senha nem baixar aplicativo'))
+                    && str_contains($text, 'marcar um corte')
+                    && str_ends_with($text, \App\Support\ProspectMessages::OPT_OUT_SENTENCE))
                 ->where('metrics.sent_today', 0));
 
         $this->actingAs($seller)->postJson("http://localhost/admin/prospeccao/{$prospect->id}/enviada")->assertOk();
@@ -296,13 +297,16 @@ TXT;
     public function test_messages_are_saved_per_person_and_the_default_is_not_stored(): void
     {
         $seller = $this->seller();
+        $defaults = \App\Support\ProspectMessages::defaults();
+
+        $this->actingAs($seller)->put('http://localhost/admin/prospeccao/mensagens', ['variants' => $defaults])->assertRedirect();
+        $this->assertNull($seller->fresh()->prospect_messages);
 
         $this->actingAs($seller)->put('http://localhost/admin/prospeccao/mensagens', [
-            'first' => 'Olá {negocio}, olha só: {link}',
-            'follow_up' => ProspectService::DEFAULT_MESSAGES['follow_up'],
+            'variants' => [['kind' => 'first', 'channel' => 'any', 'niche' => null, 'text' => 'Olá {negocio}, olha só: {link}']],
         ])->assertRedirect();
 
-        $this->assertSame(['first' => 'Olá {negocio}, olha só: {link}'], $seller->fresh()->prospect_messages);
+        $this->assertSame([['kind' => 'first', 'channel' => 'any', 'niche' => null, 'text' => 'Olá {negocio}, olha só: {link}']], $seller->fresh()->prospect_messages);
 
         $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Salão Bela', 'instagram' => '@salaobela', 'niche' => 'salao', 'status' => ProspectStatus::Novo]);
         $this->service()->createDemo($prospect);
@@ -312,6 +316,132 @@ TXT;
                 ->where('queue.0.message', 'Olá Salão Bela, olha só: '.$prospect->fresh()->demo->url)
                 ->where('queue.0.whatsapp', null)
                 ->where('queue.0.instagram_url', 'https://ig.me/m/salaobela'));
+    }
+
+    public function test_variations_alternate_between_contacts_and_follow_the_channel_and_the_segment(): void
+    {
+        $seller = $this->seller();
+        $seller->forceFill(['prospect_messages' => [
+            ['kind' => 'first', 'channel' => 'whatsapp', 'niche' => null, 'text' => 'Zap A {negocio} {link}'],
+            ['kind' => 'first', 'channel' => 'whatsapp', 'niche' => null, 'text' => 'Zap B {negocio} {link}'],
+            ['kind' => 'first', 'channel' => 'instagram', 'niche' => null, 'text' => 'Insta {negocio} {exemplo} {link}'],
+            ['kind' => 'first', 'channel' => 'any', 'niche' => 'confeitaria', 'text' => 'Doce {negocio} {itens} {sair}'],
+        ]])->save();
+
+        $created = collect([
+            ['Um', '67999990001', 'barbearia'],
+            ['Dois', '67999990002', 'barbearia'],
+            ['Doceria', '67999990003', 'confeitaria'],
+        ])->map(function (array $row) use ($seller) {
+            $prospect = Prospect::create(['user_id' => $seller->id, 'name' => $row[0], 'phone' => $row[1], 'instagram' => strtolower($row[0]), 'niche' => $row[2], 'status' => ProspectStatus::Novo]);
+            $this->service()->createDemo($prospect);
+
+            return $prospect->fresh();
+        });
+
+        $messages = $this->service()->messages($seller);
+        $texts = $created->map(fn (Prospect $prospect) => $this->service()->messageFor($prospect, $seller, $messages, 'whatsapp'));
+
+        $this->assertCount(2, $texts->take(2)->map(fn (string $text) => explode(' ', $text)[1])->unique());
+        $this->assertStringStartsWith('Insta Um marcar um corte http', $this->service()->messageFor($created[0], $seller, $messages, 'instagram'));
+        $this->assertSame('Doce Doceria produtos '.\App\Support\ProspectMessages::OPT_OUT_SENTENCE, $texts[2]);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('queue', fn ($queue) => collect($queue)->every(fn (array $item) => isset($item['messages']['whatsapp'], $item['messages']['instagram']))));
+    }
+
+    public function test_messages_customized_in_the_old_format_keep_working_with_the_default_variations(): void
+    {
+        $seller = $this->seller();
+        $seller->forceFill(['prospect_messages' => ['tested' => 'Testou! {teste}']])->save();
+
+        $variants = $this->service()->messages($seller);
+
+        $this->assertSame([['kind' => 'tested', 'channel' => 'any', 'niche' => null, 'text' => 'Testou! {teste}']], array_values(array_filter($variants, fn (array $variant) => $variant['kind'] === 'tested')));
+        $this->assertCount(collect(\App\Support\ProspectMessages::defaults())->where('kind', 'first')->count(), array_filter($variants, fn (array $variant) => $variant['kind'] === 'first'));
+    }
+
+    public function test_who_asks_to_stop_leaves_the_queue_and_is_blocked_for_the_whole_team(): void
+    {
+        $camila = $this->seller();
+        $pedro = $this->seller('pedro@agenda.local');
+        $prospect = Prospect::create(['user_id' => $camila->id, 'name' => 'Não Quero', 'phone' => '67999990001', 'instagram' => 'naoquero', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado, 'contacted_at' => now()]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($camila)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['status' => ProspectStatus::NaoContatar->value])->assertRedirect();
+
+        $this->assertSame(ProspectStatus::NaoContatar, $prospect->fresh()->status);
+        $this->assertFalse($demo->fresh()->active);
+        $this->assertSame(1, \App\Models\ProspectOptOut::count());
+        $this->assertDatabaseMissing('prospect_opt_outs', ['phone_hash' => '67999990001']);
+        $this->assertFalse($this->service()->isDue($prospect->fresh()));
+
+        $prospect->forceDelete();
+
+        $this->actingAs($pedro)->post('http://localhost/admin/prospeccao/importar', [
+            'list' => "Outro Nome (67) 99999-0001\nOutro Insta @NaoQuero\nLivre 67 99999-0009",
+            'niche' => 'barbearia',
+            'create_demo' => false,
+        ])->assertSessionHas('prospect_import', fn (array $result) => $result['created'] === 1
+            && count($result['duplicates']) === 2
+            && str_contains($result['duplicates'][0], 'pediu para não receber'));
+
+        $this->actingAs($pedro)->post('http://localhost/admin/prospeccao', ['name' => 'De Novo', 'phone' => '(67) 99999-0001', 'niche' => 'barbearia'])
+            ->assertSessionHasErrors(['phone' => 'pediu para não receber mensagens do Marcaí']);
+    }
+
+    public function test_undoing_the_opt_out_unblocks_and_asking_for_a_page_on_the_site_counts_as_a_new_yes(): void
+    {
+        $this->admin();
+        $seller = $this->seller();
+        $prospect = Prospect::create(['user_id' => $seller->id, 'name' => 'Mudou de Ideia', 'phone' => '67999990001', 'niche' => 'barbearia', 'status' => ProspectStatus::Contatado, 'contacted_at' => now()]);
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['status' => ProspectStatus::NaoContatar->value]);
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['status' => ProspectStatus::Respondeu->value]);
+
+        $this->assertSame(0, \App\Models\ProspectOptOut::count());
+        $this->assertTrue($demo->fresh()->active);
+
+        $this->actingAs($seller)->put("http://localhost/admin/prospeccao/{$prospect->id}", ['status' => ProspectStatus::NaoContatar->value]);
+        $this->service()->delete($prospect->fresh());
+
+        $result = $this->service()->requestFromSite(['name' => 'Mudou de Ideia', 'phone' => '(67) 99999-0001', 'niche' => 'barbearia']);
+
+        $this->assertSame('created', $result['status']);
+        $this->assertSame(0, \App\Models\ProspectOptOut::count());
+    }
+
+    public function test_importing_from_google_maps_takes_each_segment_and_city_from_the_listing(): void
+    {
+        $seller = $this->seller();
+        $list = <<<'TXT'
+Arena Sol
+4,8(30)
+Centro esportivo · R. das Flores, 10
+(67) 99111-0001
+Studio Bella
+5,0(12)
+Salão de beleza · Av. Brasil, 20
+(67) 99111-0002
+Doces da Lu
+Confeitaria
+R. Sete, 70 - Centro, Coxim - MS, 79400-000
+(67) 99111-0003
+TXT;
+
+        $this->actingAs($seller)->post('http://localhost/admin/prospeccao/importar', [
+            'list' => $list,
+            'niche' => 'barbearia',
+            'city' => 'Campo Grande',
+            'create_demo' => false,
+        ])->assertSessionHas('prospect_import', fn (array $result) => $result['created'] === 3 && $result['detected'] === 3);
+
+        $this->assertSame(
+            ['Arena Sol' => ['arena', 'Campo Grande'], 'Studio Bella' => ['salao', 'Campo Grande'], 'Doces da Lu' => ['confeitaria', 'Coxim']],
+            Prospect::orderBy('id')->get()->mapWithKeys(fn (Prospect $prospect) => [$prospect->name => [$prospect->niche, $prospect->city]])->all()
+        );
     }
 
     public function test_a_contact_without_a_page_waits_out_of_the_queue_when_the_message_needs_the_link(): void
