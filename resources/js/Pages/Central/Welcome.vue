@@ -19,12 +19,31 @@ import painelClube from '@/../images/vitrine/painel-clube.webp'
 import painelPromocoes from '@/../images/vitrine/painel-promocoes.webp'
 import servicoDeSempre from '@/../images/vitrine/servico-de-sempre.webp'
 import produtoDeSempre from '@/../images/vitrine/produto-de-sempre.webp'
+import tatuagemPedido from '@/../images/vitrine/tatuagem-pedido.webp'
+import tatuagemSinal from '@/../images/vitrine/tatuagem-sinal.webp'
+import tatuagemRascunho from '@/../images/vitrine/tatuagem-rascunho.webp'
+import painelOrcamentos from '@/../images/vitrine/painel-orcamentos.webp'
 import videoAgendamento from '@/../images/vitrine/agendamento.mp4'
 import posterAgendamento from '@/../images/vitrine/agendamento-poster.webp'
 import tempoAgendamento from '@/../images/vitrine/agendamento.json'
 import videoPedido from '@/../images/vitrine/pedido.mp4'
 import posterPedido from '@/../images/vitrine/pedido-poster.webp'
 import tempoPedido from '@/../images/vitrine/pedido.json'
+
+const customWork = {
+    phones: [
+        { image: tatuagemPedido, label: '1. O pedido', hint: 'Ideia, local, tamanho e fotos' },
+        { image: tatuagemSinal, label: '2. O sinal', hint: 'Pix e comprovante pela página' },
+        { image: tatuagemRascunho, label: '3. O rascunho', hint: 'Aprova ou pede ajuste' },
+    ],
+    items: [
+        'Você responde com o valor e o tempo, e a pessoa só vê horários em que a sessão inteira cabe',
+        'O sinal segura o horário: sem Pix no prazo, ele volta a ficar livre sozinho',
+        'O comprovante chega com aviso no celular, e você confirma com um toque',
+        'O rascunho vai pela página, e a pessoa aprova ou pede ajuste por lá',
+        'Trabalho grande em várias sessões, com o valor dividido entre elas',
+    ],
+}
 
 const showcase = {
     servicos: {
@@ -179,8 +198,10 @@ function pickStep(index) {
 onMounted(() => {
     document.documentElement.classList.add('reveal-ready')
 
-    if (window.location.hash === '#planos') {
-        setTimeout(() => document.getElementById('planos')?.scrollIntoView(), 250)
+    const anchor = window.location.hash.slice(1)
+
+    if (anchor) {
+        setTimeout(() => document.getElementById(anchor)?.scrollIntoView(), 250)
     }
 
     if (!('IntersectionObserver' in window)) {
@@ -614,6 +635,57 @@ const modes = [
                             </div>
                             <figcaption class="text-xs text-zinc-500 mt-3">Sob encomenda</figcaption>
                         </figure>
+                </div>
+            </div>
+        </section>
+
+        <section id="tatuagem" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-6" data-reveal>
+            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10">
+                <div class="grid lg:grid-cols-[1fr_auto] gap-10 items-center">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Tatuagem e trabalho sob medida</p>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Orçamento, sinal e rascunho, sem se perder no WhatsApp</h2>
+                        <p class="text-zinc-400 mt-3 leading-relaxed">
+                            Cada tatuagem tem um tamanho e um valor. Em vez da agenda, a pessoa pede o orçamento pela sua página,
+                            e cada pedido segue sozinho para a próxima etapa.
+                        </p>
+                        <ul class="mt-6 space-y-3">
+                            <li v-for="item in customWork.items" :key="item" class="flex items-start gap-3">
+                                <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                                </svg>
+                                <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-[600px] mx-auto w-full lg:w-[560px]">
+                        <figure v-for="phone in customWork.phones" :key="phone.label" class="text-center min-w-0">
+                            <div class="rounded-[1.4rem] sm:rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
+                                <div class="rounded-[1.25rem] sm:rounded-[1.75rem] bg-black p-0.5 sm:p-1">
+                                    <div class="overflow-hidden rounded-[1.1rem] sm:rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
+                                        <img :src="phone.image" :alt="phone.label" loading="lazy" class="w-full h-full object-cover object-top" />
+                                    </div>
+                                </div>
+                            </div>
+                            <figcaption class="mt-3">
+                                <span class="block text-xs sm:text-sm font-semibold text-white">{{ phone.label }}</span>
+                                <span class="block text-[11px] sm:text-xs text-zinc-500 mt-0.5">{{ phone.hint }}</span>
+                            </figcaption>
+                        </figure>
+                    </div>
+                </div>
+
+                <div class="mt-10">
+                    <p class="text-sm font-semibold text-white mb-3">E no seu painel, cada pedido na etapa certa</p>
+                    <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50">
+                        <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        </div>
+                        <img :src="painelOrcamentos" alt="Painel de orçamentos com o comprovante do sinal para conferir" loading="lazy" class="w-full aspect-[1800/1125] object-cover object-top bg-zinc-950" />
+                    </div>
                 </div>
             </div>
         </section>

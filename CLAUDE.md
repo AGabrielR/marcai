@@ -1951,7 +1951,8 @@ Quatro regras:
    `discountLoginVisit()`: devolve a visita do dia daquela sessão (o cache guarda a origem dela) e marca a
    sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
-Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`.
+Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`. A landing rola até
+qualquer `#id` da URL depois de montar (`#planos`, `#tatuagem` para estúdio de tatuagem, `#vitrine`, `#gestao`).
 
 ## Monitoramento de erros (interno)
 

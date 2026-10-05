@@ -21,6 +21,10 @@ const jobs = [
     ['53-painel-novo-agendamento', 'painel-novo-agendamento', 1800],
     ['76-clube-mensalidades', 'painel-clube', 1800],
     ['78-painel-promocoes', 'painel-promocoes', 1800],
+    ['108-orcamento-pedido', 'tatuagem-pedido', 780],
+    ['109-orcamento-sinal', 'tatuagem-sinal', 780],
+    ['111-orcamento-rascunho', 'tatuagem-rascunho', 780],
+    ['110-painel-orcamento-comprovante', 'painel-orcamentos', 1800],
 ]
 
 let total = 0
