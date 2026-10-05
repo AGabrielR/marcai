@@ -230,7 +230,7 @@ class ClubService
                     : (float) $appointment->price;
 
                 $appointment->forceFill(array_merge(
-                    ['club_membership_id' => $membership->id, 'club_amount' => $price],
+                    ['club_membership_id' => $membership->id, 'club_amount' => round(max(0, $price - (float) ($appointment->delivery_fee ?? 0)), 2)],
                     $appointment->promotion_id ? ['price' => $price, 'promotion_id' => null, 'discount' => null] : []
                 ))->save();
 

@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Enums\BookingChannel;
 use App\Enums\AppointmentStatus;
+use App\Enums\ServicePlace;
 use App\Events\AppointmentCreated;
 use App\Models\Appointment;
 use App\Models\Location;
 use App\Models\Professional;
 use App\Models\QuoteRequest;
 use App\Models\Service;
+use App\Models\ServiceArea;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
 use App\Support\WhatsAppMessage;
@@ -101,6 +103,9 @@ class AppointmentService
                 ->findOrFail($data['professional_id']);
         }
 
+        $area = $quote ? null : $this->homeArea($tenant, $service, $data);
+        $travelSlots = $area ? $area->travelSlots((int) $tenant->slot_interval_minutes) : 0;
+
         $date = $data['scheduled_date'];
         $time = substr($data['start_time'], 0, 5);
 
@@ -115,7 +120,7 @@ class AppointmentService
         try {
             $this->availability->forgetDate($tenant, $date);
 
-            if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional)) {
+            if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travelSlots)) {
                 throw ValidationException::withMessages([
                     'start_time' => 'Este horário não está mais disponível. Escolha outro.',
                 ]);
@@ -145,11 +150,25 @@ class AppointmentService
                 'channel' => BookingChannel::Site,
                 'notes' => $data['notes'] ?? null,
                 'quote_request_id' => $quote?->id,
+                'service_area_id' => $area?->id,
+                'travel_slots' => $travelSlots,
+                'delivery_address' => $area ? $this->homeAddress($data) : null,
+                'delivery_fee' => $area && $area->feeAmount() > 0 ? $area->feeAmount() : null,
             ];
 
-            $appointment = DB::transaction(fn () => $quote
-                ? Appointment::create($attributes)
-                : tap(Appointment::create($this->withPromotion($tenant, $service, $date, $data['coupon'] ?? null, $attributes)), fn (Appointment $created) => $this->clubs->cover($created)));
+            $appointment = DB::transaction(function () use ($quote, $tenant, $service, $date, $data, $attributes) {
+                if ($quote) {
+                    return Appointment::create($attributes);
+                }
+
+                $attributes = $this->withPromotion($tenant, $service, $date, $data['coupon'] ?? null, $attributes);
+
+                if ($attributes['delivery_fee'] !== null && $attributes['price'] !== null) {
+                    $attributes['price'] = round((float) $attributes['price'] + (float) $attributes['delivery_fee'], 2);
+                }
+
+                return tap(Appointment::create($attributes), fn (Appointment $created) => $this->clubs->cover($created));
+            });
 
             $this->availability->forgetDate($tenant, $date);
 
@@ -161,6 +180,46 @@ class AppointmentService
         } finally {
             $lock->release();
         }
+    }
+
+    public function homeArea(Tenant $tenant, Service $service, array $data): ?ServiceArea
+    {
+        if (! $tenant->usesHomeService()) {
+            return null;
+        }
+
+        $place = $service->placeOrDefault();
+        $atHome = $place === ServicePlace::Domicilio || ($place === ServicePlace::Escolha && filter_var($data['at_home'] ?? false, FILTER_VALIDATE_BOOLEAN));
+
+        if (! $atHome) {
+            return null;
+        }
+
+        $areas = ServiceArea::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->active();
+
+        if (! (clone $areas)->exists()) {
+            return null;
+        }
+
+        $area = $areas->find((int) ($data['service_area_id'] ?? 0));
+
+        if (! $area) {
+            throw ValidationException::withMessages(['service_area_id' => 'Escolha a sua região.']);
+        }
+
+        if (blank($data['address'] ?? null)) {
+            throw ValidationException::withMessages(['address' => 'Informe o endereço do atendimento.']);
+        }
+
+        return $area;
+    }
+
+    protected function homeAddress(array $data): string
+    {
+        $address = trim((string) $data['address']);
+        $reference = trim((string) ($data['address_reference'] ?? ''));
+
+        return Str::limit($reference !== '' ? $address.' · Referência: '.$reference : $address, 250, '');
     }
 
     public function withPromotion(Tenant $tenant, Service $service, string $date, ?string $coupon, array $attributes): array
@@ -402,6 +461,12 @@ class AppointmentService
             ] : null,
             'delivery_address' => $appointment->delivery_address,
             'delivery_fee' => $appointment->delivery_fee,
+            'at_home' => $appointment->atHome(),
+            'service_area' => $appointment->atHome() ? $appointment->serviceArea?->name : null,
+            'travel_minutes' => $appointment->atHome() ? (int) $appointment->travel_slots * max(5, (int) ($appointment->tenant?->slot_interval_minutes ?? 30)) : 0,
+            'map_url' => $appointment->atHome() && $appointment->delivery_address
+                ? 'https://www.google.com/maps/search/?api=1&query='.rawurlencode(Str::before($appointment->delivery_address, ' · Referência:'))
+                : null,
             'items' => $appointment->relationLoaded('items')
                 ? $appointment->items->map(fn ($item) => [
                     'id' => $item->id,

@@ -299,6 +299,10 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
         Route::put('/configuracoes/modulos', [SettingsController::class, 'updateModules'])->name('settings.modules');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+        Route::put('/configuracoes/domicilio', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'toggle'])->name('settings.home');
+        Route::post('/configuracoes/domicilio/regioes', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'store'])->name('settings.areas.store');
+        Route::put('/configuracoes/domicilio/regioes/{area}', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'update'])->whereNumber('area')->name('settings.areas.update');
+        Route::delete('/configuracoes/domicilio/regioes/{area}', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'destroy'])->whereNumber('area')->name('settings.areas.destroy');
 
         Route::get('/promocoes', [PromotionController::class, 'index'])->name('promotions.index')->middleware('module:promotions');
         Route::get('/promocoes/nova', [PromotionController::class, 'create'])->name('promotions.create')->middleware('module:promotions');

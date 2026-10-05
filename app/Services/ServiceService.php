@@ -129,6 +129,12 @@ class ServiceService
             $data['quote_form'] = null;
         }
 
+        if (array_key_exists('place', $data) || array_key_exists('quote_form', $data)) {
+            $data['place'] = ($tenant && $tenant->sellsProducts()) || ! empty($data['quote_form']) || empty($data['place'])
+                ? \App\Enums\ServicePlace::NoLocal->value
+                : (int) $data['place'];
+        }
+
         return $data;
     }
 

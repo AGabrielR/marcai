@@ -113,6 +113,14 @@ class WhatsAppMessage
             : '';
         $template = self::withoutEmptyShortcut($template, $shortcut);
 
+        if ($appointment->atHome()) {
+            $template = str_replace('na unidade {local}', '{local}', $template);
+
+            if (! str_contains($template, '{local}')) {
+                $template = str_replace('às {hora}.', 'às {hora}, {local}.', $template);
+            }
+        }
+
         return self::render($template, [
             '{atalho}' => $shortcut,
             '{cliente}' => $appointment->customer_name,
@@ -121,7 +129,7 @@ class WhatsAppMessage
             '{recebimento}' => $tenant->sellsProducts() ? self::fulfillmentSummary($appointment) : '',
             '{data}' => $appointment->scheduled_date->format('d/m/Y'),
             '{hora}' => substr($appointment->start_time, 0, 5),
-            '{local}' => $appointment->location?->name ?? '',
+            '{local}' => $appointment->atHome() ? 'na sua casa ('.\Illuminate\Support\Str::before((string) $appointment->delivery_address, ' · Referência:').')' : ($appointment->location?->name ?? ''),
             '{codigo}' => $appointment->code,
         ]);
     }

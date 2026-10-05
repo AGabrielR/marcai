@@ -2,15 +2,17 @@
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import PasswordForm from '@/Components/PasswordForm.vue'
 import { computed, ref } from 'vue'
-import { Head, useForm, usePage } from '@inertiajs/vue3'
+import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
+import MoneyInput from '@/Components/MoneyInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import ColorSwap from '@/Components/ColorSwap.vue'
 import { readableOn } from '@/contrast'
+import { formatMoney } from '@/format'
 
 const props = defineProps({
     settings: { type: Object, required: true },
@@ -22,6 +24,7 @@ const props = defineProps({
     locationsCount: { type: Number, default: 0 },
     professionalsCount: { type: Number, default: 0 },
     modules: { type: Array, default: () => [] },
+    homeService: { type: Object, default: null },
 })
 
 const page = usePage()
@@ -35,11 +38,12 @@ const requestedTab = (() => {
     }
 })()
 
-const activeTab = ref(['hours', 'schedule', 'whatsapp', 'appearance', 'modules', 'password'].includes(requestedTab) ? requestedTab : 'hours')
+const activeTab = ref(['hours', 'schedule', 'home', 'whatsapp', 'appearance', 'modules', 'password'].includes(requestedTab) ? requestedTab : 'hours')
 
 const tabs = computed(() => [
     { key: 'hours', label: 'Horários', count: props.businessHours.filter((day) => day.active).length },
     { key: 'schedule', label: 'Agendamento', count: props.settings.slot_interval_minutes },
+    ...(props.homeService ? [{ key: 'home', label: 'A domicílio', count: props.homeService.enabled ? props.homeService.areas.length : null }] : []),
     { key: 'whatsapp', label: 'WhatsApp', count: null },
     { key: 'appearance', label: 'Aparência', count: null },
     { key: 'modules', label: 'Módulos', count: null },
@@ -54,6 +58,38 @@ const whatsappPreview = computed(() => {
         .replace(/[ \t]{2,}/g, ' ')
         .trim()
 })
+
+const areaForm = useForm({ name: '', travel_minutes: '', fee: '' })
+const editingArea = ref(null)
+const editAreaForm = useForm({ name: '', travel_minutes: '', fee: '' })
+
+function toggleHomeService() {
+    router.put('/painel/configuracoes/domicilio', { enabled: !props.homeService.enabled }, { preserveScroll: true })
+}
+
+function addArea() {
+    areaForm.post('/painel/configuracoes/domicilio/regioes', { preserveScroll: true, onSuccess: () => areaForm.reset() })
+}
+
+function startEditArea(area) {
+    editingArea.value = area.id
+    editAreaForm.clearErrors()
+    editAreaForm.name = area.name
+    editAreaForm.travel_minutes = area.travel_minutes
+    editAreaForm.fee = area.fee ?? ''
+}
+
+function saveArea(area) {
+    editAreaForm.put(`/painel/configuracoes/domicilio/regioes/${area.id}`, { preserveScroll: true, onSuccess: () => { editingArea.value = null } })
+}
+
+function removeArea(area) {
+    if (!confirm(`Remover a região ${area.name}? Os agendamentos já marcados continuam como estão.`)) {
+        return
+    }
+
+    router.delete(`/painel/configuracoes/domicilio/regioes/${area.id}`, { preserveScroll: true })
+}
 
 function insertToken(token) {
     settingsForm.whatsapp_template = `${settingsForm.whatsapp_template || ''} ${token}`.trim()
@@ -757,6 +793,89 @@ function submitAppearance() {
                 </button>
             </div>
         </form>
+
+        <div v-if="homeService" v-show="activeTab === 'home'" class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start" data-home-service>
+            <section class="surface p-5 sm:p-6 space-y-4">
+                <button type="button" @click="toggleHomeService" class="w-full flex items-start gap-3 text-left" :aria-pressed="homeService.enabled" data-home-toggle>
+                    <span class="w-10 h-6 rounded-full transition-colors relative shrink-0 mt-0.5" :class="homeService.enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                        <span class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="homeService.enabled ? 'left-5' : 'left-1'" />
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-bold text-zinc-800">Atendimento a domicílio</span>
+                        <span class="block text-xs text-zinc-500 mt-0.5">As regiões que você atende, com o tempo para chegar em cada uma. Em Serviços, escolha quais são feitos na casa do cliente.</span>
+                    </span>
+                </button>
+
+                <p v-if="homeService.enabled && !homeService.areas.length" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+                    Cadastre ao menos uma região para a sua página oferecer o atendimento a domicílio.
+                </p>
+
+                <div v-for="area in homeService.areas" :key="area.id" class="surface-quiet px-4 py-3" data-area-row>
+                    <form v-if="editingArea === area.id" @submit.prevent="saveArea(area)" class="space-y-3">
+                        <div class="grid gap-3 sm:grid-cols-3">
+                            <div>
+                                <InputLabel value="Nome" />
+                                <TextInput v-model="editAreaForm.name" class="mt-1 w-full" maxlength="80" placeholder="Ex.: Zona Norte" />
+                                <InputError :message="editAreaForm.errors.name" />
+                            </div>
+                            <div>
+                                <InputLabel value="Tempo para chegar" />
+                                <NumberInput v-model="editAreaForm.travel_minutes" suffix="min" :max-digits="3" placeholder="30" class="mt-1" />
+                                <InputError :message="editAreaForm.errors.travel_minutes" />
+                            </div>
+                            <div>
+                                <InputLabel value="Taxa (opcional)" />
+                                <MoneyInput v-model="editAreaForm.fee" placeholder="Sem taxa" class="mt-1" />
+                                <InputError :message="editAreaForm.errors.fee" />
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="submit" :disabled="editAreaForm.processing" class="px-4 py-2 brand-solid text-sm font-semibold rounded-full disabled:opacity-60">Salvar</button>
+                            <button type="button" @click="editingArea = null" class="px-4 py-2 rounded-full bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Cancelar</button>
+                        </div>
+                    </form>
+                    <div v-else class="flex flex-wrap items-center gap-3">
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm font-semibold text-zinc-800 break-words">{{ area.name }}</p>
+                            <p class="text-xs text-zinc-500">
+                                {{ area.travel_minutes }} min para chegar<span v-if="area.reserved_minutes !== area.travel_minutes"> (reserva {{ area.reserved_minutes }} min na agenda)</span>
+                                · {{ area.fee ? `taxa de ${formatMoney(area.fee)}` : 'sem taxa' }}
+                            </p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button type="button" @click="startEditArea(area)" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50">Editar</button>
+                            <button type="button" @click="removeArea(area)" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50">Remover</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <form @submit.prevent="addArea" class="surface p-5 sm:p-6 space-y-3" data-area-form>
+                <h2 class="text-sm font-bold text-zinc-800">Nova região</h2>
+                <div>
+                    <InputLabel value="Nome" />
+                    <TextInput v-model="areaForm.name" class="mt-1 w-full" maxlength="80" placeholder="Ex.: Zona Norte, Vila Planalto" />
+                    <InputError :message="areaForm.errors.name" />
+                </div>
+                <div class="grid gap-3 grid-cols-2">
+                    <div>
+                        <InputLabel value="Tempo para chegar" />
+                        <NumberInput v-model="areaForm.travel_minutes" suffix="min" :max-digits="3" placeholder="30" class="mt-1" />
+                        <InputError :message="areaForm.errors.travel_minutes" />
+                    </div>
+                    <div>
+                        <InputLabel value="Taxa (opcional)" />
+                        <MoneyInput v-model="areaForm.fee" placeholder="Sem taxa" class="mt-1" />
+                        <InputError :message="areaForm.errors.fee" />
+                    </div>
+                </div>
+                <button type="submit" :disabled="areaForm.processing" class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full disabled:opacity-60">Adicionar região</button>
+                <div class="rounded-xl brand-soft px-4 py-3 text-xs leading-relaxed">
+                    <p class="font-bold">Como o tempo entra na agenda</p>
+                    <p class="mt-1">O tempo para chegar fica reservado antes do atendimento. Com 30 minutos, quem marca às 14:00 ocupa a sua agenda a partir das 13:30. O tempo é arredondado para o intervalo da agenda ({{ homeService.interval }} min).</p>
+                </div>
+            </form>
+        </div>
 
         <div v-show="activeTab === 'password'">
             <PasswordForm action="/painel/configuracoes/senha" />

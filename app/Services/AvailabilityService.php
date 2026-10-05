@@ -110,7 +110,7 @@ class AvailabilityService
             ->where('tenant_id', $tenant->id)
             ->onDate($date)
             ->blocking()
-            ->get(['start_time', 'end_time', 'location_id', 'professional_id']);
+            ->get(['start_time', 'end_time', 'location_id', 'professional_id', 'travel_slots']);
 
         $all = [];
         $byLocation = [];
@@ -119,7 +119,7 @@ class AvailabilityService
         $day = CarbonImmutable::parse($date, $tenant->timezone);
 
         foreach ($appointments as $appointment) {
-            $cursor = $day->setTimeFromTimeString($appointment->start_time);
+            $cursor = $day->setTimeFromTimeString($appointment->start_time)->subMinutes(((int) $appointment->travel_slots) * $interval);
             $end = $day->setTimeFromTimeString($appointment->end_time);
             $locationKey = $appointment->location_id ?: 0;
             $professionalKey = $appointment->professional_id ?: 0;
@@ -215,7 +215,8 @@ class AvailabilityService
         string $date,
         ?Service $service = null,
         ?Location $location = null,
-        ?Professional $professional = null
+        ?Professional $professional = null,
+        int $travelSlots = 0
     ): array {
         if ($tenant->sellsProducts()) {
             return $this->windowsForOrders($tenant, $date);
@@ -247,8 +248,13 @@ class AvailabilityService
                     $reason = 'Sem tempo suficiente antes do fechamento';
                 }
 
+                if ($available && $position < $travelSlots) {
+                    $available = false;
+                    $reason = 'Sem tempo para o deslocamento';
+                }
+
                 if ($available) {
-                    for ($i = 0; $i < $needed; $i++) {
+                    for ($i = -$travelSlots; $i < $needed; $i++) {
                         $slot = $slots[$position + $i];
 
                         if (isset($closed[$slot])) {
@@ -265,7 +271,7 @@ class AvailabilityService
                     }
                 }
 
-                if ($available && $startsAt->lessThan($minStart)) {
+                if ($available && $startsAt->subMinutes($travelSlots * $interval)->lessThan($minStart)) {
                     $available = false;
                     $reason = 'Fora da antecedência mínima';
                 }
@@ -287,7 +293,8 @@ class AvailabilityService
         ?Service $service = null,
         ?Location $location = null,
         ?Professional $professional = null,
-        ?int $days = null
+        ?int $days = null,
+        int $travelSlots = 0
     ): array {
         $days = $days ?? (int) $tenant->max_advance_days;
         $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
@@ -296,7 +303,7 @@ class AvailabilityService
         for ($i = 0; $i < $days; $i++) {
             $day = $today->addDays($i);
             $date = $day->format('Y-m-d');
-            $slots = $this->slotsForService($tenant, $date, $service, $location, $professional);
+            $slots = $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots);
 
             $calendar[] = [
                 'date' => $date,
@@ -369,9 +376,10 @@ class AvailabilityService
         string $date,
         string $time,
         ?Location $location = null,
-        ?Professional $professional = null
+        ?Professional $professional = null,
+        int $travelSlots = 0
     ): bool {
-        $slots = $this->slotsForService($tenant, $date, $service, $location, $professional);
+        $slots = $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots);
 
         return (new Collection($slots))
             ->first(fn ($slot) => $slot['time'] === substr($time, 0, 5) && $slot['available']) !== null;

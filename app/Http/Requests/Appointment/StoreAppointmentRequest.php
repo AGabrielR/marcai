@@ -29,6 +29,10 @@ class StoreAppointmentRequest extends FormRequest
             'customer_email' => ['nullable', 'email', 'max:255'],
             'notes' => ['nullable', 'string', 'max:500'],
             'coupon' => ['nullable', 'string', 'max:40'],
+            'at_home' => ['nullable', 'boolean'],
+            'service_area_id' => ['nullable', 'integer'],
+            'address' => ['nullable', 'string', 'max:160'],
+            'address_reference' => ['nullable', 'string', 'max:80'],
             'website' => ['prohibited'],
         ];
     }
@@ -49,6 +53,8 @@ class StoreAppointmentRequest extends FormRequest
             'customer_phone.required' => 'Informe seu telefone.',
             'customer_email.email' => 'Informe um e-mail válido.',
             'notes.max' => 'A observação deve ter no máximo 500 caracteres.',
+            'address.max' => 'O endereço pode ter até 160 caracteres.',
+            'address_reference.max' => 'O ponto de referência pode ter até 80 caracteres.',
             'website.prohibited' => 'Não foi possível concluir. Recarregue a página e tente de novo.',
         ];
     }

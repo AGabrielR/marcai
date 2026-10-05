@@ -23,6 +23,7 @@ class Service extends Model
         'price',
         'slots',
         'quote_form',
+        'place',
         'color',
         'image_path',
         'active',
@@ -35,9 +36,15 @@ class Service extends Model
         'price' => 'decimal:2',
         'slots' => 'integer',
         'quote_form' => QuoteForm::class,
+        'place' => \App\Enums\ServicePlace::class,
         'active' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    public function placeOrDefault(): \App\Enums\ServicePlace
+    {
+        return $this->place ?? \App\Enums\ServicePlace::NoLocal;
+    }
 
     public function requiresQuote(): bool
     {

@@ -41,7 +41,7 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
             <p>De quem agenda ou pede:</p>
             <ul>
                 <li><strong>Nome e telefone</strong> — necessários para identificar e confirmar o atendimento</li>
-                <li><strong>Endereço de entrega</strong> — apenas quando o pedido é entregue, e só nesse caso</li>
+                <li><strong>Endereço de entrega ou do atendimento</strong> — apenas quando o pedido é entregue ou quando a pessoa escolhe ser atendida em casa, com a região e um ponto de referência opcional, e só nesses casos</li>
                 <li><strong>Histórico</strong> do que foi agendado ou pedido, data, valor e situação</li>
                 <li>
                     <strong>Cadastro de cliente</strong> em cada negócio, identificado pelo telefone, que reúne esse
@@ -178,7 +178,7 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
             </p>
             <p>
                 <strong>Quando o negócio remove um cliente</strong>, o cadastro sai da vista na hora e, passados os
-                mesmos 90 dias, nome, telefone, e-mail, endereço de entrega e observações daquela pessoa são
+                mesmos 90 dias, nome, telefone, e-mail, endereço de entrega ou do atendimento e observações daquela pessoa são
                 apagados em definitivo — inclusive dos agendamentos antigos. O agendamento continua existindo só
                 com data, serviço, valor e situação, sem ninguém identificável, para o faturamento do negócio não
                 mudar.

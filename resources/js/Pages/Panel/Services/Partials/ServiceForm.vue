@@ -15,6 +15,7 @@ const props = defineProps({
     slotInterval: { type: Number, default: 30 },
     currentImage: { type: String, default: null },
     quoteForms: { type: Array, default: () => [] },
+    places: { type: Array, default: () => [] },
 })
 
 const page = usePage()
@@ -156,6 +157,23 @@ const durationLabel = computed(() => {
                     </label>
                 </div>
                 <InputError :message="form.errors.quote_form" />
+            </section>
+
+            <section v-if="!isProduct && places.length && !form.quote_form" class="surface p-5 sm:p-6" data-service-place>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Onde é feito?</h2>
+                <p class="text-xs text-zinc-500 mb-4">
+                    A domicílio, a página pede a região e o endereço, e só oferece horários em que dá tempo de chegar.
+                </p>
+                <div class="flex flex-col gap-2">
+                    <label v-for="option in places" :key="option.value" class="flex items-start gap-3 rounded-xl px-4 py-3 cursor-pointer" :class="Number(form.place || 1) === option.value ? 'brand-soft' : 'bg-zinc-50'">
+                        <input v-model="form.place" type="radio" :value="option.value" class="mt-1" />
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-zinc-800">{{ option.label }}</span>
+                            <span class="block text-xs text-zinc-500 mt-0.5">{{ option.hint }}</span>
+                        </span>
+                    </label>
+                </div>
+                <InputError :message="form.errors.place" />
             </section>
         </div>
 

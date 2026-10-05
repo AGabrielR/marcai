@@ -98,6 +98,14 @@ const longDate = computed(() => {
                         </span>
                     </dd>
                 </div>
+                <div v-if="appointment.at_home" class="flex items-baseline justify-between gap-4" data-home-visit>
+                    <dt class="text-sm text-zinc-400 shrink-0">Onde</dt>
+                    <dd class="text-sm font-semibold text-zinc-900 text-right break-words min-w-0">
+                        Na sua casa
+                        <span class="block text-xs font-normal text-zinc-400">{{ appointment.delivery_address }}</span>
+                        <span v-if="appointment.delivery_fee > 0" class="block text-xs font-normal text-zinc-400">Deslocamento incluído no valor</span>
+                    </dd>
+                </div>
                 <div class="flex items-baseline justify-between gap-4">
                     <dt class="text-sm text-zinc-400 shrink-0">Quando</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">{{ longDate }}</dd>

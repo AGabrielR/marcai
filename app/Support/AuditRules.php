@@ -37,7 +37,7 @@ class AuditRules
     public const OWNER_TYPES = [
         'Appointment', 'AppointmentItem', 'AppointmentSeries', 'BusinessHour', 'ClubCharge', 'ClubMembership', 'ClubPlan',
         'ClubStandingOrder', 'ClubStandingOrderItem', 'Customer', 'Location', 'Professional', 'Promotion', 'Review',
-        'ScheduleBlock', 'Service', 'Tenant', 'User', 'Announcement', 'AnnouncementAttachment', 'QuoteRequest', 'QuoteAttachment',
+        'ScheduleBlock', 'Service', 'Tenant', 'User', 'Announcement', 'AnnouncementAttachment', 'QuoteRequest', 'QuoteAttachment', 'ServiceArea',
     ];
 
     public const PERSONAL_BY_MODEL = [
@@ -58,6 +58,7 @@ class AuditRules
         'CommissionTier' => 'Faixa de comissão',
         'Customer' => 'Cliente',
         'Location' => 'Local',
+        'ServiceArea' => 'Região de atendimento',
         'Partner' => 'Parceiro',
         'PartnerPayout' => 'Repasse',
         'Plan' => 'Plano',
@@ -246,6 +247,12 @@ class AuditRules
         'draft_feedback' => 'ajuste pedido',
         'draft_feedback_at' => 'ajuste pedido em',
         'draft_approved_at' => 'rascunho aprovado em',
+        'travel_minutes' => 'tempo para chegar (min)',
+        'fee' => 'taxa',
+        'home_service_enabled' => 'atende a domicílio',
+        'place' => 'onde é feito',
+        'service_area_id' => 'região',
+        'travel_slots' => 'blocos de deslocamento',
     ];
 
     public static function audits(Model $model): bool
