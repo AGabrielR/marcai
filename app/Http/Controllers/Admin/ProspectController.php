@@ -15,6 +15,7 @@ use App\Models\Plan;
 use App\Models\Prospect;
 use App\Services\ProspectService;
 use App\Support\DemoTemplates;
+use App\Support\ProspectMessages;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,8 +58,10 @@ class ProspectController extends Controller
             'statuses' => ProspectStatus::options(),
             'messages' => [
                 'current' => $messages,
-                'defaults' => ProspectService::DEFAULT_MESSAGES,
+                'defaults' => ProspectMessages::defaults(),
                 'placeholders' => ProspectService::PLACEHOLDERS,
+                'opt_out' => ProspectMessages::OPT_OUT_SENTENCE,
+                'max' => ProspectMessages::MAX_VARIANTS,
                 'follow_up_days' => ProspectService::FOLLOW_UP_AFTER_DAYS,
             ],
             'demoDays' => ProspectService::DEMO_DAYS,
@@ -166,7 +169,7 @@ class ProspectController extends Controller
 
     public function messages(UpdateProspectMessagesRequest $request): RedirectResponse
     {
-        $this->prospects->saveMessages(Auth::user(), $request->validated());
+        $this->prospects->saveMessages(Auth::user(), $request->validated('variants'));
 
         return back()->with('success', 'Mensagens salvas.');
     }

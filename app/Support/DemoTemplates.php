@@ -15,6 +15,7 @@ class DemoTemplates
         return [
             'barbearia' => [
                 'label' => 'Barbearia',
+                'example' => 'marcar um corte',
                 'segment' => 'Barbearia',
                 'mode' => TenantMode::Servicos,
                 'color' => '#B45309',
@@ -30,6 +31,7 @@ class DemoTemplates
             ],
             'salao' => [
                 'label' => 'Salão de beleza',
+                'example' => 'marcar uma escova',
                 'segment' => 'Salão de beleza',
                 'mode' => TenantMode::Servicos,
                 'color' => '#BE185D',
@@ -45,6 +47,7 @@ class DemoTemplates
             ],
             'unhas' => [
                 'label' => 'Manicure e unhas',
+                'example' => 'marcar a manicure',
                 'segment' => 'Manicure e pedicure',
                 'mode' => TenantMode::Servicos,
                 'color' => '#DB2777',
@@ -60,6 +63,7 @@ class DemoTemplates
             ],
             'estetica' => [
                 'label' => 'Estética e sobrancelhas',
+                'example' => 'marcar a sobrancelha',
                 'segment' => 'Estética',
                 'mode' => TenantMode::Servicos,
                 'color' => '#9D174D',
@@ -75,6 +79,7 @@ class DemoTemplates
             ],
             'cilios' => [
                 'label' => 'Cílios (lash designer)',
+                'example' => 'marcar a manutenção dos cílios',
                 'segment' => 'Extensão de cílios',
                 'mode' => TenantMode::Servicos,
                 'color' => '#86198F',
@@ -91,6 +96,7 @@ class DemoTemplates
             ],
             'personal' => [
                 'label' => 'Personal trainer e estúdio',
+                'example' => 'marcar uma aula',
                 'segment' => 'Treino personalizado',
                 'mode' => TenantMode::Servicos,
                 'color' => '#EA580C',
@@ -104,6 +110,7 @@ class DemoTemplates
             ],
             'pet' => [
                 'label' => 'Banho e tosa',
+                'example' => 'marcar o banho do pet',
                 'segment' => 'Banho e tosa',
                 'mode' => TenantMode::Servicos,
                 'color' => '#0EA5E9',
@@ -118,6 +125,7 @@ class DemoTemplates
             ],
             'arena' => [
                 'label' => 'Arena e quadras',
+                'example' => 'reservar uma quadra',
                 'segment' => 'Quadras esportivas',
                 'mode' => TenantMode::Servicos,
                 'color' => '#CA8A04',
@@ -138,6 +146,7 @@ class DemoTemplates
             ],
             'psicologia' => [
                 'label' => 'Psicologia',
+                'example' => 'marcar uma sessão',
                 'segment' => 'Psicologia',
                 'mode' => TenantMode::Servicos,
                 'color' => '#7C3AED',
@@ -153,6 +162,7 @@ class DemoTemplates
             ],
             'nutricao' => [
                 'label' => 'Nutrição',
+                'example' => 'marcar uma consulta',
                 'segment' => 'Nutrição',
                 'mode' => TenantMode::Servicos,
                 'color' => '#16A34A',
@@ -168,6 +178,7 @@ class DemoTemplates
             ],
             'confeitaria' => [
                 'label' => 'Confeitaria e doces',
+                'example' => 'encomendar um bolo',
                 'segment' => 'Bolos e doces sob encomenda',
                 'mode' => TenantMode::Produtos,
                 'color' => '#C2410C',
@@ -185,6 +196,7 @@ class DemoTemplates
             ],
             'marmitas' => [
                 'label' => 'Marmitas e salgados',
+                'example' => 'pedir as marmitas da semana',
                 'segment' => 'Marmitas e salgados',
                 'mode' => TenantMode::Produtos,
                 'color' => '#15803D',
@@ -242,6 +254,7 @@ class DemoTemplates
                 'label' => $template['label'],
                 'products' => $template['mode'] === TenantMode::Produtos,
                 'color' => $template['color'],
+                'example' => $template['example'],
             ])
             ->values()
             ->all();

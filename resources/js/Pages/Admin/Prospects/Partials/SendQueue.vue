@@ -12,7 +12,8 @@ const props = defineProps({
 
 const items = ref([...props.queue])
 const index = ref(0)
-const text = ref('')
+const texts = ref({})
+const channel = ref('whatsapp')
 const sent = ref(0)
 const copied = ref(false)
 const error = ref('')
@@ -40,13 +41,26 @@ watch(current, (item, previous) => {
         return
     }
 
-    text.value = item?.message || ''
+    texts.value = { ...(item?.messages || {}) }
+    channel.value = item?.whatsapp && texts.value.whatsapp ? 'whatsapp' : 'instagram'
     copied.value = false
     error.value = ''
 }, { immediate: true })
 
+const channels = computed(() => [
+    { value: 'whatsapp', label: 'WhatsApp', available: Boolean(current.value?.whatsapp && texts.value.whatsapp !== undefined) },
+    { value: 'instagram', label: 'Instagram', available: Boolean(current.value?.instagram_url && texts.value.instagram !== undefined) },
+].filter((item) => item.available))
+
+const text = computed({
+    get: () => texts.value[channel.value] || '',
+    set: (value) => {
+        texts.value = { ...texts.value, [channel.value]: value }
+    },
+})
+
 function whatsappUrl(item) {
-    return `https://wa.me/${item.whatsapp}?text=${encodeURIComponent(text.value)}`
+    return `https://wa.me/${item.whatsapp}?text=${encodeURIComponent(texts.value.whatsapp || '')}`
 }
 
 async function markSent(item) {
@@ -88,7 +102,7 @@ async function sendInstagram() {
     let copying = Promise.reject(new Error('sem área de transferência'))
 
     try {
-        copying = navigator.clipboard.writeText(text.value)
+        copying = navigator.clipboard.writeText(texts.value.instagram || texts.value.whatsapp || '')
     } catch {
         copied.value = false
     }
@@ -115,6 +129,19 @@ function noWhatsApp() {
     }
 
     router.put(`/admin/prospeccao/${item.id}`, { whatsapp_invalid: true }, {
+        preserveScroll: true,
+        only: ['prospects', 'queue', 'metrics', 'flash'],
+    })
+}
+
+function optOut() {
+    const item = current.value
+
+    if (!item || !confirm(`"${item.name}" pediu para não receber mais mensagens? Ele sai da fila e o contato fica bloqueado para toda a equipe.`)) {
+        return
+    }
+
+    router.put(`/admin/prospeccao/${item.id}`, { status: 9 }, {
         preserveScroll: true,
         only: ['prospects', 'queue', 'metrics', 'flash'],
     })
@@ -148,6 +175,19 @@ function skip() {
                 <span v-if="current.instagram"> · @{{ current.instagram }}</span>
             </p>
 
+            <div v-if="channels.length > 1" class="flex gap-1 mb-2 bg-zinc-100 p-1 rounded-xl w-fit" data-queue-channels>
+                <button
+                    v-for="item in channels"
+                    :key="item.value"
+                    type="button"
+                    @click="channel = item.value"
+                    class="px-3 py-1.5 text-xs font-semibold rounded-lg transition-all"
+                    :class="channel === item.value ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
+                >
+                    Texto para o {{ item.label }}
+                </button>
+            </div>
+
             <textarea
                 v-model="text"
                 rows="8"
@@ -163,7 +203,7 @@ function skip() {
                 <button
                     v-if="current.whatsapp"
                     type="button"
-                    @click="sendWhatsApp"
+                    @click="channel = 'whatsapp'; sendWhatsApp()"
                     class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white"
                     data-send-whatsapp
                 >
@@ -172,7 +212,7 @@ function skip() {
                 <button
                     v-if="current.instagram_url"
                     type="button"
-                    @click="sendInstagram"
+                    @click="channel = 'instagram'; sendInstagram()"
                     class="px-5 py-2.5 rounded-xl text-sm font-semibold"
                     :class="current.whatsapp ? 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50' : 'bg-teal-600 hover:bg-teal-700 text-white'"
                 >
@@ -186,6 +226,14 @@ function skip() {
                     data-no-whatsapp
                 >
                     Este número não tem WhatsApp
+                </button>
+                <button
+                    type="button"
+                    @click="optOut"
+                    class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                    data-queue-opt-out
+                >
+                    Pediu para não receber
                 </button>
                 <button
                     v-if="total > 1"

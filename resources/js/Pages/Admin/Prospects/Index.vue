@@ -150,6 +150,14 @@ async function openAgenda(prospect) {
     }
 }
 
+const OPT_OUT = 9
+
+function optOut(prospect) {
+    if (confirm(`"${prospect.name}" pediu para não receber mais mensagens? Ele sai da fila, a página de demonstração sai do ar e o telefone e o Instagram ficam bloqueados para toda a equipe, inclusive em importações futuras.`)) {
+        changeStatus(prospect, OPT_OUT)
+    }
+}
+
 function renew(prospect) {
     router.post(`/admin/prospeccao/${prospect.id}/renovar`, {}, { preserveScroll: true })
 }
@@ -202,6 +210,9 @@ function contactUrl(prospect) {
                 <div class="flex-1 min-w-0 text-sm text-zinc-700 space-y-1">
                     <p class="font-semibold text-zinc-800">
                         {{ importResult.created }} {{ importResult.created === 1 ? 'contato importado' : 'contatos importados' }}<span v-if="importResult.demos">, {{ importResult.demos }} com página de demonstração</span>.
+                    </p>
+                    <p v-if="importResult.detected" class="text-zinc-500">
+                        {{ importResult.detected }} com o segmento identificado pela categoria do Google Maps ou pelo nome.
                     </p>
                     <p v-if="importResult.without_demo" class="text-amber-700">
                         {{ importResult.without_demo }} ficaram sem página: o limite da semana acabou. Crie depois pelo botão de cada um.
@@ -377,6 +388,15 @@ function contactUrl(prospect) {
                         </svg>
                         Tornar cliente
                     </button>
+                    <button
+                        v-if="prospect.status !== OPT_OUT && prospect.status !== 5"
+                        type="button"
+                        @click="optOut(prospect)"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                        data-opt-out
+                    >
+                        Pediu para não receber
+                    </button>
                     <div class="flex items-center gap-1 ml-auto">
                         <button type="button" @click="open('prospect', prospect)" class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50" aria-label="Editar">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -405,7 +425,7 @@ function contactUrl(prospect) {
 
         <ImportDialog v-if="dialog === 'import'" :niches="niches" :pages-left="metrics.pages_left" :demo-days="demoDays" @close="close" />
         <ProspectDialog v-if="dialog === 'prospect'" :prospect="selected" :niches="niches" :statuses="statuses" @close="close" />
-        <MessagesDialog v-if="dialog === 'messages'" :messages="messages" @close="close" />
+        <MessagesDialog v-if="dialog === 'messages'" :messages="messages" :niches="niches" @close="close" />
         <ConvertDialog v-if="dialog === 'convert'" :prospect="selected" :billing="billing" @close="close" />
     </AdminLayout>
 </template>

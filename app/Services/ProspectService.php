@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Support\BrazilianDate;
 use App\Support\DemoTemplates;
 use App\Support\Phone;
+use App\Support\ProspectMessages;
 use App\Support\WhatsAppMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -39,36 +40,27 @@ class ProspectService
 
     public const VIEW_WINDOW_MINUTES = 60;
 
-    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{tipo}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}', '{planos}'];
+    public const PLACEHOLDERS = ['{negocio}', '{nome}', '{link}', '{cidade}', '{meu_nome}', '{pagina}', '{tipo}', '{itens}', '{exemplo}', '{beneficio}', '{diferenciais}', '{sistema}', '{teste}', '{validade}', '{planos}', '{sair}'];
 
-    public const MESSAGE_KEYS = ['requested', 'first', 'switch', 'tested', 'follow_up'];
-
-    public const DEFAULT_MESSAGES = [
-        'requested' => "Oi, {nome}! Aqui é {meu_nome}, do Marcaí. Vi que você montou a página de {negocio} no nosso site: {link}\n\n"
-            ."Os serviços, preços e horários que estão lá são de exemplo. Se quiser, eu deixo com o que você oferece e os seus preços de verdade, e você usa o primeiro mês grátis com os seus clientes.\n\n"
-            ."Os planos e valores estão aqui: {planos}\n\n"
-            .'Te mostro em 15 minutos?',
-        'first' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí, um sistema de {tipo} online para negócios como o seu: {beneficio}, e você recebe o aviso no celular na hora.\n\n"
-            ."Para você ver como fica, montei uma página com o nome de {negocio}. É só tocar: {link}\n\n"
-            ."Seu cliente não precisa criar conta, senha nem baixar aplicativo. O que aparece ali é exemplo: eu ajusto com o que você oferece e os seus preços.\n\n"
-            .'Se fizer sentido, te mostro em 15 minutos. Pode ser?',
-        'switch' => "Oi, tudo bem? Aqui é {meu_nome}, do Marcaí, um sistema de {tipo} online.\n\n"
-            ."Vi que vocês já usam {sistema}. Montei uma {pagina} com o nome de {negocio} para você comparar: {link}\n\n"
-            ."O que muda para você e para o seu cliente:\n{diferenciais}\n\n"
-            .'Se fizer sentido, te mostro em 15 minutos e eu mesmo passo os seus serviços e preços para lá. Pode ser?',
-        'tested' => "Oi! Aqui é {meu_nome}, do Marcaí. Vi que você testou a página de {negocio}: {teste}. O que achou?\n\n"
-            ."É assim que o seu cliente faria, sozinho, a qualquer hora do dia.\n\n"
-            ."Se quiser, deixo a página com o que você oferece, os seus preços e horários de verdade hoje mesmo, e você usa o primeiro mês grátis com os seus clientes.\n\n"
-            ."Os planos e valores estão aqui: {planos}\n\n"
-            .'Te mostro em 15 minutos?',
-        'follow_up' => "Oi! Conseguiu ver a página que montei para {negocio}? {link}\n\n"
-            ."Ela fica no ar até {validade}. Se quiser, coloco o que você oferece e os seus preços de verdade, e o primeiro mês é grátis.\n\n"
-            .'Os planos e valores, para você ver com calma: {planos}',
+    public const CATEGORY_PATTERNS = [
+        'arena' => '/\b(arena|quadras?|beach ?tennis|padel|society|futevolei|volei de praia|centro esportivo|complexo esportivo)\b/',
+        'barbearia' => '/\b(barbearia|barber\w*|barbeiro)\b/',
+        'cilios' => '/\b(cilios|lash\w*)\b/',
+        'unhas' => '/\b(manicure|pedicure|unhas?|nails?|esmalteria)\b/',
+        'estetica' => '/\b(estetica|esteticista|sobrancelhas?|depilacao|micropigmentacao|spa)\b/',
+        'psicologia' => '/\b(psicolog\w*)\b/',
+        'nutricao' => '/\b(nutricionista|nutricao)\b/',
+        'pet' => '/\b(pet ?shop|banho e tosa|pet)\b/',
+        'personal' => '/\b(personal|academia|pilates|crossfit|funcional)\b/',
+        'confeitaria' => '/\b(confeitaria|doceria|bolos?|doces|brigadeiros?|cakes?|padaria)\b/',
+        'marmitas' => '/\b(marmit\w*|restaurante|lanchonete|salgados?|comida caseira)\b/',
+        'salao' => '/\b(salao|cabeleireir\w*|cabelos?|hair)\b/',
     ];
 
     public function __construct(
         protected TenantService $tenants,
         protected BillingService $billing,
+        protected ProspectOptOutService $optOuts,
     ) {}
 
     public function query(User $user): Builder
@@ -133,6 +125,7 @@ class ProspectService
         $nicheChanged = isset($data['niche']) && $data['niche'] !== $prospect->niche;
 
         $statusChosen = isset($data['status']) && (int) $data['status'] !== $prospect->status->value;
+        $previousStatus = $prospect->status;
 
         if (array_key_exists('phone', $data) && Phone::normalize((string) $data['phone']) !== $prospect->phone) {
             $data['whatsapp_invalid'] = false;
@@ -161,6 +154,12 @@ class ProspectService
         }
 
         $prospect->update($data);
+
+        if ($statusChosen && $prospect->status === ProspectStatus::NaoContatar) {
+            $this->optOut($prospect, $user);
+        } elseif ($statusChosen && $previousStatus === ProspectStatus::NaoContatar) {
+            $this->optIn($prospect);
+        }
 
         $demo = $prospect->demo;
 
@@ -192,7 +191,7 @@ class ProspectService
     public function import(User $user, string $text, string $niche, ?string $city, bool $withDemo): array
     {
         $parsed = $this->parseText($text);
-        $result = ['created' => 0, 'duplicates' => [], 'invalid' => $parsed['invalid'], 'demos' => 0, 'without_demo' => 0];
+        $result = ['created' => 0, 'detected' => 0, 'duplicates' => [], 'invalid' => $parsed['invalid'], 'demos' => 0, 'without_demo' => 0];
 
         foreach (array_slice($parsed['entries'], 0, self::IMPORT_MAX_LINES) as $entry) {
             if ($reason = $this->duplicateReason($user, $entry['phone'], $entry['instagram'])) {
@@ -201,13 +200,17 @@ class ProspectService
                 continue;
             }
 
-            $prospect = Prospect::create($entry + [
+            $prospect = Prospect::create([
+                'name' => $entry['name'],
+                'phone' => $entry['phone'],
+                'instagram' => $entry['instagram'],
                 'user_id' => $user->id,
-                'niche' => $niche,
-                'city' => $city ?: null,
+                'niche' => $entry['niche'] ?? $niche,
+                'city' => ($entry['city'] ?? null) ?: ($city ?: null),
                 'status' => ProspectStatus::Novo,
             ]);
             $result['created']++;
+            $result['detected'] += isset($entry['niche']) ? 1 : 0;
 
             if (! $withDemo) {
                 continue;
@@ -239,7 +242,13 @@ class ProspectService
             }
 
             if ($block['phone'] || $block['instagram']) {
-                $entries[] = ['name' => $block['name'], 'phone' => $block['phone'], 'instagram' => $block['instagram']];
+                $entries[] = [
+                    'name' => $block['name'],
+                    'phone' => $block['phone'],
+                    'instagram' => $block['instagram'],
+                    'niche' => $block['niche'] ?? $this->nicheFromCategory($block['name']),
+                    'city' => $block['city'],
+                ];
             } else {
                 $invalid[] = Str::limit($block['name'], 60);
             }
@@ -260,12 +269,14 @@ class ProspectService
 
             if ($block !== null) {
                 $block['seen']++;
+                $block['niche'] ??= str_contains($line, '·') ? $this->nicheFromCategory(trim(explode('·', $line)[0])) : null;
+                $block['city'] ??= $this->cityFromAddress($line);
             }
 
             if ($phone || $instagram) {
                 if ($named) {
                     $close();
-                    $entries[] = ['name' => Str::limit($name, 120, ''), 'phone' => $phone, 'instagram' => $instagram];
+                    $entries[] = ['name' => Str::limit($name, 120, ''), 'phone' => $phone, 'instagram' => $instagram, 'niche' => $this->nicheFromCategory($name), 'city' => null];
 
                     continue;
                 }
@@ -277,7 +288,7 @@ class ProspectService
                     continue;
                 }
 
-                $entries[] = ['name' => $instagram ? '@'.$instagram : Phone::format($phone), 'phone' => $phone, 'instagram' => $instagram];
+                $entries[] = ['name' => $instagram ? '@'.$instagram : Phone::format($phone), 'phone' => $phone, 'instagram' => $instagram, 'niche' => null, 'city' => null];
 
                 continue;
             }
@@ -287,7 +298,7 @@ class ProspectService
             }
 
             $close();
-            $block = ['name' => Str::limit($name, 120, ''), 'phone' => null, 'instagram' => null, 'seen' => 0];
+            $block = ['name' => Str::limit($name, 120, ''), 'phone' => null, 'instagram' => null, 'niche' => null, 'city' => null, 'seen' => 0];
         }
 
         $close();
@@ -336,6 +347,32 @@ class ProspectService
         return [$phone, $instagram, $rest];
     }
 
+    public function nicheFromCategory(string $text): ?string
+    {
+        $text = ' '.Str::lower(Str::ascii($text)).' ';
+
+        if (mb_strlen($text) > 80) {
+            return null;
+        }
+
+        foreach (self::CATEGORY_PATTERNS as $niche => $pattern) {
+            if (preg_match($pattern, $text)) {
+                return $niche;
+            }
+        }
+
+        return null;
+    }
+
+    public function cityFromAddress(string $line): ?string
+    {
+        if (! preg_match('/,\s*([\p{L}][\p{L} \'.]{1,40}?)\s+-\s+([A-Z]{2})\b/u', $line, $match)) {
+            return null;
+        }
+
+        return Str::limit(trim($match[1]), 60, '');
+    }
+
     protected function cleanName(string $text): string
     {
         return trim(preg_replace('/\s+/', ' ', str_replace(["\t", ';', '|'], ' ', $text)), " ,-–—:/()·⋅");
@@ -360,6 +397,14 @@ class ProspectService
 
         if (! $phone && ! $instagram) {
             return null;
+        }
+
+        $own = $ignoreId ? Prospect::query()->find($ignoreId) : null;
+        $newPhone = $phone && $phone !== $own?->phone ? $phone : null;
+        $newInstagram = $instagram && $instagram !== $own?->instagram ? $instagram : null;
+
+        if (($newPhone || $newInstagram) && $this->optOuts->isBlocked($newPhone, $newInstagram)) {
+            return 'pediu para não receber mensagens do Marcaí';
         }
 
         $existing = Prospect::query()
@@ -394,6 +439,48 @@ class ProspectService
         return null;
     }
 
+    public function optOut(Prospect $prospect, ?User $user): void
+    {
+        $this->optOuts->block($prospect, $user);
+
+        $prospect->forceFill(['next_follow_up_on' => null])->save();
+
+        if ($prospect->demo && $prospect->demo->isProspectDemo()) {
+            $prospect->demo->update(['active' => false]);
+        }
+    }
+
+    public function optIn(Prospect $prospect): void
+    {
+        $this->optOuts->unblock($prospect->phone, $prospect->instagram);
+
+        $demo = $prospect->demo;
+
+        if ($demo && $demo->isProspectDemo() && $demo->demo_expires_on && ! $demo->demo_expires_on->lt(today())) {
+            $demo->update(['active' => true]);
+        }
+    }
+
+    protected function existingContact(?string $phone, ?string $instagram): bool
+    {
+        $phone = $phone ? Phone::normalize($phone) : null;
+        $instagram = Prospect::normalizeInstagram($instagram);
+
+        return Prospect::query()
+            ->where(function (Builder $query) use ($phone, $instagram) {
+                $query->whereRaw('1 = 0');
+
+                if ($phone) {
+                    $query->orWhere('phone', $phone);
+                }
+
+                if ($instagram) {
+                    $query->orWhere('instagram', $instagram);
+                }
+            })
+            ->exists();
+    }
+
     public function siteOwner(?int $sellerId = null): ?User
     {
         $seller = $sellerId
@@ -418,6 +505,10 @@ class ProspectService
     {
         $owner = $this->siteOwner($sellerId);
         $data = $this->clean(collect($data)->only(['name', 'contact_name', 'phone', 'instagram', 'city', 'niche'])->all());
+
+        if ($this->optOuts->isBlocked($data['phone'] ?? null, $data['instagram'] ?? null) && ! $this->existingContact($data['phone'] ?? null, $data['instagram'] ?? null)) {
+            $this->optOuts->unblock($data['phone'] ?? null, $data['instagram'] ?? null);
+        }
 
         if (! $owner || $this->duplicateReason($owner, $data['phone'] ?? null, $data['instagram'] ?? null)) {
             return ['status' => 'known', 'url' => null, 'prospect' => null];
@@ -659,23 +750,24 @@ class ProspectService
 
     public function messages(User $user): array
     {
-        $saved = $user->prospect_messages ?? [];
-
-        return collect(self::MESSAGE_KEYS)
-            ->mapWithKeys(fn (string $key) => [$key => ($saved[$key] ?? null) ?: self::DEFAULT_MESSAGES[$key]])
-            ->all();
+        return ProspectMessages::forUser($user->prospect_messages);
     }
 
-    public function saveMessages(User $user, array $data): void
+    public function saveMessages(User $user, array $variants): void
     {
-        $messages = [];
+        $user->forceFill(['prospect_messages' => ProspectMessages::toStore($variants)])->save();
+    }
 
-        foreach (self::MESSAGE_KEYS as $key) {
-            $text = trim(str_replace("\r\n", "\n", (string) ($data[$key] ?? '')));
-            $messages[$key] = $text === '' || $text === self::DEFAULT_MESSAGES[$key] ? null : $text;
+    public function messageFor(Prospect $prospect, User $user, array $variants, string $channel): ?string
+    {
+        $key = $this->messageKey($prospect);
+        $template = $key ? ProspectMessages::pick($variants, $key, $channel, $prospect->niche, (int) $prospect->id) : null;
+
+        if ($template === null || (str_contains($template, '{link}') && ! $prospect->demo)) {
+            return null;
         }
 
-        $user->forceFill(['prospect_messages' => array_filter($messages) ?: null])->save();
+        return $this->render($template, $prospect, $user);
     }
 
     public function nextKind(Prospect $prospect): ?string
@@ -717,6 +809,8 @@ class ProspectService
             '{meu_nome}' => Str::of($user->name)->before(' ')->toString() ?: $user->name,
             '{pagina}' => $products ? 'página de pedidos' : 'página de agendamento',
             '{tipo}' => $products ? 'pedidos e encomendas' : 'agendamento',
+            '{itens}' => $products ? 'produtos' : 'serviços',
+            '{exemplo}' => DemoTemplates::get($prospect->niche)['example'],
             '{beneficio}' => $products
                 ? 'o cliente monta o pedido, escolhe o dia e se retira ou recebe em casa, sem ficar trocando mensagem'
                 : 'o cliente escolhe o serviço, o dia e o horário sozinho, sem esperar você responder no WhatsApp',
@@ -725,6 +819,7 @@ class ProspectService
             '{teste}' => $this->lastTest($prospect),
             '{validade}' => $demo?->demo_expires_on ? $demo->demo_expires_on->format('d/m') : '',
             '{planos}' => self::plansUrl(),
+            '{sair}' => ProspectMessages::OPT_OUT_SENTENCE,
         ];
 
         $text = strtr($template, $values);
@@ -946,11 +1041,12 @@ class ProspectService
     {
         $demo = $prospect->demo;
         $kind = $this->nextKind($prospect);
-        $key = $this->messageKey($prospect);
-        $message = $key && (! str_contains($messages[$key], '{link}') || $demo)
-            ? $this->render($messages[$key], $prospect, $user)
-            : null;
         $whatsapp = $prospect->whatsapp_invalid ? null : WhatsAppMessage::normalizePhone($prospect->phone);
+        $texts = array_filter([
+            'whatsapp' => $whatsapp ? $this->messageFor($prospect, $user, $messages, 'whatsapp') : null,
+            'instagram' => $prospect->instagram ? $this->messageFor($prospect, $user, $messages, 'instagram') : null,
+        ]);
+        $message = $texts['whatsapp'] ?? $texts['instagram'] ?? null;
 
         return [
             'id' => $prospect->id,
@@ -986,8 +1082,9 @@ class ProspectService
             'kind' => $kind,
             'due' => $this->isDue($prospect),
             'message' => $message,
+            'messages' => $texts,
             'whatsapp' => $whatsapp,
-            'whatsapp_url' => $whatsapp ? 'https://wa.me/'.$whatsapp.($message ? '?text='.rawurlencode($message) : '') : null,
+            'whatsapp_url' => $whatsapp ? 'https://wa.me/'.$whatsapp.(isset($texts['whatsapp']) ? '?text='.rawurlencode($texts['whatsapp']) : '') : null,
             'instagram_url' => $prospect->instagram ? 'https://ig.me/m/'.$prospect->instagram : null,
             'demo' => $demo ? [
                 'id' => $demo->id,

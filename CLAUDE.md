@@ -1656,6 +1656,22 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   `locations_enabled`, então cada quadra tem a própria agenda e o assistente começa por "Escolha o local". Trocar para um
   segmento sem `locations` apaga os locais e desliga o recurso. Psicologia e Nutrição são agenda comum, com 4 horas de
   antecedência mínima (`min_notice`) e sem prontuário: dado de saúde não entra no Marcaí.
+- **Mensagens em variações** (`App\Support\ProspectMessages`): `users.prospect_messages` guarda uma **lista** de variações
+  `{kind, channel (any|whatsapp|instagram), niche (nulo = todos), text}`; nulo = `defaults()`. Para cada contato e canal,
+  `pick()` fica com as mais específicas (segmento vale 2, canal vale 1) e alterna entre elas pelo id do contato, para as
+  mensagens não saírem iguais. Caso sem variação cai no padrão. O formato antigo (`{tipo: texto}`) ainda é lido
+  (`fromLegacy()`). `format()` manda `messages.whatsapp` e `messages.instagram`, e a fila troca o texto pelo canal.
+  `{exemplo}` vem do `example` de cada template ("marcar um corte"), `{itens}` é "serviços"/"produtos" e `{sair}` é
+  `OPT_OUT_SENTENCE`, que está no fim de todas as mensagens frias padrão.
+- **Pediu para não receber** (`ProspectStatus::NaoContatar`, fechado): mudar para ele grava em `prospect_opt_outs` só o
+  **HMAC** (chave do app) do telefone e do Instagram, tira da fila e desativa a página de demonstração (`optOut()`);
+  voltar para outro status desbloqueia e reativa a página se ainda estiver no prazo (`optIn()`). `duplicateReason()`
+  recusa contato bloqueado para **toda a equipe** (criar, editar, importar), sem acusar o próprio contato na edição. Quem
+  pede a página grátis pelo site com um número bloqueado e sem contato na lista conta como um novo pedido: desbloqueia.
+  Trocar o `APP_KEY` invalida a lista. A política de privacidade (seções 2 e 3) descreve isso e o legítimo interesse.
+- **Importar do Google Maps** também acha o segmento (`nicheFromCategory()`, pela primeira parte das linhas com "·" e,
+  sem ela, pelo nome; `CATEGORY_PATTERNS`, do mais específico ao mais geral) e a cidade (`cityFromAddress()`, ", Cidade - UF").
+  O segmento e a cidade escolhidos na tela valem só para quem não tiver.
 - **Limite de 40 tenants novos por semana** (`NEW_PAGES_PER_WEEK`, contando todos os criados em 7 dias): cada subdomínio
   pede um certificado ao Let's Encrypt na primeira visita, e o limite deles é 50 por domínio por semana. A prévia do link
   no WhatsApp já conta como visita. Não aumente sem trocar para certificado curinga.
