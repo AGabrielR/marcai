@@ -203,9 +203,19 @@ desejado, mas lembre que reativar pode levar alguns minutos até o certificado v
 
 ### Automático (é o que está no ar)
 
-Um timer do systemd olha o `origin/main` a cada 2 minutos e, quando aparece commit novo,
-roda `scripts/deploy.sh` sozinho. Você faz `git push` e, em até dois minutos, a versão nova
-está no ar — sem abrir SSH.
+Um timer do systemd roda `scripts/deploy.sh` a cada 2 minutos. Commit novo no `origin/main` só
+entra no ar **à noite, entre 23:00 e 23:59 do horário do Amazonas** (meia-noite em Brasília), para
+a troca de containers não causar oscilação durante o dia. A janela muda com `DEPLOY_WINDOW_TZ` e
+`DEPLOY_WINDOW_HOUR` no ambiente do serviço.
+
+Para publicar antes da noite:
+
+- **Painel:** Saúde do sistema → **Publicar agora** (só administrador). O site grava o pedido, o
+  script publica no ciclo seguinte (até 2 minutos) e o Telegram avisa quem pediu. A mesma tela mostra
+  o que está no ar e o que está esperando a janela.
+- **Servidor:** `cd ~/app && ./scripts/deploy.sh --now`.
+
+Um deploy que falhou continua tentando a cada ciclo (até 3 vezes), mesmo fora da janela.
 
 Instalar (uma vez, com o repositório já clonado em `~/app`):
 
@@ -223,7 +233,7 @@ journalctl -u marcai-deploy -n 50 --no-pager  # o que aconteceu no último deplo
 journalctl -u marcai-deploy -f                # acompanhar ao vivo
 ```
 
-Forçar agora, sem esperar o timer:
+Refazer mesmo sem commit novo (reconstrói e sobe de novo):
 
 ```bash
 cd ~/app && ./scripts/deploy.sh --force

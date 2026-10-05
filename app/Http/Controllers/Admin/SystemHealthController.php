@@ -3,14 +3,19 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Services\DeployService;
 use App\Services\ErrorReportService;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class SystemHealthController extends Controller
 {
-    public function __construct(protected ErrorReportService $reports) {}
+    public function __construct(
+        protected ErrorReportService $reports,
+        protected DeployService $deploys,
+    ) {}
 
     public function index(): Response
     {
@@ -20,7 +25,15 @@ class SystemHealthController extends Controller
             'failedJobs' => $this->reports->failedJobs(),
             'failedJobsCount' => $this->reports->failedJobsCount(),
             'retentionDays' => ErrorReportService::RETENTION_DAYS,
+            'deploy' => $this->deploys->status(),
         ]);
+    }
+
+    public function requestDeploy(): RedirectResponse
+    {
+        $this->deploys->request(Auth::user());
+
+        return back()->with('success', 'Pedido enviado. O servidor confere a cada 2 minutos e avisa no Telegram quando publicar.');
     }
 
     public function show(int $report): Response
