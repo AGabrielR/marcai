@@ -521,7 +521,7 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'location'" class="pt-5 space-y-2.5">
-                <p class="text-sm text-zinc-400 pb-1">Em qual unidade você quer ser atendido?</p>
+                <p class="text-sm text-zinc-400 pb-1">Escolha o local.</p>
 
                 <button
                     v-for="item in locations"

@@ -165,6 +165,25 @@ TXT;
         $this->assertSame([4, 4, 5, 3, 3, 1], $services->pluck('slots')->all());
     }
 
+    public function test_an_arena_demo_gives_each_court_its_own_agenda_and_another_segment_removes_the_courts(): void
+    {
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Arena Sol', 'phone' => '67999990001', 'niche' => 'arena', 'status' => ProspectStatus::Novo]);
+
+        $demo = $this->service()->createDemo($prospect);
+
+        $this->assertTrue($demo->usesLocations());
+        $this->assertSame(['Quadra 1', 'Quadra 2', 'Quadra 3'], \App\Models\Location::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->orderBy('sort_order')->pluck('name')->all());
+
+        $this->get($this->tenantUrl($demo, '/'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('locations', 3));
+
+        $this->service()->applyTemplate($demo, \App\Support\DemoTemplates::get('barbearia'));
+
+        $this->assertFalse($demo->refresh()->usesLocations());
+        $this->assertSame(0, \App\Models\Location::withoutGlobalScope('tenant')->withTrashed()->where('tenant_id', $demo->id)->count());
+    }
+
     public function test_every_demo_item_has_a_shared_photo_that_the_owner_can_replace_without_deleting_it(): void
     {
         \Illuminate\Support\Facades\Storage::fake('public');

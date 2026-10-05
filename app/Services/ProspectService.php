@@ -6,6 +6,7 @@ use App\Enums\ProspectStatus;
 use App\Enums\SubscriptionStatus;
 use App\Enums\TenantMode;
 use App\Models\BusinessHour;
+use App\Models\Location;
 use App\Models\Prospect;
 use App\Models\Service;
 use App\Models\Tenant;
@@ -507,10 +508,23 @@ class ProspectService
             'min_notice_minutes' => $template['min_notice'] ?? 60,
             'delivery_enabled' => $products,
             'delivery_fee' => $template['delivery_fee'] ?? null,
+            'locations_enabled' => ! empty($template['locations']),
         ]);
 
         BusinessHour::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
         Service::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
+        Location::withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->forceDelete();
+
+        foreach ($template['locations'] ?? [] as $index => [$name, $reference]) {
+            Location::withoutGlobalScope('tenant')->create([
+                'tenant_id' => $tenant->id,
+                'name' => $name,
+                'slug' => Str::slug($name),
+                'reference' => $reference,
+                'active' => true,
+                'sort_order' => $index + 1,
+            ]);
+        }
 
         foreach ($template['hours'] as [$weekdays, $opens, $closes]) {
             foreach ($weekdays as $weekday) {

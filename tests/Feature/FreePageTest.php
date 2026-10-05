@@ -46,7 +46,7 @@ class FreePageTest extends TenantTestCase
     {
         $this->get('http://localhost/pagina-gratis')
             ->assertOk()
-            ->assertInertia(fn (AssertableInertia $page) => $page->component('Central/FreePage')->has('niches', 9)->where('result', null));
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Central/FreePage')->has('niches', count(\App\Support\DemoTemplates::keys()))->where('result', null));
 
         $tenant = $this->makeTenant();
         $this->get($this->tenantUrl($tenant, '/pagina-gratis'))->assertNotFound();
