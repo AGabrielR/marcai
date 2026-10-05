@@ -1734,6 +1734,10 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   `locations_enabled`, então cada quadra tem a própria agenda e o assistente começa por "Escolha o local". Trocar para um
   segmento sem `locations` apaga os locais e desliga o recurso. Psicologia e Nutrição são agenda comum, com 4 horas de
   antecedência mínima (`min_notice`) e sem prontuário: dado de saúde não entra no Marcaí.
+- **Manicure a domicílio** (`unhas-domicilio`): o template leva `areas` (`[nome, minutos, taxa]`) e `place` (`ServicePlace`);
+  `applyTemplate()` cria as regiões, liga `home_service_enabled` e grava o `place` dos serviços. Trocar para um segmento sem
+  `areas` apaga as regiões, desliga o recurso e volta os serviços para "No local". A categoria do Maps com manicure e
+  "domicílio" cai nele antes de `unhas`.
 - **Tatuagem e piercing**: o 6º campo de um item do template é o `QuoteForm` do serviço; "Tatuagem sob medida" nasce sem preço e
   pedindo orçamento (ver *Orçamentos*), e flash e piercing agendam direto. Sem chave Pix, a página de demonstração não pede sinal.
 - **Mensagens em variações** (`App\Support\ProspectMessages`): `users.prospect_messages` guarda uma **lista** de variações
@@ -2677,6 +2681,9 @@ confirmações), com os códigos de um pedido com entrega, de um agendamento fut
 > **O `npm install --no-save pptxgenjs` no Mac poda o `node_modules` compartilhado com o container** e leva junto o
 > `@rollup/rollup-linux-arm64-musl`: o `npm run build` do container passa a falhar. Depois de gerar os decks, rode
 > `docker compose exec node npm install` (e `git checkout package-lock.json`).
+
+Os prints de atendimento a domicílio (113 a 116) saem de `node scripts/cartilha/prints-domicilio.mjs <data>`, com a manicure local
+(`manicure.localhost`) com regiões, o serviço "Manicure Simples" em "O cliente escolhe" e visitas a domicílio na data passada.
 
 Os prints de orçamento (108 a 112) saem de `node scripts/cartilha/prints-orcamento.mjs <id novo> <id conferir comprovante> <código aguardando sinal> <código rascunho enviado>`,
 com os pedidos do estúdio local `tinta-viva-teste` nessas etapas.
