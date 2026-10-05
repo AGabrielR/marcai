@@ -57,6 +57,12 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     combinada, as mensalidades com os pagamentos registrados e quais atendimentos o plano cobriu. Quem
                     inscreve e encerra é o negócio; sem pagamento registrado em 5 dias, a assinatura é encerrada sozinha
                 </li>
+                <li>
+                    <strong>Pedido de orçamento</strong>, quando o serviço é feito por orçamento (uma tatuagem, por
+                    exemplo): a descrição do que a pessoa quer, as respostas que ela escolheu e as fotos de referência que
+                    enviou. As fotos ficam em área privada: só o negócio e quem tem o link do pedido as veem. Quando a
+                    pessoa é removida em definitivo, a descrição e as fotos são apagadas
+                </li>
                 <li><strong>Avaliação</strong>, quando a pessoa escolhe responder — sempre opcional</li>
                 <li>
                     <strong>Aparelho lembrado</strong>, quando a pessoa agenda ou pede pelo site, ou abre o link pessoal

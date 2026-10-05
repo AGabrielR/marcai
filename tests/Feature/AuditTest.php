@@ -144,6 +144,13 @@ class AuditTest extends TenantTestCase
         $this->actingAs($staff)->get($this->tenantUrl($tenant, '/painel/historico'))->assertForbidden();
     }
 
+    public function test_business_hours_are_labelled_by_weekday(): void
+    {
+        $this->makeTenant();
+
+        $this->assertSame('Domingo 09:00–18:00', AuditLog::where('auditable_type', 'BusinessHour')->orderBy('id')->value('auditable_label'));
+    }
+
     public function test_entries_older_than_the_retention_are_deleted(): void
     {
         $tenant = $this->makeTenant();

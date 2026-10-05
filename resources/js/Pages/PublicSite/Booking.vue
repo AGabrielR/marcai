@@ -265,6 +265,12 @@ async function refresh() {
 }
 
 async function chooseService(item) {
+    if (item.requires_quote) {
+        router.visit(`/orcamento?servico=${item.id}${professionalId.value ? `&profissional=${professionalId.value}` : ''}`)
+
+        return
+    }
+
     serviceId.value = item.id
     form.service_id = item.id
     form.start_time = ''
@@ -508,7 +514,8 @@ function submit() {
 
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
-                        <span class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                        <span v-if="item.requires_quote" class="block text-xs text-zinc-500 break-words">Valor por orçamento · conte a sua ideia e mande fotos</span>
+                        <span v-else class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
                         <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
                             {{ promotionFor(promotions, item.id).label }} · {{ promotionFor(promotions, item.id).period }}
                         </span>

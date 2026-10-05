@@ -1421,6 +1421,34 @@ aparece uma vez por item, avisando que quem já é do clube pode seguir.
 2. **`club_memberships.customer_id` é `nullOnDelete`.** O `marcai:purgar` apaga o cliente em definitivo; a
    assinatura e as mensalidades pagas ficam (é faturamento do negócio), com "Cliente removido" na tela.
 
+## Orçamentos (serviço por orçamento)
+
+Para trabalho que muda de tamanho e de valor (tatuagem): o serviço ganha `services.quote_form` (`QuoteForm`: Geral, Tatuagem;
+nulo = agenda direto). Na página pública, tocar nele abre `/orcamento?servico=` em vez da agenda, e `POST /agendar` com esse
+serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "o de sempre" também ignora serviço por orçamento.
+
+| Peça | Papel |
+|---|---|
+| `quote_requests` | o pedido: `code` (16 caracteres, é a senha do link público), `QuoteStatus`, descrição, `details` (respostas do formulário), dias preferidos, e a resposta: `price`, `duration_minutes`, `sessions`, `reply`, `valid_until` (30 dias) |
+| `quote_attachments` | fotos no disco **`local`** (privado), `QuoteAttachmentKind` (Referência; Comprovante e Rascunho são das próximas partes) |
+| `appointments.quote_request_id` | a sessão marcada pelo orçamento |
+| `QuoteService` | criar, responder, recusar, agenda do orçamento, marcar, formatar (painel e público) |
+| `QuoteAlert` / `SendQuoteAlertPush` | aviso ao dono (`.quote.alert` no canal do tenant + push `sendToOwners`) |
+
+- **A agenda do orçamento é o motor de sempre.** `sessionService()` devolve um **clone** do serviço com `slots` =
+  duração ÷ intervalo e `price` = valor ÷ sessões, sem gravar; `slotsForService()`/`calendar()` e o `book()` recebem esse clone.
+  `book($tenant, $data, $quote)` passa pelo mesmo lock e pela mesma checagem, sem promoção nem clube, e grava `quote_request_id`.
+- Pode marcar enquanto `bookable()`: respondido ou agendado, com sessões sobrando (`remainingSessions()`, contando só
+  agendamentos `blocking()`) e dentro da validade (vencido só se nenhuma sessão foi marcada).
+- **Público** (`PublicSite\QuoteController`): `/orcamento` (formulário), `/orcamento/{code}` (acompanhar, ver o valor e escolher o
+  horário), `/disponibilidade`, `/agendar` e `/fotos/{id}`. `throttle:quote-request` (5 por hora e 15 por dia por IP, por negócio),
+  campo armadilha `website`, fotos JPG, PNG ou WEBP (nunca SVG), até 4 de 6 MB. As fotos saem com `nosniff`.
+- **Painel** (`Panel\QuoteController`, grupo `tenant.owner`): `/painel/orcamentos`, com abas por etapa, responder, recusar e
+  "Avisar no WhatsApp" (`whatsappLink()`, com o link do pedido). O item "Orçamentos" do menu só aparece com `tenant.has_quotes`
+  (há serviço por orçamento), então não muda a contagem de links do teste de fumaça.
+- **LGPD:** `CustomerService::anonymizeHistory()` troca nome, telefone e descrição do pedido e **apaga as fotos**. Na auditoria,
+  descrição, respostas e recado do pedido são dado pessoal (`AuditRules::PERSONAL_BY_MODEL`).
+
 ## Página inicial do dono: primeiros passos, sua semana e Divulgar
 
 A Agenda do dia (`Panel\DashboardController`) leva duas props que **só o dono** recebe (funcionário: `null`):

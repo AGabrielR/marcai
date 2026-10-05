@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Panel;
 
+use App\Enums\QuoteForm;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Service\StoreServiceRequest;
 use App\Http\Requests\Service\UpdateServiceRequest;
@@ -35,6 +36,7 @@ class ServiceController extends Controller
 
         return Inertia::render('Panel/Services/Create', [
             'slotInterval' => $tenant->slot_interval_minutes,
+            'quoteForms' => QuoteForm::options(),
         ]);
     }
 
@@ -54,6 +56,7 @@ class ServiceController extends Controller
         return Inertia::render('Panel/Services/Edit', [
             'service' => $this->format($service),
             'slotInterval' => $tenant->slot_interval_minutes,
+            'quoteForms' => QuoteForm::options(),
         ]);
     }
 
@@ -96,6 +99,7 @@ class ServiceController extends Controller
             'description' => $service->description,
             'price' => $service->price,
             'slots' => $service->slots,
+            'quote_form' => $service->quote_form?->value,
             'color' => $service->color,
             'image_url' => $service->image_url,
             'active' => $service->active,

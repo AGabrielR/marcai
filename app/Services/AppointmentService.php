@@ -8,6 +8,7 @@ use App\Events\AppointmentCreated;
 use App\Models\Appointment;
 use App\Models\Location;
 use App\Models\Professional;
+use App\Models\QuoteRequest;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
@@ -68,12 +69,18 @@ class AppointmentService
         return $this->book($tenant, $data);
     }
 
-    public function book(Tenant $tenant, array $data): Appointment
+    public function book(Tenant $tenant, array $data, ?QuoteRequest $quote = null): Appointment
     {
-        $service = Service::query()
-            ->where('tenant_id', $tenant->id)
-            ->active()
-            ->findOrFail($data['service_id']);
+        $service = $quote
+            ? app(QuoteService::class)->sessionService($quote)
+            : Service::query()
+                ->where('tenant_id', $tenant->id)
+                ->active()
+                ->findOrFail($data['service_id']);
+
+        if (! $quote && $service->requiresQuote()) {
+            throw ValidationException::withMessages(['service_id' => 'Este serviço é feito por orçamento. Peça o orçamento antes de marcar.']);
+        }
 
         $location = null;
 
@@ -114,7 +121,7 @@ class AppointmentService
                 ]);
             }
 
-            $appointment = DB::transaction(fn () => tap(Appointment::create($this->withPromotion($tenant, $service, $date, $data['coupon'] ?? null, [
+            $attributes = [
                 'tenant_id' => $tenant->id,
                 'customer_id' => $this->customers->resolve(
                     $tenant,
@@ -137,7 +144,12 @@ class AppointmentService
                 'status' => AppointmentStatus::Pendente,
                 'channel' => BookingChannel::Site,
                 'notes' => $data['notes'] ?? null,
-            ])), fn (Appointment $created) => $this->clubs->cover($created)));
+                'quote_request_id' => $quote?->id,
+            ];
+
+            $appointment = DB::transaction(fn () => $quote
+                ? Appointment::create($attributes)
+                : tap(Appointment::create($this->withPromotion($tenant, $service, $date, $data['coupon'] ?? null, $attributes)), fn (Appointment $created) => $this->clubs->cover($created)));
 
             $this->availability->forgetDate($tenant, $date);
 

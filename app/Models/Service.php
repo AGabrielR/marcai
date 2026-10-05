@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\QuoteForm;
 use App\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,6 +22,7 @@ class Service extends Model
         'description',
         'price',
         'slots',
+        'quote_form',
         'color',
         'image_path',
         'active',
@@ -32,9 +34,15 @@ class Service extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'slots' => 'integer',
+        'quote_form' => QuoteForm::class,
         'active' => 'boolean',
         'sort_order' => 'integer',
     ];
+
+    public function requiresQuote(): bool
+    {
+        return $this->quote_form !== null;
+    }
 
     public function appointments(): HasMany
     {

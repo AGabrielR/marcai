@@ -404,6 +404,7 @@ class CustomerDeviceService
             ->withoutGlobalScope('tenant')
             ->where('tenant_id', $tenant->id)
             ->active()
+            ->whereNull('quote_form')
             ->find($id);
     }
 

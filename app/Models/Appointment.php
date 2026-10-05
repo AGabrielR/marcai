@@ -31,6 +31,7 @@ class Appointment extends Model
         'location_id',
         'professional_id',
         'series_id',
+        'quote_request_id',
         'fulfillment',
         'delivery_address',
         'delivery_fee',
@@ -106,6 +107,11 @@ class Appointment extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class)->withTrashed();
+    }
+
+    public function quoteRequest(): BelongsTo
+    {
+        return $this->belongsTo(QuoteRequest::class);
     }
 
     public function series(): BelongsTo

@@ -14,6 +14,7 @@ const props = defineProps({
     form: { type: Object, required: true },
     slotInterval: { type: Number, default: 30 },
     currentImage: { type: String, default: null },
+    quoteForms: { type: Array, default: () => [] },
 })
 
 const page = usePage()
@@ -136,6 +137,25 @@ const durationLabel = computed(() => {
                     </p>
                 </div>
                 <InputError :message="form.errors.slots" />
+            </section>
+
+            <section v-if="!isProduct && quoteForms.length" class="surface p-5 sm:p-6" data-quote-form>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Pede orçamento antes?</h2>
+                <p class="text-xs text-zinc-500 mb-4">
+                    Para trabalho que muda de tamanho e de valor, como uma tatuagem: em vez de escolher o horário, o cliente conta o que quer
+                    e manda fotos. Você responde com o valor e a duração, e ele escolhe um horário em que cabe.
+                </p>
+                <div class="flex flex-col gap-2">
+                    <label class="flex items-start gap-3 rounded-xl px-4 py-3 cursor-pointer" :class="form.quote_form === null ? 'brand-soft' : 'bg-zinc-50'">
+                        <input v-model="form.quote_form" type="radio" :value="null" class="mt-1" />
+                        <span class="text-sm text-zinc-700">Não, o cliente agenda direto</span>
+                    </label>
+                    <label v-for="option in quoteForms" :key="option.value" class="flex items-start gap-3 rounded-xl px-4 py-3 cursor-pointer" :class="form.quote_form === option.value ? 'brand-soft' : 'bg-zinc-50'">
+                        <input v-model="form.quote_form" type="radio" :value="option.value" class="mt-1" />
+                        <span class="text-sm text-zinc-700">{{ option.label }}</span>
+                    </label>
+                </div>
+                <InputError :message="form.errors.quote_form" />
             </section>
         </div>
 

@@ -6,9 +6,11 @@ use App\Events\AppointmentCreated;
 use App\Events\AppointmentReminder;
 use App\Events\ClubAlert;
 use App\Events\PaymentPending;
+use App\Events\QuoteAlert;
 use App\Listeners\SendAppointmentPush;
 use App\Listeners\SendClubAlertPush;
 use App\Listeners\SendPaymentAlertPush;
+use App\Listeners\SendQuoteAlertPush;
 use App\Services\AuditService;
 use App\Support\Phone;
 use App\Support\TenantContext;
@@ -42,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(AppointmentReminder::class, SendAppointmentPush::class);
         Event::listen(PaymentPending::class, SendPaymentAlertPush::class);
         Event::listen(ClubAlert::class, SendClubAlertPush::class);
+        Event::listen(QuoteAlert::class, SendQuoteAlertPush::class);
 
         Event::listen(['eloquent.created: *', 'eloquent.updated: *', 'eloquent.deleted: *', 'eloquent.restored: *'], function (string $name, array $payload) {
             if (($payload[0] ?? null) instanceof Model) {
@@ -66,6 +69,18 @@ class AppServiceProvider extends ServiceProvider
             ])),
         ]);
         RateLimiter::for('presence', fn (Request $request) => Limit::perMinute(30)->by('presence:'.$request->session()->getId()));
+
+        RateLimiter::for('quote-request', function (Request $request) {
+            $refuse = fn () => back()->withErrors([
+                'description' => 'Muitos pedidos seguidos daqui. Espere um pouco e tente de novo.',
+            ]);
+            $tenantId = app(TenantContext::class)->current()?->id ?? 0;
+
+            return [
+                Limit::perHour(5)->by('quote-ip:'.$tenantId.':'.$request->ip())->response($refuse),
+                Limit::perDay(15)->by('quote-ip-day:'.$tenantId.':'.$request->ip())->response($refuse),
+            ];
+        });
 
         RateLimiter::for('public-booking', function (Request $request) {
             $refuse = fn () => back()->withErrors([
