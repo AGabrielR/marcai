@@ -135,6 +135,7 @@ Route::middleware(['central', 'auth', 'admin', 'team.device'])->prefix('admin')-
     Route::get('/acessos', [AccessController::class, 'index'])->name('access');
 
     Route::get('/saude', [SystemHealthController::class, 'index'])->name('health');
+    Route::post('/saude/publicar', [SystemHealthController::class, 'requestDeploy'])->middleware('throttle:6,1')->name('health.deploy');
     Route::get('/saude/{report}', [SystemHealthController::class, 'show'])->whereNumber('report')->name('health.show');
     Route::post('/saude/{report}/resolver', [SystemHealthController::class, 'resolve'])->whereNumber('report')->name('health.resolve');
 

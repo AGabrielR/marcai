@@ -3,6 +3,40 @@ set -euo pipefail
 
 MAX_ATTEMPTS=3
 STEP_FILE="/tmp/marcai-deploy-step"
+STATUS_KEY_FILE="/tmp/marcai-deploy-status-key"
+WINDOW_TZ="${DEPLOY_WINDOW_TZ:-America/Manaus}"
+WINDOW_HOUR="${DEPLOY_WINDOW_HOUR:-23}"
+REQUEST_PATH="storage/app/private/deploy/request"
+
+in_window() {
+    [ "$(TZ="$WINDOW_TZ" date +%-H)" -eq "$WINDOW_HOUR" ]
+}
+
+read_request() {
+    $1 exec -T app sh -c "cat $REQUEST_PATH 2>/dev/null" 2>/dev/null | head -n 1 || true
+}
+
+clear_request() {
+    $1 exec -T app sh -c "rm -f $REQUEST_PATH" >/dev/null 2>&1 || true
+}
+
+publish_status() {
+    local compose="$1" deployed="$2" remote="$3" force="${4:-0}" key at
+
+    at="$(cat "$ROOT/.git/marcai-deployed-at" 2>/dev/null || echo '')"
+    key="$deployed $remote $at"
+
+    if [ "$force" -eq 0 ] && [ "$(cat "$STATUS_KEY_FILE" 2>/dev/null)" = "$key" ] && [ -n "$(find "$STATUS_KEY_FILE" -mmin -30 2>/dev/null)" ]; then
+        return 0
+    fi
+
+    if {
+        printf 'deployed\t%s\t%s\n' "$deployed" "$(git log --format=%s -1 "$deployed" 2>/dev/null)"
+        git log --format='pending%x09%H%x09%s' "$deployed..$remote" 2>/dev/null | head -n 30
+    } | $compose exec -T app php artisan marcai:deploy-status ${at:+--deployed-at="$at"} >/dev/null 2>&1; then
+        echo "$key" > "$STATUS_KEY_FILE"
+    fi
+}
 
 wait_reverb() {
     local compose="$1"
@@ -91,12 +125,22 @@ main() {
         echo "$deployed" > "$deployed_file"
     fi
 
-    local forced=0
-    if [ "${1:-}" = "--force" ]; then
-        forced=1
-    fi
+    local forced=0 now=0
+    case "${1:-}" in
+        --force) forced=1 ;;
+        --now) now=1 ;;
+    esac
+
+    publish_status "$compose" "$deployed" "$remote"
+
+    local request
+    request="$(read_request "$compose")"
 
     if [ "$remote" = "$deployed" ] && [ "$forced" -eq 0 ]; then
+        if [ -n "$request" ]; then
+            clear_request "$compose"
+            notify "ℹ️ Deploy pedido por ${request%%|*}: nada novo para publicar, o Marcaí já está na última versão."
+        fi
         exit 0
     fi
 
@@ -106,15 +150,38 @@ main() {
         attempts="${failed##* }"
 
         if [ "$attempts" -ge "$MAX_ATTEMPTS" ] && [ "$forced" -eq 0 ]; then
+            if [ -n "$request" ]; then
+                clear_request "$compose"
+                notify "⛔ Deploy pedido por ${request%%|*}, mas ${remote:0:7} já falhou $attempts vezes. Só tenta de novo com commit novo ou com deploy.sh --force no servidor."
+            fi
             echo "[$(date -Is)] ${remote:0:7} falhou $attempts vezes, aguardando commit novo"
             exit 0
         fi
     fi
 
+    local reason
+    if [ "$forced" -eq 1 ]; then
+        reason="forçado no servidor"
+    elif [ "$now" -eq 1 ]; then
+        reason="pedido no servidor"
+    elif [ -n "$request" ]; then
+        reason="pedido por ${request%%|*} no painel"
+    elif [ "$attempts" -gt 0 ]; then
+        reason="nova tentativa"
+    elif in_window; then
+        reason="janela da noite"
+    else
+        exit 0
+    fi
+
+    if [ -n "$request" ]; then
+        clear_request "$compose"
+    fi
+
     echo "[$(date -Is)] deploy ${deployed:0:7} -> ${remote:0:7} (tentativa $((attempts + 1)) de $MAX_ATTEMPTS)"
 
     if [ "$attempts" -eq 0 ]; then
-        notify "🚀 Deploy iniciado — $(count_pending "$deployed" "$remote")
+        notify "🚀 Deploy iniciado ($reason) — $(count_pending "$deployed" "$remote")
 
 $(list_pending "$deployed" "$remote")"
     fi
@@ -156,7 +223,9 @@ journalctl -u marcai-deploy.service -n 80"
     fi
 
     echo "$remote" > "$deployed_file"
+    date -u +%Y-%m-%dT%H:%M:%SZ > "$root/.git/marcai-deployed-at"
     rm -f "$failed_file"
+    publish_status "$compose" "$remote" "$remote" 1
     echo "[$(date -Is)] no ar: $(git log --oneline -1)"
     notify "✅ Marcai no ar — $(count_pending "$deployed" "$remote")
 

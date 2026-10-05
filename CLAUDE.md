@@ -2914,8 +2914,13 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
   combinações cruzadas (usuário de cliente no domínio central, e administrador no subdomínio).
   O efeito visível era o administrador ver "Meu painel" na página de um cliente e cair num 403.
   Mudar isso **desconecta todo mundo uma vez**, porque o cookie antigo não casa com o novo escopo.
-- **O deploy é automático.** Um timer do systemd roda `scripts/deploy.sh` a cada 2 minutos; commit
-  que chega no `main` entra no ar sozinho. Build quebrado **não** sobe — o `up -d` só roda depois do
+- **O deploy é automático, à noite.** Um timer do systemd roda `scripts/deploy.sh` a cada 2 minutos, mas commit novo no `main`
+  só entra no ar **entre 23:00 e 23:59 do horário do Amazonas** (`DEPLOY_WINDOW_TZ`/`DEPLOY_WINDOW_HOUR`), para a troca de
+  containers não oscilar o sistema durante o dia. Fora da janela publica só: com o botão **Publicar agora** em `/admin/saude`
+  (o app grava `storage/app/private/deploy/request`, o script lê e apaga com `docker compose exec`, e o Telegram diz quem pediu),
+  com `scripts/deploy.sh --now` no servidor, ou numa nova tentativa de um deploy que falhou. `--force` refaz mesmo sem commit novo.
+  A cada ciclo em que algo mudou o script manda o que está no ar e o que espera a janela para `marcai:deploy-status` (pela entrada
+  padrão), e a tela de Saúde mostra isso (`DeployService`). Build quebrado **não** sobe — o `up -d` só roda depois do
   `build`, e o health check bate no nginx (`/login` = 200), nunca no Caddy, que travaria no
   on-demand TLS enquanto o certificado não existisse. Commit que falhou fica em `.git/marcai-failed`
   e não é retentado até vir commit novo, senão o servidor rebuildaria em laço. Antes de mexer na mão

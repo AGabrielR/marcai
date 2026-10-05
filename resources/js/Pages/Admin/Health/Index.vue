@@ -1,7 +1,7 @@
 <script setup>
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { computed, ref } from 'vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 
@@ -11,7 +11,19 @@ const props = defineProps({
     failedJobs: { type: Array, required: true },
     failedJobsCount: { type: Number, required: true },
     retentionDays: { type: Number, required: true },
+    deploy: { type: Object, default: null },
 })
+
+const requesting = ref(false)
+
+function requestDeploy() {
+    if (!confirm('Publicar agora o que está esperando? O site pode oscilar por alguns segundos durante a troca.')) {
+        return
+    }
+
+    requesting.value = true
+    router.post('/admin/saude/publicar', {}, { preserveScroll: true, onFinish: () => { requesting.value = false } })
+}
 
 const period = ref('day')
 
@@ -35,6 +47,49 @@ function shortClass(name) {
     <Head title="Saúde do sistema" />
 
     <AdminLayout title="Saúde do sistema" subtitle="Erros do servidor e do navegador, agrupados pela origem">
+        <section v-if="deploy" class="surface p-4 sm:p-6 mb-6 space-y-4" data-deploy-card>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="min-w-0">
+                    <h2 class="text-base font-bold text-zinc-800">Atualização do sistema</h2>
+                    <p class="text-sm text-zinc-500 mt-0.5">O que chega no main é publicado sozinho às {{ deploy.window }}.</p>
+                </div>
+                <button
+                    type="button"
+                    @click="requestDeploy"
+                    :disabled="requesting || Boolean(deploy.request)"
+                    class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-60"
+                    data-deploy-now
+                >
+                    {{ deploy.request ? 'Pedido enviado' : 'Publicar agora' }}
+                </button>
+            </div>
+
+            <p v-if="deploy.request" class="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800" data-deploy-request>
+                {{ deploy.request.by }} pediu para publicar em {{ deploy.request.at }}. O servidor confere a cada 2 minutos; o aviso chega no Telegram.
+            </p>
+
+            <div v-if="deploy.known" class="grid gap-3 sm:grid-cols-2">
+                <div class="surface-quiet rounded-2xl px-4 py-3">
+                    <p class="text-xs font-semibold text-zinc-500">No ar</p>
+                    <p class="text-sm font-semibold text-zinc-800 mt-1 break-words">
+                        <span class="font-mono text-xs text-zinc-500">{{ deploy.deployed?.sha }}</span> {{ deploy.deployed?.subject }}
+                    </p>
+                    <p v-if="deploy.deployed_at" class="text-xs text-zinc-500 mt-1">Publicado em {{ deploy.deployed_at }}</p>
+                </div>
+                <div class="surface-quiet rounded-2xl px-4 py-3">
+                    <p class="text-xs font-semibold text-zinc-500">Esperando a janela da noite</p>
+                    <p v-if="!deploy.pending.length" class="text-sm text-zinc-600 mt-1">Nada esperando.</p>
+                    <ul v-else class="mt-1 space-y-1">
+                        <li v-for="item in deploy.pending" :key="item.sha" class="text-sm text-zinc-700 break-words">
+                            <span class="font-mono text-xs text-zinc-500">{{ item.sha }}</span> {{ item.subject }}
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            <p v-else class="text-sm text-zinc-500">O servidor ainda não informou a situação. Ela aparece depois da próxima conferência, em até 2 minutos.</p>
+            <p v-if="deploy.checked_at" class="text-xs text-zinc-400">Conferido em {{ deploy.checked_at }}.</p>
+        </section>
+
         <HorizontalScroll class="w-full sm:w-fit mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 v-for="tab in tabs"
