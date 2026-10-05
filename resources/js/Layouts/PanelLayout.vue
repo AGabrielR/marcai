@@ -61,6 +61,12 @@ const navigation = computed(() => [
         icon: 'M11 4h2m-1 0v16m-7-8h14M7 8l10 8M17 8 7 16',
     },
     {
+        label: 'Orçamentos',
+        href: '/painel/orcamentos',
+        onlyQuotes: true,
+        icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a1 1 0 0 1 .7.3l5.4 5.4a1 1 0 0 1 .3.7V19a2 2 0 0 1-2 2Z',
+    },
+    {
         label: 'Profissionais',
         href: '/painel/profissionais',
         icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
@@ -127,6 +133,7 @@ const navigation = computed(() => [
 ]
     .filter((item) => !(tenant.value?.sells_products && ['/painel/profissionais'].includes(item.href)))
     .filter((item) => !item.module || tenant.value?.modules?.[item.module] !== false)
+    .filter((item) => !item.onlyQuotes || tenant.value?.has_quotes)
     .filter((item) => (user.value?.is_staff ? item.staff || item.onlyStaff : !item.onlyStaff)))
 
 const brandStyle = computed(() => ({

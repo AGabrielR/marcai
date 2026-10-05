@@ -67,6 +67,7 @@ class HandleInertiaRequests extends Middleware
                 'sells_products' => $tenant->sellsProducts(),
                 'labels' => $tenant->labels(),
                 'modules' => TenantModules::states($tenant),
+                'has_quotes' => fn () => ! $tenant->sellsProducts() && \App\Models\Service::query()->where('tenant_id', $tenant->id)->whereNotNull('quote_form')->exists(),
                 'demo_page' => $tenant->isProspectDemo(),
                 'demo' => $tenant->isProspectDemo() ? app(\App\Services\ProspectService::class)->demoProps($tenant) : null,
             ] : null,

@@ -26,6 +26,7 @@ const refreshable = {
     'Panel/Reports/Index': ['report', 'reviews'],
     'Panel/Payments/Index': ['pending', 'summary'],
     'Panel/Club/Index': ['members', 'charges', 'plans'],
+    'Panel/Quotes/Index': ['quotes', 'counts', 'selected'],
 }
 
 function refreshCurrentPage() {
@@ -154,6 +155,24 @@ function onClubAlert(payload) {
     showNotification(payload.title, payload.body, 'club-alert', () => router.get(payload.url || '/painel/clube?aba=mensalidades'))
 }
 
+function onQuoteAlert(payload) {
+    push({
+        key: `quote-${payload.url}-${payload.title}`,
+        kind: 'club',
+        title: 'Orçamentos',
+        name: payload.title,
+        detail: payload.body,
+        extra: null,
+        phone: null,
+        whatsapp: null,
+        url: payload.url || '/painel/orcamentos',
+    })
+
+    refreshCurrentPage()
+
+    showNotification(payload.title, payload.body, 'quote-alert', () => router.get(payload.url || '/painel/orcamentos'))
+}
+
 function openAnnouncementFrom(id) {
     dismiss(`announcement-${id}`)
     openAnnouncementById(id, page.props.inbox?.items || [])
@@ -204,6 +223,7 @@ onMounted(() => {
     if (!user.value.is_staff) {
         channel.listen('.payment.pending', onPaymentPending)
         channel.listen('.club.alert', onClubAlert)
+        channel.listen('.quote.alert', onQuoteAlert)
     }
 
     echo.private(announcementChannel.value).listen('.announcement.published', onAnnouncement)

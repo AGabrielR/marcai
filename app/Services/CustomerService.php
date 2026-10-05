@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class CustomerService
 {
@@ -121,6 +122,22 @@ class CustomerService
             'customer_email' => null,
             'notes' => null,
         ]);
+
+        $quoteIds = DB::table('quote_requests')->whereIn('customer_id', $customerIds)->pluck('id');
+
+        DB::table('quote_requests')->whereIn('id', $quoteIds)->update([
+            'customer_name' => Customer::REMOVED_NAME,
+            'customer_phone' => Customer::REMOVED_PHONE,
+            'description' => Customer::REMOVED_NAME,
+            'details' => null,
+            'reply' => null,
+        ]);
+
+        foreach ($quoteIds->chunk(500) as $ids) {
+            $files = DB::table('quote_attachments')->whereIn('quote_request_id', $ids);
+            Storage::disk(QuoteService::DISK)->delete((clone $files)->pluck('path')->all());
+            $files->delete();
+        }
 
         foreach ($appointmentIds->chunk(500) as $ids) {
             DB::table('reviews')

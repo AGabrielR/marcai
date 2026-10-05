@@ -126,6 +126,7 @@ class ServiceService
 
         if ($tenant && $tenant->sellsProducts()) {
             $data['slots'] = 1;
+            $data['quote_form'] = null;
         }
 
         return $data;

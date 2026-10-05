@@ -1,0 +1,261 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Enums\QuoteForm;
+use App\Enums\QuoteStatus;
+use App\Events\QuoteAlert;
+use App\Models\Appointment;
+use App\Models\Customer;
+use App\Models\QuoteRequest;
+use App\Models\Service;
+use App\Models\Tenant;
+use App\Models\User;
+use App\Services\CustomerService;
+use App\Support\TenantContext;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
+use Inertia\Testing\AssertableInertia;
+use Tests\TenantTestCase;
+
+class QuoteTest extends TenantTestCase
+{
+    use RefreshDatabase;
+
+    protected function tattoo(Tenant $tenant): Service
+    {
+        return $this->makeService($tenant, attributes: ['name' => 'Tatuagem sob medida', 'price' => null, 'quote_form' => QuoteForm::Tatuagem]);
+    }
+
+    protected function request(Tenant $tenant, Service $service, array $extra = []): QuoteRequest
+    {
+        $this->post($this->tenantUrl($tenant, '/orcamento'), array_merge([
+            'service_id' => $service->id,
+            'description' => 'Uma rosa em traço fino no antebraço',
+            'details' => ['body_part' => 'Antebraço', 'size' => '10 a 20 cm', 'color' => 'Preto e cinza', 'invented' => 'x'],
+            'preferred_days' => [3, 5],
+            'customer_name' => 'Camila Souza',
+            'customer_phone' => '(67) 99999-0000',
+        ], $extra))->assertRedirect();
+
+        return QuoteRequest::withoutGlobalScope('tenant')->latest('id')->firstOrFail();
+    }
+
+    protected function respond(Tenant $tenant, QuoteRequest $quote, array $data = []): void
+    {
+        $owner = User::where('tenant_id', $tenant->id)->first() ?? $this->makeOwner($tenant);
+
+        $this->actingAs($owner)->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/responder"), array_merge([
+            'price' => 900,
+            'duration_minutes' => 240,
+            'sessions' => 1,
+            'reply' => 'Dá para fazer em uma sessão.',
+        ], $data))->assertRedirect();
+
+        auth()->logout();
+    }
+
+    public function test_a_quote_service_opens_the_request_form_and_cannot_be_booked_directly(): void
+    {
+        $tenant = $this->makeTenant();
+        $service = $this->tattoo($tenant);
+
+        $this->get($this->tenantUrl($tenant, '/'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('services.0.requires_quote', true));
+
+        $this->post($this->tenantUrl($tenant, '/agendar'), [
+            'service_id' => $service->id,
+            'scheduled_date' => $this->nextWeekday(),
+            'start_time' => '10:00',
+            'customer_name' => 'Fulano',
+            'customer_phone' => '(11) 99999-0000',
+        ])->assertSessionHasErrors('service_id');
+
+        $this->assertSame(0, Appointment::withoutGlobalScope('tenant')->count());
+
+        $this->get($this->tenantUrl($tenant, '/orcamento?servico='.$service->id))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('PublicSite/QuoteRequest')
+                ->where('selectedService', $service->id)
+                ->has('services.0.questions', 3));
+    }
+
+    public function test_a_request_keeps_the_answers_and_private_photos_and_warns_the_owner(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $service = $this->tattoo($tenant);
+
+        $quote = $this->request($tenant, $service, ['images' => [UploadedFile::fake()->image('rosa.jpg'), UploadedFile::fake()->image('braco.png')]]);
+
+        $this->assertSame(QuoteStatus::Novo, $quote->status);
+        $this->assertSame(['body_part' => 'Antebraço', 'size' => '10 a 20 cm', 'color' => 'Preto e cinza'], $quote->details);
+        $this->assertSame([3, 5], $quote->preferred_days);
+        $this->assertNotNull($quote->customer_id);
+        $this->assertCount(2, $quote->attachments);
+        Storage::disk('local')->assertExists($quote->attachments->first()->path);
+        Event::assertDispatched(QuoteAlert::class, fn (QuoteAlert $event) => $event->tenant->is($tenant) && str_contains($event->url, (string) $quote->id));
+
+        $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('PublicSite/Quote')
+                ->where('quote.status', QuoteStatus::Novo->value)
+                ->where('quote.price', null)
+                ->has('quote.images', 2));
+
+        $image = $quote->attachments->first();
+        $this->get($this->tenantUrl($tenant, "/orcamento/{$quote->code}/fotos/{$image->id}"))->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
+        $this->get($this->tenantUrl($tenant, '/orcamento/codigoerrado123456'))->assertNotFound();
+    }
+
+    public function test_the_answer_lets_the_customer_book_only_where_the_whole_session_fits(): void
+    {
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $service = $this->tattoo($tenant);
+        $quote = $this->request($tenant, $service);
+        $date = $this->nextWeekday();
+
+        Appointment::factory()->create([
+            'tenant_id' => $tenant->id,
+            'service_id' => $this->makeService($tenant)->id,
+            'scheduled_date' => $date,
+            'start_time' => '14:00:00',
+            'end_time' => '14:30:00',
+        ]);
+
+        $this->respond($tenant, $quote);
+        $quote->refresh();
+
+        $this->assertSame(QuoteStatus::Respondido, $quote->status);
+        $this->assertNotNull($quote->valid_until);
+
+        $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('quote.price', 900)
+                ->where('quote.duration_label', '4 horas')
+                ->where('quote.bookable', true));
+
+        $slots = collect($this->getJson($this->tenantUrl($tenant, "/orcamento/{$quote->code}/disponibilidade?date={$date}"))->json('slots'))->keyBy('time');
+
+        $this->assertTrue($slots['09:00']['available']);
+        $this->assertSame('13:00', $slots['09:00']['end_time']);
+        $this->assertTrue($slots['10:00']['available']);
+        $this->assertFalse($slots['10:30']['available']);
+        $this->assertFalse($slots['11:00']['available']);
+        $this->assertFalse($slots['14:30']['available']);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $date, 'start_time' => '11:00'])
+            ->assertSessionHasErrors('start_time');
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $date, 'start_time' => '09:00'])
+            ->assertRedirect('/orcamento/'.$quote->code);
+
+        $appointment = Appointment::withoutGlobalScope('tenant')->where('quote_request_id', $quote->id)->firstOrFail();
+        $this->assertSame('13:00:00', $appointment->end_time);
+        $this->assertSame(8, $appointment->slots);
+        $this->assertEquals(900, $appointment->price);
+        $this->assertSame('Camila Souza', $appointment->customer_name);
+        $this->assertSame(QuoteStatus::Agendado, $quote->fresh()->status);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(3), 'start_time' => '09:00'])
+            ->assertSessionHasErrors('start_time');
+    }
+
+    public function test_a_work_in_several_sessions_books_each_one_with_its_share_of_the_price(): void
+    {
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+        $this->respond($tenant, $quote, ['price' => 1500, 'sessions' => 2, 'duration_minutes' => 180]);
+
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(1), 'start_time' => '09:00'])->assertRedirect();
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(3), 'start_time' => '09:00'])->assertRedirect();
+        $this->post($this->tenantUrl($tenant, "/orcamento/{$quote->code}/agendar"), ['scheduled_date' => $this->nextWeekday(5), 'start_time' => '09:00'])->assertSessionHasErrors('start_time');
+
+        $prices = Appointment::withoutGlobalScope('tenant')->where('quote_request_id', $quote->id)->pluck('price')->map(fn ($price) => (float) $price)->all();
+        $this->assertSame([750.0, 750.0], $prices);
+    }
+
+    public function test_the_queue_is_only_for_the_owner_and_never_shows_another_business(): void
+    {
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $owner = $this->makeOwner($tenant);
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+
+        $this->actingAs($owner)->get($this->tenantUrl($tenant, '/painel/orcamentos'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->component('Panel/Quotes/Index')
+                ->where('selected.id', $quote->id)
+                ->where('selected.details.0.value', 'Antebraço')
+                ->where('counts.'.QuoteStatus::Novo->value, 1));
+
+        $staff = User::factory()->staffOf($tenant)->create();
+        $this->actingAs($staff)->get($this->tenantUrl($tenant, '/painel/orcamentos'))->assertForbidden();
+
+        app(TenantContext::class)->set(null);
+        $other = $this->makeTenant(['slug' => 'outro']);
+        $otherOwner = $this->makeOwner($other);
+        $this->actingAs($otherOwner)->post($this->tenantUrl($other, "/painel/orcamentos/{$quote->id}/responder"), ['price' => 1, 'duration_minutes' => 60, 'sessions' => 1])->assertNotFound();
+        $this->get($this->tenantUrl($other, '/orcamento/'.$quote->code))->assertNotFound();
+    }
+
+    public function test_refusing_closes_the_request_and_the_customer_sees_the_message(): void
+    {
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $owner = $this->makeOwner($tenant);
+        $quote = $this->request($tenant, $this->tattoo($tenant));
+
+        $this->actingAs($owner)->post($this->tenantUrl($tenant, "/painel/orcamentos/{$quote->id}/recusar"), ['reply' => 'Não faço esse estilo.'])->assertRedirect();
+        auth()->logout();
+
+        $this->get($this->tenantUrl($tenant, '/orcamento/'.$quote->code))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('quote.status', QuoteStatus::Recusado->value)
+                ->where('quote.reply', 'Não faço esse estilo.')
+                ->where('quote.bookable', false));
+    }
+
+    public function test_removing_the_customer_for_good_erases_the_request_text_and_photos(): void
+    {
+        Storage::fake('local');
+        Event::fake([QuoteAlert::class]);
+        $tenant = $this->makeTenant();
+        $quote = $this->request($tenant, $this->tattoo($tenant), ['images' => [UploadedFile::fake()->image('rosa.jpg')]]);
+        $path = $quote->attachments->first()->path;
+
+        app(CustomerService::class)->anonymizeHistory([$quote->customer_id]);
+
+        $quote = QuoteRequest::withoutGlobalScope('tenant')->find($quote->id);
+        $this->assertSame(Customer::REMOVED_NAME, $quote->customer_name);
+        $this->assertSame(Customer::REMOVED_NAME, $quote->description);
+        $this->assertNull($quote->details);
+        $this->assertCount(0, $quote->attachments);
+        Storage::disk('local')->assertMissing($path);
+    }
+
+    public function test_the_robot_trap_and_bad_files_are_refused(): void
+    {
+        $tenant = $this->makeTenant();
+        $service = $this->tattoo($tenant);
+
+        $this->post($this->tenantUrl($tenant, '/orcamento'), [
+            'service_id' => $service->id,
+            'description' => 'Uma rosa em traço fino no antebraço',
+            'customer_name' => 'Robô',
+            'customer_phone' => '(67) 99999-0000',
+            'website' => 'http://spam',
+            'images' => [UploadedFile::fake()->create('virus.svg', 10, 'image/svg+xml')],
+        ])->assertSessionHasErrors(['website', 'images.0']);
+
+        $this->assertSame(0, QuoteRequest::withoutGlobalScope('tenant')->count());
+    }
+}

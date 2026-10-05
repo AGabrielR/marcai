@@ -6,6 +6,7 @@ import ServiceForm from './Partials/ServiceForm.vue'
 const props = defineProps({
     service: { type: Object, required: true },
     slotInterval: { type: Number, default: 30 },
+    quoteForms: { type: Array, default: () => [] },
 })
 
 const form = useForm({
@@ -13,6 +14,7 @@ const form = useForm({
     description: props.service.description || '',
     price: props.service.price ?? '',
     slots: props.service.slots,
+    quote_form: props.service.quote_form ?? null,
     color: props.service.color,
     image: null,
     remove_image: false,
@@ -32,7 +34,7 @@ function submit() {
 
     <PanelLayout :title="service.name" subtitle="Editar serviço">
         <form @submit.prevent="submit">
-            <ServiceForm :form="form" :slot-interval="slotInterval" :current-image="service.image_url" />
+            <ServiceForm :form="form" :slot-interval="slotInterval" :quote-forms="quoteForms" :current-image="service.image_url" />
 
             <div class="flex items-center gap-3 mt-6">
                 <button

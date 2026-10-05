@@ -37,7 +37,12 @@ class AuditRules
     public const OWNER_TYPES = [
         'Appointment', 'AppointmentItem', 'AppointmentSeries', 'BusinessHour', 'ClubCharge', 'ClubMembership', 'ClubPlan',
         'ClubStandingOrder', 'ClubStandingOrderItem', 'Customer', 'Location', 'Professional', 'Promotion', 'Review',
-        'ScheduleBlock', 'Service', 'Tenant', 'User', 'Announcement', 'AnnouncementAttachment',
+        'ScheduleBlock', 'Service', 'Tenant', 'User', 'Announcement', 'AnnouncementAttachment', 'QuoteRequest', 'QuoteAttachment',
+    ];
+
+    public const PERSONAL_BY_MODEL = [
+        Models\QuoteRequest::class => ['description', 'details', 'reply'],
+        Models\QuoteAttachment::class => ['original_name'],
     ];
 
     public const TYPES = [
@@ -71,6 +76,8 @@ class AuditRules
         'User' => 'Usuário',
         'Announcement' => 'Comunicado',
         'AnnouncementAttachment' => 'Anexo de comunicado',
+        'QuoteRequest' => 'Pedido de orçamento',
+        'QuoteAttachment' => 'Foto do orçamento',
     ];
 
     public const PRODUCT_TYPES = [
@@ -249,7 +256,7 @@ class AuditRules
             return '(oculto)';
         }
 
-        if (in_array($field, self::PERSONAL, true) || in_array($model::class, self::FULLY_PERSONAL, true)) {
+        if (in_array($field, self::PERSONAL, true) || in_array($model::class, self::FULLY_PERSONAL, true) || in_array($field, self::PERSONAL_BY_MODEL[$model::class] ?? [], true)) {
             return '(dado pessoal)';
         }
 
@@ -260,8 +267,8 @@ class AuditRules
     {
         return match (true) {
             $model instanceof Models\Appointment => 'de '.BrazilianDate::date($model->scheduled_date).($model->start_time ? ' às '.substr((string) $model->start_time, 0, 5) : ''),
-            $model instanceof Models\Customer => '#'.$model->getKey(),
-            $model instanceof Models\BusinessHour => (\App\Enums\Weekday::tryFrom((int) $model->weekday)?->label() ?? '').' '.substr((string) $model->opens_at, 0, 5).'–'.substr((string) $model->closes_at, 0, 5),
+            $model instanceof Models\Customer, $model instanceof Models\QuoteRequest, $model instanceof Models\QuoteAttachment => '#'.$model->getKey(),
+            $model instanceof Models\BusinessHour => (($model->weekday instanceof \App\Enums\Weekday ? $model->weekday : \App\Enums\Weekday::tryFrom((int) $model->getRawOriginal('weekday', $model->getAttributes()['weekday'] ?? 0)))?->label() ?? '').' '.substr((string) $model->opens_at, 0, 5).'–'.substr((string) $model->closes_at, 0, 5),
             $model instanceof Models\SubscriptionCharge => (string) $model->period,
             default => (string) ($model->getAttribute('name') ?? $model->getAttribute('title') ?? $model->getAttribute('original_name') ?? $model->getAttribute('code') ?? '#'.$model->getKey()),
         };

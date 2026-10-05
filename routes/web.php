@@ -22,6 +22,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuditController;
+use App\Http\Controllers\Panel\QuoteController;
 use App\Http\Controllers\Panel\AnnouncementController;
 use App\Http\Controllers\Panel\AppointmentController;
 use App\Http\Controllers\Panel\ClubController;
@@ -43,6 +44,7 @@ use App\Http\Controllers\Panel\StandingOrderController;
 use App\Http\Controllers\Panel\SettingsController;
 use App\Http\Controllers\Panel\TeamController;
 use App\Http\Controllers\PublicSite\BookingController;
+use App\Http\Controllers\PublicSite\QuoteController as PublicQuoteController;
 use App\Http\Controllers\PublicSite\DeviceController;
 use App\Http\Controllers\PublicSite\PromotionQuoteController;
 use App\Http\Controllers\PublicSite\ReviewController as PublicReviewController;
@@ -200,6 +202,12 @@ Route::middleware('tenant')->group(function () {
     Route::post('/agendar', [BookingController::class, 'store'])->middleware('throttle:public-booking')->name('booking.store');
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->middleware('throttle:public-booking')->name('order.store');
     Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->middleware('throttle:60,1')->name('booking.confirmation');
+    Route::get('/orcamento', [PublicQuoteController::class, 'create'])->name('quote.create');
+    Route::post('/orcamento', [PublicQuoteController::class, 'store'])->middleware('throttle:quote-request')->name('quote.store');
+    Route::get('/orcamento/{code}', [PublicQuoteController::class, 'show'])->middleware('throttle:60,1')->name('quote.show');
+    Route::get('/orcamento/{code}/disponibilidade', [PublicQuoteController::class, 'availability'])->middleware('throttle:120,1')->name('quote.availability');
+    Route::post('/orcamento/{code}/agendar', [PublicQuoteController::class, 'book'])->middleware('throttle:20,1')->name('quote.book');
+    Route::get('/orcamento/{code}/fotos/{attachment}', [PublicQuoteController::class, 'image'])->whereNumber('attachment')->middleware('throttle:120,1')->name('quote.image');
     Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:20,1')->name('device.forget');
     Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:30,1')->name('promotion.quote');
     Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:20,1')->name('shortcut.link');
@@ -341,5 +349,10 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::patch('/equipe/{member}/toggle', [TeamController::class, 'toggle'])->name('team.toggle');
 
         Route::get('/historico', [AuditController::class, 'index'])->name('audit.index');
+
+        Route::get('/orcamentos', [QuoteController::class, 'index'])->name('quotes.index');
+        Route::post('/orcamentos/{quote}/responder', [QuoteController::class, 'respond'])->whereNumber('quote')->name('quotes.respond');
+        Route::post('/orcamentos/{quote}/recusar', [QuoteController::class, 'refuse'])->whereNumber('quote')->name('quotes.refuse');
+        Route::get('/orcamentos/{quote}/fotos/{attachment}', [QuoteController::class, 'image'])->whereNumber(['quote', 'attachment'])->name('quotes.image');
     });
 });
