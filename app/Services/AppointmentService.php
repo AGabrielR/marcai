@@ -34,7 +34,7 @@ class AppointmentService
     public function getAll(array $filters = []): Collection
     {
         return Appointment::query()
-            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan'])
+            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan', 'serviceArea'])
             ->when(isset($filters['professional_id']), fn ($query) => $query->where('professional_id', $filters['professional_id']))
             ->when($filters['date'] ?? null, fn ($query, $date) => $query->onDate($date))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('scheduled_date', '>=', $from))
@@ -182,7 +182,7 @@ class AppointmentService
         }
     }
 
-    public function homeArea(Tenant $tenant, Service $service, array $data): ?ServiceArea
+    public function homeArea(Tenant $tenant, Service $service, array $data, bool $requireAddress = true): ?ServiceArea
     {
         if (! $tenant->usesHomeService()) {
             return null;
@@ -207,14 +207,14 @@ class AppointmentService
             throw ValidationException::withMessages(['service_area_id' => 'Escolha a sua região.']);
         }
 
-        if (blank($data['address'] ?? null)) {
+        if ($requireAddress && blank($data['address'] ?? null)) {
             throw ValidationException::withMessages(['address' => 'Informe o endereço do atendimento.']);
         }
 
         return $area;
     }
 
-    protected function homeAddress(array $data): string
+    public function homeAddress(array $data): string
     {
         $address = trim((string) $data['address']);
         $reference = trim((string) ($data['address_reference'] ?? ''));
@@ -282,7 +282,14 @@ class AppointmentService
         try {
             $this->availability->forgetDate($tenant, $date);
 
-            $free = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional)
+            $ignore = $appointment->scheduled_date->toDateString() === $date
+                && $appointment->location_id === $location?->id
+                && $appointment->professional_id === $professional?->id
+                && $appointment->status->blocksSlot()
+                    ? $this->availability->occupiedSlots($tenant, $appointment)
+                    : [];
+
+            $free = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, (int) $appointment->travel_slots, $ignore)
                 || $this->isSameSlot($appointment, $date, $time, $location?->id, $professional?->id);
 
             if (! $free) {
@@ -363,6 +370,27 @@ class AppointmentService
         $capacity = $tenant->windowCapacity();
         $rows = [];
         $covered = [];
+        $travel = [];
+
+        foreach ($appointments->flatten() as $appointment) {
+            if (! $appointment->travel_slots || ! $appointment->status->blocksSlot()) {
+                continue;
+            }
+
+            $start = substr($appointment->start_time, 0, 5);
+
+            foreach ($this->availability->occupiedSlots($tenant, $appointment) as $slot) {
+                if ($slot >= $start) {
+                    break;
+                }
+
+                $travel[$slot] = [
+                    'customer_name' => $appointment->customer_name,
+                    'area' => $appointment->serviceArea?->name,
+                    'starts_at' => $start,
+                ];
+            }
+        }
 
         foreach ($grid['blocks'] as $block) {
             foreach ($block['slots'] as $time) {
@@ -387,6 +415,7 @@ class AppointmentService
 
                 $rows[] = [
                     'time' => $time,
+                    'travel' => $atSlot->isEmpty() ? ($travel[$time] ?? null) : null,
                     'appointments' => $atSlot->map(fn (Appointment $appointment) => $this->formatForPanel($appointment))->values()->all(),
                     'capacity' => $capacity ?: null,
                     'remaining' => $capacity ? max(0, $capacity - $atSlot->count()) : null,

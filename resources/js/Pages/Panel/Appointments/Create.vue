@@ -7,7 +7,7 @@ import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
 import NumberInput from '@/Components/NumberInput.vue'
-import { formatDate } from '@/format'
+import { formatDate, formatMoney } from '@/format'
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -15,6 +15,7 @@ const props = defineProps({
     professionals: { type: Array, default: () => [] },
     frequencies: { type: Array, default: () => [] },
     today: { type: String, default: '' },
+    homeAreas: { type: Array, default: () => [] },
 })
 
 const slots = ref([])
@@ -34,6 +35,10 @@ const form = useForm({
     notes: '',
     frequency: 1,
     occurrences: 1,
+    at_home: false,
+    service_area_id: null,
+    address: '',
+    address_reference: '',
 })
 
 const availableProfessionals = computed(() => {
@@ -50,6 +55,13 @@ const availableProfessionals = computed(() => {
 
 const service = computed(() => props.services.find((item) => item.id === form.service_id) || null)
 const isRecurring = computed(() => form.occurrences > 1)
+const servicePlace = computed(() => Number(service.value?.place || 1))
+const homeChoice = computed(() => props.homeAreas.length > 0 && servicePlace.value !== 1)
+const homeArea = computed(() => props.homeAreas.find((item) => item.id === form.service_area_id) || null)
+
+watch(servicePlace, (place) => {
+    form.at_home = place === 2
+}, { immediate: true })
 const conflicts = computed(() => preview.value.filter((item) => !item.available).length)
 
 function durationLabel(minutes) {
@@ -81,6 +93,10 @@ async function loadSlots() {
 
         if (form.professional_id) {
             params.set('professional', form.professional_id)
+        }
+
+        if (form.at_home && form.service_area_id) {
+            params.set('area', form.service_area_id)
         }
 
         const response = await fetch(`/painel/agendamentos/disponibilidade?${params.toString()}`, {
@@ -118,6 +134,8 @@ async function loadPreview() {
                 start_time: form.start_time,
                 frequency: form.frequency,
                 occurrences: form.occurrences,
+                at_home: form.at_home,
+                service_area_id: form.service_area_id,
             }),
         })
         const data = await response.json()
@@ -129,7 +147,7 @@ async function loadPreview() {
 }
 
 watch(
-    () => [form.service_id, form.scheduled_date, form.location_id, form.professional_id],
+    () => [form.service_id, form.scheduled_date, form.location_id, form.professional_id, form.at_home, form.service_area_id],
     async () => {
         form.start_time = ''
         preview.value = []
@@ -199,6 +217,48 @@ function submit() {
                             <InputLabel value="Data do primeiro atendimento" required />
                             <TextInput v-model="form.scheduled_date" type="date" />
                             <InputError :message="form.errors.scheduled_date" />
+                        </div>
+                    </div>
+
+                    <div v-if="homeChoice" class="mt-5 rounded-2xl surface-quiet p-4 space-y-4" data-panel-home>
+                        <div v-if="servicePlace === 3" class="flex flex-wrap gap-2">
+                            <button
+                                v-for="option in [{ value: false, label: 'No local' }, { value: true, label: 'Na casa do cliente' }]"
+                                :key="String(option.value)"
+                                type="button"
+                                @click="form.at_home = option.value"
+                                class="px-4 py-2 rounded-lg text-sm font-semibold border transition-all"
+                                :class="form.at_home === option.value ? 'brand-solid' : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                {{ option.label }}
+                            </button>
+                        </div>
+                        <p v-else class="text-sm font-semibold text-zinc-700">Na casa do cliente</p>
+
+                        <div v-if="form.at_home" class="grid gap-4 sm:grid-cols-2">
+                            <div>
+                                <InputLabel value="Região" required />
+                                <select
+                                    v-model="form.service_area_id"
+                                    class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                                >
+                                    <option :value="null">Escolha a região</option>
+                                    <option v-for="area in homeAreas" :key="area.id" :value="area.id">
+                                        {{ area.name }} · {{ area.travel_minutes }} min{{ area.fee > 0 ? ` · ${formatMoney(area.fee)}` : '' }}
+                                    </option>
+                                </select>
+                                <InputError :message="form.errors.service_area_id" />
+                            </div>
+                            <div>
+                                <InputLabel value="Endereço" required />
+                                <TextInput v-model="form.address" maxlength="160" placeholder="Rua, número e complemento" />
+                                <InputError :message="form.errors.address" />
+                            </div>
+                            <div class="sm:col-span-2">
+                                <InputLabel value="Ponto de referência" />
+                                <TextInput v-model="form.address_reference" maxlength="80" placeholder="Ex.: portão azul, interfone 42" />
+                            </div>
+                            <p class="sm:col-span-2 text-xs text-zinc-500">Os horários abaixo já reservam o tempo de chegar antes do atendimento.</p>
                         </div>
                     </div>
 
@@ -335,6 +395,9 @@ function submit() {
                     <p class="text-xs text-zinc-500 mt-0.5">
                         {{ durationLabel(service.duration) }}
                         <span v-if="form.start_time"> · {{ form.start_time }}</span>
+                    </p>
+                    <p v-if="form.at_home && homeArea" class="text-xs text-zinc-500 mt-1">
+                        Na casa do cliente · {{ homeArea.name }}<span v-if="homeArea.fee > 0"> · taxa de {{ formatMoney(homeArea.fee) }}</span>
                     </p>
                     <p v-if="isRecurring" class="text-xs text-zinc-500 mt-1">
                         {{ form.occurrences }} atendimentos

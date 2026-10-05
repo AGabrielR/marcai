@@ -1490,7 +1490,12 @@ link de busca com o endereço.
 | WhatsApp | `{local}` vira "na sua casa (endereço)", sem a referência; o padrão sem unidade ganha o trecho depois de `às {hora}` |
 | LGPD | o endereço usa a coluna de entrega, já apagada por `anonymizeHistory()` |
 
-Agendamento pelo painel a domicílio, o deslocamento desenhado na agenda do dia e o reagendamento com região ainda não existem.
+**No painel:** o novo agendamento (`RecurrenceService`, com ou sem recorrência) pede região, endereço e referência quando o serviço
+permite, e a disponibilidade e a prévia recebem a região (`?area=` / `service_area_id`). A Agenda do dia (`agendaForDate()`) mostra uma
+linha listrada **Deslocamento até {região}** (`rows[].travel`, classe `travel-row`) nos blocos antes da visita, e o cartão tem "Na casa
+do cliente" e **Mapa**. **Remarcar** mantém a região e o `travel_slots` do agendamento e confere o deslocamento; no mesmo dia, mesma
+unidade e mesmo profissional, os blocos que o próprio agendamento ocupa são ignorados (`occupiedSlots()` → `$ignore` do motor), então dá
+para empurrar a visita 30 minutos sem ela conflitar consigo mesma.
 
 ## Página inicial do dono: primeiros passos, sua semana e Divulgar
 
