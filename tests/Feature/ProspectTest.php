@@ -165,6 +165,29 @@ TXT;
         $this->assertSame([4, 4, 5, 3, 3, 1], $services->pluck('slots')->all());
     }
 
+    public function test_a_tattoo_demo_asks_for_a_quote_and_its_category_is_detected(): void
+    {
+        $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Tinta Viva', 'phone' => '67999990001', 'niche' => 'tatuagem', 'status' => ProspectStatus::Novo]);
+
+        $demo = $this->service()->createDemo($prospect);
+        $custom = \App\Models\Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->where('name', 'Tatuagem sob medida')->firstOrFail();
+
+        $this->assertSame(\App\Enums\QuoteForm::Tatuagem, $custom->quote_form);
+        $this->assertNull($custom->price);
+        $this->assertSame(1, \App\Models\Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->whereNotNull('quote_form')->count());
+
+        $this->get($this->tenantUrl($demo, '/orcamento?servico='.$custom->id))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('PublicSite/QuoteRequest'));
+
+        $this->assertSame('tatuagem', $this->service()->nicheFromCategory('Estúdio de tatuagem'));
+        $this->assertSame('tatuagem', $this->service()->nicheFromCategory('Body piercing'));
+        $this->assertSame('tatuagem', $this->service()->nicheFromCategory('Ink Tattoo Studio'));
+
+        $this->service()->applyTemplate($demo, \App\Support\DemoTemplates::get('barbearia'));
+        $this->assertSame(0, \App\Models\Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->whereNotNull('quote_form')->count());
+    }
+
     public function test_an_arena_demo_gives_each_court_its_own_agenda_and_another_segment_removes_the_courts(): void
     {
         $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Arena Sol', 'phone' => '67999990001', 'niche' => 'arena', 'status' => ProspectStatus::Novo]);

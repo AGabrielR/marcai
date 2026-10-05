@@ -44,6 +44,7 @@ class ProspectService
 
     public const CATEGORY_PATTERNS = [
         'arena' => '/\b(arena|quadras?|beach ?tennis|padel|society|futevolei|volei de praia|centro esportivo|complexo esportivo)\b/',
+        'tatuagem' => '/\b(tatua\w*|tattoo\w*|piercing\w*|body ?piercer|bodypiercing)\b/',
         'barbearia' => '/\b(barbearia|barber\w*|barbeiro)\b/',
         'cilios' => '/\b(cilios|lash\w*)\b/',
         'unhas' => '/\b(manicure|pedicure|unhas?|nails?|esmalteria)\b/',
@@ -640,6 +641,7 @@ class ProspectService
                 'description' => $description,
                 'price' => $price,
                 'slots' => $products ? 1 : $slots,
+                'quote_form' => $products ? null : ($item[5] ?? null),
                 'color' => $tenant->primary_color,
                 'active' => true,
                 'sort_order' => $index + 1,
