@@ -29,6 +29,15 @@ use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
+    public const ROUTE_LIMITS = [
+        'public-page' => 60,
+        'public-lookup' => 120,
+        'public-device' => 20,
+        'promotion-quote' => 30,
+        'review-submit' => 10,
+        'deploy-request' => 6,
+    ];
+
     public function register(): void
     {
         $this->app->singleton(TenantContext::class);
@@ -56,6 +65,15 @@ class AppServiceProvider extends ServiceProvider
         Queue::failing(fn () => AuditService::endJob());
         Event::listen(CommandStarting::class, fn (CommandStarting $event) => AuditService::startCommand($event->command));
         Event::listen(CommandFinished::class, fn () => AuditService::endCommand());
+
+        foreach (self::ROUTE_LIMITS as $name => $perMinute) {
+            RateLimiter::for($name, fn (Request $request) => Limit::perMinute($perMinute)->by(implode(':', [
+                $name,
+                (string) $request->route()?->getName(),
+                app(TenantContext::class)->current()?->id ?? 0,
+                $request->user()?->id ? 'user-'.$request->user()->id : $request->ip(),
+            ])));
+        }
 
         RateLimiter::for('browser-errors', fn (Request $request) => Limit::perMinute(10)->by($request->ip()));
 

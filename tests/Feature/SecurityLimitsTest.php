@@ -8,6 +8,7 @@ use App\Services\PlatformDigestService;
 use App\Support\LoginThrottle;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Tests\TenantTestCase;
 
 class SecurityLimitsTest extends TenantTestCase
@@ -165,6 +166,45 @@ class SecurityLimitsTest extends TenantTestCase
 
         $this->booking($tenant, $service, ['start_time' => '15:00', 'customer_phone' => '(11) 97777-0000'])
             ->assertSessionHasErrors(['start_time' => 'Muitos agendamentos seguidos daqui. Espere alguns minutos e tente de novo.']);
+    }
+
+    public function test_no_route_uses_a_numeric_throttle(): void
+    {
+        $numeric = collect(Route::getRoutes()->getRoutes())
+            ->filter(fn ($route) => collect($route->gatherMiddleware())->contains(fn ($middleware) => is_string($middleware) && preg_match('/^throttle:\d/', $middleware)))
+            ->map(fn ($route) => $route->uri())
+            ->values()
+            ->all();
+
+        $this->assertSame([], $numeric);
+    }
+
+    public function test_browsing_one_public_route_does_not_use_up_another(): void
+    {
+        $tenant = $this->makeTenant();
+        $service = $this->makeService($tenant);
+        $this->booking($tenant, $service)->assertSessionHasNoErrors();
+        $code = Appointment::withoutGlobalScope('tenant')->value('code');
+
+        foreach (range(1, 70) as $ignored) {
+            $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+                ->get($this->tenantUrl($tenant, '/disponibilidade?service_id='.$service->id.'&date='.$this->nextWeekday()));
+        }
+
+        foreach (range(1, 20) as $ignored) {
+            $response = $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+                ->post($this->tenantUrl($tenant, '/este-aparelho/esquecer'));
+
+            $this->assertNotSame(429, $response->status());
+        }
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+            ->post($this->tenantUrl($tenant, '/este-aparelho/esquecer'))
+            ->assertStatus(429);
+
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.2'])
+            ->get($this->tenantUrl($tenant, '/agendamento/'.$code))
+            ->assertOk();
     }
 
     public function test_an_svg_logo_is_refused(): void

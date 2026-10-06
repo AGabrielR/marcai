@@ -89,7 +89,7 @@ Route::post('/presenca/sair', [PresenceController::class, 'destroy'])
     ->name('presence.destroy');
 
 Route::get('/materiais/{key}', [MaterialController::class, 'public'])
-    ->middleware(['central', 'throttle:60,1'])
+    ->middleware(['central', 'throttle:public-page'])
     ->name('materials.public');
 
 Route::get('/pagina-gratis', [\App\Http\Controllers\FreePageController::class, 'show'])
@@ -135,7 +135,7 @@ Route::middleware(['central', 'auth', 'admin', 'team.device'])->prefix('admin')-
     Route::get('/acessos', [AccessController::class, 'index'])->name('access');
 
     Route::get('/saude', [SystemHealthController::class, 'index'])->name('health');
-    Route::post('/saude/publicar', [SystemHealthController::class, 'requestDeploy'])->middleware('throttle:6,1')->name('health.deploy');
+    Route::post('/saude/publicar', [SystemHealthController::class, 'requestDeploy'])->middleware('throttle:deploy-request')->name('health.deploy');
     Route::get('/saude/{report}', [SystemHealthController::class, 'show'])->whereNumber('report')->name('health.show');
     Route::post('/saude/{report}/resolver', [SystemHealthController::class, 'resolve'])->whereNumber('report')->name('health.resolve');
 
@@ -198,26 +198,26 @@ Route::middleware('tenant')->group(function () {
         ->middleware('signed:relative')
         ->name('panel.impersonate');
 
-    Route::get('/disponibilidade', [BookingController::class, 'availability'])->middleware('throttle:120,1')->name('booking.availability');
+    Route::get('/disponibilidade', [BookingController::class, 'availability'])->middleware('throttle:public-lookup')->name('booking.availability');
     Route::post('/demonstracao/visita', \App\Http\Controllers\PublicSite\DemoViewController::class)->middleware('throttle:presence')->name('demo.view');
     Route::post('/agendar', [BookingController::class, 'store'])->middleware('throttle:public-booking')->name('booking.store');
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->middleware('throttle:public-booking')->name('order.store');
-    Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->middleware('throttle:60,1')->name('booking.confirmation');
+    Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->middleware('throttle:public-page')->name('booking.confirmation');
     Route::get('/orcamento', [PublicQuoteController::class, 'create'])->name('quote.create');
     Route::post('/orcamento', [PublicQuoteController::class, 'store'])->middleware('throttle:quote-request')->name('quote.store');
-    Route::get('/orcamento/{code}', [PublicQuoteController::class, 'show'])->middleware('throttle:60,1')->name('quote.show');
-    Route::get('/orcamento/{code}/disponibilidade', [PublicQuoteController::class, 'availability'])->middleware('throttle:120,1')->name('quote.availability');
+    Route::get('/orcamento/{code}', [PublicQuoteController::class, 'show'])->middleware('throttle:public-page')->name('quote.show');
+    Route::get('/orcamento/{code}/disponibilidade', [PublicQuoteController::class, 'availability'])->middleware('throttle:public-lookup')->name('quote.availability');
     Route::post('/orcamento/{code}/agendar', [PublicQuoteController::class, 'book'])->middleware('throttle:quote-action')->name('quote.book');
     Route::post('/orcamento/{code}/comprovante', [PublicQuoteController::class, 'receipt'])->middleware('throttle:quote-action')->name('quote.receipt');
     Route::post('/orcamento/{code}/rascunho/aprovar', [PublicQuoteController::class, 'approveDraft'])->middleware('throttle:quote-action')->name('quote.draft.approve');
     Route::post('/orcamento/{code}/rascunho/ajuste', [PublicQuoteController::class, 'requestDraftChange'])->middleware('throttle:quote-action')->name('quote.draft.change');
-    Route::get('/orcamento/{code}/fotos/{attachment}', [PublicQuoteController::class, 'image'])->whereNumber('attachment')->middleware('throttle:120,1')->name('quote.image');
-    Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:20,1')->name('device.forget');
-    Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:30,1')->name('promotion.quote');
-    Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:20,1')->name('shortcut.link');
-    Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:20,1')->name('shortcut.claim');
-    Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->middleware('throttle:60,1')->name('review.create');
-    Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->middleware('throttle:10,1')->name('review.store');
+    Route::get('/orcamento/{code}/fotos/{attachment}', [PublicQuoteController::class, 'image'])->whereNumber('attachment')->middleware('throttle:public-lookup')->name('quote.image');
+    Route::post('/este-aparelho/esquecer', [DeviceController::class, 'forget'])->middleware('throttle:public-device')->name('device.forget');
+    Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:promotion-quote')->name('promotion.quote');
+    Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:public-device')->name('shortcut.link');
+    Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:public-device')->name('shortcut.claim');
+    Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->middleware('throttle:public-page')->name('review.create');
+    Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->middleware('throttle:review-submit')->name('review.store');
 });
 
 Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('panel.')->group(function () {
