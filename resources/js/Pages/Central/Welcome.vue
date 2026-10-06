@@ -4,28 +4,26 @@ import { Head, Link } from '@inertiajs/vue3'
 import { readableOn } from '@/contrast'
 import { trackClick, trackVisit, withSource } from '@/funnel'
 import { formatMoney } from '@/format'
+import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 
 import painelAgenda from '@/../images/vitrine/painel-agenda.webp'
 import painelRelatorios from '@/../images/vitrine/painel-relatorios.webp'
 import painelPedidos from '@/../images/vitrine/painel-pedidos.webp'
 import painelMobile from '@/../images/vitrine/painel-mobile.webp'
-import painelClientes from '@/../images/vitrine/painel-clientes.webp'
-import painelCliente from '@/../images/vitrine/painel-cliente.webp'
+import painelClientes from '@/../images/vitrine/painel-clientes-escuro.webp'
 import painelEquipe from '@/../images/vitrine/painel-equipe.webp'
-import painelComunicados from '@/../images/vitrine/painel-comunicados.webp'
-import painelCobrancas from '@/../images/vitrine/painel-cobrancas.webp'
-import painelNovoAgendamento from '@/../images/vitrine/painel-novo-agendamento.webp'
-import painelClube from '@/../images/vitrine/painel-clube.webp'
-import painelPromocoes from '@/../images/vitrine/painel-promocoes.webp'
+import painelCobrancas from '@/../images/vitrine/painel-cobrancas-escuro.webp'
+import painelNovoAgendamento from '@/../images/vitrine/painel-novo-agendamento-escuro.webp'
+import painelClube from '@/../images/vitrine/painel-clube-escuro.webp'
 import servicoDeSempre from '@/../images/vitrine/servico-de-sempre.webp'
 import produtoDeSempre from '@/../images/vitrine/produto-de-sempre.webp'
 import tatuagemPedido from '@/../images/vitrine/tatuagem-pedido.webp'
 import tatuagemSinal from '@/../images/vitrine/tatuagem-sinal.webp'
 import tatuagemRascunho from '@/../images/vitrine/tatuagem-rascunho.webp'
 import painelOrcamentos from '@/../images/vitrine/painel-orcamentos.webp'
-import domicilioOnde from '@/../images/vitrine/domicilio-onde.webp'
-import domicilioDados from '@/../images/vitrine/domicilio-dados.webp'
-import domicilioConfirmado from '@/../images/vitrine/domicilio-confirmado.webp'
+import domicilioOnde from '@/../images/vitrine/domicilio-onde-escuro.webp'
+import domicilioDados from '@/../images/vitrine/domicilio-dados-escuro.webp'
+import domicilioConfirmado from '@/../images/vitrine/domicilio-confirmado-escuro.webp'
 import painelDomicilio from '@/../images/vitrine/painel-domicilio.webp'
 import videoAgendamento from '@/../images/vitrine/agendamento.mp4'
 import posterAgendamento from '@/../images/vitrine/agendamento-poster.webp'
@@ -33,36 +31,6 @@ import tempoAgendamento from '@/../images/vitrine/agendamento.json'
 import videoPedido from '@/../images/vitrine/pedido.mp4'
 import posterPedido from '@/../images/vitrine/pedido-poster.webp'
 import tempoPedido from '@/../images/vitrine/pedido.json'
-
-const customWork = {
-    phones: [
-        { image: tatuagemPedido, label: '1. O pedido', hint: 'Ideia, local, tamanho e fotos' },
-        { image: tatuagemSinal, label: '2. O sinal', hint: 'Pix e comprovante pela página' },
-        { image: tatuagemRascunho, label: '3. O rascunho', hint: 'Aprova ou pede ajuste' },
-    ],
-    items: [
-        'Você responde com o valor e o tempo, e a pessoa só vê horários em que a sessão inteira cabe',
-        'O sinal segura o horário: sem Pix no prazo, ele volta a ficar livre sozinho',
-        'O comprovante chega com aviso no celular, e você confirma com um toque',
-        'O rascunho vai pela página, e a pessoa aprova ou pede ajuste por lá',
-        'Trabalho grande em várias sessões, com o valor dividido entre elas',
-    ],
-}
-
-const homeService = {
-    phones: [
-        { image: domicilioOnde, label: '1. Onde', hint: 'No local ou em casa, com a região' },
-        { image: domicilioDados, label: '2. O endereço', hint: 'Rua e ponto de referência' },
-        { image: domicilioConfirmado, label: '3. Confirmado', hint: 'Deslocamento já no valor' },
-    ],
-    items: [
-        'Você cadastra as regiões que atende, com o tempo para chegar em cada uma',
-        'Os horários oferecidos já descontam o tempo de ida até a casa da cliente',
-        'Taxa de deslocamento opcional por região, somada ao valor na hora',
-        'Serviço só no local, só em casa ou a cliente escolhe',
-        'Na agenda, o deslocamento aparece antes da visita, com o endereço e o mapa a um toque',
-    ],
-}
 
 const showcase = {
     servicos: {
@@ -91,25 +59,81 @@ const showcase = {
 }
 
 const panels = [
-    { key: 'agenda', label: 'Agenda do dia', body: 'Quem vem, a que horas e com quem. O dia inteiro numa tela.', image: painelAgenda },
-    { key: 'pedidos', label: 'Pedidos', body: 'Cada pedido com os itens, o total e o endereço da entrega.', image: painelPedidos },
-    { key: 'clientes', label: 'Clientes', body: 'Cada cliente com o histórico e quanto já gastou. Veja quem não vem há 30, 60 ou 90 dias e chame no WhatsApp com um toque.', image: painelClientes },
-    { key: 'equipe', label: 'Equipe', body: 'Cada pessoa com o próprio acesso. O barbeiro vê só a agenda dele, a recepção vê o dia inteiro, e configuração e dinheiro ficam só com você.', image: painelEquipe },
-    { key: 'comunicados', label: 'Comunicados', body: 'Recado para a equipe inteira ou para quem você escolher, com foto. Chega no celular de cada um, e você vê quem já leu.', image: painelComunicados },
-]
-
-const gestao = [
-    { key: 'agendar', label: 'Agenda pelo painel', body: 'Cliente pediu pelo WhatsApp ou no balcão? Você agenda em segundos, até pacote recorrente: toda quinta, por 8 semanas, pulando o que já está ocupado.', image: painelNovoAgendamento },
+    { key: 'agenda', label: 'Agenda do dia', body: 'Quem vem, a que horas e com quem. O dia inteiro numa tela, com aviso e som alguns minutos antes de cada atendimento.', image: painelAgenda },
+    { key: 'agendar', label: 'Agendar pelo painel', body: 'Cliente pediu pelo WhatsApp ou no balcão? Você agenda em segundos, até pacote recorrente: toda quinta, por 8 semanas, pulando o que já está ocupado.', image: painelNovoAgendamento },
+    { key: 'pedidos', label: 'Pedidos', body: 'Para quem vende sob encomenda: cada pedido com os itens, o total, a retirada ou a entrega e o endereço.', image: painelPedidos },
     { key: 'receber', label: 'A receber', body: 'O que já foi feito e ainda não foi pago, com o valor na frente. Cobre pelo WhatsApp com a mensagem pronta e marque o pagamento: Pix, dinheiro ou cartão.', image: painelCobrancas },
     { key: 'faturamento', label: 'Faturamento', body: 'Quanto entrou de verdade e quanto está previsto, no dia, na semana e no mês. Sem planilha e sem caderninho.', image: painelRelatorios },
-    { key: 'historico', label: 'Histórico do cliente', body: 'Quantas vezes veio, quanto gastou, quando foi a última visita e o que já está marcado.', image: painelCliente },
-    { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120 ou barba à vontade. O sistema conta quantas vezes o cliente usou, cobre o atendimento sozinho e organiza a mensalidade. Pode valer só nos dias e horários mais vazios. Sem pagamento em 5 dias, a assinatura se encerra.', image: painelClube },
-    { key: 'promocoes', label: 'Promoções', body: 'Dia das Mães, Black Friday, Natal: desconto percentual ou fixo, automático ou com cupom, para quem agenda no período ou para quem marca para o período. A página mostra o preço riscado sozinha.', image: painelPromocoes },
+    { key: 'clientes', label: 'Clientes', body: 'Cada cliente com o histórico, quanto já gastou e a última visita. Veja quem não vem há 30, 60 ou 90 dias e chame no WhatsApp com um toque.', image: painelClientes },
+    { key: 'equipe', label: 'Equipe', body: 'Cada pessoa com o próprio acesso e a própria agenda: o barbeiro vê só a dele, a recepção vê o dia inteiro. Recado para a equipe chega no celular de cada um, e você vê quem leu.', image: painelEquipe },
+    { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120, barba à vontade ou 4 bolos por mês. O sistema conta o uso, cobre o atendimento sozinho e organiza a mensalidade.', image: painelClube },
 ]
 
-const regulars = [
-    { label: 'Por horário', image: servicoDeSempre },
-    { label: 'Sob encomenda', image: produtoDeSempre },
+const ways = [
+    {
+        key: 'tatuagem',
+        label: 'Tatuagem',
+        tag: 'Tatuagem e trabalho sob medida',
+        title: 'Orçamento, sinal e rascunho, sem se perder no WhatsApp',
+        body: 'Cada tatuagem tem um tamanho e um valor. Em vez da agenda, a pessoa pede o orçamento pela sua página, e cada pedido segue sozinho para a próxima etapa.',
+        items: [
+            'Você responde com o valor e o tempo, e a pessoa só vê horários em que a sessão inteira cabe',
+            'O sinal segura o horário: sem Pix no prazo, ele volta a ficar livre sozinho',
+            'O comprovante chega com aviso no celular, e você confirma com um toque',
+            'O rascunho vai pela página, e a pessoa aprova ou pede ajuste por lá',
+        ],
+        phones: [
+            { image: tatuagemPedido, label: '1. O pedido', hint: 'Ideia, local, tamanho e fotos' },
+            { image: tatuagemSinal, label: '2. O sinal', hint: 'Pix e comprovante pela página' },
+            { image: tatuagemRascunho, label: '3. O rascunho', hint: 'Aprova ou pede ajuste' },
+        ],
+        panel: { image: painelOrcamentos, caption: 'E no seu painel, cada pedido na etapa certa', alt: 'Painel de orçamentos com o comprovante do sinal para conferir', aspect: '1800/1125' },
+    },
+    {
+        key: 'domicilio',
+        label: 'A domicílio',
+        tag: 'Atendimento a domicílio',
+        title: 'Vai até a cliente? O horário já conta o caminho',
+        body: 'Manicure, cabeleireira, estética ou personal: a cliente marca sozinha pela sua página, diz onde mora, e o tempo de chegar até ela já fica reservado na sua agenda.',
+        items: [
+            'Você cadastra as regiões que atende, com o tempo para chegar em cada uma',
+            'Os horários oferecidos já descontam o tempo de ida até a casa da cliente',
+            'Taxa de deslocamento opcional por região, somada ao valor na hora',
+            'Serviço só no local, só em casa ou a cliente escolhe',
+        ],
+        phones: [
+            { image: domicilioOnde, label: '1. Onde', hint: 'No local ou em casa, com a região' },
+            { image: domicilioDados, label: '2. O endereço', hint: 'Rua e ponto de referência' },
+            { image: domicilioConfirmado, label: '3. Confirmado', hint: 'Deslocamento já no valor' },
+        ],
+        panel: { image: painelDomicilio, caption: 'E na sua agenda, o deslocamento antes de cada visita', alt: 'Agenda do dia com o deslocamento listrado antes de cada visita a domicílio', aspect: '1800/900' },
+    },
+    {
+        key: 'sempre',
+        label: 'O de sempre',
+        tag: 'Quem volta',
+        title: 'O de sempre, com um toque',
+        body: 'Na segunda vez, o seu cliente não começa do zero. O site lembra do aparelho e oferece o de sempre ou o da última vez: um toque escolhe tudo, e falta só o horário.',
+        items: [
+            'Sem senha e sem criar conta, como na primeira vez',
+            'Serviço, profissional e unidade, ou o carrinho inteiro, sempre com o preço de hoje',
+            'Aparelho compartilhado? Um toque em “Não é você?” e ele esquece',
+        ],
+        phones: [
+            { image: servicoDeSempre, label: 'Por horário', hint: 'Repete serviço e profissional' },
+            { image: produtoDeSempre, label: 'Sob encomenda', hint: 'Repete o carrinho inteiro' },
+        ],
+        panel: null,
+    },
+]
+
+const segments = [
+    { label: 'Barbearia e salão', target: 'vitrine', mode: 'servicos' },
+    { label: 'Manicure e estética', target: 'vitrine', mode: 'servicos' },
+    { label: 'Tatuagem e piercing', target: 'jeito', way: 'tatuagem' },
+    { label: 'Atende em casa', target: 'jeito', way: 'domicilio' },
+    { label: 'Quadras e arenas', target: 'vitrine', mode: 'servicos' },
+    { label: 'Confeitaria e encomendas', target: 'vitrine', mode: 'produtos' },
 ]
 
 const video = ref(null)
@@ -165,13 +189,25 @@ const demoPoints = [
 const mode = ref('servicos')
 const stepIndex = ref(0)
 const panelKey = ref('agenda')
-const gestaoKey = ref('agendar')
+const wayKey = ref('tatuagem')
 
 const current = computed(() => showcase[mode.value])
 const flow = computed(() => current.value.steps)
 const currentStep = computed(() => flow.value[Math.min(stepIndex.value, flow.value.length - 1)])
 const currentPanel = computed(() => panels.find((item) => item.key === panelKey.value) || panels[0])
-const currentGestao = computed(() => gestao.find((item) => item.key === gestaoKey.value) || gestao[0])
+const currentWay = computed(() => ways.find((item) => item.key === wayKey.value) || ways[0])
+
+function goTo(segment) {
+    if (segment.way) {
+        wayKey.value = segment.way
+    }
+
+    if (segment.mode) {
+        pickMode(segment.mode)
+    }
+
+    document.getElementById(segment.target)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' })
+}
 
 let observer = null
 
@@ -218,9 +254,14 @@ onMounted(() => {
     document.documentElement.classList.add('reveal-ready')
 
     const anchor = window.location.hash.slice(1)
+    const way = ways.find((item) => item.key === anchor)
+
+    if (way) {
+        wayKey.value = way.key
+    }
 
     if (anchor) {
-        setTimeout(() => document.getElementById(anchor)?.scrollIntoView(), 250)
+        setTimeout(() => document.getElementById(way ? 'jeito' : anchor)?.scrollIntoView(), 250)
     }
 
     if (!('IntersectionObserver' in window)) {
@@ -322,49 +363,19 @@ const features = [
         icon: 'M3.6 9h16.8M3.6 15h16.8M12 3a15 15 0 0 1 0 18 15 15 0 0 1 0-18Zm9 9a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
     },
     {
-        title: 'Seu cliente agenda sozinho',
-        body: 'Ele abre o link, escolhe e confirma pelo celular em menos de um minuto. Sem app para instalar, sem criar conta.',
-        icon: 'M8 7V3m8 4V3M3 11h18M5 21h14a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2Z',
-    },
-    {
-        title: 'Aviso antes de cada atendimento',
-        body: 'Alguns minutos antes, o painel avisa na tela e com som quem está chegando e o que vai fazer.',
-        icon: 'M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9',
-    },
-    {
         title: 'Confirmação no WhatsApp',
         body: 'Um toque e o WhatsApp abre com a mensagem pronta, do seu próprio número. Sem custo por mensagem.',
         icon: 'M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.2-5.6A8.4 8.4 0 1 1 21 11.5Z',
     },
     {
-        title: 'Cada pessoa com sua agenda',
-        body: 'Cinco barbeiros na mesma loja? Cada um com a própria agenda e o próprio acesso, vendo só os horários dele.',
-        icon: 'M17 20h5v-2a4 4 0 0 0-3-3.87M9 20H4v-2a4 4 0 0 1 3-3.87m10-4.13a4 4 0 1 0-8 0 4 4 0 0 0 8 0Z',
+        title: 'Aviso no celular na hora',
+        body: 'Chegou agendamento ou pedido, o celular avisa, mesmo com o navegador fechado. E alguns minutos antes de cada atendimento também.',
+        icon: 'M15 17h5l-1.4-1.4A2 2 0 0 1 18 14.2V11a6 6 0 1 0-12 0v3.2c0 .5-.2 1-.6 1.4L4 17h5m6 0a3 3 0 1 1-6 0m6 0H9',
     },
     {
-        title: 'Clube de assinatura',
-        body: 'O cliente fiel paga por mês: 4 manicures, barba à vontade ou 4 bolos com pedido fixo toda semana. Você sabe quanto vai entrar antes do mês começar.',
-        icon: 'M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4V7Zm10-2v14',
-    },
-    {
-        title: 'O de sempre',
-        body: 'Quem volta repete o último atendimento ou pedido com um toque. Menos passos até confirmar, mais gente voltando.',
-        icon: 'M4 4v5h5M20 20v-5h-5M5.5 15a7 7 0 0 0 12.4 2.1M18.5 9A7 7 0 0 0 6.1 6.9',
-    },
-    {
-        title: 'Quem sumiu, você chama',
-        body: 'Veja quem não vem há 30, 60 ou 90 dias e chame no WhatsApp antes que vire cliente do concorrente.',
-        icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 10.5-4M18 15v3l2 1.5M22 18a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z',
-    },
-    {
-        title: 'Recado para a equipe',
-        body: 'Escala do feriado, preço novo, aviso importante: chega no celular de cada um, e você vê quem já leu.',
-        icon: 'M4 13V9a1 1 0 0 1 1-1h3l7-4v14l-7-4H5a1 1 0 0 1-1-1Zm4 1 1.5 5M19 9a3 3 0 0 1 0 4',
-    },
-    {
-        title: 'Pronto no primeiro dia',
-        body: 'O painel mostra o que falta para a sua página ficar pronta, com um botão para cada ajuste. Dá para receber o primeiro cliente hoje.',
-        icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
+        title: 'Promoções e cupons',
+        body: 'Dia das Mães, Black Friday, Natal: desconto automático ou com cupom, e a página mostra o preço riscado sozinha.',
+        icon: 'M9.6 3.6A2 2 0 0 1 11 3h7a3 3 0 0 1 3 3v7a2 2 0 0 1-.6 1.4l-7 7a2 2 0 0 1-2.8 0l-7-7a2 2 0 0 1 0-2.8l7-7ZM16 8h.01',
     },
     {
         title: 'Cartaz com QR code',
@@ -372,41 +383,9 @@ const features = [
         icon: 'M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 3.75 9.375v-4.5ZM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 0 1-1.125-1.125v-4.5ZM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0 1 13.5 9.375v-4.5ZM13.5 14.25h2.25v2.25H13.5v-2.25ZM18 18.75h2.25V21H18v-2.25ZM18 14.25h2.25v2.25H18v-2.25ZM13.5 18.75h2.25V21H13.5v-2.25Z',
     },
     {
-        title: 'Sua semana em números',
-        body: 'Na tela inicial: quantos marcaram, quantos vieram pelo link sem você digitar e quanto entrou, comparando com a semana anterior.',
-        icon: 'M3 3v18h18M7 15l4-4 3 3 5-6',
-    },
-]
-
-const modes = [
-    {
-        tag: 'Para quem atende por horário',
-        title: 'Barbearia, salão, manicure, estética, tatuagem',
-        items: [
-            'Serviços com duração própria — combo ocupa dois horários seguidos',
-            'Horário de funcionamento por dia, com intervalo de almoço',
-            'Pacote recorrente: a mesma pessoa, toda quinta, por 8 semanas',
-            'Uma agenda para cada profissional e para cada unidade',
-            'Quem volta repete o de sempre com um toque',
-            'Clube: pacote mensal, com o uso e a mensalidade controlados',
-            'Promoção de data comemorativa, automática ou com cupom',
-            'Trabalho sob medida: orçamento com fotos, sinal por Pix e rascunho para aprovar',
-            'Atendimento a domicílio: o horário já conta o tempo de chegar, com taxa por região',
-        ],
-    },
-    {
-        tag: 'Para quem vende sob encomenda',
-        title: 'Confeitaria, marmita, artesanato, hortifrúti',
-        items: [
-            'Catálogo com preço e o cliente monta o carrinho',
-            'Retirada ou entrega, com taxa e endereço',
-            'Janela de entrega com limite de pedidos, não horário travado',
-            'Pedido chega no painel com alerta sonoro na hora',
-            'Cliente repete o último pedido com um toque',
-            'Encomenda que chega por mensagem, anotada no painel com carrinho',
-            'Clube por item: 4 bolos por mês, com pedido fixo toda semana',
-            'Promoção de data comemorativa, automática ou com cupom',
-        ],
+        title: 'Pronto no primeiro dia',
+        body: 'O painel mostra o que falta para a sua página ficar pronta, com um botão para cada ajuste. Dá para receber o primeiro cliente hoje.',
+        icon: 'M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
     },
 ]
 </script>
@@ -513,6 +492,21 @@ const modes = [
             </div>
         </section>
 
+        <section class="max-w-6xl mx-auto px-5 pb-16 -mt-4" data-segments>
+            <p class="text-xs font-semibold uppercase tracking-wider text-zinc-500 mb-3">Feito para</p>
+            <div class="flex flex-wrap gap-2">
+                <button
+                    v-for="segment in segments"
+                    :key="segment.label"
+                    type="button"
+                    @click="goTo(segment)"
+                    class="px-4 py-2 rounded-full bg-white/5 border border-white/10 text-sm font-semibold text-zinc-300 hover:bg-white/10 hover:text-white transition-colors"
+                >
+                    {{ segment.label }}
+                </button>
+            </div>
+        </section>
+
         <section id="vitrine" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
             <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10">
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
@@ -615,224 +609,49 @@ const modes = [
             </div>
         </section>
 
-        <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
-            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10 grid lg:grid-cols-[1fr_auto] gap-10 items-center">
-                <div class="min-w-0">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Quem volta</p>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">O de sempre, com um toque</h2>
-                    <p class="text-zinc-400 mt-3 leading-relaxed">
-                        Na segunda vez, o seu cliente não começa do zero. O site lembra do aparelho e oferece
-                        o de sempre ou o da última vez: um toque escolhe tudo, e falta só o horário.
-                    </p>
-                    <ul class="mt-6 space-y-3">
-                        <li v-for="item in ['Sem senha e sem criar conta, como na primeira vez', 'Serviço, profissional e unidade, ou o carrinho inteiro, sempre com o preço de hoje', 'Aparelho compartilhado? Um toque em “Não é você?” e ele esquece']" :key="item" class="flex items-start gap-3">
-                            <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
-                            </svg>
-                            <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="flex gap-4 sm:gap-6 justify-center">
-                        <figure class="text-center">
-                            <div class="w-[140px] sm:w-[190px] rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
-                                <div class="rounded-[1.75rem] bg-black p-1">
-                                    <div class="overflow-hidden rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
-                                        <img :src="regulars[0].image" :alt="'O de sempre: ' + 'Por horário'" loading="lazy" class="w-full h-full object-cover object-top" />
-                                    </div>
-                                </div>
-                            </div>
-                            <figcaption class="text-xs text-zinc-500 mt-3">Por horário</figcaption>
-                        </figure>
-                        <figure class="text-center">
-                            <div class="w-[140px] sm:w-[190px] rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
-                                <div class="rounded-[1.75rem] bg-black p-1">
-                                    <div class="overflow-hidden rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
-                                        <img :src="regulars[1].image" :alt="'O de sempre: ' + 'Sob encomenda'" loading="lazy" class="w-full h-full object-cover object-top" />
-                                    </div>
-                                </div>
-                            </div>
-                            <figcaption class="text-xs text-zinc-500 mt-3">Sob encomenda</figcaption>
-                        </figure>
-                </div>
-            </div>
-        </section>
-
-        <section id="tatuagem" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-6" data-reveal>
-            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10">
-                <div class="grid lg:grid-cols-[1fr_auto] gap-10 items-center">
-                    <div class="min-w-0">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Tatuagem e trabalho sob medida</p>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Orçamento, sinal e rascunho, sem se perder no WhatsApp</h2>
-                        <p class="text-zinc-400 mt-3 leading-relaxed">
-                            Cada tatuagem tem um tamanho e um valor. Em vez da agenda, a pessoa pede o orçamento pela sua página,
-                            e cada pedido segue sozinho para a próxima etapa.
-                        </p>
-                        <ul class="mt-6 space-y-3">
-                            <li v-for="item in customWork.items" :key="item" class="flex items-start gap-3">
-                                <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
-                                </svg>
-                                <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-[600px] mx-auto w-full lg:w-[560px]">
-                        <figure v-for="phone in customWork.phones" :key="phone.label" class="text-center min-w-0">
-                            <div class="rounded-[1.4rem] sm:rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
-                                <div class="rounded-[1.25rem] sm:rounded-[1.75rem] bg-black p-0.5 sm:p-1">
-                                    <div class="overflow-hidden rounded-[1.1rem] sm:rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
-                                        <img :src="phone.image" :alt="phone.label" loading="lazy" class="w-full h-full object-cover object-top" />
-                                    </div>
-                                </div>
-                            </div>
-                            <figcaption class="mt-3">
-                                <span class="block text-xs sm:text-sm font-semibold text-white">{{ phone.label }}</span>
-                                <span class="block text-[11px] sm:text-xs text-zinc-500 mt-0.5">{{ phone.hint }}</span>
-                            </figcaption>
-                        </figure>
-                    </div>
-                </div>
-
-                <div class="mt-10">
-                    <p class="text-sm font-semibold text-white mb-3">E no seu painel, cada pedido na etapa certa</p>
-                    <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50">
-                        <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
-                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                        </div>
-                        <img :src="painelOrcamentos" alt="Painel de orçamentos com o comprovante do sinal para conferir" loading="lazy" class="w-full aspect-[1800/1125] object-cover object-top bg-zinc-950" />
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section id="domicilio" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-6" data-reveal>
-            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-6 sm:p-10">
-                <div class="grid lg:grid-cols-[auto_1fr] gap-10 items-center">
-                    <div class="min-w-0 lg:order-2">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Atendimento a domicílio</p>
-                        <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Vai até a cliente? O horário já conta o caminho</h2>
-                        <p class="text-zinc-400 mt-3 leading-relaxed">
-                            Manicure, cabeleireira, estética ou personal: a cliente marca sozinha pela sua página, diz onde mora,
-                            e o tempo de chegar até ela já fica reservado na sua agenda.
-                        </p>
-                        <ul class="mt-6 space-y-3">
-                            <li v-for="item in homeService.items" :key="item" class="flex items-start gap-3">
-                                <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
-                                </svg>
-                                <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div class="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-[600px] mx-auto w-full lg:w-[560px] lg:order-1">
-                        <figure v-for="phone in homeService.phones" :key="phone.label" class="text-center min-w-0">
-                            <div class="rounded-[1.4rem] sm:rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
-                                <div class="rounded-[1.25rem] sm:rounded-[1.75rem] bg-black p-0.5 sm:p-1">
-                                    <div class="overflow-hidden rounded-[1.1rem] sm:rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
-                                        <img :src="phone.image" :alt="phone.label" loading="lazy" class="w-full h-full object-cover object-top" />
-                                    </div>
-                                </div>
-                            </div>
-                            <figcaption class="mt-3">
-                                <span class="block text-xs sm:text-sm font-semibold text-white">{{ phone.label }}</span>
-                                <span class="block text-[11px] sm:text-xs text-zinc-500 mt-0.5">{{ phone.hint }}</span>
-                            </figcaption>
-                        </figure>
-                    </div>
-                </div>
-
-                <div class="mt-10">
-                    <p class="text-sm font-semibold text-white mb-3">E na sua agenda, o deslocamento antes de cada visita</p>
-                    <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50">
-                        <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
-                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                        </div>
-                        <img :src="painelDomicilio" alt="Agenda do dia com o deslocamento listrado antes de cada visita a domicílio" loading="lazy" class="w-full aspect-[1800/900] object-cover object-top bg-zinc-100" />
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
+        <section id="gestao" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-6" data-reveal>
             <div class="text-center max-w-2xl mx-auto mb-8">
-                <h2 class="text-2xl sm:text-3xl font-bold text-white">E do seu lado, um painel só</h2>
-                <p class="text-zinc-400 mt-2">{{ currentPanel.body }}</p>
-            </div>
-
-            <div class="flex gap-1 bg-black/30 p-1 rounded-2xl w-fit mx-auto mb-8 overflow-x-auto max-w-full">
-                <button
-                    v-for="item in panels"
-                    :key="item.key"
-                    type="button"
-                    @click="panelKey = item.key"
-                    class="px-4 sm:px-5 py-2.5 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
-                    :class="panelKey === item.key ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
-                >
-                    {{ item.label }}
-                </button>
-            </div>
-
-            <div class="overflow-x-auto lg:overflow-visible -mx-5 px-5 lg:mx-0 lg:px-0">
-                <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50 min-w-[700px] lg:min-w-0">
-                    <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
-                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                        <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
-                    </div>
-                    <div class="relative aspect-[1400/875] bg-zinc-950">
-                        <img
-                            v-for="item in panels"
-                            :key="item.key"
-                            :src="item.image"
-                            :alt="item.label"
-                            loading="lazy"
-                            class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500"
-                            :class="panelKey === item.key ? 'opacity-100' : 'opacity-0'"
-                        />
-                    </div>
-                </div>
-            </div>
-
-            <p class="text-xs text-zinc-500 text-center mt-4 lg:hidden">
-                Arraste a imagem para o lado para ver a tela inteira.
-            </p>
-        </section>
-
-        <section id="gestao" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
-            <div class="text-center max-w-2xl mx-auto mb-8">
-                <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Também é gestão</p>
-                <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Seu cliente ainda marca pelo WhatsApp? Tudo bem.</h2>
+                <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Do seu lado</p>
+                <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Um painel só para o dia a dia</h2>
                 <p class="text-zinc-400 mt-3 leading-relaxed">
-                    Você agenda pelo painel e o Marcaí organiza o resto: a agenda de cada pessoa, quem ainda
-                    não pagou e quanto entrou no mês. O link para o cliente agendar sozinho fica para quando
-                    você quiser.
+                    Agenda, pedidos, cobrança e clientes no mesmo lugar. Seu cliente ainda marca pelo WhatsApp?
+                    Você anota em segundos e o Marcaí organiza o resto.
                 </p>
             </div>
 
-            <div class="grid lg:grid-cols-[280px_1fr] gap-6 lg:gap-8 items-start">
-                <div class="space-y-1.5" data-gestao-menu>
-                    <button
-                        v-for="item in gestao"
-                        :key="item.key"
-                        type="button"
-                        :aria-expanded="gestaoKey === item.key"
-                        @click="gestaoKey = item.key"
-                        class="w-full text-left px-4 py-3 rounded-2xl border transition-all"
-                        :class="gestaoKey === item.key
-                            ? 'border-teal-500/60 bg-teal-500/10'
-                            : 'border-transparent bg-transparent hover:bg-white/5'"
-                    >
-                        <span class="block text-sm font-bold" :class="gestaoKey === item.key ? 'text-white' : 'text-zinc-400'">{{ item.label }}</span>
-                        <span v-if="gestaoKey === item.key" class="block text-sm text-zinc-400 mt-1.5 leading-relaxed">{{ item.body }}</span>
-                    </button>
+            <div class="grid lg:grid-cols-[270px_1fr] gap-6 lg:gap-8 items-start">
+                <div class="min-w-0" data-panel-menu>
+                    <HorizontalScroll class="lg:hidden" inner-class="flex gap-2">
+                        <button
+                            v-for="item in panels"
+                            :key="item.key"
+                            type="button"
+                            :data-active="panelKey === item.key"
+                            @click="panelKey = item.key"
+                            class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
+                            :class="panelKey === item.key ? 'bg-teal-600 text-white' : 'bg-white/5 text-zinc-400 hover:text-white'"
+                        >
+                            {{ item.label }}
+                        </button>
+                    </HorizontalScroll>
+                    <p class="lg:hidden text-sm text-zinc-400 mt-4 leading-relaxed">{{ currentPanel.body }}</p>
+
+                    <div class="hidden lg:block space-y-1.5">
+                        <button
+                            v-for="item in panels"
+                            :key="item.key"
+                            type="button"
+                            :aria-expanded="panelKey === item.key"
+                            @click="panelKey = item.key"
+                            class="w-full text-left px-4 py-3 rounded-2xl border transition-all"
+                            :class="panelKey === item.key
+                                ? 'border-teal-500/60 bg-teal-500/10'
+                                : 'border-transparent bg-transparent hover:bg-white/5'"
+                        >
+                            <span class="block text-sm font-bold" :class="panelKey === item.key ? 'text-white' : 'text-zinc-400'">{{ item.label }}</span>
+                            <span v-if="panelKey === item.key" class="block text-sm text-zinc-400 mt-1.5 leading-relaxed">{{ item.body }}</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="min-w-0">
@@ -845,13 +664,13 @@ const modes = [
                             </div>
                             <div class="relative aspect-[1400/875] bg-zinc-950">
                                 <img
-                                    v-for="item in gestao"
+                                    v-for="item in panels"
                                     :key="item.key"
                                     :src="item.image"
                                     :alt="item.label"
                                     loading="lazy"
                                     class="absolute inset-0 w-full h-full object-cover object-top transition-opacity duration-500"
-                                    :class="gestaoKey === item.key ? 'opacity-100' : 'opacity-0'"
+                                    :class="panelKey === item.key ? 'opacity-100' : 'opacity-0'"
                                 />
                             </div>
                         </div>
@@ -863,42 +682,102 @@ const modes = [
             </div>
         </section>
 
-        <section id="como-funciona" class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
-            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <div
-                    v-for="feature in features"
-                    :key="feature.title"
-                    class="bg-white/5 border border-white/10 rounded-3xl p-6"
-                >
-                    <div class="w-11 h-11 rounded-2xl bg-teal-600/15 flex items-center justify-center mb-4">
-                        <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" :d="feature.icon" />
-                        </svg>
+        <section id="jeito" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-6" data-reveal data-ways>
+            <div class="rounded-[2rem] bg-white/5 border border-white/10 p-5 sm:p-10">
+                <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
+                    <div class="flex-1 min-w-0">
+                        <h2 class="text-2xl sm:text-3xl font-bold text-white">Feito para o seu jeito de trabalhar</h2>
+                        <p class="text-zinc-400 mt-2">Orçamento antes de marcar, visita na casa da cliente ou o cliente de sempre: cada um tem o próprio caminho.</p>
                     </div>
-                    <p class="font-bold text-white">{{ feature.title }}</p>
-                    <p class="text-sm text-zinc-400 mt-2 leading-relaxed">{{ feature.body }}</p>
+
+                    <HorizontalScroll class="w-fit max-w-full shrink-0" inner-class="flex gap-1 bg-black/30 p-1 rounded-2xl">
+                        <button
+                            v-for="item in ways"
+                            :key="item.key"
+                            type="button"
+                            :data-active="wayKey === item.key"
+                            :data-way="item.key"
+                            @click="wayKey = item.key"
+                            class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
+                            :class="wayKey === item.key ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                        >
+                            {{ item.label }}
+                        </button>
+                    </HorizontalScroll>
+                </div>
+
+                <div :key="currentWay.key" class="grid lg:grid-cols-[1fr_auto] gap-10 items-center">
+                    <div class="min-w-0">
+                        <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">{{ currentWay.tag }}</p>
+                        <h3 class="text-xl sm:text-2xl font-bold text-white mt-2">{{ currentWay.title }}</h3>
+                        <p class="text-zinc-400 mt-3 leading-relaxed">{{ currentWay.body }}</p>
+                        <ul class="mt-6 space-y-3">
+                            <li v-for="item in currentWay.items" :key="item" class="flex items-start gap-3">
+                                <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                                </svg>
+                                <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <div
+                        class="grid gap-2.5 sm:gap-4 mx-auto w-full"
+                        :class="currentWay.phones.length === 3 ? 'grid-cols-3 max-w-[600px] lg:w-[560px]' : 'grid-cols-2 max-w-[400px] lg:w-[380px]'"
+                    >
+                        <figure v-for="phone in currentWay.phones" :key="phone.label" class="text-center min-w-0">
+                            <div class="rounded-[1.4rem] sm:rounded-[1.9rem] bg-zinc-800 p-[3px] ring-1 ring-white/20 shadow-2xl shadow-black/60">
+                                <div class="rounded-[1.25rem] sm:rounded-[1.75rem] bg-black p-0.5 sm:p-1">
+                                    <div class="overflow-hidden rounded-[1.1rem] sm:rounded-[1.5rem] aspect-[780/1688] bg-zinc-950">
+                                        <img :src="phone.image" :alt="phone.label" loading="lazy" class="w-full h-full object-cover object-top" />
+                                    </div>
+                                </div>
+                            </div>
+                            <figcaption class="mt-3">
+                                <span class="block text-xs sm:text-sm font-semibold text-white">{{ phone.label }}</span>
+                                <span class="block text-[11px] sm:text-xs text-zinc-500 mt-0.5">{{ phone.hint }}</span>
+                            </figcaption>
+                        </figure>
+                    </div>
+                </div>
+
+                <div v-if="currentWay.panel" class="mt-10">
+                    <p class="text-sm font-semibold text-white mb-3">{{ currentWay.panel.caption }}</p>
+                    <div class="rounded-2xl bg-zinc-900 ring-1 ring-white/10 overflow-hidden shadow-2xl shadow-black/50">
+                        <div class="flex items-center gap-1.5 px-4 py-3 border-b border-white/10">
+                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                            <span class="w-2.5 h-2.5 rounded-full bg-zinc-700" />
+                        </div>
+                        <img
+                            :src="currentWay.panel.image"
+                            :alt="currentWay.panel.alt"
+                            loading="lazy"
+                            class="w-full object-cover object-top bg-zinc-100"
+                            :style="{ aspectRatio: currentWay.panel.aspect }"
+                        />
+                    </div>
                 </div>
             </div>
         </section>
 
-        <section class="max-w-6xl mx-auto px-5 pb-16" data-reveal>
-            <div class="grid gap-3 lg:grid-cols-2">
+        <section id="como-funciona" class="max-w-6xl mx-auto px-5 pb-16 scroll-mt-6" data-reveal>
+            <h2 class="text-2xl sm:text-3xl font-bold text-white text-center mb-8">E tem mais</h2>
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div
-                    v-for="mode in modes"
-                    :key="mode.tag"
-                    class="bg-white/5 border border-white/10 rounded-3xl p-7"
+                    v-for="feature in features"
+                    :key="feature.title"
+                    class="bg-white/5 border border-white/10 rounded-3xl p-5 sm:p-6 flex items-start gap-4 sm:block"
                 >
-                    <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">{{ mode.tag }}</p>
-                    <p class="text-xl font-bold text-white mt-2">{{ mode.title }}</p>
-
-                    <ul class="mt-5 space-y-3">
-                        <li v-for="item in mode.items" :key="item" class="flex items-start gap-3">
-                            <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
-                            </svg>
-                            <span class="text-sm text-zinc-300 leading-relaxed">{{ item }}</span>
-                        </li>
-                    </ul>
+                    <div class="w-11 h-11 rounded-2xl bg-teal-600/15 flex items-center justify-center shrink-0 sm:mb-4">
+                        <svg class="w-5 h-5 text-teal-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" :d="feature.icon" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p class="font-bold text-white">{{ feature.title }}</p>
+                        <p class="text-sm text-zinc-400 mt-1.5 sm:mt-2 leading-relaxed">{{ feature.body }}</p>
+                    </div>
                 </div>
             </div>
         </section>

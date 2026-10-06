@@ -1981,7 +1981,8 @@ Quatro regras:
    sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
 Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`. A landing rola até
-qualquer `#id` da URL depois de montar (`#planos`, `#tatuagem` para estúdio de tatuagem, `#domicilio` para quem atende em casa, `#vitrine`, `#gestao`).
+qualquer `#id` da URL depois de montar (`#planos`, `#vitrine`, `#gestao`, `#como-funciona`). `#tatuagem`, `#domicilio` e `#sempre` são
+abas da seção `#jeito`: a landing abre a aba e rola até a seção.
 
 ## Monitoramento de erros (interno)
 
@@ -2102,6 +2103,13 @@ nunca mostrar preço), com "o primeiro mês é grátis" e o **Anual** já seleci
 no `Welcome.vue`: mudou o preço no Financeiro, a landing muda junto. O cartão mostra pessoas, unidades e a `description`
 do plano, e o botão abre o WhatsApp com o plano e o ciclo escolhidos. "Em todos os planos" só lista o que o Essencial
 já tem — Relatórios, acesso por pessoa e comunicados são argumento do Profissional na apresentação de planos.
+
+**A ordem da landing é enxuta de propósito** (reorganizada em 05/10/2026, de 13 blocos e quase 11 telas para 8 blocos e 6):
+herói → **Feito para** (botões de segmento que levam à vitrine no modo certo ou à aba certa de `#jeito`) → vitrine em vídeo →
+**um painel só** (`#gestao`, abas com uma imagem por vez) → **Feito para o seu jeito de trabalhar** (`#jeito`: Tatuagem, A domicílio,
+O de sempre) → **E tem mais** (6 cartões, só o que não aparece em outro lugar) → quem já usa → planos → chamada final. Funcionalidade
+nova entra como **aba** de `panels` ou de `ways` no `Welcome.vue`, ou troca um dos 6 cartões; não abra seção nova nem repita o mesmo
+argumento em dois lugares. Os prints alternam tema claro e escuro (ver *Material comercial*).
 
 `TenantMode` decide o vocabulário e o fluxo (ver *Modo do cliente*). Três armadilhas já encontradas:
 
@@ -2681,6 +2689,10 @@ confirmações), com os códigos de um pedido com entrega, de um agendamento fut
 > **O `npm install --no-save pptxgenjs` no Mac poda o `node_modules` compartilhado com o container** e leva junto o
 > `@rollup/rollup-linux-arm64-musl`: o `npm run build` do container passa a falhar. Depois de gerar os decks, rode
 > `docker compose exec node npm install` (e `git checkout package-lock.json`).
+
+**Prints no tema escuro:** `MARCAI_THEME=dark node scripts/prints-landing.mjs` (e o mesmo no `prints-domicilio.mjs`) grava as
+versões `-escuro` ao lado das claras, sem sobrescrever as que as cartilhas usam. A landing alterna as duas: as WEBP `*-escuro` saem
+desses arquivos pelo `gerar-webp.mjs`.
 
 Os prints de atendimento a domicílio (113 a 117) saem de `node scripts/cartilha/prints-domicilio.mjs <data>`, com a manicure local
 (`manicure.localhost`) com regiões, o serviço "Manicure Simples" em "O cliente escolhe" e visitas a domicílio na data passada. Ele
