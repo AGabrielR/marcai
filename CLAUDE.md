@@ -2736,6 +2736,12 @@ O negócio tem `tenants.timezone` (vários em produção estão em `America/Mana
 
 Dados gravados antes dessa correção, em negócio fora de Brasília, ficaram com a hora local do negócio.
 
+**Intervalo contra coluna `datetime` se converte para o fuso do app, nunca para UTC.** O banco guarda a hora de parede de
+`config('app.timezone')`, então o início e o fim do dia do negócio viram `->setTimezone(config('app.timezone'))` antes do
+`whereBetween`. Com `->utc()` a janela andava 3 horas: mensalidade do clube paga entre meia-noite e 3h caía no dia errado do
+faturamento, e o mesmo valia para "Sua semana" e o resumo do Telegram. Quem pegou foi o build noturno, que roda às 23h de Manaus
+(meia-noite em Brasília); `ClubTest::test_a_fee_paid_just_after_midnight_counts_on_that_day` trava o caso.
+
 ## Feature nova: o que acompanha o código
 
 Feature pronta não é só código no ar. Toda feature nova que muda o que o dono, a equipe, o cliente final ou o

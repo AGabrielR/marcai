@@ -193,6 +193,13 @@ class ClubTest extends TenantTestCase
         $this->assertEquals(120.0, $daily['club_revenue']);
     }
 
+    public function test_a_fee_paid_just_after_midnight_counts_on_that_day(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-06 00:30:00', 'America/Sao_Paulo'));
+
+        $this->test_covered_visits_leave_revenue_and_open_payments_and_the_paid_fee_enters();
+    }
+
     public function test_pausing_releases_upcoming_visits_and_reactivating_covers_them_again(): void
     {
         [$tenant, $manicure, , $customer] = $this->salon();
