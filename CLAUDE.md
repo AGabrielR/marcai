@@ -1986,7 +1986,7 @@ Quatro regras:
    sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
 Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`. A landing rola até
-qualquer `#id` da URL depois de montar (`#planos`, `#vitrine`, `#gestao`, `#como-funciona`). `#tatuagem`, `#domicilio` e `#sempre` são
+qualquer `#id` da URL depois de montar (`#planos`, `#vitrine`, `#gestao`, `#como-funciona`). `#arena`, `#tatuagem`, `#domicilio` e `#sempre` são
 abas da seção `#jeito`: a landing abre a aba e rola até a seção.
 
 ## Monitoramento de erros (interno)
@@ -2111,8 +2111,8 @@ já tem — Relatórios, acesso por pessoa e comunicados são argumento do Profi
 
 **A ordem da landing é enxuta de propósito** (reorganizada em 05/10/2026, de 13 blocos e quase 11 telas para 8 blocos e 6):
 herói → **Feito para** (botões de segmento que levam à vitrine no modo certo ou à aba certa de `#jeito`) → vitrine em vídeo →
-**um painel só** (`#gestao`, abas com uma imagem por vez) → **Feito para o seu jeito de trabalhar** (`#jeito`: Tatuagem, A domicílio,
-O de sempre) → **E tem mais** (6 cartões, só o que não aparece em outro lugar) → quem já usa → planos → chamada final. Funcionalidade
+**um painel só** (`#gestao`, abas com uma imagem por vez) → **Feito para o seu jeito de trabalhar** (`#jeito`: Arena, que abre primeiro,
+Tatuagem, A domicílio e O de sempre) → **E tem mais** (6 cartões, só o que não aparece em outro lugar) → quem já usa → planos → chamada final. Funcionalidade
 nova entra como **aba** de `panels` ou de `ways` no `Welcome.vue`, ou troca um dos 6 cartões; não abra seção nova nem repita o mesmo
 argumento em dois lugares. Os prints alternam tema claro e escuro (ver *Material comercial*).
 
@@ -2702,6 +2702,10 @@ desses arquivos pelo `gerar-webp.mjs`.
 Os prints de atendimento a domicílio (113 a 117) saem de `node scripts/cartilha/prints-domicilio.mjs <data>`, com a manicure local
 (`manicure.localhost`) com regiões, o serviço "Manicure Simples" em "O cliente escolhe" e visitas a domicílio na data passada. Ele
 **confirma um agendamento de verdade** (o 117 é a confirmação), e 113, 114, 116 e 117 viram a seção `#domicilio` da landing.
+
+Os prints de arena (118 a 121) saem de `node scripts/cartilha/prints-arena.mjs <data>`, com a arena local `arena-areia-teste` (três quadras,
+dono `arena@agenda.local`) e reservas na data passada. Ele **reserva de verdade** a Quadra 1 (o 120 é a confirmação), e o aviso de
+reserva nova costuma aparecer no 121, de propósito. 118 a 120 e o `121-…-escuro` viram a aba Arena da landing.
 
 Os prints de orçamento (108 a 112) saem de `node scripts/cartilha/prints-orcamento.mjs <id novo> <id conferir comprovante> <código aguardando sinal> <código rascunho enviado>`,
 com os pedidos do estúdio local `tinta-viva-teste` nessas etapas.

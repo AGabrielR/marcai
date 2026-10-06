@@ -25,6 +25,10 @@ import domicilioOnde from '@/../images/vitrine/domicilio-onde-escuro.webp'
 import domicilioDados from '@/../images/vitrine/domicilio-dados-escuro.webp'
 import domicilioConfirmado from '@/../images/vitrine/domicilio-confirmado-escuro.webp'
 import painelDomicilio from '@/../images/vitrine/painel-domicilio.webp'
+import arenaQuadra from '@/../images/vitrine/arena-quadra.webp'
+import arenaHorario from '@/../images/vitrine/arena-horario.webp'
+import arenaConfirmado from '@/../images/vitrine/arena-confirmado.webp'
+import painelArena from '@/../images/vitrine/painel-arena-escuro.webp'
 import videoAgendamento from '@/../images/vitrine/agendamento.mp4'
 import posterAgendamento from '@/../images/vitrine/agendamento-poster.webp'
 import tempoAgendamento from '@/../images/vitrine/agendamento.json'
@@ -70,6 +74,25 @@ const panels = [
 ]
 
 const ways = [
+    {
+        key: 'arena',
+        label: 'Arena',
+        tag: 'Quadras e arenas',
+        title: 'Cada quadra com a sua agenda',
+        body: 'Beach tennis, vôlei, futevôlei ou society: o jogador escolhe a quadra e o horário livre pelo celular, e você para de responder "tem horário hoje?" no WhatsApp.',
+        items: [
+            'Reservar a Quadra 1 às 19:00 não ocupa a Quadra 2: cada uma tem a própria agenda',
+            'Locação de 1h, 1h30 ou 2h e aulas, cada uma com o seu tempo e o seu preço',
+            'Turma fixa: o mesmo horário toda semana, marcado de uma vez pelo painel',
+            'Reserva nova chega com aviso no celular, e você confirma pelo WhatsApp com um toque',
+        ],
+        phones: [
+            { image: arenaQuadra, label: '1. A quadra', hint: 'Cada uma com o seu nome' },
+            { image: arenaHorario, label: '2. O horário', hint: 'Só aparece o que está livre' },
+            { image: arenaConfirmado, label: '3. Reservado', hint: 'Com o código na tela' },
+        ],
+        panel: { image: painelArena, caption: 'E no seu painel, o dia de cada quadra, com aviso na hora da reserva', alt: 'Agenda do dia da Quadra 1 com o aviso de uma reserva nova', aspect: '1800/1125' },
+    },
     {
         key: 'tatuagem',
         label: 'Tatuagem',
@@ -132,7 +155,7 @@ const segments = [
     { label: 'Manicure e estética', target: 'vitrine', mode: 'servicos' },
     { label: 'Tatuagem e piercing', target: 'jeito', way: 'tatuagem' },
     { label: 'Atende em casa', target: 'jeito', way: 'domicilio' },
-    { label: 'Quadras e arenas', target: 'vitrine', mode: 'servicos' },
+    { label: 'Quadras e arenas', target: 'jeito', way: 'arena' },
     { label: 'Confeitaria e encomendas', target: 'vitrine', mode: 'produtos' },
 ]
 
@@ -189,7 +212,7 @@ const demoPoints = [
 const mode = ref('servicos')
 const stepIndex = ref(0)
 const panelKey = ref('agenda')
-const wayKey = ref('tatuagem')
+const wayKey = ref('arena')
 
 const current = computed(() => showcase[mode.value])
 const flow = computed(() => current.value.steps)
@@ -687,7 +710,7 @@ const features = [
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
                     <div class="flex-1 min-w-0">
                         <h2 class="text-2xl sm:text-3xl font-bold text-white">Feito para o seu jeito de trabalhar</h2>
-                        <p class="text-zinc-400 mt-2">Orçamento antes de marcar, visita na casa da cliente ou o cliente de sempre: cada um tem o próprio caminho.</p>
+                        <p class="text-zinc-400 mt-2">Quadra por hora, orçamento antes de marcar, visita na casa da cliente ou o cliente de sempre: cada um tem o próprio caminho.</p>
                     </div>
 
                     <HorizontalScroll class="w-fit max-w-full shrink-0" inner-class="flex gap-1 bg-black/30 p-1 rounded-2xl">
