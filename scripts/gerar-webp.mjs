@@ -26,6 +26,10 @@ const jobs = [
     ['53-painel-novo-agendamento-escuro', 'painel-novo-agendamento-escuro', 1800],
     ['76-clube-mensalidades-escuro', 'painel-clube-escuro', 1800],
     ['116-painel-agenda-deslocamento', 'painel-domicilio', 1800],
+    ['118-arena-quadra', 'arena-quadra', 780],
+    ['119-arena-horario', 'arena-horario', 780],
+    ['120-arena-confirmado', 'arena-confirmado', 780],
+    ['121-arena-agenda-escuro', 'painel-arena-escuro', 1800],
 ]
 
 let total = 0
