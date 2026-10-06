@@ -1981,7 +1981,7 @@ Quatro regras:
    sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
 Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`. A landing rola até
-qualquer `#id` da URL depois de montar (`#planos`, `#tatuagem` para estúdio de tatuagem, `#vitrine`, `#gestao`).
+qualquer `#id` da URL depois de montar (`#planos`, `#tatuagem` para estúdio de tatuagem, `#domicilio` para quem atende em casa, `#vitrine`, `#gestao`).
 
 ## Monitoramento de erros (interno)
 
@@ -2682,8 +2682,9 @@ confirmações), com os códigos de um pedido com entrega, de um agendamento fut
 > `@rollup/rollup-linux-arm64-musl`: o `npm run build` do container passa a falhar. Depois de gerar os decks, rode
 > `docker compose exec node npm install` (e `git checkout package-lock.json`).
 
-Os prints de atendimento a domicílio (113 a 116) saem de `node scripts/cartilha/prints-domicilio.mjs <data>`, com a manicure local
-(`manicure.localhost`) com regiões, o serviço "Manicure Simples" em "O cliente escolhe" e visitas a domicílio na data passada.
+Os prints de atendimento a domicílio (113 a 117) saem de `node scripts/cartilha/prints-domicilio.mjs <data>`, com a manicure local
+(`manicure.localhost`) com regiões, o serviço "Manicure Simples" em "O cliente escolhe" e visitas a domicílio na data passada. Ele
+**confirma um agendamento de verdade** (o 117 é a confirmação), e 113, 114, 116 e 117 viram a seção `#domicilio` da landing.
 
 Os prints de orçamento (108 a 112) saem de `node scripts/cartilha/prints-orcamento.mjs <id novo> <id conferir comprovante> <código aguardando sinal> <código rascunho enviado>`,
 com os pedidos do estúdio local `tinta-viva-teste` nessas etapas.
