@@ -23,8 +23,8 @@ class ReportService
         $previousTo = $from->subDay();
 
         $instants = fn (CarbonImmutable $start, CarbonImmutable $end) => [
-            $start->startOfDay()->utc(),
-            $end->endOfDay()->utc(),
+            $start->startOfDay()->setTimezone(config('app.timezone')),
+            $end->endOfDay()->setTimezone(config('app.timezone')),
         ];
 
         $base = fn () => Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id);

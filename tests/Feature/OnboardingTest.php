@@ -200,4 +200,22 @@ class OnboardingTest extends TenantTestCase
         $this->actingAs($this->makeOwner($tenant))->get($this->tenantUrl($tenant, '/painel/dashboard'))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('weekSummary.received', 3));
     }
+
+    public function test_the_week_summary_counts_a_booking_made_just_after_midnight(): void
+    {
+        $this->travelTo(CarbonImmutable::parse('2026-10-06 12:00:00', 'America/Sao_Paulo'));
+        $tenant = $this->makeTenant(['timezone' => 'America/Sao_Paulo']);
+        $service = $this->makeService($tenant);
+        $firstDay = CarbonImmutable::now($tenant->timezone)->startOfDay()->subDays(6);
+
+        Appointment::factory()->create([
+            'tenant_id' => $tenant->id,
+            'service_id' => $service->id,
+            'scheduled_date' => $firstDay->addDays(3)->toDateString(),
+            'status' => AppointmentStatus::Confirmado,
+            'created_at' => $firstDay->setTime(1, 0),
+        ]);
+
+        $this->assertSame(1, app(ReportService::class)->weekSummary($tenant)['received']);
+    }
 }

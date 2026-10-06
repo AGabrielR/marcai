@@ -36,8 +36,8 @@ class PlatformDigestService
     public function summary(?CarbonImmutable $day = null): string
     {
         $day ??= CarbonImmutable::now($this->timezone())->subDay()->startOfDay();
-        $from = $day->startOfDay()->utc();
-        $to = $day->endOfDay()->utc();
+        $from = $day->startOfDay()->setTimezone(config('app.timezone'));
+        $to = $day->endOfDay()->setTimezone(config('app.timezone'));
         $ids = $this->countedIds();
         $billing = $this->billing->summary();
 
@@ -297,7 +297,7 @@ class PlatformDigestService
         Tenant::query()
             ->counted()
             ->where('active', true)
-            ->where('created_at', '<=', $limit->utc())
+            ->where('created_at', '<=', $limit->setTimezone(config('app.timezone')))
             ->get()
             ->each(function (Tenant $tenant) use (&$alerts, $limit) {
                 $last = Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->max('created_at');

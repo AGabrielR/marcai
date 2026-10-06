@@ -705,7 +705,7 @@ class ClubService
 
         $paid = ClubCharge::query()
             ->whereNotNull('paid_at')
-            ->where('paid_at', '>=', $monthStart->utc())
+            ->where('paid_at', '>=', $monthStart->setTimezone(config('app.timezone')))
             ->with(['membership.customer', 'membership.plan'])
             ->latest('paid_at')
             ->get();
@@ -746,8 +746,8 @@ class ClubService
 
     protected function paidRows(Tenant $tenant, string $from, string $to): Collection
     {
-        $start = CarbonImmutable::parse($from, $tenant->timezone)->startOfDay()->utc();
-        $end = CarbonImmutable::parse($to, $tenant->timezone)->endOfDay()->utc();
+        $start = CarbonImmutable::parse($from, $tenant->timezone)->startOfDay()->setTimezone(config('app.timezone'));
+        $end = CarbonImmutable::parse($to, $tenant->timezone)->endOfDay()->setTimezone(config('app.timezone'));
 
         return ClubCharge::query()
             ->withoutGlobalScope('tenant')
