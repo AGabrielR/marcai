@@ -1464,8 +1464,7 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
   desliga `needs_draft` e vai para `Agendado`. Nas etapas do rascunho a pessoa ainda pode marcar as sessões seguintes
   (`QuoteStatus::scheduled()`), e o rascunho só aparece na página pública quando foi enviado ou aprovado.
 - **Limite das ações públicas do pedido** (marcar, comprovante, aprovar, ajuste): limitador nomeado `quote-action`, por rota, código e
-  IP. **Não use `throttle:N,M` numérico** nessas rotas: sem nome, o Laravel usa uma chave só por IP para todas as rotas com limite
-  numérico, e quem abria a página do pedido algumas vezes tomava 429 ao enviar o comprovante.
+  IP. Nenhuma rota usa `throttle:N,M` numérico (ver *Limites contra abuso*).
 - **Sinal e A receber:** `deposit_paid` **não** entra em `DUE_SQL`/`amountDue()` (o faturamento do atendimento concluído é o
   preço inteiro, sinal incluído). O que falta cobrar é `Appointment::CHARGE_SQL`/`amountToCharge()`, usado em `PaymentService`,
   `PaymentAlertService`, `PaymentController` e na mensagem de cobrança. Ao somar "a cobrar", use esses; ao somar receita, `DUE_SQL`.
@@ -1574,7 +1573,7 @@ total gasto continuam somando `price` sem regra nova. Valor fixo nunca passa do 
 
 `publicPromotions()` manda só as **automáticas** em vigor (as de "quem agenda" só depois de começarem),
 para o selo no catálogo. Cupom **nunca** vai para a página: `hasCoupons` só liga o campo "Tem cupom?".
-O valor final vem de `POST /promocao/previa` (`PromotionQuoteController`, `throttle:30,1` contra tentativa de
+O valor final vem de `POST /promocao/previa` (`PromotionQuoteController`, `throttle:promotion-quote`, 30 por minuto, contra tentativa de
 adivinhar código), que calcula no servidor para o dia escolhido. A confirmação mostra a promoção e o desconto.
 
 ## Comunicados
@@ -1850,9 +1849,15 @@ o `Cache::pull` já garante que sai uma vez só.
 | Rota | Limite |
 |---|---|
 | `POST /agendar`, `POST /pedido` | `throttle:public-booking` — por negócio: 8 por IP em 10 min, 30 por IP no dia e 5 por telefone na hora. Por negócio porque operadora de celular põe muita gente atrás do mesmo IP (CGNAT) |
-| `GET /disponibilidade` | 120/min |
-| `GET /agendamento/{code}`, `GET /avaliacao/{code}` | 60/min |
-| `POST /avaliacao/{code}` | 10/min |
+| `GET /disponibilidade` | `throttle:public-lookup`, 120/min |
+| `GET /agendamento/{code}`, `GET /avaliacao/{code}` | `throttle:public-page`, 60/min |
+| `POST /avaliacao/{code}` | `throttle:review-submit`, 10/min |
+
+**Nunca use `throttle:N,M` numérico.** Sem nome, o Laravel conta todas as rotas com limite numérico numa chave só por IP:
+quem consultava horários 60 vezes tomava 429 ao abrir a confirmação, e no celular (CGNAT) isso somava gente diferente. Os
+limites simples ficam em `AppServiceProvider::ROUTE_LIMITS` (nome → por minuto), com a chave **nome + rota + negócio + usuário
+ou IP**, então uma rota não gasta a cota da outra. Limite novo entra ali; `SecurityLimitsTest::test_no_route_uses_a_numeric_throttle`
+quebra se alguma rota voltar ao formato numérico.
 
 A recusa do `public-booking` volta como erro em `start_time`, não como página 429, para aparecer
 dentro do assistente. Os dois formulários também têm um campo escondido `website` (armadilha para
