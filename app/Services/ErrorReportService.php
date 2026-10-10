@@ -7,6 +7,7 @@ use App\Models\ErrorReport;
 use App\Support\BrazilianDate;
 use App\Support\ErrorScrubber;
 use App\Support\TenantContext;
+use App\Support\UserAgent;
 use Illuminate\Database\DetectsLostConnections;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
@@ -58,6 +59,10 @@ class ErrorReportService
             'tenant_slug' => $data['tenant_slug'] ?? null,
             'user_id' => $data['user_id'] ?? null,
             'user_role' => $data['user_role'] ?? null,
+            'device' => $data['device'] ?? null,
+            'user_agent' => isset($data['user_agent']) ? Str::limit($data['user_agent'], 500, '') : null,
+            'viewport' => $data['viewport'] ?? null,
+            'translated' => $data['translated'] ?? null,
         ];
 
         $existing = ErrorReport::query()->where('fingerprint', $fingerprint)->first();
@@ -152,6 +157,10 @@ class ErrorReportService
                 'tenant_slug' => $context['tenant_slug'],
                 'user_id' => $context['user_id'],
                 'user_role' => $context['user_role'],
+                'device' => $context['device'],
+                'user_agent' => $context['user_agent'],
+                'viewport' => $data['viewport'] ?? null,
+                'translated' => isset($data['translated']) ? (bool) $data['translated'] : null,
             ]);
         } catch (Throwable) {
             return null;
@@ -238,6 +247,11 @@ class ErrorReportService
             'tenant_slug' => $report->tenant_slug,
             'user_id' => $report->user_id,
             'user_role' => $report->user_role?->label(),
+            'device' => $report->device,
+            'user_agent' => $withTrace ? $report->user_agent : null,
+            'viewport' => $report->viewport,
+            'translated' => $report->translated,
+            'translated_label' => $report->translated === null ? null : ($report->translated ? 'Sim, pela tradução automática do navegador' : 'Não'),
             'occurrences' => $report->occurrences,
             'first_seen_at' => BrazilianDate::dateTime($report->first_seen_at),
             'last_seen_at' => BrazilianDate::dateTime($report->last_seen_at),
@@ -249,7 +263,7 @@ class ErrorReportService
 
     protected function context(): array
     {
-        $context = ['tenant_slug' => null, 'user_id' => null, 'user_role' => null, 'url' => null, 'method' => null];
+        $context = ['tenant_slug' => null, 'user_id' => null, 'user_role' => null, 'url' => null, 'method' => null, 'device' => null, 'user_agent' => null];
 
         try {
             $context['tenant_slug'] = app(TenantContext::class)->current()?->slug;
@@ -260,6 +274,16 @@ class ErrorReportService
             $user = Auth::user();
             $context['user_id'] = $user?->id;
             $context['user_role'] = $user?->role;
+        } catch (Throwable) {
+        }
+
+        try {
+            $agent = request()->userAgent();
+
+            if (filled($agent)) {
+                $context['user_agent'] = $agent;
+                $context['device'] = UserAgent::describe($agent);
+            }
         } catch (Throwable) {
         }
 

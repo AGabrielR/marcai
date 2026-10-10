@@ -2038,7 +2038,10 @@ A impressão digital é `sha1(origem + classe + arquivo + linha)`. O arquivo e a
 têm nada a ver. Só quando o stack inteiro é do framework o local fica o do framework. No navegador,
 sem arquivo no stack, a mensagem entra na impressão digital.
 
-O grupo guarda a **última** mensagem, URL, cliente (slug), id e papel do usuário. **Resolvido que volta
+O grupo guarda a **última** mensagem, URL, cliente (slug), id e papel do usuário, e também o aparelho (`device`, de
+`UserAgent::describe()`, mais o `user_agent` cru), o tamanho da tela (`viewport`) e se a página estava traduzida (`translated`, do
+navegador: classe `translated-ltr` do Google Tradutor ou `lang` que não é português). Erro do Vue como `Symbol(_vei)` ou `insertBefore`
+de null costuma ser tradução ou extensão mexendo no DOM; olhe esses campos antes de caçar no código. **Resolvido que volta
 a acontecer reabre**: `resolved_at` vai para nulo, `reopened_at` é preenchido e `notified_at` zera,
 para o Telegram avisar de novo.
 

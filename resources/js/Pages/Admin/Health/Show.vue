@@ -23,8 +23,12 @@ const details = [
     ['Cliente', 'tenant_slug'],
     ['Usuário', 'user_id'],
     ['Papel', 'user_role'],
+    ['Aparelho', 'device'],
+    ['Tela', 'viewport'],
+    ['Página traduzida', 'translated_label'],
     ['Método', 'method'],
     ['URL', 'url'],
+    ['Navegador (completo)', 'user_agent'],
 ]
 </script>
 

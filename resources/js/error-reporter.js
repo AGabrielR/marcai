@@ -15,6 +15,22 @@ function currentUrl() {
     }
 }
 
+function environment() {
+    try {
+        const html = document.documentElement
+        const lang = (html.getAttribute('lang') || '').toLowerCase()
+
+        return {
+            viewport: `${Math.round(window.innerWidth)}x${Math.round(window.innerHeight)}`,
+            translated: html.classList.contains('translated-ltr')
+                || html.classList.contains('translated-rtl')
+                || (lang !== '' && !lang.startsWith('pt')),
+        }
+    } catch {
+        return {}
+    }
+}
+
 export function reportError(error, context = {}) {
     try {
         const report = buildReport(error, { url: currentUrl(), ...context })
@@ -35,7 +51,7 @@ export function reportError(error, context = {}) {
                 Accept: 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
             },
-            body: JSON.stringify(report),
+            body: JSON.stringify({ ...report, ...environment() }),
         }).catch(() => {})
     } catch {
     }

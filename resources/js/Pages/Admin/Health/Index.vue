@@ -135,6 +135,8 @@ function shortClass(name) {
                 <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
                     <span v-if="report.location" class="break-all">{{ report.location }}</span>
                     <span v-if="report.tenant_slug">{{ report.tenant_slug }}</span>
+                    <span v-if="report.device">{{ report.device }}</span>
+                    <span v-if="report.translated" class="text-amber-600">traduzida</span>
                     <span>Última: {{ report.last_seen_at }}</span>
                 </div>
             </Link>
