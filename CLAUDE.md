@@ -2405,6 +2405,9 @@ O painel é usado no celular, no balcão. Regras:
   (`w-fit`, `max-w-full`) vai no componente, nunca em `inner-class` — senão a parte que rola cresce
   com o conteúdo e a página estoura.
 - Botão do header: texto curto no mobile (`<span class="sm:hidden">Novo</span>`).
+- **Campo com letra menor que 16px faz o iPhone dar zoom ao focar**, e o zoom não volta sozinho depois. Em tela de toque
+  (`@media (pointer: coarse)` no `app.css`) todo `input`, `select` e `textarea` fica com pelo menos 16px; no computador os `text-sm`
+  continuam valendo. Não resolva com `maximum-scale=1` no viewport: isso tira o zoom de quem precisa dele para ler.
 - Padding: `p-4 sm:p-5 lg:p-8` no main, `px-4 sm:px-5` nos cards.
 
 #### Cabeçalho em duas faixas abaixo de `sm`
