@@ -144,6 +144,14 @@ html {
     min-width: 0;
 }
 
+@media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+    select,
+    textarea {
+        font-size: max(1rem, 1em);
+    }
+}
+
 @utility brand-solid {
     background-color: var(--brand);
     color: var(--brand-contrast);

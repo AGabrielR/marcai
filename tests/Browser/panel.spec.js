@@ -269,9 +269,17 @@ test.describe('painel do cliente', () => {
         await plus.nth(1).click()
         await expect(page.locator('[data-order-summary]')).toContainText('2x')
 
-        const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
-        await page.locator('input[type=date]').fill(tomorrow)
-        await page.locator('button:not([disabled])').filter({ hasText: /^\s*\d{2}:\d{2}/ }).first().click()
+        const windows = page.locator('button:not([disabled])').filter({ hasText: /^\s*\d{2}:\d{2}/ })
+
+        for (let day = 1; day <= 14; day++) {
+            await page.locator('input[type=date]').fill(new Date(Date.now() + day * 86400000).toISOString().slice(0, 10))
+
+            if (await windows.first().isVisible({ timeout: 3000 }).catch(() => false)) {
+                break
+            }
+        }
+
+        await windows.first().click()
         await page.getByPlaceholder('Nome de quem pediu').fill('Pedido do teste de fumaça')
         await page.locator('input[type=tel], input[inputmode=tel]').first().fill('11987650000')
         await page.getByRole('button', { name: 'Criar pedido' }).click()
