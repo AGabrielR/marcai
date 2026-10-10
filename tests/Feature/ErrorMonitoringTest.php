@@ -221,6 +221,23 @@ class ErrorMonitoringTest extends TenantTestCase
         $this->assertStringNotContainsString('juliana', $report->trace);
     }
 
+    public function test_a_browser_error_keeps_the_device_the_screen_and_whether_the_page_was_translated(): void
+    {
+        $this->withHeaders(['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1'])
+            ->postJson('http://localhost/erros-do-navegador', $this->browserError(['viewport' => '390x844', 'translated' => true]))
+            ->assertNoContent();
+
+        $report = ErrorReport::query()->firstOrFail();
+
+        $this->assertSame('390x844', $report->viewport);
+        $this->assertTrue($report->translated);
+        $this->assertStringContainsString('iPhone', $report->device);
+        $this->assertStringContainsString('iPhone OS 18_0', $report->user_agent);
+
+        $this->postJson('http://localhost/erros-do-navegador', $this->browserError(['line' => 99, 'viewport' => '../etc']))
+            ->assertStatus(422);
+    }
+
     public function test_the_browser_endpoint_is_throttled_by_ip(): void
     {
         for ($i = 0; $i < 10; $i++) {

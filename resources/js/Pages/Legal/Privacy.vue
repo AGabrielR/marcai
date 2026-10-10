@@ -251,6 +251,12 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     a tela aberta e o tipo de aparelho, só enquanto a pessoa está conectada.
                 </li>
                 <li>
+                    <strong>Registro de erros</strong> — quando uma página falha, guardamos o que deu errado, o endereço da
+                    página sem os parâmetros, o tipo de aparelho e navegador, o tamanho da tela e se a página estava
+                    traduzida pelo navegador. Não guardamos o que foi digitado, e telefone ou e-mail que apareça na mensagem
+                    de erro é apagado antes de gravar. O registro some em até 30 dias depois de resolvido ou de parar de acontecer.
+                </li>
+                <li>
                     <strong>Preferências no próprio navegador</strong> — tema claro ou escuro, som do aviso e as
                     últimas notificações. Isso fica só no seu aparelho e nunca chega ao nosso servidor.
                 </li>
