@@ -364,6 +364,11 @@ class ClubService
         ])->save();
     }
 
+    public function releaseFor(Appointment $appointment): void
+    {
+        $this->clearCoverage($appointment);
+    }
+
     protected function clearCoverage(Appointment $appointment): void
     {
         if ($appointment->club_membership_id || $appointment->club_amount !== null) {
@@ -834,7 +839,7 @@ class ClubService
             'customer' => $membership->customer ? [
                 'id' => $membership->customer->id,
                 'name' => $membership->customer->name,
-                'phone' => \App\Support\Phone::format($membership->customer->phone),
+                'phone' => \App\Support\Phone::format($membership->customer->contactPhone()),
             ] : null,
             'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle, 'schedule_label' => $plan->scheduleLabel()] : null,
             'status' => [

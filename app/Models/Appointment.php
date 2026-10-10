@@ -23,6 +23,7 @@ class Appointment extends Model
     protected $fillable = [
         'tenant_id',
         'customer_id',
+        'customer_unsure',
         'customer_device_id',
         'club_membership_id',
         'club_amount',
@@ -65,6 +66,7 @@ class Appointment extends Model
         'status' => AppointmentStatus::class,
         'channel' => BookingChannel::class,
         'paid_at' => 'datetime',
+        'customer_unsure' => 'boolean',
         'payment_method' => PaymentMethod::class,
         'charged_at' => 'datetime',
         'reminded_at' => 'datetime',

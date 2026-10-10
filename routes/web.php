@@ -234,10 +234,13 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::post('/agendamentos', [AppointmentController::class, 'store'])->name('appointments.store');
     Route::get('/agendamentos/disponibilidade', [AppointmentController::class, 'availability'])->name('appointments.availability');
     Route::post('/agendamentos/previsao', [AppointmentController::class, 'preview'])->name('appointments.preview');
+    Route::get('/agendamentos/familia', [AppointmentController::class, 'familyByPhone'])->middleware('throttle:public-lookup')->name('appointments.family');
     Route::get('/pedidos/novo', [PanelOrderController::class, 'create'])->name('orders.create');
     Route::post('/pedidos', [PanelOrderController::class, 'store'])->name('orders.store');
     Route::delete('/recorrencias/{series}', [AppointmentController::class, 'destroySeries'])->name('appointments.series.destroy');
     Route::patch('/agendamentos/{appointment}/reagendar', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+    Route::get('/agendamentos/{appointment}/familia', [AppointmentController::class, 'family'])->name('appointments.family.show');
+    Route::patch('/agendamentos/{appointment}/cliente', [AppointmentController::class, 'assignCustomer'])->name('appointments.customer');
     Route::patch('/agendamentos/{appointment}', [AppointmentController::class, 'update'])->name('appointments.update');
     Route::delete('/agendamentos/{appointment}', [AppointmentController::class, 'destroy'])->name('appointments.destroy');
 
@@ -341,6 +344,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/clientes/{customer}/editar', [CustomerController::class, 'edit'])->name('customers.edit');
         Route::put('/clientes/{customer}', [CustomerController::class, 'update'])->name('customers.update');
         Route::delete('/clientes/{customer}', [CustomerController::class, 'destroy'])->name('customers.destroy');
+        Route::post('/clientes/{customer}/juntar', [CustomerController::class, 'merge'])->name('customers.merge');
+        Route::post('/clientes/{customer}/separado', [CustomerController::class, 'keepSeparate'])->name('customers.separate');
 
         Route::get('/comunicados', [AnnouncementController::class, 'index'])->name('announcements.index')->middleware('module:announcements');
         Route::get('/comunicados/novo', [AnnouncementController::class, 'create'])->name('announcements.create')->middleware('module:announcements');

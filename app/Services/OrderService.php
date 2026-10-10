@@ -144,14 +144,17 @@ class OrderService
                     $fromPanel ? null : ($data['coupon'] ?? null)
                 );
 
+                $who = $this->customers->resolveDetailed(
+                    $tenant,
+                    $data['customer_phone'],
+                    $data['customer_name'],
+                    $data['customer_email'] ?? null
+                );
+
                 $order = Appointment::create([
                     'tenant_id' => $tenant->id,
-                    'customer_id' => $this->customers->resolve(
-                        $tenant,
-                        $data['customer_phone'],
-                        $data['customer_name'],
-                        $data['customer_email'] ?? null
-                    )?->id,
+                    'customer_id' => $who['customer']?->id,
+                    'customer_unsure' => $who['unsure'],
                     'service_id' => $reference->id,
                     'location_id' => $location?->id,
                     'professional_id' => null,

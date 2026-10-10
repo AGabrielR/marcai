@@ -214,7 +214,7 @@ class StandingOrderService
                         'scheduled_date' => $date->toDateString(),
                         'start_time' => substr($standing->start_time, 0, 5),
                         'customer_name' => $customer->name,
-                        'customer_phone' => $customer->phone,
+                        'customer_phone' => $customer->contactPhone(),
                         'customer_email' => $customer->email,
                     ], fromPanel: true);
 

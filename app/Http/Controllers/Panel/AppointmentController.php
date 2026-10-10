@@ -15,6 +15,7 @@ use App\Models\Service;
 use App\Models\ServiceArea;
 use App\Services\AppointmentService;
 use App\Services\AvailabilityService;
+use App\Services\CustomerService;
 use App\Services\LocationService;
 use App\Services\ProfessionalService;
 use App\Services\RecurrenceService;
@@ -242,6 +243,48 @@ class AppointmentController extends Controller
         $this->appointments->delete($appointment);
 
         return back()->with('success', 'Agendamento removido com sucesso.');
+    }
+
+    public function familyByPhone(Request $request, CustomerService $customers): JsonResponse
+    {
+        $data = $request->validate(['telefone' => ['required', 'string', 'max:30']]);
+        $holder = $customers->holderByPhone($this->context->currentOrFail(), $data['telefone']);
+
+        return response()->json([
+            'members' => $holder ? $customers->members($holder) : [],
+        ]);
+    }
+
+    public function family(Request $request, Appointment $appointment, CustomerService $customers): JsonResponse
+    {
+        $this->guardAgenda($request, $appointment->professional_id);
+
+        $customer = $appointment->customer_id
+            ? \App\Models\Customer::query()->find($appointment->customer_id)
+            : null;
+
+        return response()->json([
+            'customer_id' => $appointment->customer_id,
+            'unsure' => (bool) $appointment->customer_unsure,
+            'typed' => $appointment->customer_name,
+            'members' => $customer ? $customers->members($customer) : [],
+        ]);
+    }
+
+    public function assignCustomer(Request $request, Appointment $appointment, CustomerService $customers): RedirectResponse
+    {
+        $this->guardAgenda($request, $appointment->professional_id);
+
+        $data = $request->validate([
+            'customer_id' => ['nullable', 'integer'],
+            'new' => ['nullable', 'boolean'],
+        ]);
+
+        abort_if(empty($data['customer_id']) && empty($data['new']), 422);
+
+        $customers->reassign($appointment, empty($data['new']) ? (int) $data['customer_id'] : null);
+
+        return back()->with('success', 'Atendimento atualizado.');
     }
 
     protected function guardAgenda(Request $request, ?int $professionalId): void

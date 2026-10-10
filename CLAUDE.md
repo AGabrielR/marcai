@@ -1135,6 +1135,33 @@ série e cada agendamento). Caminho novo de criação passa por ele.
 Duas criações simultâneas do mesmo telefone em dias diferentes usam locks diferentes: a segunda
 toma `UniqueConstraintViolationException`, e o `resolve` busca de novo em vez de dar 500.
 
+### Família no mesmo telefone (só no modo serviços)
+
+O pai agenda para o filho com o próprio telefone e o nome do filho. O telefone acha o **responsável** (`customers.guardian_id`
+nulo, dono do telefone); o nome decide **quem da família** é, em `CustomerService::resolveDetailed()` com as regras de
+`App\Support\FamilyNames::match()`. Dependente é um `Customer` com `guardian_id` e **`phone` nulo** (o índice `unique(tenant_id,
+phone)` não pode repetir o número); o contato dele é `Customer::contactPhone()`, o do responsável. Em modo produtos nada disso
+acontece: o pedido é da casa, e o telefone continua sendo o cliente.
+
+| Nome digitado (normalizado: sem acento, minúsculas, sem "da/de/do/dos/das/e") | Vai para |
+|---|---|
+| igual ao nome ou a um apelido (`customers.aliases`) de alguém da família | essa pessoa |
+| uma palavra, e só um da família começa assim ou é o começo dela ("Ju" × "Juliana") | essa pessoa, e o nome vira apelido |
+| uma palavra, e dois ou mais começam assim ("Antonio" com Antonio Reis e Antonio Gabriel) | o responsável, com `appointments.customer_unsure` |
+| duas ou mais palavras, iguais nas duas primeiras a alguém ("Antonio Gabriel" × "Antonio Gabriel Reis") | essa pessoa, e vira apelido |
+| duas ou mais palavras, e só alguém de nome com **uma** palavra igual à primeira ("Carlos" × "Carlos Mendes") | essa pessoa, com `customer_unsure` |
+| nada disso | **pessoa nova** na família, com `reviewed_at` nulo ("Novo na família") |
+
+O princípio é **na dúvida, separa ou marca "Confira", nunca junta**: juntar errado gasta o clube de outra pessoa sem ninguém ver;
+separar errado vira a sugestão "Parece ser…?" na ficha (`FamilyNames::suggestion()`, pelo primeiro nome, nunca pelo sobrenome, senão
+todo mundo da família se pareceria) e um clique resolve. **Juntar** (`merge()`) move agendamentos, séries, orçamentos e assinaturas,
+transforma o nome em apelido e recobre o clube do que ainda não foi pago; **"É outra pessoa"** grava `reviewed_at`. No detalhe do
+agendamento, "Para quem é" (`reassign()`, `PATCH /painel/agendamentos/{id}/cliente`) troca a pessoa, aprende o nome digitado e
+recobre o clube; "Outra pessoa" cria o dependente com o nome digitado. O aparelho lembrado fica com o **responsável** (a família
+divide o celular), e o histórico dos atalhos junta a família. Remover o responsável remove os dependentes; cada um é anonimizado pelo
+`marcai:purgar`, porque `guardian_id` é `nullOnDelete`. `CustomerFamilyTest` cobre as regras, o caso Antonio × Antonio Gabriel e o
+que a página pública não pode mostrar.
+
 ### A página pública não pode vazar nada
 
 Ela **nunca** busca cliente pelo telefone, nem para preencher o nome. Qualquer um digita o telefone

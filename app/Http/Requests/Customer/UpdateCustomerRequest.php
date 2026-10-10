@@ -20,7 +20,8 @@ class UpdateCustomerRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'phone' => [
-                'required',
+                Rule::requiredIf(! $this->isDependent()),
+                'nullable',
                 'string',
                 new BrazilianPhone,
                 Rule::unique('customers', 'phone')
@@ -43,10 +44,15 @@ class UpdateCustomerRequest extends FormRequest
         ];
     }
 
+    protected function isDependent(): bool
+    {
+        return (bool) $this->route('customer')?->isDependent();
+    }
+
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'phone' => Phone::normalize($this->input('phone')),
+            'phone' => $this->isDependent() ? null : Phone::normalize($this->input('phone')),
             'email' => filled($this->input('email')) ? trim((string) $this->input('email')) : null,
         ]);
     }

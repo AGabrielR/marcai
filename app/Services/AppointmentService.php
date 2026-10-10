@@ -126,14 +126,17 @@ class AppointmentService
                 ]);
             }
 
+            $who = $this->customers->resolveDetailed(
+                $tenant,
+                $data['customer_phone'],
+                $data['customer_name'],
+                $data['customer_email'] ?? null
+            );
+
             $attributes = [
                 'tenant_id' => $tenant->id,
-                'customer_id' => $this->customers->resolve(
-                    $tenant,
-                    $data['customer_phone'],
-                    $data['customer_name'],
-                    $data['customer_email'] ?? null
-                )?->id,
+                'customer_id' => $who['customer']?->id,
+                'customer_unsure' => $who['unsure'],
                 'service_id' => $service->id,
                 'location_id' => $location?->id,
                 'professional_id' => $professional?->id,
@@ -547,6 +550,8 @@ class AppointmentService
                 ),
             ] : null,
             'can_use_club' => ! $membership && $appointment->customer_id !== null,
+            'customer_id' => $appointment->customer_id,
+            'customer_unsure' => (bool) $appointment->customer_unsure,
         ];
     }
 

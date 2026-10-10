@@ -142,6 +142,9 @@ function destroy(appointment) {
                             <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
                                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                                 <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
+                                <span v-if="appointment.customer_unsure" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                                    Confira para quem é
+                                </span>
                                 <span v-if="appointment.series_id" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     Recorrente
                                 </span>
