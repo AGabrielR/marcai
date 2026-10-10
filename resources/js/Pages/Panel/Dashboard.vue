@@ -1,9 +1,10 @@
 <script setup>
 import RefreshButton from '@/Components/RefreshButton.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
+import AppointmentDetails from '@/Components/AppointmentDetails.vue'
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { readableOn } from '@/contrast'
 import OnboardingSteps from './Partials/OnboardingSteps.vue'
@@ -23,6 +24,7 @@ const props = defineProps({
 })
 
 const page = usePage()
+const details = ref(null)
 const labels = computed(() => page.props.tenant?.labels || {})
 const isOrders = computed(() => page.props.tenant?.sells_products === true)
 
@@ -269,6 +271,15 @@ function updateStatus(appointment, status) {
                             <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
                                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                                 <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
+                                <button
+                                    v-if="appointment.customer_unsure"
+                                    type="button"
+                                    @click="details = appointment"
+                                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200"
+                                    data-unsure-badge
+                                >
+                                    Confira para quem é
+                                </button>
                                 <span v-if="appointment.fulfillment" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     {{ appointment.fulfillment.label }}
                                 </span>
@@ -352,5 +363,6 @@ function updateStatus(appointment, status) {
                 </div>
             </div>
         </div>
+        <AppointmentDetails :appointment="details" @close="details = null" />
     </PanelLayout>
 </template>

@@ -8,6 +8,7 @@ use App\Models\Customer;
 use App\Services\AppointmentService;
 use App\Services\CustomerService;
 use App\Support\BrazilianDate;
+use App\Support\FamilyNames;
 use App\Support\Phone;
 use App\Support\TenantContext;
 use App\Support\WhatsAppMessage;
@@ -40,10 +41,19 @@ class CustomerController extends Controller
             'customers' => $this->customers->getAll($filters)->map(fn (Customer $customer) => [
                 'id' => $customer->id,
                 'name' => $customer->name,
-                'phone' => Phone::format($customer->phone),
+                'phone' => Phone::format($customer->contactPhone()),
                 'visits' => (int) $customer->visits_count,
                 'last_visit' => $this->date($customer->last_visit),
                 'whatsapp_url' => WhatsAppMessage::comebackLink($customer, $tenant),
+                'guardian' => $customer->guardian ? ['id' => $customer->guardian->id, 'name' => $customer->guardian->name] : null,
+                'family' => $customer->relationLoaded('dependents')
+                    ? $customer->dependents->map(fn (Customer $dependent) => [
+                        'id' => $dependent->id,
+                        'name' => $dependent->name,
+                        'visits' => (int) $dependent->visits_count,
+                        'new' => $dependent->reviewed_at === null,
+                    ])->values()
+                    : [],
             ])->values(),
             'filters' => [
                 'search' => $filters['search'] ?? null,
@@ -68,6 +78,7 @@ class CustomerController extends Controller
                 'last_visit' => $this->date($summary['last_visit']),
             ],
             'history' => $this->appointments->formatCollectionForPanel($this->customers->history($customer)),
+            'family' => $this->family($customer),
             'clubs' => $this->clubs->forCustomer($customer),
             'clubPlans' => $this->clubs->getActive()
                 ->map(fn ($plan) => ['id' => $plan->id, 'name' => $plan->name, 'price' => (float) $plan->price, 'uses_label' => $plan->usesLabel($tenant->sellsProducts())])
@@ -92,6 +103,27 @@ class CustomerController extends Controller
             ->with('success', 'Cliente atualizado com sucesso.');
     }
 
+    public function merge(Request $request, Customer $customer): RedirectResponse
+    {
+        $data = $request->validate(['into' => ['required', 'integer']]);
+        $into = $this->customers->family($customer)->firstWhere('id', (int) $data['into']);
+
+        abort_unless($into, 404);
+
+        $this->customers->merge($customer, $into);
+
+        return redirect()
+            ->route('panel.customers.show', $into)
+            ->with('success', "{$customer->name} foi juntado com {$into->name}.");
+    }
+
+    public function keepSeparate(Customer $customer): RedirectResponse
+    {
+        $this->customers->keepSeparate($customer);
+
+        return back()->with('success', 'Certo, são pessoas diferentes.');
+    }
+
     public function destroy(Customer $customer): RedirectResponse
     {
         $this->customers->delete($customer);
@@ -106,12 +138,52 @@ class CustomerController extends Controller
         return $value ? BrazilianDate::date(CarbonImmutable::parse($value)) : null;
     }
 
+    protected function family(Customer $customer): array
+    {
+        $family = $this->customers->family($customer);
+
+        if ($family->count() < 2) {
+            return [];
+        }
+
+        $clubs = collect($this->customers->members($customer))->keyBy('id');
+
+        return $family
+            ->reject(fn (Customer $member) => $member->id === $customer->id)
+            ->map(function (Customer $member) use ($family, $clubs) {
+                $summary = $this->customers->summary($member);
+                $isNew = $member->isDependent() && $member->reviewed_at === null;
+                $suggestion = $isNew ? FamilyNames::suggestion($member, $family) : null;
+
+                return [
+                    'id' => $member->id,
+                    'name' => $member->name,
+                    'holder' => ! $member->isDependent(),
+                    'visits' => $summary['visits'],
+                    'spent' => $summary['spent'],
+                    'last_visit' => $this->date($summary['last_visit']),
+                    'club' => $clubs->get($member->id)['club'] ?? null,
+                    'new' => $isNew,
+                    'since' => BrazilianDate::date($member->created_at),
+                    'suggestion' => $suggestion ? ['id' => $suggestion->id, 'name' => $suggestion->name] : null,
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
     protected function format(Customer $customer): array
     {
+        $guardian = $customer->isDependent()
+            ? Customer::query()->withTrashed()->find($customer->guardian_id)
+            : null;
+
         return [
             'id' => $customer->id,
             'name' => $customer->name,
-            'phone' => Phone::format($customer->phone),
+            'phone' => Phone::format($customer->contactPhone()),
+            'dependent' => $customer->isDependent(),
+            'guardian' => $guardian ? ['id' => $guardian->id, 'name' => $guardian->name] : null,
             'email' => $customer->email,
             'notes' => $customer->notes,
             'created_at' => BrazilianDate::date($customer->created_at),

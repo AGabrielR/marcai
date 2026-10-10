@@ -35,11 +35,14 @@ function submit() {
                         <InputError :message="form.errors.name" />
                     </div>
 
-                    <div>
+                    <div v-if="!customer.dependent">
                         <InputLabel value="Telefone" required />
                         <PhoneInput v-model="form.phone" />
                         <InputError :message="form.errors.phone" />
                     </div>
+                    <p v-else class="text-sm text-zinc-500">
+                        Usa o telefone de {{ customer.guardian?.name }}, {{ customer.phone }}.
+                    </p>
 
                     <div>
                         <InputLabel value="E-mail" />

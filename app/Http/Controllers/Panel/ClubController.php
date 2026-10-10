@@ -41,7 +41,7 @@ class ClubController extends Controller
             'members' => $this->clubs->memberships()->map(fn (ClubMembership $membership) => $this->clubs->formatMembership($membership))->values(),
             'charges' => $this->clubs->charges($tenant),
             'customers' => Customer::query()->orderBy('name')->get(['id', 'name', 'phone'])
-                ->map(fn (Customer $customer) => ['id' => $customer->id, 'name' => $customer->name, 'phone' => Phone::format($customer->phone)])
+                ->map(fn (Customer $customer) => ['id' => $customer->id, 'name' => $customer->name, 'phone' => Phone::format($customer->contactPhone())])
                 ->values(),
             'paymentMethods' => collect(PaymentMethod::cases())->map(fn (PaymentMethod $method) => ['value' => $method->value, 'label' => $method->label()])->values(),
             'tab' => in_array($request->query('aba'), ['membros', 'mensalidades'], true) ? $request->query('aba') : 'clubes',

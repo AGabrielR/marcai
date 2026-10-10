@@ -93,12 +93,13 @@ class RecurrenceService
 
         DB::transaction(function () use ($tenant, $data, $service, $location, $professional, $frequency, $occurrences, $time, $dates, $area, $travel, $fee, $address, &$created, &$skipped) {
             $series = null;
-            $customer = $this->customers->resolve(
+            $who = $this->customers->resolveDetailed(
                 $tenant,
                 $data['customer_phone'],
                 $data['customer_name'],
                 $data['customer_email'] ?? null
             );
+            $customer = $who['customer'];
 
             if ($occurrences > 1) {
                 $series = AppointmentSeries::create([
@@ -131,6 +132,7 @@ class RecurrenceService
                 $attributes = $this->appointments->withPromotion($tenant, $service, $date, null, [
                     'tenant_id' => $tenant->id,
                     'customer_id' => $customer?->id,
+                    'customer_unsure' => $who['unsure'],
                     'service_id' => $service->id,
                     'location_id' => $location?->id,
                     'professional_id' => $professional?->id,

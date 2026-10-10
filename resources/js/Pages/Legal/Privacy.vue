@@ -49,6 +49,12 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     quem agenda em dois lugares tem dois cadastros, e um negócio não vê o do outro
                 </li>
                 <li>
+                    <strong>Família no mesmo telefone</strong>: quando alguém agenda para outra pessoa, como um filho, com o
+                    próprio telefone e o nome dela, o negócio passa a ter um cadastro só com o nome dessa pessoa, ligado ao
+                    de quem agendou. O contato é sempre o do responsável, e remover o responsável remove a família junto.
+                    Nada disso aparece na página de agendamento
+                </li>
+                <li>
                     <strong>Pagamentos</strong> que o negócio registra: se foi pago, quando e por qual forma (Pix,
                     dinheiro, cartão). O Marcaí não recebe nem processa pagamento; só guarda o que o negócio anotou
                 </li>

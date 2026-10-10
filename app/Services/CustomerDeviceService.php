@@ -94,9 +94,10 @@ class CustomerDeviceService
             return null;
         }
 
+        $owner = $this->holderId($appointment->customer_id);
         $current = $this->recognize($tenant, $currentToken);
 
-        if ($current && $current->customer_id === $appointment->customer_id) {
+        if ($current && $current->customer_id === $owner) {
             $current->forceFill(['expires_at' => now()->addDays(self::LIFETIME_DAYS), 'last_used_at' => now()])->save();
             $this->attach($appointment, $current);
 
@@ -107,10 +108,25 @@ class CustomerDeviceService
             $current->delete();
         }
 
-        [$device, $token] = $this->issue($appointment->customer_id, false);
+        [$device, $token] = $this->issue($owner, false);
         $this->attach($appointment, $device);
 
         return $this->cookie($token);
+    }
+
+    protected function holderId(int $customerId): int
+    {
+        return (int) (Customer::query()->withoutGlobalScope('tenant')->withTrashed()->whereKey($customerId)->value('guardian_id') ?? $customerId);
+    }
+
+    protected function familyIds(int $holderId): array
+    {
+        return Customer::query()
+            ->withoutGlobalScope('tenant')
+            ->withTrashed()
+            ->where(fn ($query) => $query->whereKey($holderId)->orWhere('guardian_id', $holderId))
+            ->pluck('id')
+            ->all();
     }
 
     public function forget(Tenant $tenant, ?string $token): void
@@ -161,7 +177,7 @@ class CustomerDeviceService
         }
 
         $tenant = $appointment->tenant;
-        $customer = $appointment->customer()->withoutGlobalScope('tenant')->first();
+        $customer = Customer::query()->withoutGlobalScope('tenant')->find($this->holderId($appointment->customer_id));
 
         if (! $tenant || ! $customer) {
             return null;
@@ -279,7 +295,7 @@ class CustomerDeviceService
         return Appointment::query()
             ->withoutGlobalScope('tenant')
             ->where('tenant_id', $tenant->id)
-            ->where('customer_id', $device->customer_id)
+            ->whereIn('customer_id', $this->familyIds($device->customer_id))
             ->where('status', '!=', AppointmentStatus::Cancelado->value)
             ->when(! $device->trusted, fn ($query) => $query->where('customer_device_id', $device->id))
             ->when(

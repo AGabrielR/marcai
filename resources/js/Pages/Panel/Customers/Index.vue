@@ -82,8 +82,10 @@ function chooseInactive(days) {
             <div
                 v-for="customer in customers"
                 :key="customer.id"
-                class="surface-row px-4 sm:px-5 py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4"
+                class="surface-row px-4 sm:px-5 py-4"
+                data-customer-row
             >
+              <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                 <Link
                     :href="`/painel/clientes/${customer.id}`"
                     class="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 rounded-xl -m-1 p-1 hover:bg-zinc-50 transition-colors"
@@ -93,8 +95,13 @@ function chooseInactive(days) {
                     </div>
 
                     <div class="min-w-0 flex-1">
-                        <p class="font-semibold text-zinc-800 break-words">{{ customer.name }}</p>
-                        <p class="text-xs text-zinc-500 break-words">{{ customer.phone }}</p>
+                        <p class="font-semibold text-zinc-800 break-words">
+                            {{ customer.name }}
+                            <span v-if="customer.guardian" class="ml-1 align-middle text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">Dependente</span>
+                        </p>
+                        <p class="text-xs text-zinc-500 break-words">
+                            <template v-if="customer.guardian">de {{ customer.guardian.name }} · </template>{{ customer.phone }}
+                        </p>
                         <p class="sm:hidden text-xs text-zinc-400 mt-0.5">
                             {{ customer.visits }} {{ customer.visits === 1 ? 'atendimento' : 'atendimentos' }}
                         </p>
@@ -122,6 +129,20 @@ function chooseInactive(days) {
                 >
                     WhatsApp
                 </a>
+              </div>
+
+                <div v-if="customer.family.length" class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-zinc-100 sm:ml-[3.75rem]" data-family-chips>
+                    <span class="text-xs font-semibold text-zinc-500">Família:</span>
+                    <Link
+                        v-for="member in customer.family"
+                        :key="member.id"
+                        :href="`/painel/clientes/${member.id}`"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200 transition-colors"
+                    >
+                        {{ member.name }} · {{ member.visits }} {{ member.visits === 1 ? 'visita' : 'visitas' }}
+                        <span v-if="member.new" class="w-1.5 h-1.5 rounded-full bg-amber-500" title="Novo na família" />
+                    </Link>
+                </div>
             </div>
         </div>
 

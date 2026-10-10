@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { router, usePage } from '@inertiajs/vue3'
+import axios from 'axios'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatDate, formatMoney } from '@/format'
 import { brandStyleFor } from '@/brand'
@@ -27,6 +28,35 @@ const brandStyle = computed(() => brandStyleFor(page.props.tenant))
 const isOwner = computed(() => page.props.auth?.user && !page.props.auth.user.is_staff)
 const canToggleClub = computed(() => isOwner.value && (props.appointment?.club || props.appointment?.can_use_club))
 const fullyCovered = computed(() => Boolean(props.appointment?.club) && Number(props.appointment?.amount_due ?? 0) <= 0)
+
+const family = ref(null)
+
+watch(() => props.appointment?.id, async (id) => {
+    family.value = null
+
+    if (!id || !props.appointment?.customer_id) {
+        return
+    }
+
+    try {
+        const { data } = await axios.get(`/painel/agendamentos/${id}/familia`)
+
+        if (props.appointment?.id === id) {
+            family.value = data
+        }
+    } catch {
+        family.value = null
+    }
+}, { immediate: true })
+
+const showFamily = computed(() => family.value && (family.value.members.length > 1 || family.value.unsure))
+
+function assign(payload) {
+    router.patch(`/painel/agendamentos/${props.appointment.id}/cliente`, payload, {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+    })
+}
 
 function setClub(covered) {
     router.patch(`/painel/agendamentos/${props.appointment.id}/clube`, { covered }, {
@@ -69,6 +99,39 @@ function setClub(covered) {
                         <dd class="text-sm font-semibold text-zinc-800 mt-1">
                             {{ formatDate(appointment.scheduled_date) }} ·
                             {{ appointment.start_time }} às {{ appointment.end_time }}
+                        </dd>
+                    </div>
+
+                    <div v-if="showFamily" data-family-picker>
+                        <dt id="para-quem" class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-2">Para quem é</dt>
+                        <dd>
+                            <p v-if="family.unsure" class="text-xs font-semibold text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mb-2" data-unsure-note>
+                                Confira para quem é: o nome digitado foi “{{ family.typed }}”.
+                            </p>
+                            <div role="radiogroup" aria-labelledby="para-quem" class="flex flex-wrap gap-2">
+                                <button
+                                    v-for="member in family.members"
+                                    :key="member.id"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="member.id === family.customer_id && !family.unsure"
+                                    @click="assign({ customer_id: member.id })"
+                                    class="px-3 py-1.5 rounded-xl text-sm font-semibold transition-colors"
+                                    :class="member.id === family.customer_id && !family.unsure ? 'brand-solid' : 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50'"
+                                >
+                                    {{ member.name }}
+                                </button>
+                                <button
+                                    v-if="family.unsure"
+                                    type="button"
+                                    role="radio"
+                                    aria-checked="false"
+                                    @click="assign({ new: true })"
+                                    class="px-3 py-1.5 rounded-xl text-sm font-semibold bg-white border border-dashed border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                                >
+                                    Outra pessoa: {{ family.typed }}
+                                </button>
+                            </div>
                         </dd>
                     </div>
 

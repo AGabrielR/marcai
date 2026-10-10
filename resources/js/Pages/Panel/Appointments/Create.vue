@@ -2,6 +2,7 @@
 import PhoneInput from '@/Components/PhoneInput.vue'
 import { computed, ref, watch } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
+import axios from 'axios'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
@@ -58,6 +59,35 @@ const isRecurring = computed(() => form.occurrences > 1)
 const servicePlace = computed(() => Number(service.value?.place || 1))
 const homeChoice = computed(() => props.homeAreas.length > 0 && servicePlace.value !== 1)
 const homeArea = computed(() => props.homeAreas.find((item) => item.id === form.service_area_id) || null)
+
+const familyMembers = ref([])
+
+watch(() => form.customer_phone, async (phone) => {
+    const digits = String(phone || '').replace(/\D/g, '')
+
+    if (digits.length < 10) {
+        familyMembers.value = []
+
+        return
+    }
+
+    try {
+        const { data } = await axios.get('/painel/agendamentos/familia', { params: { telefone: digits } })
+
+        if (String(form.customer_phone || '').replace(/\D/g, '') === digits) {
+            familyMembers.value = data.members || []
+        }
+    } catch {
+        familyMembers.value = []
+    }
+})
+
+const familyHolder = computed(() => familyMembers.value.find((member) => member.holder) || familyMembers.value[0])
+const pickedMember = computed(() => familyMembers.value.find((member) => member.name === form.customer_name) || null)
+
+function pickMember(member) {
+    form.customer_name = member ? member.name : ''
+}
 
 watch(servicePlace, (place) => {
     form.at_home = place === 2
@@ -302,6 +332,41 @@ function submit() {
                             <InputLabel value="Telefone / WhatsApp" required />
                             <PhoneInput v-model="form.customer_phone" />
                             <InputError :message="form.errors.customer_phone" />
+                        </div>
+
+                        <div v-if="familyMembers.length" class="sm:col-span-2 surface-quiet px-4 py-4 space-y-3" data-panel-family>
+                            <p id="family-pick" class="text-sm font-semibold text-zinc-800">
+                                Telefone da família de {{ familyHolder?.name }}. Para quem é?
+                            </p>
+                            <div role="radiogroup" aria-labelledby="family-pick" class="flex flex-wrap gap-2">
+                                <button
+                                    v-for="member in familyMembers"
+                                    :key="member.id"
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="pickedMember?.id === member.id"
+                                    @click="pickMember(member)"
+                                    class="px-3.5 py-2 rounded-xl text-sm font-semibold transition-colors"
+                                    :class="pickedMember?.id === member.id ? 'brand-solid' : 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50'"
+                                >
+                                    {{ member.name }}
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    :aria-checked="!pickedMember && !!form.customer_name"
+                                    @click="pickMember(null)"
+                                    class="px-3.5 py-2 rounded-xl text-sm font-semibold bg-white border border-dashed border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                                >
+                                    + Outra pessoa
+                                </button>
+                            </div>
+                            <p v-if="pickedMember?.club" class="text-xs font-semibold brand-text">
+                                {{ pickedMember.name }} tem o {{ pickedMember.club }}: este atendimento entra no clube dele.
+                            </p>
+                            <p v-else-if="!pickedMember" class="text-xs text-zinc-500">
+                                Digite o nome no campo acima: ao salvar, a pessoa entra na família de {{ familyHolder?.name }}.
+                            </p>
                         </div>
 
                         <div class="sm:col-span-2">

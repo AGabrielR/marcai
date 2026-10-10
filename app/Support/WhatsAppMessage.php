@@ -260,7 +260,7 @@ class WhatsAppMessage
 
     public static function comebackLink(Customer $customer, Tenant $tenant): ?string
     {
-        $phone = self::normalizePhone($customer->phone);
+        $phone = self::normalizePhone($customer->contactPhone());
 
         if (! $phone) {
             return null;
@@ -320,7 +320,7 @@ class WhatsAppMessage
 
     public static function clubChargeLink(ClubCharge $charge): ?string
     {
-        $phone = self::normalizePhone($charge->membership?->customer?->phone);
+        $phone = self::normalizePhone($charge->membership?->customer?->contactPhone());
 
         if (! $phone) {
             return null;
