@@ -36,8 +36,16 @@ class ProfessionalService
         return Professional::findOrFail($id);
     }
 
-    public function create(array $data): Professional
+    public function __construct(protected ProfilePhotoService $photos) {}
+
+    public function create(array $data, $photo = null): Professional
     {
+        unset($data['photo']);
+
+        if ($photo) {
+            $data['photo_path'] = $this->photos->store($photo);
+        }
+
         $locationIds = $this->pullLocationIds($data);
         $serviceIds = $this->pullServiceIds($data);
         $data['slug'] = $this->uniqueSlug($data['name']);

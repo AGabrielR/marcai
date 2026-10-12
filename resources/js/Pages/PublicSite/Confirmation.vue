@@ -114,9 +114,17 @@ const longDate = computed(() => {
                     <dt class="text-sm text-zinc-400 shrink-0">{{ isOrder ? 'Janela' : 'Horário' }}</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">{{ appointment.start_time }} às {{ appointment.end_time }}</dd>
                 </div>
-                <div v-if="appointment.professional" class="flex items-baseline justify-between gap-4">
+                <div v-if="appointment.professional" class="flex items-center justify-between gap-4">
                     <dt class="text-sm text-zinc-400 shrink-0">Com</dt>
-                    <dd class="text-sm font-semibold text-zinc-900 text-right">{{ appointment.professional.name }}</dd>
+                    <dd class="flex items-center justify-end gap-2 min-w-0 text-sm font-semibold text-zinc-900 text-right">
+                        <img
+                            v-if="appointment.professional.photo_url"
+                            :src="appointment.professional.photo_url"
+                            :alt="`Foto de ${appointment.professional.name}`"
+                            class="w-8 h-8 rounded-xl object-cover shrink-0"
+                        />
+                        <span class="min-w-0 break-words">{{ appointment.professional.name }}</span>
+                    </dd>
                 </div>
                 <div v-if="appointment.location && !appointment.delivery_address" class="flex items-baseline justify-between gap-4">
                     <dt class="text-sm text-zinc-400 shrink-0">Onde</dt>

@@ -30,6 +30,7 @@ class StoreProfessionalRequest extends FormRequest
             'color' => ['required', 'string', 'max:9'],
             'active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.\App\Services\ProfilePhotoService::MAX_KB],
         ];
     }
 
@@ -41,12 +42,16 @@ class StoreProfessionalRequest extends FormRequest
             'color.required' => 'Escolha uma cor para o profissional.',
             'location_ids.*.exists' => 'Selecione uma unidade válida.',
             'service_ids.*.exists' => 'Selecione um serviço válido.',
+            'photo.mimes' => 'A foto precisa ser JPG, PNG ou WEBP.',
+            'photo.max' => 'A foto pode ter até 8 MB.',
         ];
     }
 
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            \App\Http\Requests\Account\UpdateProfilePhotoRequest::checkPixels($validator, $this->file('photo'), 'photo');
+
             $tenant = app(TenantContext::class)->current();
 
             if (! $tenant) {

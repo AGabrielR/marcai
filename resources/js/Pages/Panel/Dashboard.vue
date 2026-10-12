@@ -136,7 +136,14 @@ function updateStatus(appointment, status) {
                     ? { backgroundColor: person.color, color: readableOn(person.color) }
                     : {}"
             >
+                <img
+                    v-if="person.photo_url"
+                    :src="person.photo_url"
+                    :alt="`Foto de ${person.name}`"
+                    class="w-6 h-6 rounded-lg object-cover shrink-0"
+                />
                 <span
+                    v-else
                     class="w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold shrink-0"
                     :style="selectedProfessional === person.id
                         ? { backgroundColor: 'color-mix(in srgb, currentColor 22%, transparent)' }
