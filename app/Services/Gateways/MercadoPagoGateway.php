@@ -115,7 +115,7 @@ class MercadoPagoGateway implements PixGateway
         $status = (string) ($data['status'] ?? '');
         $paid = in_array($status, self::PAID, true);
         $amount = (float) ($data['total_paid_amount'] ?? $data['total_amount'] ?? 0);
-        $fee = $paid ? $this->fee($credentials, (string) data_get($data, 'transactions.payments.0.reference_id', '')) : null;
+        $fee = $paid ? $this->fee($credentials, $this->paymentNumber($data)) : null;
 
         return [
             'status' => match (true) {
@@ -174,6 +174,19 @@ class MercadoPagoGateway implements PixGateway
         return false;
     }
 
+    protected function paymentNumber(array $order): string
+    {
+        $reference = (string) data_get($order, 'transactions.payments.0.reference_id', '');
+
+        if (preg_match('/^\d+$/', $reference)) {
+            return $reference;
+        }
+
+        preg_match('#/payments/(\d+)/#', (string) data_get($order, 'transactions.payments.0.payment_method.ticket_url', ''), $match);
+
+        return $match[1] ?? '';
+    }
+
     protected function fee(array $credentials, string $paymentId): ?float
     {
         if (! preg_match('/^\d+$/', $paymentId)) {
@@ -223,6 +236,11 @@ class MercadoPagoGateway implements PixGateway
         if ($response->successful()) {
             return;
         }
+
+        Log::warning('Mercado Pago recusou a chamada.', [
+            'status' => $response->status(),
+            'errors' => Str::limit(json_encode($response->json('errors') ?? $response->json('message') ?? $response->json('error')), 500),
+        ]);
 
         if ($response->status() === 401 || $response->status() === 403) {
             throw new PaymentGatewayException('O Mercado Pago recusou a conta conectada. O dono do negócio precisa conectar de novo.');

@@ -225,7 +225,7 @@ class OnlinePaymentService
             'appointment_id' => $appointment->id,
             'amount' => $this->amountFor($appointment),
             'description' => "{$what} · {$tenant->name} · {$appointment->code}",
-            'reference' => "appointment:{$appointment->id}",
+            'reference' => "appointment-{$appointment->id}",
             'payer_email' => $appointment->customer_email,
             'expires_at' => $expires,
         ]);
@@ -279,7 +279,7 @@ class OnlinePaymentService
             'club_charge_id' => $charge->id,
             'amount' => (float) $charge->amount,
             'description' => 'Mensalidade '.($membership?->plan?->name ?? 'do clube')." · {$tenant->name}",
-            'reference' => "club_charge:{$charge->id}",
+            'reference' => "club-charge-{$charge->id}",
             'payer_email' => null,
             'expires_at' => CarbonImmutable::now()->addMinutes(self::CLUB_MINUTES),
         ]);

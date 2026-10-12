@@ -86,7 +86,7 @@ class OnlinePaymentTest extends TenantTestCase
                     'total_amount' => '100.00',
                     'total_paid_amount' => $this->mpStatus === 'approved' ? '100.00' : '0.00',
                     'last_updated_date' => now()->toIso8601String(),
-                    'transactions' => ['payments' => [['id' => 'PAY01TESTE', 'reference_id' => '123456']]],
+                    'transactions' => ['payments' => [['id' => 'PAY01TESTE', 'reference_id' => '000go5xcru', 'payment_method' => ['ticket_url' => 'https://www.mercadopago.com.br/payments/123456/ticket?caller_id=1&hash=abc']]]],
                 ]);
             }
 
@@ -201,7 +201,8 @@ class OnlinePaymentTest extends TenantTestCase
             && $request['total_amount'] === '100.00'
             && $request['transactions']['payments'][0]['payment_method'] === ['id' => 'pix', 'type' => 'bank_transfer']
             && $request['transactions']['payments'][0]['expiration_time'] === 'PT30M'
-            && $request['external_reference'] === "appointment:{$appointment->id}"
+            && preg_match('/^[A-Za-z0-9_-]+$/', $request['external_reference'])
+            && $request['external_reference'] === "appointment-{$appointment->id}"
             && $request->hasHeader('X-Idempotency-Key'));
 
         $this->mpStatus = 'approved';
