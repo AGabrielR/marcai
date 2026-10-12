@@ -7,6 +7,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\BookingChannel;
 use App\Enums\OnlinePaymentMode;
 use App\Enums\OnlinePaymentStatus;
+use App\Enums\QuoteStatus;
 use App\Enums\PaymentGateway;
 use App\Enums\PaymentMethod;
 use App\Events\PixReceived;
@@ -14,6 +15,7 @@ use App\Exceptions\PaymentGatewayException;
 use App\Models\Appointment;
 use App\Models\ClubCharge;
 use App\Models\OnlinePayment;
+use App\Models\QuoteRequest;
 use App\Models\Tenant;
 use App\Services\Gateways\MercadoPagoGateway;
 use App\Support\BrazilianDate;
@@ -276,6 +278,88 @@ class OnlinePaymentService
         ]);
     }
 
+    public function startForQuote(QuoteRequest $quote): OnlinePayment
+    {
+        $quote->loadMissing(['tenant', 'service']);
+        $tenant = $quote->tenant;
+
+        if ($quote->status !== QuoteStatus::AguardandoSinal || ! $quote->hasDeposit() || app(QuoteService::class)->depositRoute($quote)['mode'] !== 'automatic') {
+            throw ValidationException::withMessages(['payment' => 'Este orçamento não está esperando o sinal pelo Pix.']);
+        }
+
+        if (! $quote->deposit_due_at || $quote->deposit_due_at->isPast()) {
+            throw ValidationException::withMessages(['payment' => 'O prazo para pagar o sinal acabou.']);
+        }
+
+        $open = $this->openFor(OnlinePayment::query()->withoutGlobalScope('tenant')->where('quote_request_id', $quote->id));
+
+        if ($open) {
+            return $open;
+        }
+
+        $appointment = Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('quote_request_id', $quote->id)
+            ->blocking()
+            ->orderBy('scheduled_date')
+            ->orderBy('start_time')
+            ->first();
+
+        if (! $appointment || $quote->refresh()->status !== QuoteStatus::AguardandoSinal) {
+            throw ValidationException::withMessages(['payment' => 'Este orçamento não está esperando o sinal pelo Pix.']);
+        }
+
+        return $this->create($tenant, [
+            'appointment_id' => $appointment->id,
+            'quote_request_id' => $quote->id,
+            'amount' => round(min((float) $quote->deposit, (float) $appointment->price), 2),
+            'description' => 'Sinal · '.($quote->service?->name ?? 'Orçamento')." · {$tenant->name}",
+            'reference' => "quote-{$quote->id}",
+            'payer_email' => $quote->customer_email ?? null,
+            'expires_at' => CarbonImmutable::parse($quote->deposit_due_at),
+        ]);
+    }
+
+    public function quoteState(QuoteRequest $quote): array
+    {
+        $paid = OnlinePayment::query()->withoutGlobalScope('tenant')->where('quote_request_id', $quote->id)->where('status', OnlinePaymentStatus::Pago)->exists();
+        $open = $paid ? null : $this->openFor(OnlinePayment::query()->withoutGlobalScope('tenant')->where('quote_request_id', $quote->id));
+
+        return [
+            'state' => $paid || $quote->deposit_paid_at ? 'paid' : 'open',
+            'mode' => 'required',
+            'amount' => (float) $quote->deposit,
+            'total' => (float) $quote->deposit,
+            'remaining' => 0,
+            'deposit' => false,
+            'club_amount' => 0,
+            'pix' => $open ? $this->pixPayload($open) : null,
+        ];
+    }
+
+    public function forQuote(QuoteRequest $quote): ?array
+    {
+        $payment = OnlinePayment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('quote_request_id', $quote->id)
+            ->whereIn('status', [OnlinePaymentStatus::Pago, OnlinePaymentStatus::Pendente])
+            ->latest()
+            ->first();
+
+        if (! $payment) {
+            return null;
+        }
+
+        return [
+            'status_label' => $payment->status->label(),
+            'paid' => $payment->status === OnlinePaymentStatus::Pago,
+            'amount' => (float) $payment->amount,
+            'fee' => $payment->fee !== null ? (float) $payment->fee : null,
+            'net' => $payment->net_amount !== null ? (float) $payment->net_amount : null,
+            'paid_at' => BrazilianDate::dateTime($payment->paid_at),
+        ];
+    }
+
     public function clubChargeLink(ClubCharge $charge): ?string
     {
         $tenant = Tenant::query()->find($charge->tenant_id);
@@ -417,7 +501,9 @@ class OnlinePaymentService
                 'net_amount' => $fee !== null ? round($amount - $fee, 2) : null,
             ]);
 
-            if ($payment->appointment_id) {
+            if ($payment->quote_request_id) {
+                $this->applyToQuote($payment);
+            } elseif ($payment->appointment_id) {
                 $this->applyToAppointment($payment);
             }
 
@@ -463,6 +549,14 @@ class OnlinePaymentService
 
             $value = 'R$ '.number_format((float) $payment->amount, 2, ',', '.');
             $net = $payment->net_amount !== null ? ' (você recebe R$ '.number_format((float) $payment->net_amount, 2, ',', '.').')' : '';
+
+            if ($payment->quote_request_id) {
+                $quote = QuoteRequest::query()->withoutGlobalScope('tenant')->find($payment->quote_request_id);
+
+                PixReceived::dispatch($tenant, $payment->id, 'Pix recebido: sinal', ($quote?->customer_name ?? 'Cliente')." pagou o sinal do orçamento: {$value}{$net}. O horário está garantido.", '/painel/orcamentos?pedido='.$payment->quote_request_id);
+
+                return;
+            }
 
             if ($payment->club_charge_id) {
                 $charge = ClubCharge::query()->withoutGlobalScope('tenant')->with('membership.customer', 'membership.plan')->find($payment->club_charge_id);
@@ -576,11 +670,13 @@ class OnlinePaymentService
         return $checked;
     }
 
-    public function refresh(Appointment|ClubCharge $owner): void
+    public function refresh(Appointment|ClubCharge|QuoteRequest $owner): void
     {
-        $query = $owner instanceof Appointment
-            ? $owner->payments()
-            : OnlinePayment::query()->withoutGlobalScope('tenant')->where('club_charge_id', $owner->id);
+        $query = match (true) {
+            $owner instanceof Appointment => $owner->payments(),
+            $owner instanceof QuoteRequest => OnlinePayment::query()->withoutGlobalScope('tenant')->where('quote_request_id', $owner->id),
+            default => OnlinePayment::query()->withoutGlobalScope('tenant')->where('club_charge_id', $owner->id),
+        };
 
         foreach ($query->where('status', OnlinePaymentStatus::Pendente)->get() as $payment) {
             $this->sync($payment);
@@ -719,6 +815,21 @@ class OnlinePaymentService
             ->values();
     }
 
+    protected function applyToQuote(OnlinePayment $payment): void
+    {
+        $quote = QuoteRequest::query()->withoutGlobalScope('tenant')->with('tenant')->find($payment->quote_request_id);
+
+        if (! $quote || ! $quote->status->holdsDeposit()) {
+            $this->log('warning', 'quote.deposit_paid_out_of_time', ['payment' => $payment->id, 'quote' => $payment->quote_request_id, 'status' => $quote?->status?->label()]);
+
+            return;
+        }
+
+        app(QuoteService::class)->confirmDeposit($quote, null);
+
+        $this->log('info', 'quote.deposit_confirmed', ['payment' => $payment->id, 'quote' => $quote->id, 'tenant' => $quote->tenant_id]);
+    }
+
     protected function applyToAppointment(OnlinePayment $payment): void
     {
         $appointment = Appointment::query()->withoutGlobalScope('tenant')->lockForUpdate()->find($payment->appointment_id);
@@ -786,6 +897,7 @@ class OnlinePaymentService
         return OnlinePayment::query()->create([
             'tenant_id' => $tenant->id,
             'appointment_id' => $data['appointment_id'] ?? null,
+            'quote_request_id' => $data['quote_request_id'] ?? null,
             'club_charge_id' => $data['club_charge_id'] ?? null,
             'gateway' => $tenant->payment_gateway,
             'external_id' => $created['id'],

@@ -1577,6 +1577,15 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
   `REFUSED_GRACE_HOURS` de prazo). `marcai:orcamentos-sinal` (a cada 5 min) cancela o agendamento de quem passou do prazo **sem
   comprovante**, devolve o pedido para Respondido e avisa o dono; com comprovante enviado o horário espera a conferência.
   O Marcaí nunca confirma pagamento sozinho. Sessões seguintes só são marcadas depois do sinal (`bookable()`).
+- **Para onde vai o sinal** (`QuoteService::depositRoute()`), decidido pelo profissional do orçamento:
+  | Situação | Rota | Como confirma |
+  |---|---|---|
+  | profissional com `deposit_to_self` e `pix_key` ("Receber o sinal na própria chave Pix", no cadastro dele) | `professional`: a chave e o nome dele | comprovante, conferido pelo dono, como sempre |
+  | senão, negócio com a conta do Mercado Pago conectada (*Pix pelo site*) | `automatic`: Pix gerado na página (`/orcamento/{code}/sinal/pix`), order `quote-{id}` | sozinho: `OnlinePaymentService::applyToQuote()` chama `confirmDeposit($quote, null)` (`deposit_confirmed_by_id` nulo = automático) e o dono recebe `PixReceived` |
+  | senão | `studio`: `tenants.pix_key`, como antes | comprovante |
+  Responder com sinal só exige a chave do estúdio quando a rota é `studio`. O prazo continua o `deposit_due_at`, e o Pix vale até ele;
+  `expireDeposits()` confere o Pix antes de liberar, e liberar cancela a order no Mercado Pago (o cancelamento do agendamento passa por
+  `AppointmentService::update()`). O pagamento fica em `online_payments.quote_request_id`, com o `appointment_id` da primeira sessão.
 - **Rascunho (opcional por orçamento, `needs_draft`; vem marcado quando o formulário é de Tatuagem).** Depois do sinal confirmado
   (ou do horário marcado, sem sinal) o pedido vai para `FazerRascunho` (`stageAfterDeposit()`). O dono anexa até 4 imagens
   (`QuoteAttachmentKind::Rascunho`, `POST /painel/orcamentos/{id}/rascunho`, o envio novo apaga o anterior) e um recado →

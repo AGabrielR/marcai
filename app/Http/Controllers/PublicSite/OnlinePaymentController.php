@@ -95,6 +95,31 @@ class OnlinePaymentController extends Controller
         return response()->json(['payment' => $this->payments->clubChargeState($charge)]);
     }
 
+    public function quoteStart(string $code): JsonResponse
+    {
+        $quote = $this->quote($code);
+        $this->payments->startForQuote($quote);
+
+        return response()->json(['payment' => $this->payments->quoteState($quote->refresh())]);
+    }
+
+    public function quoteStatus(string $code): JsonResponse
+    {
+        $quote = $this->quote($code);
+        $this->payments->refresh($quote);
+
+        return response()->json(['payment' => $this->payments->quoteState($quote)]);
+    }
+
+    protected function quote(string $code): \App\Models\QuoteRequest
+    {
+        $quote = app(\App\Services\QuoteService::class)->findByCode($this->context->currentOrFail(), $code);
+
+        abort_unless($quote, 404);
+
+        return $quote;
+    }
+
     protected function appointment(string $code): Appointment
     {
         $this->context->currentOrFail();

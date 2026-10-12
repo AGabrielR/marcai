@@ -18,6 +18,7 @@ class OnlinePayment extends Model
         'tenant_id',
         'appointment_id',
         'club_charge_id',
+        'quote_request_id',
         'gateway',
         'external_id',
         'status',

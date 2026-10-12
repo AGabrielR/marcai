@@ -210,6 +210,8 @@ Route::middleware('tenant')->group(function () {
     Route::get('/orcamento/{code}', [PublicQuoteController::class, 'show'])->middleware('throttle:public-page')->name('quote.show');
     Route::get('/orcamento/{code}/disponibilidade', [PublicQuoteController::class, 'availability'])->middleware('throttle:public-lookup')->name('quote.availability');
     Route::post('/orcamento/{code}/agendar', [PublicQuoteController::class, 'book'])->middleware('throttle:quote-action')->name('quote.book');
+    Route::post('/orcamento/{code}/sinal/pix', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'quoteStart'])->middleware('throttle:payment-start')->name('quote.deposit.pix');
+    Route::get('/orcamento/{code}/sinal/situacao', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'quoteStatus'])->middleware('throttle:public-lookup')->name('quote.deposit.status');
     Route::post('/orcamento/{code}/comprovante', [PublicQuoteController::class, 'receipt'])->middleware('throttle:quote-action')->name('quote.receipt');
     Route::post('/orcamento/{code}/rascunho/aprovar', [PublicQuoteController::class, 'approveDraft'])->middleware('throttle:quote-action')->name('quote.draft.approve');
     Route::post('/orcamento/{code}/rascunho/ajuste', [PublicQuoteController::class, 'requestDraftChange'])->middleware('throttle:quote-action')->name('quote.draft.change');

@@ -142,8 +142,8 @@ class QuoteService
         $sessions = max(1, (int) ($data['sessions'] ?? 1));
         $deposit = round((float) ($data['deposit'] ?? 0), 2);
 
-        if ($deposit > 0 && blank($tenant->pix_key)) {
-            throw ValidationException::withMessages(['deposit' => 'Cadastre a sua chave Pix em “Pix e sinal” para pedir sinal.']);
+        if ($deposit > 0 && $this->depositRouteFor($tenant, $professional)['mode'] === 'studio' && blank($tenant->pix_key)) {
+            throw ValidationException::withMessages(['deposit' => 'Para pedir sinal, cadastre a chave Pix do estúdio em “Pix e sinal”, conecte o Mercado Pago em Configurações ou ligue no profissional o sinal na chave dele.']);
         }
 
         if ($deposit > round((float) $data['price'] / $sessions, 2)) {
@@ -380,7 +380,40 @@ class QuoteService
         return $attachment;
     }
 
-    public function confirmDeposit(QuoteRequest $quote, User $user): QuoteRequest
+    public function depositRoute(QuoteRequest $quote): array
+    {
+        return $this->depositRouteFor($quote->tenant, $quote->professional);
+    }
+
+    public function depositRouteFor(Tenant $tenant, ?Professional $professional): array
+    {
+        if ($professional && $professional->deposit_to_self && filled($professional->pix_key)) {
+            return [
+                'mode' => 'professional',
+                'pix_key' => $professional->pix_key,
+                'pix_name' => $professional->pix_name ?: $professional->name,
+                'to' => $professional->name,
+            ];
+        }
+
+        if (app(OnlinePaymentService::class)->connected($tenant)) {
+            return [
+                'mode' => 'automatic',
+                'pix_key' => null,
+                'pix_name' => null,
+                'to' => $tenant->payment_account_label ? 'o estúdio (Mercado Pago)' : 'o estúdio',
+            ];
+        }
+
+        return [
+            'mode' => 'studio',
+            'pix_key' => $tenant->pix_key,
+            'pix_name' => $tenant->pix_name,
+            'to' => 'o estúdio',
+        ];
+    }
+
+    public function confirmDeposit(QuoteRequest $quote, ?User $user): QuoteRequest
     {
         if (! $quote->status->holdsDeposit()) {
             throw ValidationException::withMessages(['deposit' => 'Este pedido não está esperando o sinal.']);
@@ -404,7 +437,7 @@ class QuoteService
             $quote->update([
                 'status' => $this->stageAfterDeposit($quote),
                 'deposit_paid_at' => now(),
-                'deposit_confirmed_by_id' => $user->id,
+                'deposit_confirmed_by_id' => $user?->id,
                 'deposit_due_at' => null,
                 'deposit_refused_at' => null,
             ]);
@@ -440,11 +473,20 @@ class QuoteService
             ->where('deposit_due_at', '<=', now())
             ->get();
 
+        $expired = 0;
+
         foreach ($quotes as $quote) {
+            app(OnlinePaymentService::class)->refresh($quote);
+
+            if ($quote->status !== QuoteStatus::AguardandoSinal) {
+                continue;
+            }
+
             $this->expireDeposit($quote);
+            $expired++;
         }
 
-        return $quotes->count();
+        return $expired;
     }
 
     public function expireDeposit(QuoteRequest $quote): void
@@ -495,6 +537,7 @@ class QuoteService
             'pix_key' => $tenant->pix_key,
             'pix_name' => $tenant->pix_name,
             'quote_deposit_hours' => (int) $tenant->quote_deposit_hours,
+            'online_connected' => app(OnlinePaymentService::class)->connected($tenant),
             'hours_options' => array_map(fn (int $hours) => ['value' => $hours, 'label' => $hours === 1 ? '1 hora' : $hours.' horas'], self::DEPOSIT_HOURS),
         ];
     }
@@ -602,7 +645,9 @@ class QuoteService
         $url = $this->statusUrl($quote);
         $text = match (true) {
             $quote->status === QuoteStatus::Recusado => "Oi, {$first}! Respondi o seu pedido de orçamento em {$name}: {$url}",
-            $quote->status === QuoteStatus::AguardandoSinal => "Oi, {$first}! Seu horário em {$name} está reservado. Para garantir, mande o sinal de ".$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone)." e envie o comprovante por aqui: {$url}",
+            $quote->status === QuoteStatus::AguardandoSinal => ($this->depositRoute($quote)['mode'] === 'automatic'
+                ? "Oi, {$first}! Seu horário em {$name} está reservado. Para garantir, pague o sinal de ".$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone)." por aqui, que a confirmação é na hora: {$url}"
+                : "Oi, {$first}! Seu horário em {$name} está reservado. Para garantir, mande o sinal de ".$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone)." e envie o comprovante por aqui: {$url}"),
             $quote->status === QuoteStatus::RascunhoEnviado => "Oi, {$first}! O rascunho do seu desenho está pronto. Dá uma olhada e me diz se aprova: {$url}",
             $quote->status->scheduled() && $quote->deposit_paid_at !== null => "Oi, {$first}! Recebi o seu sinal de ".$this->money((float) $quote->deposit).". Seu horário em {$name} está confirmado. Os detalhes ficam aqui: {$url}",
             $quote->status->scheduled() || $quote->status === QuoteStatus::ConferirComprovante => "Oi, {$first}! Seu horário em {$name} está marcado. Os detalhes ficam aqui: {$url}",
@@ -632,6 +677,8 @@ class QuoteService
             'deposit_due' => $this->deadlineLabel($quote->deposit_due_at, DisplayTimezone::current()),
             'deposit_paid_at' => BrazilianDate::dateTime($quote->deposit_paid_at),
             'deposit_refused_at' => BrazilianDate::dateTime($quote->deposit_refused_at),
+            'deposit_route' => $quote->hasDeposit() ? $this->depositRoute($quote) : null,
+            'deposit_online' => $quote->hasDeposit() ? app(OnlinePaymentService::class)->forQuote($quote) : null,
             'receipt' => $this->receipt($quote, '/painel/orcamentos/'.$quote->id.'/fotos/'),
             'needs_draft' => (bool) $quote->needs_draft,
             'draft_default' => $quote->service?->quote_form === QuoteForm::Tatuagem,
@@ -672,6 +719,7 @@ class QuoteService
         $answered = $quote->status === QuoteStatus::Respondido || $quote->status->scheduled() || $quote->status->holdsDeposit();
         $draftVisible = $quote->status === QuoteStatus::RascunhoEnviado || ($quote->draft_approved_at !== null && $quote->status === QuoteStatus::Agendado);
         $waiting = $quote->status->holdsDeposit();
+        $route = $waiting ? $this->depositRoute($quote) : null;
 
         return [
             'code' => $quote->code,
@@ -688,8 +736,12 @@ class QuoteService
             'deposit_due' => $waiting ? $this->deadlineLabel($quote->deposit_due_at, DisplayTimezone::current()) : null,
             'deposit_refused' => $quote->status === QuoteStatus::AguardandoSinal && $quote->deposit_refused_at !== null,
             'deposit_paid' => $quote->deposit_paid_at !== null,
-            'pix_key' => $waiting ? $tenant->pix_key : null,
-            'pix_name' => $waiting ? $tenant->pix_name : null,
+            'deposit_mode' => $waiting ? $route['mode'] : null,
+            'deposit_due_at' => $waiting ? $quote->deposit_due_at?->toIso8601String() : null,
+            'deposit_payment' => $waiting && $route['mode'] === 'automatic' ? app(OnlinePaymentService::class)->quoteState($quote) : null,
+            'pix_key' => $waiting ? $route['pix_key'] : null,
+            'pix_name' => $waiting ? $route['pix_name'] : null,
+            'pix_owner' => $waiting ? $route['to'] : null,
             'receipt' => $waiting ? $this->receipt($quote, '/orcamento/'.$quote->code.'/fotos/') : null,
             'steps' => $this->steps($quote),
             'drafts' => $draftVisible ? $this->files($quote, QuoteAttachmentKind::Rascunho, '/orcamento/'.$quote->code.'/fotos/') : [],

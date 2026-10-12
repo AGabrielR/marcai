@@ -22,12 +22,16 @@ class Professional extends Model
         'phone',
         'color',
         'photo_path',
+        'deposit_to_self',
+        'pix_key',
+        'pix_name',
         'active',
         'sort_order',
     ];
 
     protected $casts = [
         'active' => 'boolean',
+        'deposit_to_self' => 'boolean',
         'sort_order' => 'integer',
     ];
 

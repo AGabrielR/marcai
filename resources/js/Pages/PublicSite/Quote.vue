@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney } from '@/format'
+import PixPayment from '@/Components/PixPayment.vue'
 
 const props = defineProps({
     quote: { type: Object, required: true },
@@ -190,7 +191,22 @@ async function copyLink() {
                 <p v-if="quote.valid_until && quote.status === 2" class="text-xs text-zinc-500">Orçamento válido até {{ quote.valid_until }}.</p>
             </div>
 
-            <div v-if="quote.status === 5" class="rounded-3xl bg-zinc-50 p-5 space-y-4" data-deposit-card>
+            <div v-if="quote.status === 5 && quote.deposit_mode === 'automatic'" class="space-y-3" data-deposit-automatic>
+                <p class="text-sm text-zinc-700 leading-relaxed px-1">
+                    Pague o sinal até <strong>{{ quote.deposit_due }}</strong>. A confirmação é na hora; sem o sinal nesse prazo, o horário volta a ficar livre.
+                </p>
+                <PixPayment
+                    :payment="quote.deposit_payment"
+                    :start-url="`/orcamento/${quote.code}/sinal/pix`"
+                    :status-url="`/orcamento/${quote.code}/sinal/situacao`"
+                    :deadline="quote.deposit_due_at"
+                    :auto-start="true"
+                    required-title="Pague o sinal pelo Pix"
+                    @paid="router.reload()"
+                />
+            </div>
+
+            <div v-else-if="quote.status === 5" class="rounded-3xl bg-zinc-50 p-5 space-y-4" data-deposit-card>
                 <p v-if="quote.deposit_refused" class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" data-deposit-refused>
                     O estúdio não encontrou o seu Pix. Confira no app do banco e envie o comprovante de novo.
                 </p>
@@ -202,7 +218,7 @@ async function copyLink() {
                     Envie pelo Pix até <strong>{{ quote.deposit_due }}</strong>. Sem o sinal nesse prazo, o horário volta a ficar livre.
                 </p>
                 <div class="rounded-2xl bg-white px-4 py-3">
-                    <p class="text-xs text-zinc-500">Chave Pix do estúdio</p>
+                    <p class="text-xs text-zinc-500">{{ quote.pix_owner && quote.pix_owner !== 'o estúdio' ? `Chave Pix de ${quote.pix_owner}` : 'Chave Pix do estúdio' }}</p>
                     <p class="text-[15px] font-semibold text-zinc-900 break-all" data-pix-key>{{ quote.pix_key }}</p>
                     <p v-if="quote.pix_name" class="text-xs text-zinc-500 mt-0.5 break-words">Em nome de {{ quote.pix_name }}</p>
                 </div>

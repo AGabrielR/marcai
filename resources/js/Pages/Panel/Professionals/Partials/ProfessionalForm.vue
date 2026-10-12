@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue'
+import { usePage } from '@inertiajs/vue3'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
@@ -17,6 +18,9 @@ const props = defineProps({
     photoAction: { type: String, default: null },
     hasLogin: { type: Boolean, default: false },
 })
+
+const page = usePage()
+const takesQuotes = computed(() => Boolean(page.props.tenant?.has_quotes))
 
 const everywhere = computed(() => !props.form.location_ids?.length)
 const everyService = computed(() => !props.form.service_ids?.length)
@@ -191,6 +195,32 @@ function selectAllServices() {
                 >
                     <template v-if="hasLogin">Este profissional tem acesso ao painel e também pode trocar a própria foto em Minha conta.</template>
                 </ProfilePhotoPicker>
+            </section>
+
+            <section v-if="takesQuotes" class="surface p-5 sm:p-6 space-y-4" data-professional-deposit>
+                <div>
+                    <h2 class="text-sm font-bold text-zinc-800 mb-1">Sinal dos orçamentos</h2>
+                    <p class="text-xs text-zinc-500">
+                        Desligado, o sinal dos orçamentos com {{ form.name || 'este profissional' }} vai para o estúdio (pelo Pix automático, se a conta do Mercado Pago
+                        estiver conectada). Ligado, vai direto para a chave Pix dele, e quem confere o comprovante é você.
+                    </p>
+                </div>
+                <label class="flex items-center gap-3 cursor-pointer">
+                    <input v-model="form.deposit_to_self" type="checkbox" class="w-4 h-4 accent-[var(--brand)]" />
+                    <span class="text-sm font-semibold text-zinc-800">Receber o sinal na própria chave Pix</span>
+                </label>
+                <template v-if="form.deposit_to_self">
+                    <div>
+                        <InputLabel value="Chave Pix" required />
+                        <TextInput v-model="form.pix_key" placeholder="E-mail, celular, CPF ou chave aleatória" maxlength="140" />
+                        <InputError :message="form.errors.pix_key" />
+                    </div>
+                    <div>
+                        <InputLabel value="Nome do titular" />
+                        <TextInput v-model="form.pix_name" placeholder="Como aparece no app do banco" maxlength="120" />
+                        <InputError :message="form.errors.pix_name" />
+                    </div>
+                </template>
             </section>
 
             <section class="surface p-5 sm:p-6">

@@ -30,6 +30,9 @@ class StoreProfessionalRequest extends FormRequest
             'color' => ['required', 'string', 'max:9'],
             'active' => ['boolean'],
             'sort_order' => ['nullable', 'integer', 'min:0', 'max:9999'],
+            'deposit_to_self' => ['boolean'],
+            'pix_key' => ['nullable', 'string', 'max:140', 'required_if_accepted:deposit_to_self'],
+            'pix_name' => ['nullable', 'string', 'max:120'],
             'photo' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:'.\App\Services\ProfilePhotoService::MAX_KB],
         ];
     }
@@ -40,6 +43,7 @@ class StoreProfessionalRequest extends FormRequest
             'name.required' => 'Informe o nome do profissional.',
             'email.email' => 'Informe um e-mail válido.',
             'color.required' => 'Escolha uma cor para o profissional.',
+            'pix_key.required_if_accepted' => 'Informe a chave Pix para receber o sinal na conta do profissional.',
             'location_ids.*.exists' => 'Selecione uma unidade válida.',
             'service_ids.*.exists' => 'Selecione um serviço válido.',
             'photo.mimes' => 'A foto precisa ser JPG, PNG ou WEBP.',

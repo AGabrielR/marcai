@@ -271,7 +271,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                 <label class="block text-sm font-semibold text-zinc-700 mb-1">Sinal <span class="font-normal text-zinc-400">(opcional)</span></label>
                                 <MoneyInput v-model="form.deposit" placeholder="Sem sinal" />
                                 <InputError :message="form.errors.deposit" />
-                                <p v-if="!settings.pix_key" class="text-xs text-zinc-500 mt-1">
+                                <p v-if="!settings.pix_key && !settings.online_connected" class="text-xs text-zinc-500 mt-1">
                                     Para pedir sinal, <button type="button" @click="showSettings = true" class="font-semibold brand-text underline">cadastre a chave Pix</button>.
                                 </p>
                             </div>
@@ -334,6 +334,13 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <p class="text-sm text-zinc-700">
                             Esperando o sinal de <strong>{{ formatMoney(selected.deposit) }}</strong> até <strong>{{ selected.deposit_due }}</strong>. Sem ele, o horário volta a ficar livre sozinho.
                         </p>
+                        <p v-if="selected.deposit_route?.mode === 'automatic'" class="text-xs text-zinc-600" data-deposit-route>
+                            Pelo Pix automático: quando cair na conta do Mercado Pago, o sinal é confirmado sozinho e você é avisado.
+                            <template v-if="selected.deposit_online"> Situação do Pix: {{ selected.deposit_online.status_label.toLowerCase() }}.</template>
+                        </p>
+                        <p v-else-if="selected.deposit_route?.mode === 'professional'" class="text-xs text-zinc-600" data-deposit-route>
+                            O sinal vai para a chave Pix de {{ selected.deposit_route.to }}. Confira com ele e confirme aqui.
+                        </p>
                         <p v-if="selected.deposit_refused_at" class="text-xs text-amber-700">Você avisou que o Pix não chegou em {{ selected.deposit_refused_at }}.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="button" @click="confirmDeposit" class="px-4 py-2.5 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50">Já recebi o sinal</button>
@@ -385,7 +392,9 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <span v-if="selected.deposit"> · sinal {{ formatMoney(selected.deposit) }}</span>
                             <span v-if="selected.valid_until" class="text-zinc-500"> · válido até {{ selected.valid_until }}</span>
                         </p>
-                        <p v-if="selected.deposit_paid_at" class="text-sm font-semibold text-green-700">Sinal confirmado em {{ selected.deposit_paid_at }}.</p>
+                        <p v-if="selected.deposit_paid_at" class="text-sm font-semibold text-green-700">
+                            Sinal confirmado em {{ selected.deposit_paid_at }}<template v-if="selected.deposit_online?.paid">, pelo Pix automático<template v-if="selected.deposit_online.fee !== null"> (taxa {{ formatMoney(selected.deposit_online.fee) }}, você recebe {{ formatMoney(selected.deposit_online.net) }})</template></template>.
+                        </p>
                         <div class="flex flex-wrap gap-2">
                             <a v-if="selected.whatsapp_url" :href="selected.whatsapp_url" target="_blank" rel="noopener" class="px-4 py-2.5 rounded-xl brand-solid text-sm font-semibold" data-quote-whatsapp>
                                 Avisar no WhatsApp

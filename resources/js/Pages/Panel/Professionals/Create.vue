@@ -19,6 +19,9 @@ const form = useForm({
     active: true,
     sort_order: 0,
     photo: null,
+    deposit_to_self: false,
+    pix_key: '',
+    pix_name: '',
 })
 
 function submit() {

@@ -20,6 +20,9 @@ const form = useForm({
     color: props.professional.color,
     active: props.professional.active,
     sort_order: props.professional.sort_order,
+    deposit_to_self: Boolean(props.professional.deposit_to_self),
+    pix_key: props.professional.pix_key || '',
+    pix_name: props.professional.pix_name || '',
 })
 
 function submit() {
