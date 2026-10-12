@@ -30,6 +30,46 @@ const modes = [
 ]
 
 const requiring = computed(() => Number(rulesForm.mode) === 3)
+const testForm = useForm({})
+
+function runTest() {
+    testForm.post('/painel/configuracoes/pagamento-online/teste', { preserveScroll: true })
+}
+
+const guide = computed(() => [
+    {
+        title: 'Tenha uma conta no Mercado Pago com chave Pix',
+        text: 'É a conta que vai receber. Sem chave Pix cadastrada nela, o Mercado Pago não gera o Pix.',
+        done: props.settings.connected,
+    },
+    {
+        title: 'Crie uma aplicação no painel de desenvolvedor',
+        text: 'Em Suas integrações, crie uma aplicação de Checkout Transparente e escolha a API de Orders. Depois ative as credenciais de produção.',
+        done: props.settings.connected,
+    },
+    {
+        title: 'Copie o Access Token de produção e conecte',
+        text: 'É a credencial mais longa, começa com APP_USR- e termina num número. A Public Key é curta e não serve.',
+        done: props.settings.connected,
+    },
+    {
+        title: 'Teste a conexão',
+        text: 'O botão Testar a conexão gera um Pix de R$ 1,00 na sua conta e cancela na hora, sem cobrar ninguém.',
+        done: props.settings.connected && Boolean(props.settings.tested_at),
+    },
+    {
+        title: 'Escolha como pedir o Pix',
+        text: 'Oferecer deixa o cliente escolher; Exigir só garante o horário com o Pix pago.',
+        done: props.settings.mode !== 1,
+    },
+    {
+        title: 'Faça um agendamento de verdade e pague de outra conta',
+        text: 'O Mercado Pago não deixa a mesma conta pagar a si mesma. Depois, é só devolver pelo app do Mercado Pago, se quiser.',
+        done: props.settings.recent.length > 0,
+    },
+])
+const doneCount = computed(() => guide.value.filter((step) => step.done).length)
+const allDone = computed(() => doneCount.value === guide.value.length)
 const copied = ref(false)
 
 async function copyUrl() {
@@ -71,6 +111,30 @@ function saveRules() {
 <template>
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start" data-online-payment>
         <div class="space-y-6">
+            <details class="surface p-5 sm:p-6" :open="!allDone" data-payment-guide>
+                <summary class="cursor-pointer">
+                    <span class="text-sm font-bold text-zinc-800">Passo a passo para receber Pix pelo site</span>
+                    <span class="text-xs text-zinc-500 ml-2">{{ doneCount }} de {{ guide.length }}</span>
+                </summary>
+                <ol class="mt-4 space-y-3">
+                    <li v-for="(step, index) in guide" :key="step.title" class="flex items-start gap-3">
+                        <span
+                            class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                            :class="step.done ? 'brand-solid' : 'bg-zinc-100 text-zinc-500'"
+                        >
+                            <svg v-if="step.done" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
+                            </svg>
+                            <template v-else>{{ index + 1 }}</template>
+                        </span>
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-zinc-800">{{ step.title }}</span>
+                            <span class="block text-xs text-zinc-500">{{ step.text }}</span>
+                        </span>
+                    </li>
+                </ol>
+            </details>
+
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800">Conta do {{ settings.gateway }}</h2>
 
@@ -79,13 +143,26 @@ function saveRules() {
                         Conectada: <b class="text-zinc-800 break-words">{{ settings.account }}</b>
                     </p>
                     <p class="text-xs text-zinc-500 mt-1">O dinheiro do Pix cai direto nessa conta.</p>
-                    <button
-                        type="button"
-                        @click="disconnect"
-                        class="mt-4 px-4 py-2 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
-                    >
-                        Desconectar
-                    </button>
+                    <div class="flex flex-wrap gap-2 mt-4">
+                        <button
+                            type="button"
+                            :disabled="testForm.processing"
+                            @click="runTest"
+                            class="px-4 py-2 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50 disabled:opacity-60"
+                            data-payment-test
+                        >
+                            {{ testForm.processing ? 'Testando...' : 'Testar a conexão' }}
+                        </button>
+                        <button
+                            type="button"
+                            @click="disconnect"
+                            class="px-4 py-2 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                        >
+                            Desconectar
+                        </button>
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-2">O teste gera um Pix de R$ 1,00 na sua conta e cancela na hora, sem cobrar ninguém.</p>
+                    <InputError :message="testForm.errors.test" />
                 </template>
 
                 <form v-else @submit.prevent="connect" class="space-y-4 mt-3">

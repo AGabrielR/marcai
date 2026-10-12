@@ -945,6 +945,15 @@ Pix uma última vez e cancela, liberando o horário.
   o valor **do Pix** menos a taxa.
 - **Conferir a conta tolera token sem permissão de perfil**: se `/users/me` recusar, `account()` tenta `/v1/payment_methods`; só
   recusa o token quando os dois recusam, e o log guarda os dois status (nunca o token). Token `TEST-` é recusado com a frase certa.
+- **Log de tudo, no canal `payments`** (`storage/logs/payments-AAAA-MM-DD.log`, 90 dias): toda chamada ao Mercado Pago passa por
+  `MercadoPagoGateway::call()`, que registra método, caminho, status, tempo, id da order e o `x-request-id`, e na recusa o corpo de
+  erro deles (`mercadopago.refused`); o serviço registra cada decisão (`account.connected`, `payment.created`, `notification.received`,
+  `payment.paid`, `appointment.settled`, `hold.released`, `payment.cancelled`…). **Nunca o token nem o copia e cola.** A regra vale para
+  toda integração nova: foi a falta desse log que fez a referência `appointment:123` (o Mercado Pago só aceita letras, números e
+  traço) custar uma rodada de adivinhação.
+- **Passo a passo na própria tela** (`OnlinePaymentSettings.vue`, 6 passos com ✓ pelo estado real) e **Testar a conexão**
+  (`testConnection()`): gera uma order de R$ 1,00 e cancela na hora; grava `tenants.payment_tested_at`, que zera ao conectar ou
+  desconectar.
 - `GET /pagamentos/notificacao` responde um texto explicando que o endereço é do Mercado Pago: o dono abre o link para conferir e,
   sem isso, via um erro 405.
 - **O dono é avisado de cada Pix** (`PixReceived`, `.pix.received` no canal do tenant, só para quem não é funcionário, e push
@@ -2875,6 +2884,12 @@ Dados gravados antes dessa correção, em negócio fora de Brasília, ficaram co
 `whereBetween`. Com `->utc()` a janela andava 3 horas: mensalidade do clube paga entre meia-noite e 3h caía no dia errado do
 faturamento, e o mesmo valia para "Sua semana" e o resumo do Telegram. Quem pegou foi o build noturno, que roda às 23h de Manaus
 (meia-noite em Brasília); `ClubTest::test_a_fee_paid_just_after_midnight_counts_on_that_day` trava o caso.
+
+## Integrações externas: sempre com log
+
+Toda integração com serviço de fora (gateway de pagamento, push, Telegram e o que vier) registra **cada chamada** (o quê, status,
+tempo, ids), **cada aviso recebido** e **cada decisão** (pago, cancelado, liberado, recusado e por quê), num canal próprio quando o
+volume pedir (`payments`). Nunca token, chave, copia e cola ou dado pessoal. Integração nova sem isso não está pronta.
 
 ## Feature nova: o que acompanha o código
 

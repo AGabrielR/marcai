@@ -50,6 +50,12 @@ class OnlinePaymentController extends Controller
 
         if ($id !== '' && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) && (str_contains($type, 'order') || str_contains($type, 'payment'))) {
             $this->payments->notified($tenant, $id, $request->header('x-signature'), $request->header('x-request-id'));
+        } else {
+            \Illuminate\Support\Facades\Log::channel('payments')->info('notification.discarded', [
+                'tenant' => $tenant->id,
+                'type' => \Illuminate\Support\Str::limit($type, 40),
+                'has_id' => $id !== '',
+            ]);
         }
 
         return response('ok');

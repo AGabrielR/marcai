@@ -93,16 +93,51 @@ class OnlinePaymentService
         try {
             $label = app(MercadoPagoGateway::class)->account($credentials);
         } catch (PaymentGatewayException $exception) {
+            $this->log('warning', 'account.connect_refused', ['tenant' => $tenant->id, 'reason' => $exception->getMessage()]);
+
             throw ValidationException::withMessages(['access_token' => $exception->getMessage()]);
         }
+
+        $this->log('info', 'account.connected', ['tenant' => $tenant->id, 'account' => $label, 'webhook_secret' => isset($credentials['webhook_secret'])]);
 
         $tenant->forceFill([
             'payment_gateway' => PaymentGateway::MercadoPago,
             'payment_credentials' => $credentials,
             'payment_account_label' => Str::limit($label, 150, ''),
+            'payment_tested_at' => null,
         ])->save();
 
         return $tenant->refresh();
+    }
+
+    public function testConnection(Tenant $tenant): string
+    {
+        if (! $this->connected($tenant)) {
+            throw ValidationException::withMessages(['test' => 'Conecte a conta antes de testar.']);
+        }
+
+        $gateway = $this->gateway($tenant);
+        $credentials = $tenant->payment_credentials ?? [];
+
+        try {
+            $created = $gateway->create($credentials, [
+                'amount' => 1,
+                'description' => "Teste de conexão · {$tenant->name}",
+                'reference' => 'teste-'.$tenant->id.'-'.now()->format('YmdHis'),
+                'payer_email' => config('payments.payer_email'),
+                'expires_at' => CarbonImmutable::now()->addMinutes(30),
+            ]);
+            $gateway->cancel($credentials, $created['id']);
+        } catch (PaymentGatewayException $exception) {
+            $this->log('warning', 'account.test_failed', ['tenant' => $tenant->id, 'reason' => $exception->getMessage()]);
+
+            throw ValidationException::withMessages(['test' => $exception->getMessage()]);
+        }
+
+        $tenant->forceFill(['payment_tested_at' => now()])->save();
+        $this->log('info', 'account.test_ok', ['tenant' => $tenant->id, 'external_id' => $created['id']]);
+
+        return "Tudo certo: um Pix de teste de R$ 1,00 foi gerado na conta {$tenant->payment_account_label} e cancelado em seguida. Ninguém pagou nada.";
     }
 
     public function disconnect(Tenant $tenant): Tenant
@@ -111,8 +146,11 @@ class OnlinePaymentService
             'payment_gateway' => null,
             'payment_credentials' => null,
             'payment_account_label' => null,
+            'payment_tested_at' => null,
             'online_payment_mode' => OnlinePaymentMode::Desligado,
         ])->save();
+
+        $this->log('info', 'account.disconnected', ['tenant' => $tenant->id]);
 
         return $tenant->refresh();
     }
@@ -128,6 +166,13 @@ class OnlinePaymentService
                 : null,
             'online_payment_hold_minutes' => (int) ($data['hold_minutes'] ?? $tenant->online_payment_hold_minutes ?? 15),
         ])->save();
+
+        $this->log('info', 'rules.updated', [
+            'tenant' => $tenant->id,
+            'mode' => $mode->label(),
+            'deposit_percent' => $tenant->online_payment_deposit_percent,
+            'hold_minutes' => $tenant->online_payment_hold_minutes,
+        ]);
 
         return $tenant->refresh();
     }
@@ -287,12 +332,16 @@ class OnlinePaymentService
 
     public function notified(Tenant $tenant, string $externalId, ?string $signature, ?string $requestId): void
     {
+        $context = ['tenant' => $tenant->id, 'external_id' => $externalId, 'request_id' => $requestId, 'signed' => $signature !== null];
+
         if (! $this->connected($tenant)) {
+            $this->log('info', 'notification.ignored', $context + ['reason' => 'negócio sem conta conectada']);
+
             return;
         }
 
         if (! $this->gateway($tenant)->validNotification($tenant->payment_credentials ?? [], $externalId, $signature, $requestId)) {
-            Log::warning('Aviso de pagamento com assinatura inválida.', ['tenant' => $tenant->id]);
+            $this->log('warning', 'notification.bad_signature', $context);
 
             return;
         }
@@ -302,6 +351,8 @@ class OnlinePaymentService
             ->where('tenant_id', $tenant->id)
             ->where('external_id', $externalId)
             ->first();
+
+        $this->log('info', 'notification.received', $context + ['payment' => $payment?->id, 'matched' => $payment !== null]);
 
         if ($payment) {
             $this->sync($payment, force: true);
@@ -329,9 +380,13 @@ class OnlinePaymentService
         try {
             $result = $this->gateway($tenant)->fetch($tenant->payment_credentials ?? [], $payment->external_id);
         } catch (PaymentGatewayException $exception) {
-            Log::warning('Não foi possível conferir um Pix.', ['payment' => $payment->id, 'reason' => $exception->getMessage()]);
+            $this->log('warning', 'payment.sync_failed', ['payment' => $payment->id, 'tenant' => $payment->tenant_id, 'reason' => $exception->getMessage()]);
 
             return $payment;
+        }
+
+        if ($result['status'] !== 'pending') {
+            $this->log('info', 'payment.status_changed', ['payment' => $payment->id, 'tenant' => $payment->tenant_id, 'external_id' => $payment->external_id, 'status' => $result['status']]);
         }
 
         return match ($result['status']) {
@@ -375,6 +430,17 @@ class OnlinePaymentService
             }
 
             $announce = true;
+
+            $this->log('info', 'payment.paid', [
+                'payment' => $payment->id,
+                'tenant' => $payment->tenant_id,
+                'external_id' => $payment->external_id,
+                'appointment' => $payment->appointment_id,
+                'club_charge' => $payment->club_charge_id,
+                'amount' => $amount,
+                'fee' => $fee,
+                'net' => $fee !== null ? round($amount - $fee, 2) : null,
+            ]);
 
             return $payment->refresh();
         });
@@ -427,7 +493,7 @@ class OnlinePaymentService
 
             PixReceived::dispatch($tenant, $payment->id, 'Pix recebido', "{$appointment->customer_name} pagou {$value}{$kind}{$net} · {$what}, {$when}.", '/painel/agendamentos');
         } catch (\Throwable $exception) {
-            Log::warning('Não foi possível avisar o Pix recebido.', ['payment' => $payment->id, 'reason' => $exception->getMessage()]);
+            $this->log('warning', 'payment.announce_failed', ['payment' => $payment->id, 'reason' => $exception->getMessage()]);
         }
     }
 
@@ -458,6 +524,7 @@ class OnlinePaymentService
                 $appointment->update(['status' => AppointmentStatus::Cancelado, 'payment_due_at' => null]);
                 $this->cancelOpen($appointment, OnlinePaymentStatus::Expirado);
                 $this->availability->forgetDate($appointment->tenant, $appointment->scheduled_date->toDateString());
+                $this->log('info', 'hold.released', ['tenant' => $appointment->tenant_id, 'appointment' => $appointment->id, 'code' => $appointment->code]);
                 $expired++;
             });
 
@@ -473,11 +540,12 @@ class OnlinePaymentService
                 try {
                     $this->gateway($tenant)->cancel($tenant->payment_credentials ?? [], $payment->external_id);
                 } catch (PaymentGatewayException $exception) {
-                    Log::warning('Não foi possível cancelar um Pix no gateway.', ['payment' => $payment->id, 'reason' => $exception->getMessage()]);
+                    $this->log('warning', 'payment.cancel_failed', ['payment' => $payment->id, 'tenant' => $payment->tenant_id, 'reason' => $exception->getMessage()]);
                 }
             }
 
             $payment->update(['status' => $as]);
+            $this->log('info', 'payment.cancelled', ['payment' => $payment->id, 'tenant' => $payment->tenant_id, 'appointment' => $appointment->id, 'as' => $as->label()]);
         }
     }
 
@@ -537,7 +605,7 @@ class OnlinePaymentService
                 'state' => 'paid',
                 'amount' => (float) $paid->amount,
                 'full' => $appointment->paid_at !== null,
-                'remaining' => $appointment->amountToCharge(),
+                'remaining' => $appointment->paid_at ? 0 : $appointment->amountToCharge(),
             ];
         }
 
@@ -616,6 +684,7 @@ class OnlinePaymentService
             'connected' => $this->connected($tenant),
             'gateway' => $tenant->payment_gateway?->label() ?? PaymentGateway::MercadoPago->label(),
             'account' => $tenant->payment_account_label,
+            'tested_at' => BrazilianDate::dateTime($tenant->payment_tested_at),
             'has_webhook_secret' => ! empty(($tenant->payment_credentials ?? [])['webhook_secret']),
             'mode' => ($tenant->online_payment_mode ?? OnlinePaymentMode::Desligado)->value,
             'deposit_percent' => $tenant->online_payment_deposit_percent,
@@ -655,7 +724,7 @@ class OnlinePaymentService
         $appointment = Appointment::query()->withoutGlobalScope('tenant')->lockForUpdate()->find($payment->appointment_id);
 
         if (! $appointment || $appointment->status === AppointmentStatus::Cancelado) {
-            Log::warning('Pix pago de um agendamento cancelado.', ['payment' => $payment->id]);
+            $this->log('warning', 'payment.paid_after_cancel', ['payment' => $payment->id, 'tenant' => $payment->tenant_id, 'appointment' => $payment->appointment_id]);
 
             return;
         }
@@ -675,6 +744,14 @@ class OnlinePaymentService
         }
 
         $appointment->update($changes);
+
+        $this->log('info', 'appointment.settled', [
+            'payment' => $payment->id,
+            'appointment' => $appointment->id,
+            'tenant' => $appointment->tenant_id,
+            'covered' => isset($changes['paid_at']) ? 'tudo' : 'sinal',
+            'status' => $appointment->status->label(),
+        ]);
     }
 
     protected function create(Tenant $tenant, array $data): OnlinePayment
@@ -688,8 +765,23 @@ class OnlinePaymentService
                 'expires_at' => $data['expires_at'],
             ]);
         } catch (PaymentGatewayException $exception) {
+            $this->log('warning', 'payment.create_failed', [
+                'tenant' => $tenant->id,
+                'reference' => $data['reference'],
+                'amount' => $data['amount'],
+                'reason' => $exception->getMessage(),
+            ]);
+
             throw ValidationException::withMessages(['payment' => $exception->getMessage()]);
         }
+
+        $this->log('info', 'payment.created', [
+            'tenant' => $tenant->id,
+            'reference' => $data['reference'],
+            'external_id' => $created['id'],
+            'amount' => $data['amount'],
+            'expires_at' => $data['expires_at']->toIso8601String(),
+        ]);
 
         return OnlinePayment::query()->create([
             'tenant_id' => $tenant->id,
@@ -702,6 +794,14 @@ class OnlinePaymentService
             'pix_code' => $created['code'],
             'expires_at' => $data['expires_at']->setTimezone(config('app.timezone')),
         ]);
+    }
+
+    protected function log(string $level, string $event, array $context = []): void
+    {
+        try {
+            Log::channel('payments')->{$level}($event, array_filter($context, fn ($value) => $value !== null));
+        } catch (\Throwable) {
+        }
     }
 
     protected function openFor($query): ?OnlinePayment

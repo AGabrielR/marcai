@@ -27,6 +27,15 @@ class OnlinePaymentController extends Controller
         return back()->with('success', "Conta do Mercado Pago conectada: {$tenant->payment_account_label}.");
     }
 
+    public function test(): RedirectResponse
+    {
+        $tenant = $this->context->currentOrFail();
+
+        abort_unless($this->payments->availableFor($tenant), 404);
+
+        return back()->with('success', $this->payments->testConnection($tenant));
+    }
+
     public function disconnect(): RedirectResponse
     {
         abort_unless($this->payments->availableFor($this->context->current()), 404);

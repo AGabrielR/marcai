@@ -36,7 +36,7 @@ class MercadoPagoGateway implements PixGateway
             throw new PaymentGatewayException('O Access Token de produção começa com APP_USR- e é o mais longo das credenciais. Client ID e Client Secret não servem aqui.');
         }
 
-        $response = $this->send(fn () => $this->client($credentials)->get('/users/me'));
+        $response = $this->call($credentials, 'GET', '/users/me');
 
         if ($response->successful()) {
             $data = $response->json();
@@ -44,13 +44,8 @@ class MercadoPagoGateway implements PixGateway
             return trim((string) ($data['nickname'] ?? $data['email'] ?? $data['id'] ?? 'Conta Mercado Pago'));
         }
 
-        $check = $this->send(fn () => $this->client($credentials)->get('/v1/payment_methods'));
+        $check = $this->call($credentials, 'GET', '/v1/payment_methods');
 
-        Log::warning('Mercado Pago recusou a conferência da conta.', [
-            'users_me' => $response->status(),
-            'payment_methods' => $check->status(),
-            'reason' => Str::limit((string) ($response->json('message') ?? $response->json('error') ?? ''), 120),
-        ]);
 
         if ($check->successful()) {
             return 'Conta Mercado Pago';
@@ -86,9 +81,11 @@ class MercadoPagoGateway implements PixGateway
             'payer' => ['email' => $charge['payer_email']],
         ];
 
-        $response = $this->send(fn () => $this->client($credentials)
-            ->withHeaders(['X-Idempotency-Key' => (string) Str::uuid()])
-            ->post('/v1/orders', $body));
+        $response = $this->call($credentials, 'POST', '/v1/orders', $body, [
+            'reference' => $charge['reference'],
+            'amount' => $amount,
+            'expiration_minutes' => $minutes,
+        ]);
 
         $this->guard($response);
 
@@ -107,7 +104,7 @@ class MercadoPagoGateway implements PixGateway
 
     public function fetch(array $credentials, string $id): array
     {
-        $response = $this->send(fn () => $this->client($credentials)->get('/v1/orders/'.rawurlencode($id)));
+        $response = $this->call($credentials, 'GET', '/v1/orders/'.rawurlencode($id));
 
         $this->guard($response);
 
@@ -133,9 +130,7 @@ class MercadoPagoGateway implements PixGateway
 
     public function cancel(array $credentials, string $id): void
     {
-        $response = $this->send(fn () => $this->client($credentials)
-            ->withHeaders(['X-Idempotency-Key' => (string) Str::uuid()])
-            ->post('/v1/orders/'.rawurlencode($id).'/cancel'));
+        $response = $this->call($credentials, 'POST', '/v1/orders/'.rawurlencode($id).'/cancel', []);
 
         if ($response->successful() || $response->status() === 409) {
             return;
@@ -194,14 +189,16 @@ class MercadoPagoGateway implements PixGateway
         }
 
         try {
-            $response = $this->client($credentials)->get('/v1/payments/'.$paymentId);
+            $response = $this->call($credentials, 'GET', '/v1/payments/'.$paymentId);
 
             if (! $response->successful()) {
                 return null;
             }
 
             return round(collect($response->json('fee_details') ?? [])->sum(fn ($fee) => (float) ($fee['amount'] ?? 0)), 2);
-        } catch (\Throwable) {
+        } catch (\Throwable $exception) {
+            Log::channel('payments')->warning('mercadopago.fee_unavailable', ['payment' => $paymentId, 'reason' => $exception->getMessage()]);
+
             return null;
         }
     }
@@ -222,13 +219,47 @@ class MercadoPagoGateway implements PixGateway
             ->timeout(15);
     }
 
-    protected function send(callable $request): Response
+    protected function call(array $credentials, string $method, string $path, ?array $body = null, array $context = []): Response
     {
+        $started = microtime(true);
+        $client = $this->client($credentials);
+
+        if ($method === 'POST') {
+            $client = $client->withHeaders(['X-Idempotency-Key' => (string) Str::uuid()]);
+        }
+
         try {
-            return $request();
-        } catch (ConnectionException) {
+            $response = $method === 'POST' ? $client->post($path, $body ?? []) : $client->get($path);
+        } catch (ConnectionException $exception) {
+            Log::channel('payments')->error('mercadopago.unreachable', $context + [
+                'method' => $method,
+                'path' => $path,
+                'ms' => (int) round((microtime(true) - $started) * 1000),
+                'reason' => Str::limit($exception->getMessage(), 200),
+            ]);
+
             throw new PaymentGatewayException('Não foi possível falar com o Mercado Pago agora. Tente de novo em instantes.');
         }
+
+        $entry = $context + [
+            'method' => $method,
+            'path' => $path,
+            'status' => $response->status(),
+            'ms' => (int) round((microtime(true) - $started) * 1000),
+            'order' => $response->json('id'),
+            'order_status' => $response->json('status'),
+            'request_id' => $response->header('x-request-id') ?: null,
+        ];
+
+        if ($response->successful()) {
+            Log::channel('payments')->info('mercadopago.call', array_filter($entry, fn ($value) => $value !== null && ! is_array($value)));
+        } else {
+            Log::channel('payments')->warning('mercadopago.refused', $entry + [
+                'errors' => Str::limit((string) json_encode($response->json('errors') ?? $response->json('message') ?? $response->json('error') ?? $response->body()), 800),
+            ]);
+        }
+
+        return $response;
     }
 
     protected function guard(Response $response): void
@@ -236,11 +267,6 @@ class MercadoPagoGateway implements PixGateway
         if ($response->successful()) {
             return;
         }
-
-        Log::warning('Mercado Pago recusou a chamada.', [
-            'status' => $response->status(),
-            'errors' => Str::limit(json_encode($response->json('errors') ?? $response->json('message') ?? $response->json('error')), 500),
-        ]);
 
         if ($response->status() === 401 || $response->status() === 403) {
             throw new PaymentGatewayException('O Mercado Pago recusou a conta conectada. O dono do negócio precisa conectar de novo.');

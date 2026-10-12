@@ -73,6 +73,7 @@ class Tenant extends Model
         'online_payment_mode' => \App\Enums\OnlinePaymentMode::class,
         'online_payment_deposit_percent' => 'integer',
         'online_payment_hold_minutes' => 'integer',
+        'payment_tested_at' => 'datetime',
     ];
 
     protected $hidden = ['payment_credentials'];

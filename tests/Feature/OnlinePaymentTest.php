@@ -210,7 +210,8 @@ class OnlinePaymentTest extends TenantTestCase
 
         $this->getJson($this->tenantUrl($tenant, "/agendamento/{$appointment->code}/pagamento"))
             ->assertOk()
-            ->assertJsonPath('payment.state', 'paid');
+            ->assertJsonPath('payment.state', 'paid')
+            ->assertJsonPath('payment.remaining', 0);
 
         $appointment->refresh();
         $this->assertNotNull($appointment->paid_at);
@@ -508,5 +509,27 @@ class OnlinePaymentTest extends TenantTestCase
             ->assertSessionHasErrors(['access_token' => 'Essa é a Public Key. Copie o Access Token, que fica logo abaixo dela nas credenciais de produção e é bem mais longo.']);
 
         Http::assertNotSent(fn (ClientRequest $request) => str_contains($request->header('Authorization')[0] ?? '', '1a2b3c4d-1a2b'));
+    }
+
+    public function test_the_owner_can_test_the_connection_without_charging_anyone(): void
+    {
+        [$tenant] = $this->shop();
+        $owner = $this->makeOwner($tenant);
+
+        $this->actingAs($owner)
+            ->post($this->tenantUrl($tenant, '/painel/configuracoes/pagamento-online/teste'))
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success', fn ($message) => str_contains($message, 'cancelado em seguida'));
+
+        $this->assertSame(1, $this->cancelled);
+        $this->assertNotNull($tenant->refresh()->payment_tested_at);
+        $this->assertSame(0, OnlinePayment::withoutGlobalScope('tenant')->count());
+        Http::assertSent(fn (ClientRequest $request) => str_ends_with($request->url(), '/v1/orders')
+            && $request['total_amount'] === '1.00'
+            && preg_match('/^teste-\d+-\d{14}$/', $request['external_reference']));
+
+        $this->actingAs($owner)
+            ->get($this->tenantUrl($tenant, '/painel/configuracoes'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('onlinePayment.tested_at', fn ($value) => $value !== null));
     }
 }

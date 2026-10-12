@@ -66,6 +66,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'payments' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/payments.log'),
+            'level' => 'info',
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
         'deploy' => [
             'driver' => 'single',
             'path' => storage_path('logs/deploy-report.log'),
