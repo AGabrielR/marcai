@@ -3,7 +3,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
-import { readableOn } from '@/contrast'
+import Avatar from '@/Components/Avatar.vue'
 
 defineProps({
     professionals: { type: Array, default: () => [] },
@@ -52,12 +52,7 @@ function destroy(professional) {
                 class="surface-row px-4 sm:px-5 py-4"
             >
                 <div class="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-4 gap-y-2">
-                    <div
-                        class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
-                        :style="{ backgroundColor: professional.color, color: readableOn(professional.color) }"
-                    >
-                        {{ professional.name.charAt(0).toUpperCase() }}
-                    </div>
+                    <Avatar :name="professional.name" :photo="professional.photo_url" :color="professional.color" size-class="w-11 h-11 sm:w-12 sm:h-12" rounded-class="rounded-xl" text-class="text-base" />
 
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">

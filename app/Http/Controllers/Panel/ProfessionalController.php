@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Panel;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Account\UpdateProfilePhotoRequest;
 use App\Http\Requests\Professional\StoreProfessionalRequest;
 use App\Http\Requests\Professional\UpdateProfessionalRequest;
 use App\Models\Location;
 use App\Models\Professional;
 use App\Models\Service;
+use App\Models\User;
 use App\Services\LocationService;
 use App\Services\ProfessionalService;
+use App\Services\ProfilePhotoService;
 use App\Services\ServiceService;
 use App\Support\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -23,6 +26,7 @@ class ProfessionalController extends Controller
         protected LocationService $locations,
         protected ServiceService $services,
         protected TenantContext $context,
+        protected ProfilePhotoService $photos,
     ) {}
 
     public function index(): Response
@@ -43,7 +47,7 @@ class ProfessionalController extends Controller
 
     public function store(StoreProfessionalRequest $request): RedirectResponse
     {
-        $this->professionals->create($request->validated());
+        $this->professionals->create($request->validated(), $request->file('photo'));
 
         return redirect()
             ->route('panel.professionals.index')
@@ -54,6 +58,11 @@ class ProfessionalController extends Controller
     {
         return Inertia::render('Panel/Professionals/Edit', [
             'professional' => $this->format($professional),
+            'hasLogin' => User::query()
+                ->where('tenant_id', $this->context->currentOrFail()->id)
+                ->where('professional_id', $professional->id)
+                ->where('active', true)
+                ->exists(),
             'locations' => $this->locationOptions(),
             'services' => $this->serviceOptions(),
         ]);
@@ -66,6 +75,20 @@ class ProfessionalController extends Controller
         return redirect()
             ->route('panel.professionals.index')
             ->with('success', 'Profissional atualizado com sucesso.');
+    }
+
+    public function photo(UpdateProfilePhotoRequest $request, Professional $professional): RedirectResponse
+    {
+        $this->photos->setForProfessional($professional, $request->file('photo'));
+
+        return back()->with('success', 'Foto atualizada.');
+    }
+
+    public function removePhoto(Professional $professional): RedirectResponse
+    {
+        $this->photos->setForProfessional($professional, null);
+
+        return back()->with('success', 'Foto removida.');
     }
 
     public function toggle(Professional $professional): RedirectResponse
@@ -115,6 +138,7 @@ class ProfessionalController extends Controller
             'email' => $professional->email,
             'phone' => $professional->phone,
             'color' => $professional->color,
+            'photo_url' => $professional->photo_url,
             'active' => $professional->active,
             'sort_order' => $professional->sort_order,
             'location_ids' => $professional->locations->pluck('id')->all(),

@@ -1095,6 +1095,31 @@ senha em uso. O funcionário troca a própria em `/painel/minha-conta`, com a se
 `TenantService::syncOwner()` continua procurando o **primeiro `Cliente`** do tenant. Funcionário
 tem outro papel e não interfere nesse caminho.
 
+### Foto de perfil
+
+Todo acesso tem foto: dono e funcionário (Configurações → Foto e senha, ou Minha conta), administrador e vendedor
+(`/admin/minha-conta`). O bloco do usuário no menu lateral mostra a foto e leva para essa tela. A rota é a mesma nos dois
+domínios (`POST`/`DELETE …/minha-conta/foto`, `ProfilePhotoController`) e quem decide onde gravar é o `ProfilePhotoService`:
+
+| Quem | Onde a foto fica |
+|---|---|
+| Funcionário ligado a um profissional | `professionals.photo_path`: é a mesma pessoa, então trocar em Minha conta troca a foto que o cliente vê |
+| Dono, recepção, administrador, vendedor | `users.photo_path` |
+
+O dono também põe a foto do profissional no cadastro dele (`/painel/profissionais/{id}/foto`, grupo do dono; na criação ela vai
+junto do formulário). A foto aparece na escolha do profissional da página pública, na confirmação, na Agenda do dia, em
+Profissionais e na Equipe, pelo componente `Avatar.vue` (sem foto, a inicial colorida de sempre).
+
+- **O navegador já manda um quadrado em JPEG** (`resources/js/profilePhoto.js`, até 1024 px), e o servidor recorta e grava de
+  novo em 512 px com GD, girando pela orientação do EXIF. Regravar tira os metadados (inclusive a localização da foto).
+  O GD da imagem **não lê WEBP**: se a conversão do navegador falhar e chegar um WEBP, a pessoa vê "Tente uma foto JPG ou PNG",
+  nunca um 500.
+- Arquivo no disco `public`, em `profiles/`, com nome aleatório. Trocar ou remover apaga o anterior. O `marcai:purgar` apaga
+  arquivo de `profiles/` que nenhuma linha usa (`purgeOrphanFiles()`), o que cobre o profissional e o negócio apagados de vez.
+- `photo_path` do usuário **não** está no `$fillable`: só o serviço grava, com `forceFill`.
+- O envio pelo `ProfilePhotoPicker` usa `preserveState`, senão trocar a foto na edição do profissional apagaria o que o dono
+  tinha digitado e não salvou.
+
 ## Clientes (quem agenda)
 
 `Customer` é a pessoa que agenda ou pede, **dentro de um negócio**. Antes dele, a mesma cliente de

@@ -251,6 +251,13 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     a tela aberta e o tipo de aparelho, só enquanto a pessoa está conectada.
                 </li>
                 <li>
+                    <strong>Foto de perfil</strong> — quem tem acesso ao painel pode colocar uma foto, e o negócio pode colocar a
+                    dos profissionais. A foto de um profissional aparece na página de agendamento, para o cliente reconhecer
+                    com quem vai ser atendido; as demais aparecem só para quem entra no painel. Ela é recortada em quadrado e
+                    gravada de novo, sem a localização e os outros dados que o celular grava junto. Quem coloca a foto de
+                    outra pessoa precisa da autorização dela. Trocar ou remover apaga a anterior na hora.
+                </li>
+                <li>
                     <strong>Registro de erros</strong> — quando uma página falha, guardamos o que deu errado, o endereço da
                     página sem os parâmetros, o tipo de aparelho e navegador, o tamanho da tela e se a página estava
                     traduzida pelo navegador. Não guardamos o que foi digitado, e telefone ou e-mail que apareça na mensagem

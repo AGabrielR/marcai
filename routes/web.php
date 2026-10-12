@@ -188,6 +188,8 @@ Route::middleware(['central', 'auth', 'sales', 'team.device'])->prefix('admin')-
     Route::get('/minha-conta', [\App\Http\Controllers\Admin\AccountController::class, 'edit'])->name('account');
     Route::put('/minha-conta/pix', [\App\Http\Controllers\Admin\AccountController::class, 'updatePix'])->name('account.pix');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
+    Route::post('/minha-conta/foto', [\App\Http\Controllers\ProfilePhotoController::class, 'update'])->name('account.photo');
+    Route::delete('/minha-conta/foto', [\App\Http\Controllers\ProfilePhotoController::class, 'destroy'])->name('account.photo.destroy');
 
     Route::resource('tenants', TenantController::class)->except(['show'])->parameters(['tenants' => 'tenant']);
     Route::patch('tenants/{tenant}/toggle', [TenantController::class, 'toggle'])->name('tenants.toggle');
@@ -248,6 +250,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
 
     Route::get('/minha-conta', [AccountController::class, 'edit'])->name('account');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
+    Route::post('/minha-conta/foto', [\App\Http\Controllers\ProfilePhotoController::class, 'update'])->name('account.photo');
+    Route::delete('/minha-conta/foto', [\App\Http\Controllers\ProfilePhotoController::class, 'destroy'])->name('account.photo.destroy');
 
     Route::get('/avisos/{announcement}', [ReceivedAnnouncementController::class, 'open'])->whereNumber('announcement')->name('announcements.open');
     Route::post('/avisos/{announcement}/lido', [ReceivedAnnouncementController::class, 'read'])->whereNumber('announcement')->name('announcements.read');
@@ -290,6 +294,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/profissionais/{professional}/editar', [ProfessionalController::class, 'edit'])->name('professionals.edit');
         Route::put('/profissionais/{professional}', [ProfessionalController::class, 'update'])->name('professionals.update');
         Route::patch('/profissionais/{professional}/toggle', [ProfessionalController::class, 'toggle'])->name('professionals.toggle');
+        Route::post('/profissionais/{professional}/foto', [ProfessionalController::class, 'photo'])->name('professionals.photo');
+        Route::delete('/profissionais/{professional}/foto', [ProfessionalController::class, 'removePhoto'])->name('professionals.photo.destroy');
         Route::delete('/profissionais/{professional}', [ProfessionalController::class, 'destroy'])->name('professionals.destroy');
 
         Route::get('/relatorios', [PanelReportController::class, 'index'])->name('reports');

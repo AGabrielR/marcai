@@ -51,6 +51,8 @@ class HandleInertiaRequests extends Middleware
                     'is_staff' => $user->isStaff(),
                     'professional_id' => $user->agendaProfessionalId(),
                     'partner_name' => $user->partner?->name,
+                    'photo_url' => app(\App\Services\ProfilePhotoService::class)->urlForUser($user),
+                    'photo_is_public' => app(\App\Services\ProfilePhotoService::class)->linkedProfessional($user) !== null,
                 ] : null,
             ],
             'tenant' => $tenant ? [

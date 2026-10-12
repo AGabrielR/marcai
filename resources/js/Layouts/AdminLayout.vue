@@ -1,6 +1,7 @@
 <script setup>
 import ThemeToggle from '@/Components/ThemeToggle.vue'
 import InstallAppButton from '@/Components/InstallAppButton.vue'
+import Avatar from '@/Components/Avatar.vue'
 import OnlineIndicator from '@/Components/OnlineIndicator.vue'
 import SellerInbox from '@/Components/SellerInbox.vue'
 import AnnouncementModal from '@/Components/AnnouncementModal.vue'
@@ -155,8 +156,13 @@ watch(currentPath, () => {
                     <ThemeToggle variant="dock" />
                     <InstallAppButton variant="dock" />
                 </div>
-                <p class="text-sm font-semibold text-white break-words">{{ user?.name }}</p>
-                <p class="text-xs text-zinc-400 mb-3 break-all">{{ user?.email }}</p>
+                <Link href="/admin/minha-conta" class="flex items-center gap-3 mb-3 -mx-1 px-1 py-1 rounded-2xl hover:bg-white/10 transition-colors" title="Foto e senha" data-account-link>
+                    <Avatar :name="user?.name" :photo="user?.photo_url" color="#0D9488" size-class="w-10 h-10" rounded-class="rounded-xl" />
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-white break-words">{{ user?.name }}</span>
+                        <span class="block text-xs text-zinc-400 break-all">{{ user?.email }}</span>
+                    </span>
+                </Link>
                 <button
                     type="button"
                     @click="logout"

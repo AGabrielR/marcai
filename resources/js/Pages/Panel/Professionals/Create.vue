@@ -18,6 +18,7 @@ const form = useForm({
     color: '#0D9488',
     active: true,
     sort_order: 0,
+    photo: null,
 })
 
 function submit() {

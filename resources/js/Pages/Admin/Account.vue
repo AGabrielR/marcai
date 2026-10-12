@@ -2,6 +2,7 @@
 import { Head, useForm } from '@inertiajs/vue3'
 import AdminLayout from '@/Layouts/AdminLayout.vue'
 import PasswordForm from '@/Components/PasswordForm.vue'
+import ProfilePhotoForm from '@/Components/ProfilePhotoForm.vue'
 import InputError from '@/Components/InputError.vue'
 
 const props = defineProps({
@@ -23,7 +24,9 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 <template>
     <Head title="Minha conta" />
 
-    <AdminLayout title="Minha conta" :subtitle="pix ? 'Senha e chave Pix para receber as comissões' : 'Dados de acesso do administrador'">
+    <AdminLayout title="Minha conta" :subtitle="pix ? 'Foto, senha e chave Pix para receber as comissões' : 'Foto e dados de acesso'">
+        <ProfilePhotoForm action="/admin/minha-conta/foto" />
+
         <section v-if="pix" class="surface p-5 sm:p-6 mb-6 max-w-2xl" data-pix-form>
             <h2 class="text-sm font-bold text-zinc-800 mb-1">Chave Pix</h2>
             <p class="text-xs text-zinc-500 mb-5">É para ela que vão as suas comissões, todo dia 10.</p>

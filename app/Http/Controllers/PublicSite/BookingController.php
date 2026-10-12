@@ -128,6 +128,7 @@ class BookingController extends Controller
                 'name' => $item->name,
                 'role' => $item->role,
                 'color' => $item->color,
+                'photo_url' => $item->photo_url,
                 'location_ids' => $item->locations->pluck('id')->all(),
                 'service_ids' => $item->services->pluck('id')->all(),
             ])->values(),

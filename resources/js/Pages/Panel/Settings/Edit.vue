@@ -1,6 +1,7 @@
 <script setup>
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import PasswordForm from '@/Components/PasswordForm.vue'
+import ProfilePhotoForm from '@/Components/ProfilePhotoForm.vue'
 import { computed, ref } from 'vue'
 import { Head, router, useForm, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
@@ -47,7 +48,7 @@ const tabs = computed(() => [
     { key: 'whatsapp', label: 'WhatsApp', count: null },
     { key: 'appearance', label: 'Aparência', count: null },
     { key: 'modules', label: 'Módulos', count: null },
-    { key: 'password', label: 'Senha', count: null },
+    { key: 'password', label: 'Foto e senha', count: null },
 ])
 
 const whatsappPreview = computed(() => {
@@ -878,6 +879,7 @@ function submitAppearance() {
         </div>
 
         <div v-show="activeTab === 'password'">
+            <ProfilePhotoForm action="/painel/minha-conta/foto" />
             <PasswordForm action="/painel/configuracoes/senha" />
         </div>
     </PanelLayout>

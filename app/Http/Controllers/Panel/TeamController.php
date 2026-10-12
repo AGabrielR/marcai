@@ -94,6 +94,7 @@ class TeamController extends Controller
             'email' => $member->email,
             'phone' => Phone::format($member->phone),
             'active' => $member->active,
+            'photo_url' => \App\Services\ProfilePhotoService::url($member->professional ? $member->professional->photo_path : $member->photo_path),
             'professional' => $member->professional ? [
                 'id' => $member->professional->id,
                 'name' => $member->professional->name,

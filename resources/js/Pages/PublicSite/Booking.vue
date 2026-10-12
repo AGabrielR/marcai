@@ -9,6 +9,7 @@ import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney, formatPrice } from '@/format'
 import { promotionFor, quotePromotion } from '@/promotions'
 import { readableOn } from '@/contrast'
+import Avatar from '@/Components/Avatar.vue'
 
 const props = defineProps({
     services: { type: Array, default: () => [] },
@@ -536,12 +537,7 @@ function submit() {
                     :class="professionalId === person.id ? '' : 'bg-zinc-50'"
                     :style="professionalId === person.id ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                 >
-                    <span
-                        class="w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0"
-                        :style="{ backgroundColor: person.color, color: readableOn(person.color) }"
-                    >
-                        {{ person.name.charAt(0).toUpperCase() }}
-                    </span>
+                    <Avatar :name="person.name" :photo="person.photo_url" :color="person.color" size-class="w-14 h-14" rounded-class="rounded-2xl" text-class="text-lg" />
 
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold text-[15px] break-words" :class="professionalId === person.id ? '' : 'text-zinc-900'">

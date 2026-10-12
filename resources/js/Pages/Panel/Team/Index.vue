@@ -4,7 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
-import { readableOn } from '@/contrast'
+import Avatar from '@/Components/Avatar.vue'
 
 const props = defineProps({
     members: { type: Array, default: () => [] },
@@ -59,12 +59,7 @@ function avatarColor(member) {
                 :key="member.id"
                 class="flex flex-wrap sm:flex-nowrap items-start sm:items-center gap-x-3 gap-y-2 sm:gap-4 surface-row px-4 sm:px-5 py-4"
             >
-                <div
-                    class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center font-bold shrink-0"
-                    :style="{ backgroundColor: avatarColor(member), color: readableOn(avatarColor(member)) }"
-                >
-                    {{ member.name.charAt(0).toUpperCase() }}
-                </div>
+                <Avatar :name="member.name" :photo="member.photo_url" :color="avatarColor(member)" size-class="w-11 h-11 sm:w-12 sm:h-12" rounded-class="rounded-xl" text-class="text-base" />
 
                 <div class="min-w-0 flex-1">
                     <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">

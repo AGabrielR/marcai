@@ -7,11 +7,15 @@ import NumberInput from '@/Components/NumberInput.vue'
 import ColorPicker from '@/Components/ColorPicker.vue'
 import StatusToggle from '@/Components/StatusToggle.vue'
 import { readableOn } from '@/contrast'
+import ProfilePhotoPicker from '@/Components/ProfilePhotoPicker.vue'
 
 const props = defineProps({
     form: { type: Object, required: true },
     locations: { type: Array, default: () => [] },
     services: { type: Array, default: () => [] },
+    photoUrl: { type: String, default: null },
+    photoAction: { type: String, default: null },
+    hasLogin: { type: Boolean, default: false },
 })
 
 const everywhere = computed(() => !props.form.location_ids?.length)
@@ -173,6 +177,21 @@ function selectAllServices() {
         </div>
 
         <div class="space-y-6">
+            <section class="surface p-5 sm:p-6" data-professional-photo>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Foto</h2>
+                <p class="text-xs text-zinc-500 mb-5">Aparece para o cliente na hora de escolher com quem agendar. Muita gente lembra do rosto, não do nome.</p>
+                <ProfilePhotoPicker
+                    :name="form.name"
+                    :color="form.color"
+                    :photo="photoUrl"
+                    :action="photoAction"
+                    :error="form.errors.photo"
+                    @picked="(file) => (form.photo = file)"
+                >
+                    <template v-if="hasLogin">Este profissional tem acesso ao painel e também pode trocar a própria foto em Minha conta.</template>
+                </ProfilePhotoPicker>
+            </section>
+
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-5">Situação</h2>
                 <StatusToggle v-model="form.active" />

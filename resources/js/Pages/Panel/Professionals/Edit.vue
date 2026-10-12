@@ -5,6 +5,7 @@ import ProfessionalForm from './Partials/ProfessionalForm.vue'
 
 const props = defineProps({
     professional: { type: Object, required: true },
+    hasLogin: { type: Boolean, default: false },
     locations: { type: Array, default: () => [] },
     services: { type: Array, default: () => [] },
 })
@@ -31,7 +32,14 @@ function submit() {
 
     <PanelLayout :title="professional.name" subtitle="Editar profissional">
         <form @submit.prevent="submit">
-            <ProfessionalForm :form="form" :locations="locations" :services="services" />
+            <ProfessionalForm
+                :form="form"
+                :locations="locations"
+                :services="services"
+                :photo-url="professional.photo_url"
+                :photo-action="`/painel/profissionais/${professional.id}/foto`"
+                :has-login="hasLogin"
+            />
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 mt-6">
                 <button

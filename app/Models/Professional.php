@@ -21,6 +21,7 @@ class Professional extends Model
         'email',
         'phone',
         'color',
+        'photo_path',
         'active',
         'sort_order',
     ];
@@ -77,6 +78,11 @@ class Professional extends Model
             $inner->whereHas('locations', fn ($query) => $query->where('locations.id', $locationId))
                 ->orWhereDoesntHave('locations');
         });
+    }
+
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return \App\Services\ProfilePhotoService::url($this->photo_path);
     }
 
     public function setPhoneAttribute($value): void

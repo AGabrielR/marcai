@@ -519,6 +519,7 @@ class AppointmentService
                 'name' => $appointment->professional->name,
                 'role' => $appointment->professional->role,
                 'color' => $appointment->professional->color,
+                'photo_url' => $appointment->professional->photo_url,
             ] : null,
         ];
     }

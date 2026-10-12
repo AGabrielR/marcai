@@ -73,6 +73,7 @@ class DashboardController extends Controller
                 'id' => $item->id,
                 'name' => $item->name,
                 'color' => $item->color,
+                'photo_url' => $item->photo_url,
             ])->values(),
             'selectedProfessional' => $professional?->id,
             'agenda' => $this->appointments->agendaForDate($tenant, $day->toDateString(), $location, $professional),

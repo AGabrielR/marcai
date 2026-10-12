@@ -79,6 +79,12 @@ class PurgeDeletedRecords extends Command
             if ($folders > 0) {
                 $this->line("  Pastas de anexos de comunicados apagados: {$folders}");
             }
+
+            $photos = app(\App\Services\ProfilePhotoService::class)->purgeOrphanFiles();
+
+            if ($photos > 0) {
+                $this->line("  Fotos de perfil sem dono: {$photos}");
+            }
         }
 
         $this->newLine();
