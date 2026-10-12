@@ -65,6 +65,7 @@ function avatarColor(member) {
                     <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
                         <p class="font-semibold text-zinc-800 break-words min-w-0">{{ member.name }}</p>
                         <StatusBadge :label="member.active ? 'Ativo' : 'Desativado'" :color="member.active ? 'green' : 'zinc'" />
+                        <StatusBadge v-if="member.active && member.paused" :label="member.paused" color="amber" data-access-paused />
                     </div>
                     <p v-if="member.email" class="text-xs text-zinc-500 break-all mt-0.5">{{ member.email }}</p>
                     <p v-if="member.phone" class="text-xs text-zinc-500">{{ member.phone }}</p>

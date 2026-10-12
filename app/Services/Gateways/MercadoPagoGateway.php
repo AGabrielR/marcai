@@ -9,6 +9,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 class MercadoPagoGateway implements PixGateway
@@ -21,17 +22,39 @@ class MercadoPagoGateway implements PixGateway
 
     public function account(array $credentials): string
     {
-        $response = $this->send(fn () => $this->client($credentials)->get('/users/me'));
+        $token = (string) ($credentials['access_token'] ?? '');
 
-        if ($response->status() === 401 || $response->status() === 403) {
-            throw new PaymentGatewayException('O Mercado Pago não aceitou esse Access Token. Confira se copiou o de produção, inteiro.');
+        if (str_starts_with($token, 'TEST-')) {
+            throw new PaymentGatewayException('Esse é o Access Token de teste. Use o de produção, que começa com APP_USR-.');
         }
 
-        $this->guard($response);
+        $response = $this->send(fn () => $this->client($credentials)->get('/users/me'));
 
-        $data = $response->json();
+        if ($response->successful()) {
+            $data = $response->json();
 
-        return trim((string) ($data['nickname'] ?? $data['email'] ?? $data['id'] ?? 'Conta Mercado Pago'));
+            return trim((string) ($data['nickname'] ?? $data['email'] ?? $data['id'] ?? 'Conta Mercado Pago'));
+        }
+
+        $check = $this->send(fn () => $this->client($credentials)->get('/v1/payment_methods'));
+
+        Log::warning('Mercado Pago recusou a conferência da conta.', [
+            'users_me' => $response->status(),
+            'payment_methods' => $check->status(),
+            'reason' => Str::limit((string) ($response->json('message') ?? $response->json('error') ?? ''), 120),
+        ]);
+
+        if ($check->successful()) {
+            return 'Conta Mercado Pago';
+        }
+
+        if (in_array($check->status(), [401, 403], true)) {
+            throw new PaymentGatewayException('O Mercado Pago não aceitou esse Access Token. Use o Access Token de produção da aplicação (começa com APP_USR-), não a Public Key, e copie inteiro.');
+        }
+
+        $this->guard($check);
+
+        return 'Conta Mercado Pago';
     }
 
     public function create(array $credentials, array $charge): array

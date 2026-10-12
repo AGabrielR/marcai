@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { router, useForm } from '@inertiajs/vue3'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
@@ -30,6 +30,17 @@ const modes = [
 ]
 
 const requiring = computed(() => Number(rulesForm.mode) === 3)
+const copied = ref(false)
+
+async function copyUrl() {
+    try {
+        await navigator.clipboard.writeText(props.settings.notification_url)
+        copied.value = true
+        setTimeout(() => { copied.value = false }, 2500)
+    } catch {
+        copied.value = false
+    }
+}
 
 function connect() {
     connectForm.post('/painel/configuracoes/pagamento-online/conta', {
@@ -90,16 +101,29 @@ function saveRules() {
                         <InputError :message="connectForm.errors.access_token" />
                     </div>
 
-                    <div>
-                        <InputLabel value="Assinatura secreta das notificações (opcional)" />
-                        <PasswordInput v-model="connectForm.webhook_secret" autocomplete="off" placeholder="Só se você configurou as notificações na aplicação" />
-                        <p class="text-xs text-zinc-500 mt-1.5">
-                            Opcional, deixa a confirmação mais rápida. Na aplicação do Mercado Pago, em Webhooks → Configurar notificações (modo produção), use o endereço
-                            <span class="font-mono break-all">{{ settings.notification_url }}</span>, marque o evento <b>Order (Mercado Pago)</b> e cole aqui a assinatura secreta.
-                            Sem isso o Marcaí confere os Pix sozinho, em poucos segundos com a tela do cliente aberta e a cada minuto no resto do tempo.
-                        </p>
-                        <InputError :message="connectForm.errors.webhook_secret" />
-                    </div>
+                    <details class="rounded-2xl surface-quiet px-4 py-3" data-webhook-help>
+                        <summary class="text-sm font-semibold text-zinc-700 cursor-pointer">Aviso automático do Mercado Pago (opcional)</summary>
+                        <div class="mt-3 space-y-3 text-xs text-zinc-500">
+                            <p>Não é obrigatório. Sem ele o Marcaí confere os Pix sozinho: em poucos segundos com a tela do cliente aberta, e a cada minuto no resto do tempo. Com ele, a confirmação chega na hora.</p>
+                            <ol class="space-y-1 list-decimal pl-4">
+                                <li>Na sua aplicação do Mercado Pago, abra <b>Webhooks → Configurar notificações</b>, na aba de produção.</li>
+                                <li>No campo de endereço (URL), cole o endereço abaixo. Ele <b>não abre no navegador</b>: quem usa é o Mercado Pago.</li>
+                                <li>Marque o evento <b>Order (Mercado Pago)</b> e salve.</li>
+                                <li>Copie a <b>assinatura secreta</b> que o Mercado Pago mostra e cole no campo abaixo.</li>
+                            </ol>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="font-mono text-zinc-700 break-all min-w-0">{{ settings.notification_url }}</span>
+                                <button type="button" @click="copyUrl" class="px-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 shrink-0">
+                                    {{ copied ? 'Copiado' : 'Copiar endereço' }}
+                                </button>
+                            </div>
+                            <div>
+                                <InputLabel value="Assinatura secreta" />
+                                <PasswordInput v-model="connectForm.webhook_secret" autocomplete="off" placeholder="Cole aqui, se configurou o aviso" />
+                                <InputError :message="connectForm.errors.webhook_secret" />
+                            </div>
+                        </div>
+                    </details>
 
                     <button type="submit" :disabled="connectForm.processing" class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full disabled:opacity-60">
                         {{ connectForm.processing ? 'Conferindo...' : 'Conectar conta' }}
@@ -127,6 +151,7 @@ function saveRules() {
                         </span>
                     </label>
                 </div>
+                <p v-if="!settings.connected" class="text-xs text-amber-600">Conecte a conta do {{ settings.gateway }} acima para poder escolher Oferecer ou Exigir.</p>
                 <InputError :message="rulesForm.errors.mode" />
 
                 <template v-if="requiring">

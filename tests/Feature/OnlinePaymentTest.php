@@ -46,6 +46,12 @@ class OnlinePaymentTest extends TenantTestCase
         Http::fake(function (ClientRequest $request) {
             $url = $request->url();
 
+            if (str_contains($url, '/v1/payment_methods')) {
+                return in_array($request->header('Authorization')[0], ['Bearer APP_USR-valido-1234567890', 'Bearer APP_USR-semperfil-1234567890'], true)
+                    ? Http::response([['id' => 'pix']])
+                    : Http::response(['message' => 'invalid'], 401);
+            }
+
             if (str_contains($url, '/users/me')) {
                 return $request->header('Authorization')[0] === 'Bearer APP_USR-valido-1234567890'
                     ? Http::response(['id' => 99, 'nickname' => 'BARBEARIA NAVALHA'])
@@ -479,5 +485,21 @@ class OnlinePaymentTest extends TenantTestCase
         $this->assertSame(AppointmentStatus::Cancelado, $appointment->refresh()->status);
         $this->assertSame(1, $this->cancelled);
         $this->assertSame(OnlinePaymentStatus::Cancelado, OnlinePayment::withoutGlobalScope('tenant')->first()->status);
+    }
+
+    public function test_a_valid_token_that_cannot_read_the_profile_still_connects(): void
+    {
+        $tenant = $this->makeTenant(['slug' => 'navalha']);
+        $owner = $this->makeOwner($tenant);
+
+        $this->actingAs($owner)
+            ->post($this->tenantUrl($tenant, '/painel/configuracoes/pagamento-online/conta'), ['access_token' => 'APP_USR-semperfil-1234567890'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Conta Mercado Pago', $tenant->refresh()->payment_account_label);
+
+        $this->actingAs($owner)
+            ->post($this->tenantUrl($tenant, '/painel/configuracoes/pagamento-online/conta'), ['access_token' => 'TEST-1234567890-abcdef'])
+            ->assertSessionHasErrors(['access_token' => 'Esse é o Access Token de teste. Use o de produção, que começa com APP_USR-.']);
     }
 }

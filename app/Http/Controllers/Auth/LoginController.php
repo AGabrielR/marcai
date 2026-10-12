@@ -91,6 +91,15 @@ class LoginController extends Controller
             ]);
         }
 
+        if ($tenant && ($pause = app(\App\Services\ScheduleBlockService::class)->accessPause($user))) {
+            Auth::logout();
+            $this->access->record(AccessEvent::Recusado, $request, user: $user, tenant: $tenant);
+
+            throw ValidationException::withMessages([
+                'login' => \App\Services\ScheduleBlockService::pauseMessage($pause),
+            ]);
+        }
+
         if (! $tenant && ! $user->isAdmin() && ! $user->sellsForPartner()) {
             Auth::logout();
             $this->access->record(AccessEvent::Recusado, $request, user: $user, tenant: $tenant);

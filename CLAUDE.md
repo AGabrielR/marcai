@@ -943,6 +943,10 @@ Pix uma última vez e cancela, liberando o horário.
   (evento *Order*) na aplicação dele, e sem isso a confirmação consulta a cada 5 s e o comando a cada minuto; **a order não traz a
   taxa**: ela vem, quando dá, de `GET /v1/payments/{reference_id}` (`fee()`), e sem ela a tela mostra só o valor. O líquido é sempre
   o valor **do Pix** menos a taxa.
+- **Conferir a conta tolera token sem permissão de perfil**: se `/users/me` recusar, `account()` tenta `/v1/payment_methods`; só
+  recusa o token quando os dois recusam, e o log guarda os dois status (nunca o token). Token `TEST-` é recusado com a frase certa.
+- `GET /pagamentos/notificacao` responde um texto explicando que o endereço é do Mercado Pago: o dono abre o link para conferir e,
+  sem isso, via um erro 405.
 - **O dono é avisado de cada Pix** (`PixReceived`, `.pix.received` no canal do tenant, só para quem não é funcionário, e push
   `sendToOwners` pelo `SendPixReceivedPush`), com quem pagou, o valor e o líquido. Sai **depois** da transação do `markPaid()` e só
   na primeira vez que o pagamento vira Pago, então consultas repetidas não repetem o aviso; falhar aqui nunca desfaz o pagamento.
@@ -990,6 +994,16 @@ Marcos não encosta na do Rodrigo.
 
 Guardar a lista em vez do mapa é de propósito: são poucos bloqueios por dia, e assim um bloqueio
 novo não precisa saber quais profissionais existem para montar as chaves.
+
+### Férias de um profissional tirando o acesso ao painel
+
+Bloqueio de **dia inteiro** com profissional pode marcar `schedule_blocks.pauses_access` ("Tirar o acesso de … ao painel nesse
+período"; o Form Request recusa sem profissional ou com faixa de horário). Não há job nem estado guardado no login: a pausa é
+calculada na hora por `ScheduleBlockService::accessPause($user)` (funcionário ligado ao profissional, hoje no fuso do negócio entre
+`starts_on` e `ends_on`), então volta sozinha no dia seguinte ao último e some se o bloqueio for apagado. Quem decide é o
+`EnsureTenantUser` (desloga e manda para o login com "pausado durante as férias, até dd/mm"; o suporte dentro do painel não é
+afetado) e o `LoginController`, que recusa a entrada com a mesma frase. A Equipe mostra "Acesso pausado até dd/mm", e a lista de
+bloqueios, "(sem acesso ao painel)". O dono e a recepção nunca são pausados por aqui; para eles continua o desativar da Equipe.
 
 > **Criar, editar ou remover bloqueio chama `bumpVersion()`**, não `forgetDate()` — o período cobre
 > vários dias e derrubar um a um deixaria buraco no cache.

@@ -136,6 +136,12 @@ class ScheduleBlockController extends Controller
     protected function formOptions(): array
     {
         $tenant = $this->context->currentOrFail();
+        $logins = \App\Models\User::query()
+            ->where('tenant_id', $tenant->id)
+            ->where('active', true)
+            ->whereNotNull('professional_id')
+            ->pluck('professional_id')
+            ->all();
 
         return [
             'locations' => $tenant->usesLocations()
@@ -148,6 +154,7 @@ class ScheduleBlockController extends Controller
                 ? $this->professionals->getActive()->map(fn (Professional $item) => [
                     'id' => $item->id,
                     'name' => $item->name,
+                    'has_login' => in_array($item->id, $logins, true),
                 ])->values()
                 : [],
         ];
@@ -167,6 +174,7 @@ class ScheduleBlockController extends Controller
             'location' => $block->location?->name,
             'professional_id' => $block->professional_id,
             'professional' => $block->professional?->name,
+            'pauses_access' => (bool) $block->pauses_access,
             'days' => $block->starts_on->diffInDays($block->ends_on) + 1,
             'conflicts_count' => $this->blocks->conflictsFor($block)->count(),
         ];

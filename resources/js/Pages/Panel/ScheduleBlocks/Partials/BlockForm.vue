@@ -1,5 +1,5 @@
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import InputLabel from '@/Components/InputLabel.vue'
 import InputError from '@/Components/InputError.vue'
 import TextInput from '@/Components/TextInput.vue'
@@ -8,6 +8,15 @@ const props = defineProps({
     form: { type: Object, required: true },
     locations: { type: Array, default: () => [] },
     professionals: { type: Array, default: () => [] },
+})
+
+const chosenProfessional = computed(() => props.professionals.find((item) => item.id === props.form.professional_id) || null)
+const canPauseAccess = computed(() => Boolean(chosenProfessional.value?.has_login) && props.form.all_day)
+
+watch(canPauseAccess, (allowed) => {
+    if (!allowed) {
+        props.form.pauses_access = false
+    }
 })
 
 const preview = ref({ total: 0, appointments: [] })
@@ -208,6 +217,21 @@ watch(
                         </select>
                         <InputError :message="form.errors.professional_id" />
                     </div>
+                </div>
+
+                <div v-if="chosenProfessional" class="mt-5" data-pause-access>
+                    <label class="flex items-start gap-3 cursor-pointer" :class="canPauseAccess ? '' : 'opacity-60 cursor-not-allowed'">
+                        <input v-model="form.pauses_access" type="checkbox" :disabled="!canPauseAccess" class="mt-0.5 w-4 h-4 accent-[var(--brand)]" />
+                        <span>
+                            <span class="block text-sm font-semibold text-zinc-800">Tirar o acesso de {{ chosenProfessional.name }} ao painel nesse período</span>
+                            <span class="block text-xs text-zinc-500">
+                                <template v-if="!chosenProfessional.has_login">{{ chosenProfessional.name }} não tem login no painel. Crie em Equipe, se quiser usar isso.</template>
+                                <template v-else-if="!form.all_day">Só vale para o dia inteiro: marque "Dia inteiro" acima.</template>
+                                <template v-else>O login fica pausado do primeiro ao último dia e volta sozinho no dia seguinte. Se tentar entrar, aparece até quando.</template>
+                            </span>
+                        </span>
+                    </label>
+                    <InputError :message="form.errors.pauses_access" />
                 </div>
             </section>
         </div>

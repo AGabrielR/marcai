@@ -17,6 +17,7 @@ class ScheduleBlock extends Model
         'tenant_id',
         'location_id',
         'professional_id',
+        'pauses_access',
         'reason',
         'starts_on',
         'ends_on',
@@ -27,6 +28,7 @@ class ScheduleBlock extends Model
     protected $casts = [
         'starts_on' => 'date',
         'ends_on' => 'date',
+        'pauses_access' => 'boolean',
     ];
 
     public function location(): BelongsTo

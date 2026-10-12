@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\ScheduleBlockService;
 use App\Support\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
@@ -19,6 +20,16 @@ class EnsureTenantUser
         $tenant = $this->context->currentOrFail();
 
         if ($user && $user->active && $user->tenant_id === $tenant->id) {
+            $pause = app(ScheduleBlockService::class)->accessPause($user);
+
+            if ($pause && ! $request->session()->has('impersonator')) {
+                Auth::guard('web')->logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+
+                return redirect()->route('login')->withErrors(['login' => ScheduleBlockService::pauseMessage($pause)]);
+            }
+
             return $next($request);
         }
 

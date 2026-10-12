@@ -220,6 +220,7 @@ Route::middleware('tenant')->group(function () {
     Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:public-device')->name('shortcut.claim');
     Route::post('/agendamento/{code}/pagamento', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'start'])->middleware('throttle:payment-start')->name('payment.start');
     Route::get('/agendamento/{code}/pagamento', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'status'])->middleware('throttle:public-lookup')->name('payment.status');
+    Route::get('/pagamentos/notificacao', fn () => response('Endereço de avisos de pagamento do Marcaí. Ele não abre no navegador: é usado pelo Mercado Pago. Se você chegou aqui para configurar, cole este endereço no campo de URL dos Webhooks da sua aplicação.', 200, ['Content-Type' => 'text/plain; charset=UTF-8']))->middleware('throttle:public-page')->name('payment.notify.info');
     Route::post('/pagamentos/notificacao', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'notify'])->middleware('throttle:payment-webhook')->name('payment.notify');
     Route::get('/clube/mensalidade/{token}', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'clubCharge'])->middleware('throttle:public-page')->name('club.charge.pay');
     Route::post('/clube/mensalidade/{token}/pix', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'clubStart'])->middleware('throttle:payment-start')->name('club.charge.start');

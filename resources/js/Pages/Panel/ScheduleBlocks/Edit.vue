@@ -18,6 +18,7 @@ const form = useForm({
     ends_at: props.block.ends_at || '',
     location_id: props.block.location_id,
     professional_id: props.block.professional_id,
+    pauses_access: props.block.pauses_access,
 })
 
 function submit() {

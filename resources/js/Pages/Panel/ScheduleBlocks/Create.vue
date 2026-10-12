@@ -19,6 +19,7 @@ const form = useForm({
     ends_at: '',
     location_id: null,
     professional_id: null,
+    pauses_access: false,
 })
 
 function submit() {

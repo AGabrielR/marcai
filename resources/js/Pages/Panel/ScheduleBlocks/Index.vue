@@ -30,7 +30,7 @@ function scope(block) {
     }
 
     if (block.professional) {
-        parts.push(block.professional)
+        parts.push(block.pauses_access ? `${block.professional} (sem acesso ao painel)` : block.professional)
     }
 
     return parts.length ? parts.join(' · ') : 'Todo o negócio'

@@ -26,6 +26,7 @@ class StoreScheduleBlockRequest extends FormRequest
             'ends_at' => ['nullable', 'date_format:H:i'],
             'location_id' => ['nullable', 'integer', $this->scopedRule('locations')],
             'professional_id' => ['nullable', 'integer', $this->scopedRule('professionals')],
+            'pauses_access' => ['boolean'],
         ];
     }
 
@@ -45,6 +46,10 @@ class StoreScheduleBlockRequest extends FormRequest
     public function withValidator(Validator $validator): void
     {
         $validator->after(function (Validator $validator) {
+            if ($this->boolean('pauses_access') && (! $this->integer('professional_id') || ! $this->boolean('all_day'))) {
+                $validator->errors()->add('pauses_access', 'Para tirar o acesso, escolha o profissional e marque o dia inteiro.');
+            }
+
             if ($this->boolean('all_day')) {
                 return;
             }

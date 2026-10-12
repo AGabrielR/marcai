@@ -115,6 +115,36 @@ class ScheduleBlockService
         ];
     }
 
+    public function accessPause(\App\Models\User $user): ?ScheduleBlock
+    {
+        if (! $user->isStaff() || ! $user->professional_id || ! $user->tenant_id) {
+            return null;
+        }
+
+        $tenant = Tenant::query()->find($user->tenant_id);
+
+        if (! $tenant) {
+            return null;
+        }
+
+        $today = \Carbon\CarbonImmutable::now($tenant->timezone)->toDateString();
+
+        return ScheduleBlock::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->where('professional_id', $user->professional_id)
+            ->where('pauses_access', true)
+            ->whereDate('starts_on', '<=', $today)
+            ->whereDate('ends_on', '>=', $today)
+            ->orderByDesc('ends_on')
+            ->first();
+    }
+
+    public static function pauseMessage(ScheduleBlock $block): string
+    {
+        return 'Seu acesso ao painel está pausado durante as férias, até '.$block->ends_on->format('d/m').'. Ele volta sozinho no dia '.$block->ends_on->addDay()->format('d/m').'.';
+    }
+
     protected function normalize(array $data): array
     {
         $allDay = (bool) ($data['all_day'] ?? true);
@@ -129,6 +159,7 @@ class ScheduleBlockService
         return [
             'location_id' => ($data['location_id'] ?? null) ?: null,
             'professional_id' => ($data['professional_id'] ?? null) ?: null,
+            'pauses_access' => $allDay && ! empty($data['professional_id']) && filter_var($data['pauses_access'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'reason' => ($data['reason'] ?? null) ?: null,
             'starts_on' => $startsOn,
             'ends_on' => $endsOn,
