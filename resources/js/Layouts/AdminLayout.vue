@@ -6,6 +6,7 @@ import OnlineIndicator from '@/Components/OnlineIndicator.vue'
 import SellerInbox from '@/Components/SellerInbox.vue'
 import AnnouncementModal from '@/Components/AnnouncementModal.vue'
 import { computed, ref, watch } from 'vue'
+import { useSidebarScroll } from '@/sidebarScroll'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import FlashMessage from '@/Components/FlashMessage.vue'
 
@@ -18,6 +19,8 @@ const page = usePage()
 const sidebarOpen = ref(false)
 
 const user = computed(() => page.props.auth?.user)
+const menu = ref(null)
+const { remember: rememberMenu } = useSidebarScroll('admin', menu)
 const currentPath = computed(() => page.props.currentPath || '')
 
 const isSeller = computed(() => page.props.auth?.user?.is_seller === true)
@@ -135,7 +138,7 @@ watch(currentPath, () => {
                 </div>
             </div>
 
-            <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5">
+            <nav ref="menu" class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5" @scroll.passive="rememberMenu">
                 <p class="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">Gestão</p>
                 <Link
                     v-for="item in navigation"
@@ -143,6 +146,7 @@ watch(currentPath, () => {
                     :href="item.href"
                     class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
                     :class="isActive(item.href) ? 'bg-white/10 text-white shadow-inner' : 'hover:bg-white/5 hover:text-white'"
+                    :data-active="isActive(item.href)"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />

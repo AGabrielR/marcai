@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
+import { useSidebarScroll } from '@/sidebarScroll'
 import { Link, router, usePage } from '@inertiajs/vue3'
 import axios from 'axios'
 import FlashMessage from '@/Components/FlashMessage.vue'
@@ -20,6 +21,8 @@ const page = usePage()
 const sidebarOpen = ref(false)
 
 const user = computed(() => page.props.auth?.user)
+const menu = ref(null)
+const { remember: rememberMenu } = useSidebarScroll('panel', menu)
 const accountUrl = computed(() => (user.value?.is_staff ? '/painel/minha-conta' : '/painel/configuracoes?aba=password'))
 const tenant = computed(() => page.props.tenant)
 const currentPath = computed(() => page.props.currentPath || '')
@@ -207,13 +210,14 @@ watch(currentPath, () => {
                 </div>
             </div>
 
-            <nav class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5">
+            <nav ref="menu" class="flex-1 overflow-y-auto px-3 pb-3 space-y-0.5" @scroll.passive="rememberMenu">
                 <Link
                     v-for="item in navigation"
                     :key="item.href"
                     :href="item.href"
                     class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
                     :class="isActive(item.href) ? '' : 'dock-item'"
+                    :data-active="isActive(item.href)"
                     :style="isActive(item.href)
                         ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }
                         : {}"

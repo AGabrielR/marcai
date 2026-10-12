@@ -2419,6 +2419,9 @@ O painel é usado no celular, no balcão. Regras:
 
 - O layout tem sidebar fixa em `lg:` e gaveta com backdrop abaixo disso. A gaveta fecha sozinha ao
   navegar (`watch(currentPath)`).
+- **O menu lateral guarda a rolagem entre telas** (`resources/js/sidebarScroll.js`, `useSidebarScroll`): cada tela monta o layout
+  de novo, então sem isso o menu voltava para o topo a cada clique. A posição é gravada ao sair da tela e na rolagem, e o item
+  ativo (`data-active`) é trazido para a vista só se tiver ficado escondido.
 - A gaveta fechada sai com `-translate-x-[calc(100%+1rem)]`, não `-translate-x-full`: ela fica em
   `left-3`, e recuar só a própria largura deixava 12px escuros na borda esquerda de toda tela.
   `expectDrawerHidden()` no teste de fumaça trava isso.
