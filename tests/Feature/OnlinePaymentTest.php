@@ -394,4 +394,49 @@ class OnlinePaymentTest extends TenantTestCase
 
         $this->get($this->tenantUrl($tenant, '/clube/mensalidade/'.str_repeat('a', 32)))->assertNotFound();
     }
+
+    public function test_the_owner_is_told_when_a_pix_arrives(): void
+    {
+        \Illuminate\Support\Facades\Event::fake([\App\Events\PixReceived::class]);
+        [$tenant, $service] = $this->shop();
+        $appointment = $this->book($tenant, $service);
+        $this->postJson($this->tenantUrl($tenant, "/agendamento/{$appointment->code}/pagamento"))->assertOk();
+
+        $this->mpStatus = 'approved';
+        $this->travel(20)->seconds();
+        $this->getJson($this->tenantUrl($tenant, "/agendamento/{$appointment->code}/pagamento"))->assertJsonPath('payment.state', 'paid');
+        $this->travel(20)->seconds();
+        $this->getJson($this->tenantUrl($tenant, "/agendamento/{$appointment->code}/pagamento"))->assertJsonPath('payment.state', 'paid');
+
+        \Illuminate\Support\Facades\Event::assertDispatchedTimes(\App\Events\PixReceived::class, 1);
+        \Illuminate\Support\Facades\Event::assertDispatched(\App\Events\PixReceived::class, fn ($event) => $event->tenant->is($tenant)
+            && $event->title === 'Pix recebido'
+            && str_contains($event->body, 'Juliana Alves pagou R$ 100,00 (você recebe R$ 99,01)')
+            && $event->broadcastAs() === 'pix.received');
+    }
+
+    public function test_only_the_listed_businesses_see_online_payment(): void
+    {
+        config(['payments.tenants' => ['navalha']]);
+        [$tenant, $service] = $this->shop();
+        [$other, $otherService] = $this->shop(OnlinePaymentMode::Oferecer, ['slug' => 'outra']);
+        $owner = $this->makeOwner($other);
+
+        $this->assertTrue(app(OnlinePaymentService::class)->availableFor($tenant));
+        $this->assertFalse(app(OnlinePaymentService::class)->availableFor($other));
+
+        $this->actingAs($owner)
+            ->get($this->tenantUrl($other, '/painel/configuracoes'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('onlinePayment', null));
+
+        $this->actingAs($owner)
+            ->put($this->tenantUrl($other, '/painel/configuracoes/pagamento-online'), ['mode' => 1, 'hold_minutes' => 15])
+            ->assertNotFound();
+
+        auth()->logout();
+        $appointment = $this->book($other, $otherService);
+
+        $this->get($this->tenantUrl($other, "/agendamento/{$appointment->code}"))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('payment', null));
+    }
 }

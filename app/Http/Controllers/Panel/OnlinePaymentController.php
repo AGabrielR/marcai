@@ -29,7 +29,7 @@ class OnlinePaymentController extends Controller
 
     public function disconnect(): RedirectResponse
     {
-        abort_unless($this->payments->enabled(), 404);
+        abort_unless($this->payments->availableFor($this->context->current()), 404);
 
         $this->payments->disconnect($this->context->currentOrFail());
 

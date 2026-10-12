@@ -55,6 +55,7 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(AppointmentReminder::class, SendAppointmentPush::class);
         Event::listen(PaymentPending::class, SendPaymentAlertPush::class);
         Event::listen(ClubAlert::class, SendClubAlertPush::class);
+        Event::listen(\App\Events\PixReceived::class, \App\Listeners\SendPixReceivedPush::class);
         Event::listen(QuoteAlert::class, SendQuoteAlertPush::class);
 
         Event::listen(['eloquent.created: *', 'eloquent.updated: *', 'eloquent.deleted: *', 'eloquent.restored: *'], function (string $name, array $payload) {

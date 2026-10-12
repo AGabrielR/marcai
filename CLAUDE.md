@@ -904,8 +904,9 @@ Três detalhes:
 
 ## Pix pelo site (pagamento online)
 
-**Pronto, mas desligado**: `ONLINE_PAYMENTS=false` (`config('payments.online')`) esconde a aba, as rotas do painel dão 404 e o site
-não muda nada. Liga depois de um teste com uma conta de verdade do Mercado Pago.
+**Ligado por negócio**: `ONLINE_PAYMENTS=false` (`config('payments.online')`) esconde a aba, as rotas do painel dão 404 e o site
+não muda nada. Com ele ligado, `ONLINE_PAYMENTS_TENANTS` diz **quais negócios** veem (slugs separados por vírgula; `*` = todos,
+o padrão). Quem decide é `OnlinePaymentService::availableFor($tenant)`, usado em tudo que antes olhava só a chave global.
 
 O dinheiro **nunca passa pelo Marcaí**: o negócio conecta a conta dele (Configurações → Pagamento online, `Panel\OnlinePaymentController`)
 colando o Access Token de produção, que fica em `tenants.payment_credentials` com cast `encrypted:array`, fora do `$fillable`, no
@@ -936,6 +937,9 @@ Pix uma última vez e cancela, liberando o horário.
 - **Mensalidade do clube**: `club_charges.pay_token` (32 caracteres, criado quando o link é montado) abre `/clube/mensalidade/{token}`,
   e a mensagem de cobrança do WhatsApp leva o link quando o negócio está conectado.
 - Sem HTTPS (local) não vai `notification_url`; a confirmação e o comando consultam sozinhos.
+- **O dono é avisado de cada Pix** (`PixReceived`, `.pix.received` no canal do tenant, só para quem não é funcionário, e push
+  `sendToOwners` pelo `SendPixReceivedPush`), com quem pagou, o valor e o líquido. Sai **depois** da transação do `markPaid()` e só
+  na primeira vez que o pagamento vira Pago, então consultas repetidas não repetem o aviso; falhar aqui nunca desfaz o pagamento.
 
 ## Foto de produto
 

@@ -9,7 +9,7 @@ class ConnectGatewayRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        abort_unless(app(OnlinePaymentService::class)->enabled(), 404);
+        abort_unless(app(OnlinePaymentService::class)->availableFor(app(\App\Support\TenantContext::class)->current()), 404);
 
         return true;
     }

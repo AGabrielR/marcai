@@ -155,6 +155,24 @@ function onClubAlert(payload) {
     showNotification(payload.title, payload.body, 'club-alert', () => router.get(payload.url || '/painel/clube?aba=mensalidades'))
 }
 
+function onPixReceived(payload) {
+    push({
+        key: `pix-${payload.id}`,
+        kind: 'club',
+        title: 'Pix',
+        name: payload.title,
+        detail: payload.body,
+        extra: null,
+        phone: null,
+        whatsapp: null,
+        url: payload.url || '/painel/agendamentos',
+    })
+
+    refreshCurrentPage()
+
+    showNotification(payload.title, payload.body, `pix-${payload.id}`, () => router.get(payload.url || '/painel/agendamentos'))
+}
+
 function onQuoteAlert(payload) {
     push({
         key: `quote-${payload.url}-${payload.title}`,
@@ -224,6 +242,7 @@ onMounted(() => {
         channel.listen('.payment.pending', onPaymentPending)
         channel.listen('.club.alert', onClubAlert)
         channel.listen('.quote.alert', onQuoteAlert)
+        channel.listen('.pix.received', onPixReceived)
     }
 
     echo.private(announcementChannel.value).listen('.announcement.published', onAnnouncement)

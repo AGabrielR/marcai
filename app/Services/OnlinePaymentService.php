@@ -9,6 +9,7 @@ use App\Enums\OnlinePaymentMode;
 use App\Enums\OnlinePaymentStatus;
 use App\Enums\PaymentGateway;
 use App\Enums\PaymentMethod;
+use App\Events\PixReceived;
 use App\Exceptions\PaymentGatewayException;
 use App\Models\Appointment;
 use App\Models\ClubCharge;
@@ -48,9 +49,20 @@ class OnlinePaymentService
         return (bool) config('payments.online');
     }
 
+    public function availableFor(?Tenant $tenant): bool
+    {
+        if (! $tenant || ! $this->enabled()) {
+            return false;
+        }
+
+        $allowed = (array) config('payments.tenants', ['*']);
+
+        return in_array('*', $allowed, true) || in_array($tenant->slug, $allowed, true);
+    }
+
     public function connected(Tenant $tenant): bool
     {
-        return $this->enabled()
+        return $this->availableFor($tenant)
             && $tenant->payment_gateway !== null
             && ! empty(($tenant->payment_credentials ?? [])['access_token']);
     }
@@ -331,7 +343,9 @@ class OnlinePaymentService
 
     public function markPaid(OnlinePayment $payment, array $result): OnlinePayment
     {
-        return DB::transaction(function () use ($payment, $result) {
+        $announce = false;
+
+        $paid = DB::transaction(function () use ($payment, $result, &$announce) {
             $payment = OnlinePayment::query()->withoutGlobalScope('tenant')->lockForUpdate()->findOrFail($payment->id);
 
             if ($payment->status === OnlinePaymentStatus::Pago) {
@@ -360,8 +374,61 @@ class OnlinePaymentService
                 }
             }
 
+            $announce = true;
+
             return $payment->refresh();
         });
+
+        if ($announce) {
+            $this->announce($paid);
+        }
+
+        return $paid;
+    }
+
+    public function announce(OnlinePayment $payment): void
+    {
+        try {
+            $tenant = Tenant::query()->find($payment->tenant_id);
+
+            if (! $tenant) {
+                return;
+            }
+
+            $value = 'R$ '.number_format((float) $payment->amount, 2, ',', '.');
+            $net = $payment->net_amount !== null ? ' (você recebe R$ '.number_format((float) $payment->net_amount, 2, ',', '.').')' : '';
+
+            if ($payment->club_charge_id) {
+                $charge = ClubCharge::query()->withoutGlobalScope('tenant')->with('membership.customer', 'membership.plan')->find($payment->club_charge_id);
+                $who = $charge?->membership?->customer?->name ?? 'Cliente';
+                $plan = $charge?->membership?->plan?->name ?? 'clube';
+
+                PixReceived::dispatch($tenant, $payment->id, 'Pix recebido: mensalidade', "{$who} pagou a mensalidade do {$plan}: {$value}{$net}.", '/painel/clube?aba=mensalidades');
+
+                return;
+            }
+
+            $appointment = Appointment::query()->withoutGlobalScope('tenant')->with('service')->find($payment->appointment_id);
+
+            if (! $appointment) {
+                return;
+            }
+
+            $what = $tenant->sellsProducts() ? 'pedido' : ($appointment->service?->name ?? 'agendamento');
+            $when = $appointment->scheduled_date->format('d/m').' às '.substr((string) $appointment->start_time, 0, 5);
+
+            if ($appointment->status === AppointmentStatus::Cancelado) {
+                PixReceived::dispatch($tenant, $payment->id, 'Pix recebido de um agendamento cancelado', "{$appointment->customer_name} pagou {$value} depois do cancelamento ({$when}). Devolva pelo app do {$payment->gateway->label()}.", '/painel/agendamentos');
+
+                return;
+            }
+
+            $kind = $appointment->paid_at ? '' : ' de sinal';
+
+            PixReceived::dispatch($tenant, $payment->id, 'Pix recebido', "{$appointment->customer_name} pagou {$value}{$kind}{$net} · {$what}, {$when}.", '/painel/agendamentos');
+        } catch (\Throwable $exception) {
+            Log::warning('Não foi possível avisar o Pix recebido.', ['payment' => $payment->id, 'reason' => $exception->getMessage()]);
+        }
     }
 
     public function expireHolds(): int
@@ -442,7 +509,7 @@ class OnlinePaymentService
         $appointment->loadMissing('tenant');
         $tenant = $appointment->tenant;
 
-        if (! $this->enabled() || $appointment->channel !== BookingChannel::Site || $appointment->quote_request_id !== null) {
+        if (! $this->availableFor($tenant) || $appointment->channel !== BookingChannel::Site || $appointment->quote_request_id !== null) {
             return null;
         }
 
@@ -524,7 +591,7 @@ class OnlinePaymentService
 
     public function settings(Tenant $tenant): ?array
     {
-        if (! $this->enabled()) {
+        if (! $this->availableFor($tenant)) {
             return null;
         }
 
