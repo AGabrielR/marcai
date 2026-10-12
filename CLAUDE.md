@@ -902,6 +902,41 @@ Três detalhes:
 
 ---
 
+## Pix pelo site (pagamento online)
+
+**Pronto, mas desligado**: `ONLINE_PAYMENTS=false` (`config('payments.online')`) esconde a aba, as rotas do painel dão 404 e o site
+não muda nada. Liga depois de um teste com uma conta de verdade do Mercado Pago.
+
+O dinheiro **nunca passa pelo Marcaí**: o negócio conecta a conta dele (Configurações → Pagamento online, `Panel\OnlinePaymentController`)
+colando o Access Token de produção, que fica em `tenants.payment_credentials` com cast `encrypted:array`, fora do `$fillable`, no
+`$hidden` e em `AuditRules::SECRET`. O gateway desconta a taxa dele na conta do negócio; o cliente final paga o preço normal, e o
+Marcaí não fica com nada. A tela mostra a taxa e o líquido de cada Pix (`fee_details` e `net_received_amount` do Mercado Pago).
+
+| Peça | Papel |
+|---|---|
+| `App\Contracts\PixGateway` + `Gateways\MercadoPagoGateway` | conferir a conta (`/users/me`), criar o Pix (`POST /v1/payments`, `X-Idempotency-Key`), consultar, validar a assinatura do aviso |
+| `online_payments` | um Pix gerado: agendamento **ou** mensalidade do clube, status (`OnlinePaymentStatus`), valor, taxa, líquido, copia e cola, validade |
+| `OnlinePaymentService` | regras, valor, segurar horário, gerar, conferir, aplicar o pagamento, liberar o que venceu |
+| `marcai:pagamentos-online` | a cada minuto: confere Pix em aberto (caso o aviso não chegue) e libera horário não pago |
+| `PixPayment.vue` | bloco do Pix na confirmação e na página da mensalidade: QR (SVG nosso, `App\Support\QrCode`), copia e cola, contagem, consulta a cada 5 s |
+
+Regras (`tenants.online_payment_mode`, `OnlinePaymentMode`): **Não pedir**, **Oferecer** ("Pagar agora no Pix" ou "Pagar no local")
+e **Exigir** (valor inteiro ou sinal em `online_payment_deposit_percent`). No Exigir, `BookingController` chama `holdIfRequired()`
+depois do `book()`/`place()`: o agendamento nasce Pendente como sempre, com `appointments.payment_due_at` = agora + prazo
+(`online_payment_hold_minutes`, ou o início, se vier antes). Passou o prazo + 2 min (`GRACE_MINUTES`) sem pagamento: confere o
+Pix uma última vez e cancela, liberando o horário.
+
+- **Só vale para o que veio do site** (`channel = Site`), nunca para sessão de orçamento (tem o sinal próprio) nem para o painel.
+- **O valor é `amountToCharge()`**: o que o clube cobre não entra. Coberto inteiro, não há Pix nem prazo.
+- **Nunca confie no aviso**: `POST /pagamentos/notificacao` (fora do CSRF) só serve de gatilho; o pagamento é consultado na API
+  com o token do negócio do host. Com `webhook_secret`, a assinatura `x-signature` é conferida antes.
+- Pagamento aplicado (`markPaid()`, com `lockForUpdate`): cobriu tudo → `paid_at` + Pix; menos → soma em `deposit_paid`; Pendente
+  vira Confirmado. Pix que chega de agendamento já cancelado fica registrado e o detalhe avisa o dono para devolver pelo app do
+  gateway: **o Marcaí nunca devolve dinheiro sozinho**.
+- **Mensalidade do clube**: `club_charges.pay_token` (32 caracteres, criado quando o link é montado) abre `/clube/mensalidade/{token}`,
+  e a mensagem de cobrança do WhatsApp leva o link quando o negócio está conectado.
+- Sem HTTPS (local) não vai `notification_url`; a confirmação e o comando consultam sozinhos.
+
 ## Foto de produto
 
 `services.image_path` guarda a foto, gravada em `storage/app/public/services/` pelo

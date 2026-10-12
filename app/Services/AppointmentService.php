@@ -553,6 +553,10 @@ class AppointmentService
             'can_use_club' => ! $membership && $appointment->customer_id !== null,
             'customer_id' => $appointment->customer_id,
             'customer_unsure' => (bool) $appointment->customer_unsure,
+            'online_payment' => config('payments.online') ? app(OnlinePaymentService::class)->forPanel($appointment) : null,
+            'payment_due' => $appointment->payment_due_at && ! $appointment->paid_at
+                ? $appointment->payment_due_at->setTimezone($appointment->tenant?->timezone ?? config('app.timezone'))->format('H:i')
+                : null,
         ];
     }
 

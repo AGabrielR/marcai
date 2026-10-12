@@ -28,6 +28,7 @@ class Appointment extends Model
         'club_membership_id',
         'club_amount',
         'deposit_paid',
+        'payment_due_at',
         'service_area_id',
         'travel_slots',
         'club_standing_order_id',
@@ -75,6 +76,7 @@ class Appointment extends Model
         'discount' => 'decimal:2',
         'club_amount' => 'decimal:2',
         'deposit_paid' => 'decimal:2',
+        'payment_due_at' => 'datetime',
         'travel_slots' => 'integer',
     ];
 
@@ -188,5 +190,10 @@ class Appointment extends Model
     public function setCustomerPhoneAttribute($value): void
     {
         $this->attributes['customer_phone'] = \App\Support\Phone::format($value);
+    }
+
+    public function payments(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OnlinePayment::class)->withoutGlobalScope('tenant');
     }
 }

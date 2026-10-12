@@ -4,12 +4,20 @@ import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import { clearContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney, formatPrice } from '@/format'
+import PixPayment from '@/Components/PixPayment.vue'
 
 const props = defineProps({
     appointment: { type: Object, required: true },
     canReview: { type: Boolean, default: false },
     remembered: { type: Boolean, default: false },
+    payment: { type: Object, default: null },
 })
+
+const awaitingPix = computed(() => props.payment?.state === 'open' && props.payment?.mode === 'required')
+
+function refreshPayment() {
+    router.reload({ only: ['appointment', 'payment'] })
+}
 
 const forgotten = ref(false)
 
@@ -59,8 +67,11 @@ const longDate = computed(() => {
                 </svg>
             </div>
 
-            <h1 class="text-2xl font-bold text-zinc-900">Tudo certo!</h1>
-            <p class="text-sm text-zinc-400 mt-1.5 px-6">
+            <h1 class="text-2xl font-bold text-zinc-900">{{ awaitingPix ? 'Quase lá!' : 'Tudo certo!' }}</h1>
+            <p v-if="awaitingPix" class="text-sm text-zinc-400 mt-1.5 px-6" data-awaiting-pix>
+                Pague o Pix até as {{ payment.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o pagamento, ele é liberado.
+            </p>
+            <p v-else class="text-sm text-zinc-400 mt-1.5 px-6">
                 {{ isOrder ? 'Seu pedido foi registrado.' : 'Seu horário está reservado.' }}
                 Guarde o código abaixo para acompanhar.
             </p>
@@ -152,6 +163,19 @@ const longDate = computed(() => {
                 </div>
             </dl>
         </div>
+
+        <PixPayment
+            v-if="payment"
+            class="mt-4"
+            :payment="payment"
+            :start-url="`/agendamento/${appointment.code}/pagamento`"
+            :status-url="`/agendamento/${appointment.code}/pagamento`"
+            :auto-start="payment.mode === 'required'"
+            :deadline="payment.due_at"
+            :later-key="`marcai:pagar-no-local:${appointment.code}`"
+            @paid="refreshPayment"
+            @expired="refreshPayment"
+        />
 
         <div v-if="remembered" class="flex items-center gap-3 rounded-3xl surface-sunken px-5 py-4 mt-4" data-device-notice>
             <p class="text-xs text-zinc-600 flex-1">

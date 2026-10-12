@@ -68,7 +68,14 @@ class Tenant extends Model
         'quote_deposit_hours' => 'integer',
         'home_service_enabled' => 'boolean',
         'mode' => TenantMode::class,
+        'payment_gateway' => \App\Enums\PaymentGateway::class,
+        'payment_credentials' => 'encrypted:array',
+        'online_payment_mode' => \App\Enums\OnlinePaymentMode::class,
+        'online_payment_deposit_percent' => 'integer',
+        'online_payment_hold_minutes' => 'integer',
     ];
+
+    protected $hidden = ['payment_credentials'];
 
     protected $appends = ['logo_url', 'url'];
 

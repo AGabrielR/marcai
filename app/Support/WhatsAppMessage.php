@@ -311,11 +311,12 @@ class WhatsAppMessage
         $tenant = Tenant::query()->find($charge->tenant_id);
         $first = strtok(trim((string) $customer?->name), ' ') ?: (string) $customer?->name;
         $valor = number_format((float) $charge->amount, 2, ',', '.');
+        $pix = app(\App\Services\OnlinePaymentService::class)->clubChargeLink($charge);
 
         return "Oi, {$first}! Aqui é da {$tenant?->name}. Passando para lembrar da mensalidade do "
             .($membership?->plan?->name ?? 'clube').", de R$ {$valor}, referente a "
             .$charge->period_start->format('d/m').' a '.$charge->period_end->format('d/m').'. '
-            .'Consegue acertar por aqui? Qualquer dúvida é só chamar.';
+            .($pix ? "Para pagar pelo Pix agora: {$pix}" : 'Consegue acertar por aqui?').' Qualquer dúvida é só chamar.';
     }
 
     public static function clubChargeLink(ClubCharge $charge): ?string

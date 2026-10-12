@@ -261,6 +261,14 @@ function setClub(covered) {
                             </template>
                             <template v-else>Pagamento em aberto</template>
                         </p>
+                        <p v-if="appointment.payment_due" class="text-xs mt-0.5 text-amber-600" data-payment-due>
+                            Esperando o Pix do cliente até as {{ appointment.payment_due }}. Sem pagamento, o horário é liberado.
+                        </p>
+                        <p v-if="appointment.online_payment" class="text-xs mt-0.5" :class="appointment.online_payment.after_cancel ? 'text-red-600' : 'text-zinc-500'" data-online-payment-line>
+                            Pix pelo {{ appointment.online_payment.gateway }}: {{ appointment.online_payment.status_label.toLowerCase() }} · {{ formatMoney(appointment.online_payment.amount) }}
+                            <template v-if="appointment.online_payment.fee !== null"> · taxa {{ formatMoney(appointment.online_payment.fee) }} · você recebe {{ formatMoney(appointment.online_payment.net ?? appointment.online_payment.amount - appointment.online_payment.fee) }}</template>
+                            <template v-if="appointment.online_payment.after_cancel"> · chegou depois do cancelamento: devolva pelo app do {{ appointment.online_payment.gateway }}</template>
+                        </p>
                         <button
                             v-if="canToggleClub"
                             type="button"

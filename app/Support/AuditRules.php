@@ -25,7 +25,7 @@ class AuditRules
         'path', 'mime', 'size', 'position', 'email_verified_at', 'prospect_messages', 'customer_device_id',
     ];
 
-    public const SECRET = ['password', 'remember_token', 'token_hash', 'phone_hash', 'instagram_hash', 'pix_monthly_code', 'pix_annual_code'];
+    public const SECRET = ['password', 'remember_token', 'token_hash', 'phone_hash', 'instagram_hash', 'pix_monthly_code', 'pix_annual_code', 'payment_credentials', 'pix_code', 'pay_token'];
 
     public const PERSONAL = [
         'customer_name', 'customer_phone', 'customer_email', 'delivery_address', 'notes', 'email', 'phone', 'whatsapp',

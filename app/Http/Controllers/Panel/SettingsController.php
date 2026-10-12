@@ -58,6 +58,7 @@ class SettingsController extends Controller
             'whatsappPlaceholders' => collect(WhatsAppMessage::placeholdersFor($tenant))
                 ->map(fn (string $label, string $token) => ['token' => $token, 'label' => $label])
                 ->values(),
+            'onlinePayment' => app(\App\Services\OnlinePaymentService::class)->settings($tenant),
             'homeService' => $tenant->sellsProducts() ? null : [
                 'enabled' => (bool) $tenant->home_service_enabled,
                 'interval' => (int) $tenant->slot_interval_minutes,

@@ -1,0 +1,184 @@
+<script setup>
+import { computed } from 'vue'
+import { router, useForm } from '@inertiajs/vue3'
+import InputLabel from '@/Components/InputLabel.vue'
+import InputError from '@/Components/InputError.vue'
+import PasswordInput from '@/Components/PasswordInput.vue'
+import NumberInput from '@/Components/NumberInput.vue'
+import { formatMoney } from '@/format'
+
+const props = defineProps({
+    settings: { type: Object, required: true },
+})
+
+const connectForm = useForm({
+    access_token: '',
+    webhook_secret: '',
+})
+
+const rulesForm = useForm({
+    mode: props.settings.mode,
+    deposit: props.settings.deposit_percent ? 'deposit' : 'total',
+    deposit_percent: props.settings.deposit_percent || 30,
+    hold_minutes: props.settings.hold_minutes,
+})
+
+const modes = [
+    { value: 1, label: 'Não pedir', text: 'O site continua como hoje. O cliente paga no local.' },
+    { value: 2, label: 'Oferecer', text: 'Depois de agendar, o cliente escolhe entre pagar agora no Pix ou pagar no local.' },
+    { value: 3, label: 'Exigir', text: 'O horário só fica garantido depois do Pix. Sem pagamento no prazo, ele é liberado sozinho.' },
+]
+
+const requiring = computed(() => Number(rulesForm.mode) === 3)
+
+function connect() {
+    connectForm.post('/painel/configuracoes/pagamento-online/conta', {
+        preserveScroll: true,
+        onSuccess: () => connectForm.reset(),
+    })
+}
+
+function disconnect() {
+    if (!window.confirm('Desconectar a conta? O site deixa de pedir Pix na hora.')) {
+        return
+    }
+
+    router.delete('/painel/configuracoes/pagamento-online/conta', { preserveScroll: true })
+}
+
+function saveRules() {
+    rulesForm
+        .transform((data) => ({
+            mode: data.mode,
+            hold_minutes: data.hold_minutes,
+            deposit_percent: Number(data.mode) === 3 && data.deposit === 'deposit' ? data.deposit_percent : null,
+        }))
+        .put('/painel/configuracoes/pagamento-online', { preserveScroll: true })
+}
+</script>
+
+<template>
+    <div class="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] items-start" data-online-payment>
+        <div class="space-y-6">
+            <section class="surface p-5 sm:p-6">
+                <h2 class="text-sm font-bold text-zinc-800">Conta do {{ settings.gateway }}</h2>
+
+                <template v-if="settings.connected">
+                    <p class="text-sm text-zinc-600 mt-2">
+                        Conectada: <b class="text-zinc-800 break-words">{{ settings.account }}</b>
+                    </p>
+                    <p class="text-xs text-zinc-500 mt-1">O dinheiro do Pix cai direto nessa conta.</p>
+                    <button
+                        type="button"
+                        @click="disconnect"
+                        class="mt-4 px-4 py-2 rounded-xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                    >
+                        Desconectar
+                    </button>
+                </template>
+
+                <form v-else @submit.prevent="connect" class="space-y-4 mt-3">
+                    <ol class="text-xs text-zinc-500 space-y-1 list-decimal pl-4">
+                        <li>Entre no Mercado Pago com a conta que vai receber, e abra o painel de desenvolvedor (Suas integrações).</li>
+                        <li>Crie uma aplicação e abra as <b>credenciais de produção</b>.</li>
+                        <li>Copie o <b>Access Token</b> e cole abaixo. Ele fica guardado criptografado e ninguém do Marcaí vê.</li>
+                    </ol>
+
+                    <div>
+                        <InputLabel value="Access Token de produção" required />
+                        <PasswordInput v-model="connectForm.access_token" autocomplete="off" placeholder="APP_USR-..." />
+                        <InputError :message="connectForm.errors.access_token" />
+                    </div>
+
+                    <div>
+                        <InputLabel value="Assinatura secreta das notificações (opcional)" />
+                        <PasswordInput v-model="connectForm.webhook_secret" autocomplete="off" placeholder="Só se você configurou as notificações na aplicação" />
+                        <p class="text-xs text-zinc-500 mt-1.5">
+                            Se configurar as notificações na aplicação do Mercado Pago, use o endereço
+                            <span class="font-mono break-all">{{ settings.notification_url }}</span>. Sem isso o Marcaí confere os Pix sozinho a cada minuto.
+                        </p>
+                        <InputError :message="connectForm.errors.webhook_secret" />
+                    </div>
+
+                    <button type="submit" :disabled="connectForm.processing" class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full disabled:opacity-60">
+                        {{ connectForm.processing ? 'Conferindo...' : 'Conectar conta' }}
+                    </button>
+                </form>
+            </section>
+
+            <form @submit.prevent="saveRules" class="surface p-5 sm:p-6 space-y-5">
+                <div>
+                    <h2 class="text-sm font-bold text-zinc-800">Pagamento ao agendar pelo site</h2>
+                    <p class="text-xs text-zinc-500 mt-1">Vale para agendamentos e pedidos feitos pela sua página. O que você marca pelo painel não muda.</p>
+                </div>
+
+                <div class="grid gap-2">
+                    <label
+                        v-for="option in modes"
+                        :key="option.value"
+                        class="flex items-start gap-3 rounded-2xl px-4 py-3 cursor-pointer surface-quiet"
+                        :class="Number(rulesForm.mode) === option.value ? 'ring-2 ring-[var(--brand)]' : ''"
+                    >
+                        <input v-model="rulesForm.mode" type="radio" :value="option.value" class="mt-1 accent-[var(--brand)]" :disabled="!settings.connected && option.value !== 1" />
+                        <span>
+                            <span class="block text-sm font-semibold text-zinc-800">{{ option.label }}</span>
+                            <span class="block text-xs text-zinc-500">{{ option.text }}</span>
+                        </span>
+                    </label>
+                </div>
+                <InputError :message="rulesForm.errors.mode" />
+
+                <template v-if="requiring">
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <div>
+                            <InputLabel value="Quanto pedir" />
+                            <select v-model="rulesForm.deposit" class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                                <option value="total">O valor inteiro</option>
+                                <option value="deposit">Um sinal</option>
+                            </select>
+                        </div>
+                        <div v-if="rulesForm.deposit === 'deposit'">
+                            <InputLabel value="Sinal" />
+                            <NumberInput v-model="rulesForm.deposit_percent" suffix="%" placeholder="30" :max-digits="3" />
+                            <InputError :message="rulesForm.errors.deposit_percent" />
+                        </div>
+                        <div>
+                            <InputLabel value="Prazo para pagar" />
+                            <select v-model="rulesForm.hold_minutes" class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent">
+                                <option v-for="minutes in settings.hold_options" :key="minutes" :value="minutes">{{ minutes }} minutos</option>
+                            </select>
+                            <p class="text-xs text-zinc-500 mt-1.5">Nesse tempo o horário fica segurado para a pessoa.</p>
+                        </div>
+                    </div>
+                </template>
+
+                <button type="submit" :disabled="rulesForm.processing" class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full disabled:opacity-60">
+                    Salvar
+                </button>
+            </form>
+        </div>
+
+        <div class="space-y-6">
+            <section class="surface-sunken p-5 space-y-3 text-xs text-zinc-600">
+                <p><b class="text-zinc-800">Quem paga a taxa?</b> O {{ settings.gateway }} desconta a taxa dele de cada Pix, direto na sua conta, conforme o seu contrato com ele. O cliente paga o preço normal, e o Marcaí não fica com nada.</p>
+                <p><b class="text-zinc-800">Clube:</b> o que o clube cobre não é cobrado no Pix. Se o clube cobre tudo, o cliente nem vê o pagamento.</p>
+                <p><b class="text-zinc-800">Cancelou um atendimento pago?</b> A devolução é feita por você, no app do {{ settings.gateway }}.</p>
+                <p><b class="text-zinc-800">Mensalidade do clube:</b> a mensagem de cobrança no WhatsApp passa a levar um link para o cliente pagar pelo Pix.</p>
+            </section>
+
+            <section v-if="settings.recent.length" class="surface p-5">
+                <h2 class="text-sm font-bold text-zinc-800 mb-3">Últimos Pix recebidos</h2>
+                <div class="space-y-3">
+                    <div v-for="item in settings.recent" :key="item.id" class="text-sm">
+                        <p class="font-semibold text-zinc-800 break-words">{{ item.what }}</p>
+                        <p class="text-xs text-zinc-500">
+                            {{ formatMoney(item.amount) }}
+                            <template v-if="item.fee !== null"> · taxa {{ formatMoney(item.fee) }} · você recebe {{ formatMoney(item.net ?? item.amount - item.fee) }}</template>
+                            · {{ item.paid_at }}
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</template>

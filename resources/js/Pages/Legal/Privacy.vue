@@ -56,7 +56,9 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                 </li>
                 <li>
                     <strong>Pagamentos</strong> que o negócio registra: se foi pago, quando e por qual forma (Pix,
-                    dinheiro, cartão). O Marcaí não recebe nem processa pagamento; só guarda o que o negócio anotou
+                    dinheiro, cartão). O Marcaí não recebe nem processa pagamento; só guarda o que o negócio anotou e,
+                    quando o pagamento é pelo Pix online, a situação, o valor e a taxa que o banco ou a instituição de
+                    pagamento descontou
                 </li>
                 <li>
                     <strong>Clube</strong>, quando o negócio inscreve a pessoa num plano mensal: o plano, a mensalidade
@@ -165,6 +167,12 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     <strong>Notificações:</strong> quem liga o aviso com o app fechado passa a receber pelo serviço
                     do próprio navegador (Google ou Apple). Nesse envio vai o texto do aviso, que inclui o nome de
                     quem agendou e o serviço.
+                </li>
+                <li>
+                    <strong>Pix pelo site:</strong> se o negócio conectar a conta dele no Mercado Pago, o Pix de um
+                    agendamento, pedido ou mensalidade é gerado por essa conta. Vão para o Mercado Pago o valor, uma
+                    descrição (serviço, nome do negócio e código) e o e-mail de quem agendou, se foi informado. O dinheiro
+                    vai direto para o negócio; o Marcaí não fica com parte nenhuma e não guarda dado de banco ou cartão.
                 </li>
             </ul>
             <p>Fora isso, nenhum dado é enviado a terceiros.</p>

@@ -1,5 +1,6 @@
 <script setup>
 import ImageCropper from '@/Components/ImageCropper.vue'
+import OnlinePaymentSettings from './Partials/OnlinePaymentSettings.vue'
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import PasswordForm from '@/Components/PasswordForm.vue'
 import ProfilePhotoForm from '@/Components/ProfilePhotoForm.vue'
@@ -27,6 +28,7 @@ const props = defineProps({
     professionalsCount: { type: Number, default: 0 },
     modules: { type: Array, default: () => [] },
     homeService: { type: Object, default: null },
+    onlinePayment: { type: Object, default: null },
 })
 
 const page = usePage()
@@ -40,12 +42,13 @@ const requestedTab = (() => {
     }
 })()
 
-const activeTab = ref(['hours', 'schedule', 'home', 'whatsapp', 'appearance', 'modules', 'password'].includes(requestedTab) ? requestedTab : 'hours')
+const activeTab = ref(['hours', 'schedule', 'home', 'payments', 'whatsapp', 'appearance', 'modules', 'password'].includes(requestedTab) ? requestedTab : 'hours')
 
 const tabs = computed(() => [
     { key: 'hours', label: 'Horários', count: props.businessHours.filter((day) => day.active).length },
     { key: 'schedule', label: 'Agendamento', count: props.settings.slot_interval_minutes },
     ...(props.homeService ? [{ key: 'home', label: 'A domicílio', count: props.homeService.enabled ? props.homeService.areas.length : null }] : []),
+    ...(props.onlinePayment ? [{ key: 'payments', label: 'Pagamento online', count: null }] : []),
     { key: 'whatsapp', label: 'WhatsApp', count: null },
     { key: 'appearance', label: 'Aparência', count: null },
     { key: 'modules', label: 'Módulos', count: null },
@@ -881,6 +884,8 @@ function submitAppearance() {
                 </div>
             </form>
         </div>
+
+        <OnlinePaymentSettings v-if="onlinePayment" v-show="activeTab === 'payments'" :settings="onlinePayment" />
 
         <div v-show="activeTab === 'password'">
             <ProfilePhotoForm action="/painel/minha-conta/foto" />

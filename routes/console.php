@@ -47,3 +47,7 @@ Schedule::command('marcai:repasses')
 Schedule::command('marcai:orcamentos-sinal')
     ->everyFiveMinutes()
     ->withoutOverlapping();
+
+Schedule::command('marcai:pagamentos-online')
+    ->everyMinute()
+    ->withoutOverlapping();

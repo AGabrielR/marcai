@@ -36,6 +36,8 @@ class AppServiceProvider extends ServiceProvider
         'promotion-quote' => 30,
         'review-submit' => 10,
         'deploy-request' => 6,
+        'payment-start' => 10,
+        'payment-webhook' => 120,
     ];
 
     public function register(): void

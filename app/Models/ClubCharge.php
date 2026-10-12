@@ -22,6 +22,7 @@ class ClubCharge extends Model
         'paid_at',
         'payment_method',
         'charged_at',
+        'pay_token',
     ];
 
     protected $casts = [

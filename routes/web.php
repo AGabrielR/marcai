@@ -218,6 +218,12 @@ Route::middleware('tenant')->group(function () {
     Route::post('/promocao/previa', PromotionQuoteController::class)->middleware('throttle:promotion-quote')->name('promotion.quote');
     Route::get('/atalho/{customer}', [DeviceController::class, 'link'])->whereNumber('customer')->middleware('throttle:public-device')->name('shortcut.link');
     Route::post('/atalho/confirmar', [DeviceController::class, 'claim'])->middleware('throttle:public-device')->name('shortcut.claim');
+    Route::post('/agendamento/{code}/pagamento', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'start'])->middleware('throttle:payment-start')->name('payment.start');
+    Route::get('/agendamento/{code}/pagamento', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'status'])->middleware('throttle:public-lookup')->name('payment.status');
+    Route::post('/pagamentos/notificacao', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'notify'])->middleware('throttle:payment-webhook')->name('payment.notify');
+    Route::get('/clube/mensalidade/{token}', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'clubCharge'])->middleware('throttle:public-page')->name('club.charge.pay');
+    Route::post('/clube/mensalidade/{token}/pix', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'clubStart'])->middleware('throttle:payment-start')->name('club.charge.start');
+    Route::get('/clube/mensalidade/{token}/situacao', [\App\Http\Controllers\PublicSite\OnlinePaymentController::class, 'clubStatus'])->middleware('throttle:public-lookup')->name('club.charge.status');
     Route::get('/avaliacao/{code}', [PublicReviewController::class, 'create'])->middleware('throttle:public-page')->name('review.create');
     Route::post('/avaliacao/{code}', [PublicReviewController::class, 'store'])->middleware('throttle:review-submit')->name('review.store');
 });
@@ -309,6 +315,9 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
         Route::put('/configuracoes/modulos', [SettingsController::class, 'updateModules'])->name('settings.modules');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
+        Route::post('/configuracoes/pagamento-online/conta', [\App\Http\Controllers\Panel\OnlinePaymentController::class, 'connect'])->name('settings.payments.connect');
+        Route::delete('/configuracoes/pagamento-online/conta', [\App\Http\Controllers\Panel\OnlinePaymentController::class, 'disconnect'])->name('settings.payments.disconnect');
+        Route::put('/configuracoes/pagamento-online', [\App\Http\Controllers\Panel\OnlinePaymentController::class, 'update'])->name('settings.payments.update');
         Route::put('/configuracoes/domicilio', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'toggle'])->name('settings.home');
         Route::post('/configuracoes/domicilio/regioes', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'store'])->name('settings.areas.store');
         Route::put('/configuracoes/domicilio/regioes/{area}', [\App\Http\Controllers\Panel\ServiceAreaController::class, 'update'])->whereNumber('area')->name('settings.areas.update');
