@@ -28,6 +28,14 @@ class MercadoPagoGateway implements PixGateway
             throw new PaymentGatewayException('Esse é o Access Token de teste. Use o de produção, que começa com APP_USR-.');
         }
 
+        if (preg_match('/^APP_USR-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $token)) {
+            throw new PaymentGatewayException('Essa é a Public Key. Copie o Access Token, que fica logo abaixo dela nas credenciais de produção e é bem mais longo.');
+        }
+
+        if (! str_starts_with($token, 'APP_USR-')) {
+            throw new PaymentGatewayException('O Access Token de produção começa com APP_USR- e é o mais longo das credenciais. Client ID e Client Secret não servem aqui.');
+        }
+
         $response = $this->send(fn () => $this->client($credentials)->get('/users/me'));
 
         if ($response->successful()) {

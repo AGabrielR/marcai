@@ -501,5 +501,11 @@ class OnlinePaymentTest extends TenantTestCase
         $this->actingAs($owner)
             ->post($this->tenantUrl($tenant, '/painel/configuracoes/pagamento-online/conta'), ['access_token' => 'TEST-1234567890-abcdef'])
             ->assertSessionHasErrors(['access_token' => 'Esse é o Access Token de teste. Use o de produção, que começa com APP_USR-.']);
+
+        $this->actingAs($owner)
+            ->post($this->tenantUrl($tenant, '/painel/configuracoes/pagamento-online/conta'), ['access_token' => 'APP_USR-1a2b3c4d-1a2b-1a2b-1a2b-1a2b3c4d5e6f'])
+            ->assertSessionHasErrors(['access_token' => 'Essa é a Public Key. Copie o Access Token, que fica logo abaixo dela nas credenciais de produção e é bem mais longo.']);
+
+        Http::assertNotSent(fn (ClientRequest $request) => str_contains($request->header('Authorization')[0] ?? '', '1a2b3c4d-1a2b'));
     }
 }

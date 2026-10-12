@@ -92,12 +92,15 @@ function saveRules() {
                     <ol class="text-xs text-zinc-500 space-y-1 list-decimal pl-4">
                         <li>Entre no Mercado Pago com a conta que vai receber, e abra o painel de desenvolvedor (Suas integrações).</li>
                         <li>Crie uma aplicação de <b>Checkout Transparente</b> com a <b>API de Orders</b> e abra as <b>credenciais de produção</b>.</li>
-                        <li>Copie o <b>Access Token</b> e cole abaixo. Ele fica guardado criptografado e ninguém do Marcaí vê.</li>
+                        <li>
+                            Copie o <b>Access Token</b> e cole abaixo. Cuidado: a <b>Public Key</b> também começa com APP_USR-, mas é curta. O Access Token é o mais
+                            longo (uns 70 caracteres, terminando num número). Client ID e Client Secret não servem. Ele fica guardado criptografado e ninguém do Marcaí vê.
+                        </li>
                     </ol>
 
                     <div>
                         <InputLabel value="Access Token de produção" required />
-                        <PasswordInput v-model="connectForm.access_token" autocomplete="off" placeholder="APP_USR-..." />
+                        <PasswordInput v-model="connectForm.access_token" autocomplete="off" placeholder="APP_USR-1234567890123456-101215-a1b2c3...-123456789" />
                         <InputError :message="connectForm.errors.access_token" />
                     </div>
 
