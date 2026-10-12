@@ -258,6 +258,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::put('/configuracoes/senha', [PasswordController::class, 'update'])->name('settings.password');
 
     Route::get('/minha-conta', [AccountController::class, 'edit'])->name('account');
+    Route::put('/minha-conta/pix', [AccountController::class, 'updateDepositPix'])->name('account.deposit-pix');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');
     Route::post('/minha-conta/foto', [\App\Http\Controllers\ProfilePhotoController::class, 'update'])->name('account.photo');
     Route::delete('/minha-conta/foto', [\App\Http\Controllers\ProfilePhotoController::class, 'destroy'])->name('account.photo.destroy');

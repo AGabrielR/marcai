@@ -1583,6 +1583,9 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
   | profissional com `deposit_to_self` e `pix_key` ("Receber o sinal na própria chave Pix", no cadastro dele) | `professional`: a chave e o nome dele | comprovante, conferido pelo dono, como sempre |
   | senão, negócio com a conta do Mercado Pago conectada (*Pix pelo site*) | `automatic`: Pix gerado na página (`/orcamento/{code}/sinal/pix`), order `quote-{id}` | sozinho: `OnlinePaymentService::applyToQuote()` chama `confirmDeposit($quote, null)` (`deposit_confirmed_by_id` nulo = automático) e o dono recebe `PixReceived` |
   | senão | `studio`: `tenants.pix_key`, como antes | comprovante |
+  O próprio tatuador (funcionário ligado ao profissional) mantém a chave e o nome do titular em **Minha conta**
+  (`PUT /painel/minha-conta/pix`, `UpdateDepositPixRequest`, seção só quando o negócio tem serviço por orçamento); **ligar ou desligar**
+  o `deposit_to_self` continua sendo do dono, no cadastro do profissional, e com ele ligado a chave não pode ficar em branco.
   Responder com sinal só exige a chave do estúdio quando a rota é `studio`. O prazo continua o `deposit_due_at`, e o Pix vale até ele;
   `expireDeposits()` confere o Pix antes de liberar, e liberar cancela a order no Mercado Pago (o cancelamento do agendamento passa por
   `AppointmentService::update()`). O pagamento fica em `online_payments.quote_request_id`, com o `appointment_id` da primeira sessão.

@@ -79,6 +79,28 @@ class ProfessionalService
         return $professional->refresh()->load(['locations', 'services']);
     }
 
+    public function ownProfessional(?\App\Models\User $user): ?Professional
+    {
+        if (! $user || ! $user->isStaff() || ! $user->professional_id || ! $user->tenant_id) {
+            return null;
+        }
+
+        return Professional::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $user->tenant_id)
+            ->find($user->professional_id);
+    }
+
+    public function updateDepositPix(Professional $professional, array $data): Professional
+    {
+        $professional->update([
+            'pix_key' => filled($data['pix_key'] ?? null) ? trim($data['pix_key']) : null,
+            'pix_name' => filled($data['pix_name'] ?? null) ? trim($data['pix_name']) : null,
+        ]);
+
+        return $professional->refresh();
+    }
+
     public function delete(Professional $professional): void
     {
         $professional->delete();
