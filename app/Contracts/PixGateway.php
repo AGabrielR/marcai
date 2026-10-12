@@ -11,5 +11,7 @@ interface PixGateway
 
     public function fetch(array $credentials, string $id): array;
 
+    public function cancel(array $credentials, string $id): void;
+
     public function validNotification(array $credentials, string $id, ?string $signature, ?string $requestId): bool;
 }

@@ -31,6 +31,8 @@ class OnlinePaymentTest extends TenantTestCase
 
     protected string $mpStatus = 'pending';
 
+    protected int $cancelled = 0;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -50,23 +52,40 @@ class OnlinePaymentTest extends TenantTestCase
                     : Http::response(['message' => 'invalid'], 401);
             }
 
-            if ($request->method() === 'POST' && str_contains($url, '/v1/payments')) {
+            if ($request->method() === 'POST' && str_ends_with($url, '/cancel')) {
+                $this->cancelled++;
+
+                return Http::response(['id' => 'ORD01TESTE', 'status' => 'canceled']);
+            }
+
+            if ($request->method() === 'POST' && str_contains($url, '/v1/orders')) {
                 return Http::response([
-                    'id' => 123456,
-                    'status' => 'pending',
-                    'point_of_interaction' => ['transaction_data' => ['qr_code' => '00020126580014br.gov.bcb.pix0136teste5204000053039865802BR']],
+                    'id' => 'ORD01TESTE',
+                    'status' => 'action_required',
+                    'status_detail' => 'waiting_transfer',
+                    'transactions' => ['payments' => [[
+                        'id' => 'PAY01TESTE',
+                        'reference_id' => '123456',
+                        'status' => 'action_required',
+                        'payment_method' => ['id' => 'pix', 'type' => 'bank_transfer', 'qr_code' => '00020126580014br.gov.bcb.pix0136teste5204000053039865802BR'],
+                    ]]],
                 ], 201);
             }
 
-            if (str_contains($url, '/v1/payments/123456')) {
+            if (str_contains($url, '/v1/orders/ORD01TESTE')) {
                 return Http::response([
-                    'id' => 123456,
-                    'status' => $this->mpStatus,
-                    'transaction_amount' => 100,
-                    'fee_details' => [['type' => 'mercadopago_fee', 'amount' => 0.99]],
-                    'transaction_details' => ['net_received_amount' => 99.01],
-                    'date_approved' => $this->mpStatus === 'approved' ? now()->toIso8601String() : null,
+                    'id' => 'ORD01TESTE',
+                    'status' => $this->mpStatus === 'approved' ? 'processed' : 'action_required',
+                    'status_detail' => $this->mpStatus === 'approved' ? 'accredited' : 'waiting_transfer',
+                    'total_amount' => '100.00',
+                    'total_paid_amount' => $this->mpStatus === 'approved' ? '100.00' : '0.00',
+                    'last_updated_date' => now()->toIso8601String(),
+                    'transactions' => ['payments' => [['id' => 'PAY01TESTE', 'reference_id' => '123456']]],
                 ]);
+            }
+
+            if (str_contains($url, '/v1/payments/123456')) {
+                return Http::response(['id' => 123456, 'fee_details' => [['type' => 'mercadopago_fee', 'amount' => 0.99]]]);
             }
 
             return Http::response([], 404);
@@ -170,8 +189,12 @@ class OnlinePaymentTest extends TenantTestCase
             ->assertJsonPath('payment.pix.amount', 100);
 
         Http::assertSent(fn (ClientRequest $request) => $request->method() === 'POST'
-            && $request['payment_method_id'] === 'pix'
-            && (float) $request['transaction_amount'] === 100.0
+            && str_ends_with($request->url(), '/v1/orders')
+            && $request['type'] === 'online'
+            && $request['processing_mode'] === 'automatic'
+            && $request['total_amount'] === '100.00'
+            && $request['transactions']['payments'][0]['payment_method'] === ['id' => 'pix', 'type' => 'bank_transfer']
+            && $request['transactions']['payments'][0]['expiration_time'] === 'PT30M'
             && $request['external_reference'] === "appointment:{$appointment->id}"
             && $request->hasHeader('X-Idempotency-Key'));
 
@@ -229,6 +252,7 @@ class OnlinePaymentTest extends TenantTestCase
         $appointment->refresh();
         $this->assertSame(AppointmentStatus::Cancelado, $appointment->status);
         $this->assertSame(OnlinePaymentStatus::Expirado, OnlinePayment::withoutGlobalScope('tenant')->first()->status);
+        $this->assertSame(1, $this->cancelled);
 
         $this->get($this->tenantUrl($tenant, "/agendamento/{$appointment->code}"))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('payment.state', 'expired'));
@@ -269,6 +293,7 @@ class OnlinePaymentTest extends TenantTestCase
         $this->assertNull($appointment->paid_at);
         $this->assertSame('30.00', $appointment->deposit_paid);
         $this->assertSame(70.0, $appointment->amountToCharge());
+        $this->assertSame('29.01', OnlinePayment::withoutGlobalScope('tenant')->first()->net_amount);
         $this->assertSame(AppointmentStatus::Confirmado, $appointment->status);
     }
 
@@ -301,16 +326,16 @@ class OnlinePaymentTest extends TenantTestCase
         $tenant->forceFill(['payment_credentials' => ['access_token' => 'APP_USR-valido-1234567890', 'webhook_secret' => 'segredo']])->save();
         $this->mpStatus = 'approved';
 
-        $this->postJson($this->tenantUrl($tenant, '/pagamentos/notificacao?data.id=123456&type=payment'), ['type' => 'payment', 'data' => ['id' => '123456']], [
+        $this->postJson($this->tenantUrl($tenant, '/pagamentos/notificacao?data.id=ORD01TESTE&type=order'), ['type' => 'order', 'data' => ['id' => 'ORD01TESTE']], [
             'x-signature' => 'ts=1700000000,v1=assinaturafalsa',
             'x-request-id' => 'req-1',
         ])->assertOk();
 
         $this->assertNull($appointment->refresh()->paid_at);
 
-        $signature = hash_hmac('sha256', 'id:123456;request-id:req-1;ts:1700000000;', 'segredo');
+        $signature = hash_hmac('sha256', 'id:ORD01TESTE;request-id:req-1;ts:1700000000;', 'segredo');
 
-        $this->postJson($this->tenantUrl($tenant, '/pagamentos/notificacao?data.id=123456&type=payment'), ['type' => 'payment', 'data' => ['id' => '123456']], [
+        $this->postJson($this->tenantUrl($tenant, '/pagamentos/notificacao?data.id=ORD01TESTE&type=order'), ['type' => 'order', 'data' => ['id' => 'ORD01TESTE']], [
             'x-signature' => "ts=1700000000,v1={$signature}",
             'x-request-id' => 'req-1',
         ])->assertOk();
@@ -326,7 +351,7 @@ class OnlinePaymentTest extends TenantTestCase
         [$other] = $this->shop(OnlinePaymentMode::Oferecer, ['slug' => 'outra']);
         $this->mpStatus = 'approved';
 
-        $this->postJson($this->tenantUrl($other, '/pagamentos/notificacao?data.id=123456&type=payment'))->assertOk();
+        $this->postJson($this->tenantUrl($other, '/pagamentos/notificacao?data.id=ORD01TESTE&type=order'))->assertOk();
 
         $this->assertNull($appointment->refresh()->paid_at);
         $this->get($this->tenantUrl($other, "/agendamento/{$appointment->code}/pagamento"))->assertNotFound();
@@ -438,5 +463,21 @@ class OnlinePaymentTest extends TenantTestCase
 
         $this->get($this->tenantUrl($other, "/agendamento/{$appointment->code}"))
             ->assertInertia(fn (AssertableInertia $page) => $page->where('payment', null));
+    }
+
+    public function test_cancelling_in_the_panel_cancels_the_open_pix(): void
+    {
+        [$tenant, $service] = $this->shop();
+        $owner = $this->makeOwner($tenant);
+        $appointment = $this->book($tenant, $service);
+        $this->postJson($this->tenantUrl($tenant, "/agendamento/{$appointment->code}/pagamento"))->assertOk();
+
+        $this->actingAs($owner)
+            ->patch($this->tenantUrl($tenant, "/painel/agendamentos/{$appointment->id}"), ['status' => AppointmentStatus::Cancelado->value])
+            ->assertRedirect();
+
+        $this->assertSame(AppointmentStatus::Cancelado, $appointment->refresh()->status);
+        $this->assertSame(1, $this->cancelled);
+        $this->assertSame(OnlinePaymentStatus::Cancelado, OnlinePayment::withoutGlobalScope('tenant')->first()->status);
     }
 }

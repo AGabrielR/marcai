@@ -46,9 +46,9 @@ class OnlinePaymentController extends Controller
     {
         $tenant = $this->context->currentOrFail();
         $id = (string) ($request->query('data_id') ?? $request->query('data.id') ?? $request->input('data.id') ?? $request->query('id') ?? '');
-        $type = (string) ($request->query('type') ?? $request->input('type') ?? $request->query('topic') ?? 'payment');
+        $type = (string) ($request->query('type') ?? $request->input('type') ?? $request->query('topic') ?? 'order');
 
-        if ($id !== '' && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) && str_contains($type, 'payment')) {
+        if ($id !== '' && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) && (str_contains($type, 'order') || str_contains($type, 'payment'))) {
             $this->payments->notified($tenant, $id, $request->header('x-signature'), $request->header('x-request-id'));
         }
 

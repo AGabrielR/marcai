@@ -13,9 +13,11 @@ use Illuminate\Support\Str;
 
 class MercadoPagoGateway implements PixGateway
 {
-    public const PAID = ['approved'];
+    public const PAID = ['processed'];
 
-    public const PENDING = ['pending', 'in_process', 'authorized', 'in_mediation'];
+    public const PENDING = ['created', 'action_required', 'processing'];
+
+    public const MIN_EXPIRATION_MINUTES = 30;
 
     public function account(array $credentials): string
     {
@@ -34,24 +36,33 @@ class MercadoPagoGateway implements PixGateway
 
     public function create(array $credentials, array $charge): array
     {
-        $body = array_filter([
-            'transaction_amount' => round((float) $charge['amount'], 2),
-            'description' => Str::limit($charge['description'], 240, ''),
-            'payment_method_id' => 'pix',
+        $amount = number_format(round((float) $charge['amount'], 2), 2, '.', '');
+        $minutes = max(self::MIN_EXPIRATION_MINUTES, (int) ceil(CarbonImmutable::now()->diffInSeconds($charge['expires_at'], false) / 60));
+
+        $body = [
+            'type' => 'online',
+            'processing_mode' => 'automatic',
+            'total_amount' => $amount,
             'external_reference' => $charge['reference'],
-            'date_of_expiration' => $charge['expires_at']->copy()->setTimezone('America/Sao_Paulo')->format('Y-m-d\TH:i:s.vP'),
-            'notification_url' => $charge['notification_url'] ?? null,
+            'description' => Str::limit($charge['description'], 240, ''),
+            'transactions' => [
+                'payments' => [[
+                    'amount' => $amount,
+                    'payment_method' => ['id' => 'pix', 'type' => 'bank_transfer'],
+                    'expiration_time' => 'PT'.$minutes.'M',
+                ]],
+            ],
             'payer' => ['email' => $charge['payer_email']],
-        ], fn ($value) => $value !== null);
+        ];
 
         $response = $this->send(fn () => $this->client($credentials)
             ->withHeaders(['X-Idempotency-Key' => (string) Str::uuid()])
-            ->post('/v1/payments', $body));
+            ->post('/v1/orders', $body));
 
         $this->guard($response);
 
         $data = $response->json();
-        $code = data_get($data, 'point_of_interaction.transaction_data.qr_code');
+        $code = data_get($data, 'transactions.payments.0.payment_method.qr_code');
 
         if (! isset($data['id']) || ! $code) {
             throw new PaymentGatewayException('O Mercado Pago não devolveu o código do Pix. Tente de novo em instantes.');
@@ -65,25 +76,41 @@ class MercadoPagoGateway implements PixGateway
 
     public function fetch(array $credentials, string $id): array
     {
-        $response = $this->send(fn () => $this->client($credentials)->get('/v1/payments/'.rawurlencode($id)));
+        $response = $this->send(fn () => $this->client($credentials)->get('/v1/orders/'.rawurlencode($id)));
 
         $this->guard($response);
 
         $data = $response->json();
         $status = (string) ($data['status'] ?? '');
+        $paid = in_array($status, self::PAID, true);
+        $amount = (float) ($data['total_paid_amount'] ?? $data['total_amount'] ?? 0);
+        $fee = $paid ? $this->fee($credentials, (string) data_get($data, 'transactions.payments.0.reference_id', '')) : null;
 
         return [
             'status' => match (true) {
-                in_array($status, self::PAID, true) => 'paid',
+                $paid => 'paid',
                 in_array($status, self::PENDING, true) => 'pending',
                 default => 'cancelled',
             },
-            'amount' => (float) ($data['transaction_amount'] ?? 0),
-            'fee' => round(collect($data['fee_details'] ?? [])->sum(fn ($fee) => (float) ($fee['amount'] ?? 0)), 2),
-            'net' => isset($data['transaction_details']['net_received_amount']) ? (float) $data['transaction_details']['net_received_amount'] : null,
-            'paid_at' => ! empty($data['date_approved']) ? CarbonImmutable::parse($data['date_approved']) : null,
+            'amount' => $amount,
+            'fee' => $fee,
+            'net' => $fee !== null ? round($amount - $fee, 2) : null,
+            'paid_at' => $paid && ! empty($data['last_updated_date']) ? CarbonImmutable::parse($data['last_updated_date']) : null,
             'reference' => $data['external_reference'] ?? null,
         ];
+    }
+
+    public function cancel(array $credentials, string $id): void
+    {
+        $response = $this->send(fn () => $this->client($credentials)
+            ->withHeaders(['X-Idempotency-Key' => (string) Str::uuid()])
+            ->post('/v1/orders/'.rawurlencode($id).'/cancel'));
+
+        if ($response->successful() || $response->status() === 409) {
+            return;
+        }
+
+        $this->guard($response);
     }
 
     public function validNotification(array $credentials, string $id, ?string $signature, ?string $requestId): bool
@@ -105,9 +132,34 @@ class MercadoPagoGateway implements PixGateway
             return false;
         }
 
-        $manifest = 'id:'.Str::lower($id).';'.($requestId ? 'request-id:'.$requestId.';' : '').'ts:'.$parts['ts'].';';
+        foreach (array_unique([$id, Str::lower($id)]) as $candidate) {
+            $manifest = 'id:'.$candidate.';'.($requestId ? 'request-id:'.$requestId.';' : '').'ts:'.$parts['ts'].';';
 
-        return hash_equals(hash_hmac('sha256', $manifest, $secret), (string) $parts['v1']);
+            if (hash_equals(hash_hmac('sha256', $manifest, $secret), (string) $parts['v1'])) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    protected function fee(array $credentials, string $paymentId): ?float
+    {
+        if (! preg_match('/^\d+$/', $paymentId)) {
+            return null;
+        }
+
+        try {
+            $response = $this->client($credentials)->get('/v1/payments/'.$paymentId);
+
+            if (! $response->successful()) {
+                return null;
+            }
+
+            return round(collect($response->json('fee_details') ?? [])->sum(fn ($fee) => (float) ($fee['amount'] ?? 0)), 2);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     protected function client(array $credentials): PendingRequest

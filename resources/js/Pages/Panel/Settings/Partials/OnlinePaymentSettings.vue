@@ -80,7 +80,7 @@ function saveRules() {
                 <form v-else @submit.prevent="connect" class="space-y-4 mt-3">
                     <ol class="text-xs text-zinc-500 space-y-1 list-decimal pl-4">
                         <li>Entre no Mercado Pago com a conta que vai receber, e abra o painel de desenvolvedor (Suas integrações).</li>
-                        <li>Crie uma aplicação e abra as <b>credenciais de produção</b>.</li>
+                        <li>Crie uma aplicação de <b>Checkout Transparente</b> com a <b>API de Orders</b> e abra as <b>credenciais de produção</b>.</li>
                         <li>Copie o <b>Access Token</b> e cole abaixo. Ele fica guardado criptografado e ninguém do Marcaí vê.</li>
                     </ol>
 
@@ -94,8 +94,9 @@ function saveRules() {
                         <InputLabel value="Assinatura secreta das notificações (opcional)" />
                         <PasswordInput v-model="connectForm.webhook_secret" autocomplete="off" placeholder="Só se você configurou as notificações na aplicação" />
                         <p class="text-xs text-zinc-500 mt-1.5">
-                            Se configurar as notificações na aplicação do Mercado Pago, use o endereço
-                            <span class="font-mono break-all">{{ settings.notification_url }}</span>. Sem isso o Marcaí confere os Pix sozinho a cada minuto.
+                            Opcional, deixa a confirmação mais rápida. Na aplicação do Mercado Pago, em Webhooks → Configurar notificações (modo produção), use o endereço
+                            <span class="font-mono break-all">{{ settings.notification_url }}</span>, marque o evento <b>Order (Mercado Pago)</b> e cole aqui a assinatura secreta.
+                            Sem isso o Marcaí confere os Pix sozinho, em poucos segundos com a tela do cliente aberta e a cada minuto no resto do tempo.
                         </p>
                         <InputError :message="connectForm.errors.webhook_secret" />
                     </div>

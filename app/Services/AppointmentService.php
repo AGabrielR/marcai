@@ -331,6 +331,11 @@ class AppointmentService
     public function update(Appointment $appointment, array $data): Appointment
     {
         $appointment->update($data);
+
+        if (config('payments.online') && $appointment->status === AppointmentStatus::Cancelado && $appointment->wasChanged('status')) {
+            app(OnlinePaymentService::class)->cancelOpen($appointment);
+        }
+
         $this->availability->forgetDate($appointment->tenant, $appointment->scheduled_date->toDateString());
 
         return $appointment->refresh();

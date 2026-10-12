@@ -359,7 +359,7 @@ class OnlinePaymentService
                 'status' => OnlinePaymentStatus::Pago,
                 'paid_at' => $result['paid_at'] ?? now(),
                 'fee' => $fee,
-                'net_amount' => $result['net'] ?? ($fee !== null ? round($amount - $fee, 2) : null),
+                'net_amount' => $fee !== null ? round($amount - $fee, 2) : null,
             ]);
 
             if ($payment->appointment_id) {
@@ -456,12 +456,29 @@ class OnlinePaymentService
                 }
 
                 $appointment->update(['status' => AppointmentStatus::Cancelado, 'payment_due_at' => null]);
-                $appointment->payments()->where('status', OnlinePaymentStatus::Pendente)->update(['status' => OnlinePaymentStatus::Expirado]);
+                $this->cancelOpen($appointment, OnlinePaymentStatus::Expirado);
                 $this->availability->forgetDate($appointment->tenant, $appointment->scheduled_date->toDateString());
                 $expired++;
             });
 
         return $expired;
+    }
+
+    public function cancelOpen(Appointment $appointment, OnlinePaymentStatus $as = OnlinePaymentStatus::Cancelado): void
+    {
+        $tenant = Tenant::query()->find($appointment->tenant_id);
+
+        foreach ($appointment->payments()->where('status', OnlinePaymentStatus::Pendente)->get() as $payment) {
+            if ($tenant && $this->connected($tenant) && $payment->external_id) {
+                try {
+                    $this->gateway($tenant)->cancel($tenant->payment_credentials ?? [], $payment->external_id);
+                } catch (PaymentGatewayException $exception) {
+                    Log::warning('Não foi possível cancelar um Pix no gateway.', ['payment' => $payment->id, 'reason' => $exception->getMessage()]);
+                }
+            }
+
+            $payment->update(['status' => $as]);
+        }
     }
 
     public function syncPending(): int
@@ -605,6 +622,7 @@ class OnlinePaymentService
             'hold_minutes' => $tenant->online_payment_hold_minutes ?: 15,
             'hold_options' => self::HOLD_MINUTES,
             'notification_url' => $tenant->url.'/pagamentos/notificacao',
+            'notification_secure' => str_starts_with($tenant->url, 'https://'),
             'recent' => $this->recent($tenant),
         ];
     }
@@ -661,8 +679,6 @@ class OnlinePaymentService
 
     protected function create(Tenant $tenant, array $data): OnlinePayment
     {
-        $notification = $tenant->url.'/pagamentos/notificacao';
-
         try {
             $created = $this->gateway($tenant)->create($tenant->payment_credentials ?? [], [
                 'amount' => $data['amount'],
@@ -670,7 +686,6 @@ class OnlinePaymentService
                 'reference' => $data['reference'],
                 'payer_email' => $data['payer_email'] ?: config('payments.payer_email'),
                 'expires_at' => $data['expires_at'],
-                'notification_url' => str_starts_with($notification, 'https://') ? $notification : null,
             ]);
         } catch (PaymentGatewayException $exception) {
             throw ValidationException::withMessages(['payment' => $exception->getMessage()]);

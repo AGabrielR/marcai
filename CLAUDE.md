@@ -915,7 +915,7 @@ Marcaí não fica com nada. A tela mostra a taxa e o líquido de cada Pix (`fee_
 
 | Peça | Papel |
 |---|---|
-| `App\Contracts\PixGateway` + `Gateways\MercadoPagoGateway` | conferir a conta (`/users/me`), criar o Pix (`POST /v1/payments`, `X-Idempotency-Key`), consultar, validar a assinatura do aviso |
+| `App\Contracts\PixGateway` + `Gateways\MercadoPagoGateway` | conferir a conta (`/users/me`), criar o Pix pela **API de Orders** (`POST /v1/orders`, `X-Idempotency-Key`), consultar (`GET /v1/orders/{id}`), cancelar (`POST /v1/orders/{id}/cancel`), validar a assinatura do aviso |
 | `online_payments` | um Pix gerado: agendamento **ou** mensalidade do clube, status (`OnlinePaymentStatus`), valor, taxa, líquido, copia e cola, validade |
 | `OnlinePaymentService` | regras, valor, segurar horário, gerar, conferir, aplicar o pagamento, liberar o que venceu |
 | `marcai:pagamentos-online` | a cada minuto: confere Pix em aberto (caso o aviso não chegue) e libera horário não pago |
@@ -936,7 +936,13 @@ Pix uma última vez e cancela, liberando o horário.
   gateway: **o Marcaí nunca devolve dinheiro sozinho**.
 - **Mensalidade do clube**: `club_charges.pay_token` (32 caracteres, criado quando o link é montado) abre `/clube/mensalidade/{token}`,
   e a mensagem de cobrança do WhatsApp leva o link quando o negócio está conectado.
-- Sem HTTPS (local) não vai `notification_url`; a confirmação e o comando consultam sozinhos.
+- **API de Orders, não a de Payments** (que o Mercado Pago marca como "será descontinuada"). Três diferenças que moldaram o código:
+  o Pix vale **no mínimo 30 minutos** (`MIN_EXPIRATION_MINUTES`), então prazo menor no Exigir é cumprido do nosso lado, e ao liberar o
+  horário (`expireHolds()`) ou cancelar o agendamento no painel (`AppointmentService::update()` → `cancelOpen()`) a order é
+  **cancelada no Mercado Pago**, para ninguém pagar depois; **não há endereço de aviso por cobrança**: o dono configura o webhook
+  (evento *Order*) na aplicação dele, e sem isso a confirmação consulta a cada 5 s e o comando a cada minuto; **a order não traz a
+  taxa**: ela vem, quando dá, de `GET /v1/payments/{reference_id}` (`fee()`), e sem ela a tela mostra só o valor. O líquido é sempre
+  o valor **do Pix** menos a taxa.
 - **O dono é avisado de cada Pix** (`PixReceived`, `.pix.received` no canal do tenant, só para quem não é funcionário, e push
   `sendToOwners` pelo `SendPixReceivedPush`), com quem pagou, o valor e o líquido. Sai **depois** da transação do `markPaid()` e só
   na primeira vez que o pagamento vira Pago, então consultas repetidas não repetem o aviso; falhar aqui nunca desfaz o pagamento.
