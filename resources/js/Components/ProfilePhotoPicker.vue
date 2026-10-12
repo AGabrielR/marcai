@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import Avatar from '@/Components/Avatar.vue'
 import InputError from '@/Components/InputError.vue'
-import { squarePhoto } from '@/profilePhoto'
+import ImageCropper from '@/Components/ImageCropper.vue'
 
 const props = defineProps({
     name: { type: String, default: '' },
@@ -19,6 +19,7 @@ const input = ref(null)
 const preview = ref(null)
 const busy = ref(false)
 const uploadError = ref(null)
+const pending = ref(null)
 
 const shown = computed(() => preview.value || props.photo)
 const message = computed(() => uploadError.value || props.error)
@@ -30,17 +31,16 @@ function clearPreview() {
     }
 }
 
-async function pick(event) {
+function pick(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
-
-    if (!file) {
-        return
-    }
-
-    busy.value = true
     uploadError.value = null
-    const photo = await squarePhoto(file)
+    pending.value = file || null
+}
+
+function cropped(photo) {
+    pending.value = null
+    busy.value = true
 
     if (!props.action) {
         clearPreview()
@@ -107,8 +107,10 @@ onBeforeUnmount(clearPreview)
                     Remover
                 </button>
             </div>
-            <p class="text-xs text-zinc-500 mt-2"><slot>JPG, PNG ou WEBP. A foto é cortada em quadrado, pelo centro.</slot></p>
+            <p class="text-xs text-zinc-500 mt-2"><slot>JPG, PNG ou WEBP. Você escolhe a parte da foto que aparece.</slot></p>
             <InputError :message="message" />
         </div>
+
+        <ImageCropper :file="pending" title="Ajuste a foto de perfil" round @done="cropped" @cancel="pending = null" />
     </div>
 </template>

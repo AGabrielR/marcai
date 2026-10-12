@@ -1110,8 +1110,9 @@ O dono também põe a foto do profissional no cadastro dele (`/painel/profission
 junto do formulário). A foto aparece na escolha do profissional da página pública, na confirmação, na Agenda do dia, em
 Profissionais e na Equipe, pelo componente `Avatar.vue` (sem foto, a inicial colorida de sempre).
 
-- **O navegador já manda um quadrado em JPEG** (`resources/js/profilePhoto.js`, até 1024 px), e o servidor recorta e grava de
-  novo em 512 px com GD, girando pela orientação do EXIF. Regravar tira os metadados (inclusive a localização da foto).
+- **Quem escolhe o recorte é a pessoa** (`ImageCropper.vue`, ver *Recorte de imagem*), e o navegador manda um quadrado de até
+  1024 px. O servidor ainda recorta pelo centro (sem efeito num quadrado) e grava de novo em 512 px com GD, girando pela
+  orientação do EXIF. Regravar tira os metadados (inclusive a localização da foto).
   O GD da imagem **não lê WEBP**: se a conversão do navegador falhar e chegar um WEBP, a pessoa vê "Tente uma foto JPG ou PNG",
   nunca um 500.
 - Arquivo no disco `public`, em `profiles/`, com nome aleatório. Trocar ou remover apaga o anterior. O `marcai:purgar` apaga
@@ -2652,6 +2653,19 @@ centavos, então digitar `1250` mostra `12,50` e emite `12.5`. Como o que sai é
 
 **Todo campo tem `placeholder`.** Formulário com campo vazio e sem exemplo obriga a pessoa a
 adivinhar a unidade — minutos ou horas? reais ou centavos?
+
+### Recorte de imagem
+
+Toda foto que a pessoa escolhe para aparecer recortada (foto de perfil, do profissional, de serviço ou produto, logo do negócio e
+da página de demonstração) passa antes pelo `ImageCropper.vue`: um quadro quadrado em que ela arrasta a imagem e aproxima ou afasta
+(controle, roda do mouse ou dois dedos), com "Mostrar inteira" e "Preencher". Afastar além do quadro deixa a imagem inteira com
+o fundo na cor média da borda dela; borda transparente continua transparente e sai em PNG, o resto sai em JPEG. Se o navegador não
+consegue abrir o arquivo, a modal oferece "Enviar sem cortar". Não entram no recorte: QR code do Pix, comprovante, referências do
+orçamento e anexos de comunicado, que precisam chegar inteiros. Campo novo de foto exibida em quadrado usa o mesmo componente:
+o `input` só guarda o arquivo pendente, e o `@done` grava o recortado no formulário.
+
+**"Ordem de exibição"** (serviços, profissionais, locais e planos) sempre leva o texto dizendo que o menor número vem primeiro e
+qual é o desempate; campo novo de ordem segue igual.
 
 ### Upload de Imagem
 

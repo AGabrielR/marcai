@@ -1,4 +1,5 @@
 <script setup>
+import ImageCropper from '@/Components/ImageCropper.vue'
 import { computed, ref } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import InputLabel from '@/Components/InputLabel.vue'
@@ -32,13 +33,15 @@ const imagePreview = computed(() => {
     return localPreview.value || props.currentImage
 })
 
+const pendingImage = ref(null)
+
 function pickImage(event) {
-    const file = event.target.files?.[0]
+    pendingImage.value = event.target.files?.[0] || null
+    event.target.value = ''
+}
 
-    if (!file) {
-        return
-    }
-
+function useImage(file) {
+    pendingImage.value = null
     props.form.image = file
     props.form.remove_image = false
 
@@ -106,6 +109,7 @@ const durationLabel = computed(() => {
                     <div>
                         <InputLabel value="Ordem de exibição" />
                         <NumberInput v-model="form.sort_order" placeholder="0" />
+                        <p class="text-xs text-zinc-500 mt-1.5" data-order-hint>No catálogo, o menor número aparece primeiro (0 vem antes de 1). Com o mesmo número, vale a ordem alfabética.</p>
                         <InputError :message="form.errors.sort_order" />
                     </div>
                 </div>
@@ -222,6 +226,7 @@ const durationLabel = computed(() => {
                 </label>
 
                 <InputError :message="form.errors.image" />
+                <ImageCropper :file="pendingImage" title="Ajuste a foto" @done="useImage" @cancel="pendingImage = null" />
             </section>
 
             <section class="surface p-5 sm:p-6 space-y-5">

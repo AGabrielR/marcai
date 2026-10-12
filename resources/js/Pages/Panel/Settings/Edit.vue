@@ -1,4 +1,5 @@
 <script setup>
+import ImageCropper from '@/Components/ImageCropper.vue'
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import PasswordForm from '@/Components/PasswordForm.vue'
 import ProfilePhotoForm from '@/Components/ProfilePhotoForm.vue'
@@ -219,13 +220,15 @@ function submitModules() {
     modulesForm.put('/painel/configuracoes/modulos', { preserveScroll: true })
 }
 
+const pendingLogo = ref(null)
+
 function onLogoChange(event) {
-    const file = event.target.files[0]
+    pendingLogo.value = event.target.files?.[0] || null
+    event.target.value = ''
+}
 
-    if (!file) {
-        return
-    }
-
+function useLogo(file) {
+    pendingLogo.value = null
     appearanceForm.logo = file
     appearanceForm.remove_logo = false
     logoPreview.value = URL.createObjectURL(file)
@@ -715,6 +718,7 @@ function submitAppearance() {
                                 Escolher imagem
                                 <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="onLogoChange" />
                             </label>
+                            <ImageCropper :file="pendingLogo" title="Ajuste o logo" @done="useLogo" @cancel="pendingLogo = null" />
                             <button
                                 v-if="logoPreview"
                                 type="button"

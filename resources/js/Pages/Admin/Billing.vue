@@ -497,6 +497,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div>
                         <InputLabel value="Ordem de exibição" />
                         <NumberInput v-model="planForm.sort_order" placeholder="0" :max-digits="3" />
+                        <p class="text-xs text-zinc-500 mt-1.5" data-order-hint>Na landing e nas listas, o menor número aparece primeiro (0 vem antes de 1). Com o mesmo número, o mais barato vem antes.</p>
                         <InputError :message="planForm.errors.sort_order" />
                     </div>
 

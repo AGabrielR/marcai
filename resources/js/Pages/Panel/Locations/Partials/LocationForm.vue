@@ -42,6 +42,7 @@ defineProps({
                     <div>
                         <InputLabel value="Ordem de exibição" />
                         <NumberInput v-model="form.sort_order" placeholder="0" />
+                        <p class="text-xs text-zinc-500 mt-1.5" data-order-hint>Na página de agendamento, o menor número aparece primeiro (0 vem antes de 1). Com o mesmo número, vale a ordem alfabética.</p>
                         <InputError :message="form.errors.sort_order" />
                     </div>
                 </div>

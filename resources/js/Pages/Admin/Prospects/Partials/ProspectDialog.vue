@@ -1,4 +1,5 @@
 <script setup>
+import ImageCropper from '@/Components/ImageCropper.vue'
 import FilePicker from '@/Components/FilePicker.vue'
 import { computed, ref } from 'vue'
 import { useForm } from '@inertiajs/vue3'
@@ -72,13 +73,34 @@ function submit() {
     })
 }
 
-function uploadLogo(event) {
-    const file = event.target.files?.[0]
+const pendingLogo = ref(null)
+const pendingTarget = ref(null)
 
-    if (!file) {
+function cropLogo(file, target) {
+    pendingTarget.value = target
+    pendingLogo.value = file || null
+}
+
+function croppedLogo(file) {
+    const target = pendingTarget.value
+    pendingLogo.value = null
+
+    if (target === 'form') {
+        form.logo = file
+
         return
     }
 
+    sendLogo(file)
+}
+
+function uploadLogo(event) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    cropLogo(file, 'demo')
+}
+
+function sendLogo(file) {
     logoForm.logo = file
     logoForm.remove_logo = false
     logoForm.post(`/admin/prospeccao/${props.prospect.id}/logo`, {
@@ -181,7 +203,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 </label>
                 <div v-if="form.create_demo">
                     <label class="block text-xs font-semibold text-zinc-600 mb-1">Logo (opcional — a foto de perfil do Instagram serve)</label>
-                    <FilePicker @picked="form.logo = $event" />
+                    <FilePicker @picked="cropLogo($event, 'form')" />
                     <InputError :message="form.errors.logo || form.errors.demo" />
                 </div>
             </div>
@@ -204,5 +226,6 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 </button>
             </div>
         </form>
+        <ImageCropper :file="pendingLogo" title="Ajuste o logo" @done="croppedLogo" @cancel="pendingLogo = null" />
     </Dialog>
 </template>
