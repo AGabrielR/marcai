@@ -23,6 +23,30 @@ class MaterialService
             'files' => ['pdf' => 'Marcai-Conheca-Pedidos.pdf'],
             'public' => true,
         ],
+        'apresentacao-dia' => [
+            'title' => 'Apresentação · um dia com o Marcaí',
+            'description' => 'A linha do tempo de um dia, com as seções de barbearia, salão e arena. Abra no PowerPoint para as animações.',
+            'files' => ['pdf' => 'Marcai-Apresentacao.pdf', 'pptx' => 'Marcai-Apresentacao.pptx'],
+            'public' => false,
+        ],
+        'apresentacao-barbearias' => [
+            'title' => 'Apresentação · barbearias',
+            'description' => 'A linha do tempo só com telas de barbearia: barbeiro com agenda própria, clube da barba e férias.',
+            'files' => ['pdf' => 'Marcai-Barbearias.pdf', 'pptx' => 'Marcai-Barbearias.pptx'],
+            'public' => false,
+        ],
+        'apresentacao-saloes' => [
+            'title' => 'Apresentação · salões',
+            'description' => 'Profissional por especialidade, serviço longo respeitado, pacote de 4 semanas e escova por assinatura.',
+            'files' => ['pdf' => 'Marcai-Saloes.pdf', 'pptx' => 'Marcai-Saloes.pptx'],
+            'public' => false,
+        ],
+        'apresentacao-arenas' => [
+            'title' => 'Apresentação · arenas e quadras',
+            'description' => 'Cada quadra com a própria agenda, reserva paga no Pix e mensalista no horário vazio.',
+            'files' => ['pdf' => 'Marcai-Arenas.pdf', 'pptx' => 'Marcai-Arenas.pptx'],
+            'public' => false,
+        ],
         'apresentacao-agendamentos' => [
             'title' => 'Apresentação · agendamentos',
             'description' => 'Os slides para apresentar ao vivo, com as notas do apresentador no PowerPoint.',

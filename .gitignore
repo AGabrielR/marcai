@@ -32,3 +32,6 @@ yarn-error.log
 /docs/*.zip
 /docs/screenshots
 /docs/instagram
+/scripts/apresentacoes/node_modules
+/scripts/apresentacoes/package.json
+/scripts/apresentacoes/package-lock.json

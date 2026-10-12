@@ -2862,6 +2862,28 @@ Os prints de arena (118 a 121) saem de `node scripts/cartilha/prints-arena.mjs <
 dono `arena@agenda.local`) e reservas na data passada. Ele **reserva de verdade** a Quadra 1 (o 120 é a confirmação), e o aviso de
 reserva nova costuma aparecer no 121, de propósito. 118 a 120 e o `121-…-escuro` viram a aba Arena da landing.
 
+### Vitrine para apresentar: barbearia, salão e arena
+
+`php artisan db:seed --class=VitrineSeeder` refaz, sempre igual (semente fixa), os três negócios de vitrine locais: **Barbearia
+Navalha de Ouro** (`barbearia`, `barbearia@agenda.local`), **Salão Aurora** (`salao-aurora`, `salao@agenda.local`) e **Arena Pé na
+Areia** (`arena-areia-teste`, `arena@agenda.local`), todos com a senha `password`. Ele apaga e recria agendamentos (100 dias para trás e
+10 para a frente, com hoje e amanhã cheios), clientes, clube com membros e mensalidades, promoção, avaliações e um bloqueio de férias,
+e acerta serviços com as fotos de `resources/demo-photos`, profissionais e cores. Também apaga os "Fumaca…" e "Teste…" que os testes
+deixam. Os logos do salão e da arena saem de `node scripts/apresentacoes/logos-vitrine.mjs` (desenhados em HTML, nada baixado).
+
+Os prints saem de `node scripts/apresentacoes/prints-vitrine.mjs [barbearia|salao|arena] [painel]` para `docs/screenshots/vitrine/`,
+alternando tema claro e escuro: o fluxo público no celular (390×844, ele **agenda de verdade**) e o painel no computador. O Pix da
+arena só aparece com `ONLINE_PAYMENTS=true` local, a arena "conectada" a um token falso e `MERCADOPAGO_BASE_URL` apontando para lugar
+nenhum; o script põe um Pix pendente de mentira para o QR aparecer. Desligue de novo depois.
+
+As apresentações `Marcai-Apresentacao` (linha do tempo de um dia + seções de barbearia, salão e arena) e `Marcai-Barbearias`,
+`Marcai-Saloes` e `Marcai-Arenas` saem de `node scripts/apresentacoes/deck-vitrine.mjs`. As dependências (pptxgenjs, react-icons,
+react, sharp) ficam em `scripts/apresentacoes/node_modules`, instaladas com `npm install --prefix scripts/apresentacoes …` e fora do git:
+assim o `node_modules` da raiz, compartilhado com o container, não é podado. Cada elemento tem nome (`aNN-t|i|s-…` = grupo de entrada,
+`!!tl-…` = linha do tempo, `s-…` = fixo), e o `animate.py` lê esses nomes: entrada automática em cascata (fade e leve subida com
+desaceleração) e **Transformar** entre paradas seguidas da linha do tempo, com fade de reserva. Slides sem nomes (decks antigos)
+ganham a mesma entrada, na ordem dos elementos. Rode o `animate.py` depois de qualquer gerador.
+
 Os prints de orçamento (108 a 112) saem de `node scripts/cartilha/prints-orcamento.mjs <id novo> <id conferir comprovante> <código aguardando sinal> <código rascunho enviado>`,
 com os pedidos do estúdio local `tinta-viva-teste` nessas etapas.
 
