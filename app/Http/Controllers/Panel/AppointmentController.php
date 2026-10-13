@@ -77,6 +77,7 @@ class AppointmentController extends Controller
                 'slots' => $service->slots,
                 'color' => $service->color,
                 'duration' => $service->slots * $tenant->slot_interval_minutes,
+                'class_capacity' => $service->isClass() ? $service->classCapacity() : null,
                 'place' => $homeAreas->isNotEmpty() && ! $service->requiresQuote() ? $service->placeOrDefault()->value : 1,
             ])->values(),
             'homeAreas' => $homeAreas->map(fn (ServiceArea $area) => [

@@ -192,7 +192,7 @@ Rotas em português (`/painel/servicos`, `/configuracoes/horarios`), *names* em 
 
 ### Contrato de invalidação de cache
 
-A grade do dia fica no Valkey sob `tenant:{id}:v{versão}:day:{data}`. **Sempre que criar um método
+A grade do dia fica no Valkey sob `tenant:{id}:v{versão}:day2:{data}` (o `day2` veio com as turmas, que mudaram o formato da grade). **Sempre que criar um método
 que altere horários, serviços ou configurações de um cliente, invalide o cache** — senão a página
 pública continua oferecendo horário errado por até 5 minutos:
 
@@ -429,6 +429,24 @@ a chave veio na request — assim um update parcial não apaga as unidades sem q
 `professional_id` e `location_id` **precisam estar em `rules()`** do `StoreAppointmentRequest`.
 Se ficarem só no `withValidator()`, o `validated()` descarta e todo mundo cai na mesma agenda — o
 teste `ProfessionalTest::test_each_professional_keeps_its_own_agenda` existe por causa disso.
+
+### Turmas (várias pessoas no mesmo horário)
+
+`services.capacity` (nulo = uma pessoa por vez) transforma o serviço em **turma**: crossfit, funcional, aula em grupo de beach tennis.
+`Service::classCapacity()` só vale acima de 1 e **nunca** para serviço por orçamento ou a domicílio (`ServiceService::normalizeSlots()`
+também grava nulo nesses casos). Quem decide é o motor, sem caminho novo de criação: `book()`, recorrência, remarcação e orçamento
+continuam passando pelo `isSlotAvailable()`.
+
+- Os mapas `taken_*` guardam, por slot, **quem ocupa**: `a{id}` para atendimento individual e `c{serviço}@{início}` para a turma, cada
+  um com os ids dos agendamentos. Um horário serve para a turma S às T se no escopo (profissional, unidade ou tudo) só houver
+  `cS@T` nos slots dela e menos alunos que as vagas; para qualquer outro serviço, só se não houver ninguém. Ou seja, a turma ocupa quem
+  dá a aula, e duas turmas que se sobrepõem em horários diferentes se bloqueiam.
+- `$ignore` do motor é uma lista de **ids de agendamento** (antes eram slots): tirar o id de um aluno não libera os outros da turma.
+- A resposta de `slotsForService()` ganha `capacity`, `enrolled` e `remaining` nos serviços de turma; cheia, o motivo é "Turma lotada".
+- O mesmo telefone não pega duas vagas na mesma turma (`AppointmentService::alreadyInClass()`, pelo `Phone::normalize`).
+- Agenda do dia: `rows[].classes` (serviço, quem dá a aula, inscritos e vagas) e `in_class` em cada atendimento; a linha mostra
+  "Turma X 9/12" e os alunos ficam recolhidos em "Ver 9 pessoas", sem esconder atendimento individual do mesmo horário.
+- Página pública: "Turma de até N pessoas" no catálogo e "N vagas"/"Lotada" em cada horário. `ClassCapacityTest` cobre as regras.
 
 ---
 
@@ -1626,7 +1644,7 @@ link de busca com o endereço.
 permite, e a disponibilidade e a prévia recebem a região (`?area=` / `service_area_id`). A Agenda do dia (`agendaForDate()`) mostra uma
 linha listrada **Deslocamento até {região}** (`rows[].travel`, classe `travel-row`) nos blocos antes da visita, e o cartão tem "Na casa
 do cliente" e **Mapa**. **Remarcar** mantém a região e o `travel_slots` do agendamento e confere o deslocamento; no mesmo dia, mesma
-unidade e mesmo profissional, os blocos que o próprio agendamento ocupa são ignorados (`occupiedSlots()` → `$ignore` do motor), então dá
+unidade e mesmo profissional, o próprio agendamento é ignorado (o id dele no `$ignore` do motor), então dá
 para empurrar a visita 30 minutos sem ela conflitar consigo mesma.
 
 ## Página inicial do dono: primeiros passos, sua semana e Divulgar
@@ -1870,6 +1888,9 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   `applyTemplate()` cria as regiões, liga `home_service_enabled` e grava o `place` dos serviços. Trocar para um segmento sem
   `areas` apaga as regiões, desliga o recurso e volta os serviços para "No local". A categoria do Maps com manicure e
   "domicílio" cai nele antes de `unhas`.
+- **Crossfit e funcional** (`crossfit`): o 7º campo de um item do template é a vaga da turma (`services.capacity`); WOD, funcional e
+  aula experimental nascem como turma, e o personal no box é individual. As fotos são as do `personal`, reaproveitadas. A aula em grupo
+  da Arena também é turma (4). A categoria do Maps com crossfit, cross training ou funcional cai nele antes de `personal`.
 - **Tatuagem e piercing**: o 6º campo de um item do template é o `QuoteForm` do serviço; "Tatuagem sob medida" nasce sem preço e
   pedindo orçamento (ver *Orçamentos*), e flash e piercing agendam direto. Sem chave Pix, a página de demonstração não pede sinal.
 - **Mensagens em variações** (`App\Support\ProspectMessages`): `users.prospect_messages` guarda uma **lista** de variações

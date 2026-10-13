@@ -14,6 +14,7 @@ const form = useForm({
     description: '',
     price: '',
     slots: 1,
+    capacity: null,
     quote_form: null,
     place: 1,
     color: '#0D9488',

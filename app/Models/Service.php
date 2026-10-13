@@ -22,6 +22,7 @@ class Service extends Model
         'description',
         'price',
         'slots',
+        'capacity',
         'quote_form',
         'place',
         'color',
@@ -35,6 +36,7 @@ class Service extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'slots' => 'integer',
+        'capacity' => 'integer',
         'quote_form' => QuoteForm::class,
         'place' => \App\Enums\ServicePlace::class,
         'active' => 'boolean',
@@ -44,6 +46,20 @@ class Service extends Model
     public function placeOrDefault(): \App\Enums\ServicePlace
     {
         return $this->place ?? \App\Enums\ServicePlace::NoLocal;
+    }
+
+    public function classCapacity(): int
+    {
+        if ($this->requiresQuote() || $this->placeOrDefault() !== \App\Enums\ServicePlace::NoLocal) {
+            return 1;
+        }
+
+        return max(1, (int) $this->capacity);
+    }
+
+    public function isClass(): bool
+    {
+        return $this->classCapacity() > 1;
     }
 
     public function requiresQuote(): bool

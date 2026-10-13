@@ -135,6 +135,14 @@ class ServiceService
                 : (int) $data['place'];
         }
 
+        if (array_key_exists('capacity', $data)) {
+            $capacity = (int) $data['capacity'];
+            $individual = ($tenant && $tenant->sellsProducts())
+                || ! empty($data['quote_form'])
+                || (int) ($data['place'] ?? \App\Enums\ServicePlace::NoLocal->value) !== \App\Enums\ServicePlace::NoLocal->value;
+            $data['capacity'] = $individual || $capacity < 2 ? null : $capacity;
+        }
+
         return $data;
     }
 

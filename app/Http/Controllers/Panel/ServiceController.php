@@ -101,6 +101,7 @@ class ServiceController extends Controller
             'description' => $service->description,
             'price' => $service->price,
             'slots' => $service->slots,
+            'capacity' => $service->isClass() ? $service->capacity : null,
             'quote_form' => $service->quote_form?->value,
             'place' => $service->placeOrDefault()->value,
             'color' => $service->color,

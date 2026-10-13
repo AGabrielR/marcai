@@ -585,6 +585,7 @@ function submit() {
                         <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
                         <span v-if="item.requires_quote" class="block text-xs text-zinc-500 break-words">Valor por orçamento · conte a sua ideia e mande fotos</span>
                         <span v-else class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                        <span v-if="item.class_capacity" class="inline-block mt-1 mr-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-class-badge>Turma de até {{ item.class_capacity }} pessoas</span>
                         <span v-if="placeBadge(item)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-place-badge>{{ placeBadge(item) }}</span>
                         <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
                             {{ promotionFor(promotions, item.id).label }} · {{ promotionFor(promotions, item.id).period }}
@@ -727,6 +728,14 @@ function submit() {
                         :style="form.start_time === slot.time ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                     >
                         {{ slot.time }}
+                        <span
+                            v-if="slot.capacity && (slot.available || slot.remaining === 0)"
+                            class="block text-[11px] font-medium mt-0.5"
+                            :class="form.start_time === slot.time ? 'opacity-80' : slot.available ? 'text-zinc-500' : 'text-zinc-300'"
+                            data-class-seats
+                        >
+                            {{ slot.remaining === 0 ? 'Lotada' : `${slot.remaining} ${slot.remaining === 1 ? 'vaga' : 'vagas'}` }}
+                        </span>
                     </button>
                 </div>
 

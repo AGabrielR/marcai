@@ -30,6 +30,22 @@ const isOrders = computed(() => page.props.tenant?.sells_products === true)
 
 const weekdayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
+const openClasses = ref(new Set())
+
+function toggleClass(time) {
+    const next = new Set(openClasses.value)
+    next.has(time) ? next.delete(time) : next.add(time)
+    openClasses.value = next
+}
+
+function visibleAppointments(row) {
+    return openClasses.value.has(row.time) ? row.appointments : row.appointments.filter((appointment) => !appointment.in_class)
+}
+
+function classCount(row) {
+    return row.appointments.filter((appointment) => appointment.in_class).length
+}
+
 const cards = computed(() => [
     { label: isOrders.value ? 'Pedidos hoje' : 'Agendamentos hoje', value: props.metrics.today ?? 0 },
     { label: 'Aguardando confirmação', value: props.metrics.pending ?? 0 },
@@ -257,6 +273,30 @@ function updateStatus(appointment, status) {
                         {{ row.appointments.length }} {{ row.appointments.length === 1 ? 'pedido' : 'pedidos' }}
                     </p>
 
+                    <div v-else-if="row.classes?.length" class="min-w-0 flex-1 flex flex-wrap items-center gap-2" data-class-row>
+                        <span
+                            v-for="item in row.classes"
+                            :key="`${item.service}-${item.professional}-${item.location}`"
+                            class="text-sm font-semibold text-zinc-700 break-words min-w-0"
+                        >
+                            Turma {{ item.service }}<span v-if="item.professional" class="font-normal text-zinc-500"> com {{ item.professional }}</span>
+                            <span
+                                class="ml-1 text-xs font-semibold px-2 py-0.5 rounded-lg"
+                                :class="item.remaining === 0 ? 'bg-amber-100 text-amber-700' : 'brand-soft'"
+                            >
+                                {{ item.enrolled }}/{{ item.capacity }}{{ item.remaining === 0 ? ' · lotada' : '' }}
+                            </span>
+                        </span>
+                        <button
+                            type="button"
+                            @click="toggleClass(row.time)"
+                            class="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 shrink-0"
+                            data-class-toggle
+                        >
+                            {{ openClasses.has(row.time) ? 'Esconder' : `Ver ${classCount(row) === 1 ? '1 pessoa' : `${classCount(row)} pessoas`}` }}
+                        </button>
+                    </div>
+
                     <span
                         v-if="agenda.is_orders && row.capacity"
                         class="ml-auto text-xs font-semibold px-2.5 py-1 rounded-lg shrink-0"
@@ -267,7 +307,7 @@ function updateStatus(appointment, status) {
                 </div>
 
                 <div
-                    v-for="appointment in row.appointments"
+                    v-for="appointment in visibleAppointments(row)"
                     :key="appointment.id"
                     class="mt-3 pt-3 border-t border-zinc-100 sm:pl-[4.5rem]"
                 >

@@ -37,7 +37,7 @@ class AvailabilityService
 
     protected function dayCacheKey(Tenant $tenant, string $date): string
     {
-        return "tenant:{$tenant->id}:v{$this->version($tenant)}:day:{$date}";
+        return "tenant:{$tenant->id}:v{$this->version($tenant)}:day2:{$date}";
     }
 
     public function dayGrid(Tenant $tenant, string $date): array
@@ -110,8 +110,9 @@ class AvailabilityService
             ->where('tenant_id', $tenant->id)
             ->onDate($date)
             ->blocking()
-            ->get(['start_time', 'end_time', 'location_id', 'professional_id', 'travel_slots']);
+            ->get(['id', 'service_id', 'start_time', 'end_time', 'location_id', 'professional_id', 'travel_slots']);
 
+        $classes = $tenant->sellsProducts() ? [] : $this->classServices($tenant);
         $all = [];
         $byLocation = [];
         $byProfessional = [];
@@ -125,24 +126,38 @@ class AvailabilityService
             $professionalKey = $appointment->professional_id ?: 0;
             $startSlot = substr($appointment->start_time, 0, 5);
             $counts[$startSlot] = ($counts[$startSlot] ?? 0) + 1;
+            $occupant = isset($classes[$appointment->service_id])
+                ? $this->classKey($appointment->service_id, $startSlot)
+                : 'a'.$appointment->id;
 
             while ($cursor->lessThan($end)) {
                 $slot = $cursor->format('H:i');
-                $all[$slot] = true;
-                $byLocation[$locationKey][$slot] = true;
-                $byProfessional[$professionalKey][$slot] = true;
+                $all[$slot][$occupant][] = $appointment->id;
+                $byLocation[$locationKey][$slot][$occupant][] = $appointment->id;
+                $byProfessional[$professionalKey][$slot][$occupant][] = $appointment->id;
                 $cursor = $cursor->addMinutes($interval);
             }
         }
 
-        $flatten = fn (array $groups) => array_map(fn (array $slots) => array_keys($slots), $groups);
+        return [$all, $byLocation, $byProfessional, $counts];
+    }
 
-        return [
-            array_keys($all),
-            $flatten($byLocation),
-            $flatten($byProfessional),
-            $counts,
-        ];
+    protected function classServices(Tenant $tenant): array
+    {
+        return Service::query()
+            ->withoutGlobalScope('tenant')
+            ->withTrashed()
+            ->where('tenant_id', $tenant->id)
+            ->where('capacity', '>', 1)
+            ->get()
+            ->filter(fn (Service $service) => $service->isClass())
+            ->mapWithKeys(fn (Service $service) => [$service->id => $service->classCapacity()])
+            ->all();
+    }
+
+    protected function classKey(int $serviceId, string $time): string
+    {
+        return "c{$serviceId}@{$time}";
     }
 
     protected function closures(Tenant $tenant, string $date): array
@@ -197,17 +212,35 @@ class AvailabilityService
         return array_values(array_unique($this->closedFor($this->dayGrid($tenant, $date), $location, $professional)));
     }
 
-    protected function takenFor(array $grid, ?Location $location, ?Professional $professional): array
+    protected function takenFor(array $grid, ?Location $location, ?Professional $professional, array $ignore = []): array
     {
-        if ($professional) {
-            return array_flip($grid['taken_by_professional'][$professional->id] ?? []);
+        $taken = match (true) {
+            $professional !== null => $grid['taken_by_professional'][$professional->id] ?? [],
+            $location !== null => $grid['taken_by_location'][$location->id] ?? [],
+            default => $grid['taken_all'] ?? [],
+        };
+
+        if ($ignore === []) {
+            return $taken;
         }
 
-        if ($location) {
-            return array_flip($grid['taken_by_location'][$location->id] ?? []);
+        foreach ($taken as $slot => $occupants) {
+            foreach ($occupants as $key => $ids) {
+                $left = array_values(array_diff($ids, $ignore));
+
+                if ($left === []) {
+                    unset($taken[$slot][$key]);
+                } else {
+                    $taken[$slot][$key] = $left;
+                }
+            }
+
+            if ($taken[$slot] === []) {
+                unset($taken[$slot]);
+            }
         }
 
-        return array_flip($grid['taken_all'] ?? []);
+        return $taken;
     }
 
     public function slotsForService(
@@ -225,7 +258,8 @@ class AvailabilityService
 
         $grid = $this->dayGrid($tenant, $date);
         $needed = $service ? max(1, (int) $service->slots) : 1;
-        $taken = array_diff_key($this->takenFor($grid, $location, $professional), array_flip($ignore));
+        $capacity = $service ? $service->classCapacity() : 1;
+        $taken = $this->takenFor($grid, $location, $professional, $ignore);
         $closed = $this->closedFor($grid, $location, $professional);
         $interval = $grid['interval'];
 
@@ -243,6 +277,8 @@ class AvailabilityService
                 $startsAt = $day->setTimeFromTimeString($time);
                 $available = true;
                 $reason = null;
+                $own = $capacity > 1 ? $this->classKey($service->id, $time) : null;
+                $enrolled = $own ? count($taken[$time][$own] ?? []) : 0;
 
                 if ($position + $needed > $total) {
                     $available = false;
@@ -264,12 +300,17 @@ class AvailabilityService
                             break;
                         }
 
-                        if (isset($taken[$slot])) {
+                        if (array_diff_key($taken[$slot] ?? [], $own ? [$own => true] : []) !== []) {
                             $available = false;
                             $reason = 'Horário já reservado';
                             break;
                         }
                     }
+                }
+
+                if ($available && $own && $enrolled >= $capacity) {
+                    $available = false;
+                    $reason = 'Turma lotada';
                 }
 
                 if ($available && $startsAt->subMinutes($travelSlots * $interval)->lessThan($minStart)) {
@@ -282,6 +323,7 @@ class AvailabilityService
                     'end_time' => $startsAt->addMinutes($needed * $interval)->format('H:i'),
                     'available' => $available,
                     'reason' => $reason,
+                    ...($own ? ['capacity' => $capacity, 'enrolled' => $enrolled, 'remaining' => max(0, $capacity - $enrolled)] : []),
                 ];
             }
         }

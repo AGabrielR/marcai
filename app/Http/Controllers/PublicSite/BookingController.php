@@ -114,6 +114,7 @@ class BookingController extends Controller
                 'image_url' => $service->image_url,
                 'duration' => $service->slots * $tenant->slot_interval_minutes,
                 'requires_quote' => $service->requiresQuote(),
+                'class_capacity' => $service->isClass() ? $service->classCapacity() : null,
                 'place' => $homeService && ! $service->requiresQuote() ? $service->placeOrDefault()->value : 1,
             ])->values(),
             'locations' => $available->map(fn (Location $item) => [

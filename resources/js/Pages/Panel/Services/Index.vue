@@ -87,6 +87,9 @@ function destroy(service) {
                         <span v-if="!isOrders" class="px-2.5 py-1 rounded-full text-xs font-semibold brand-soft whitespace-nowrap">
                             {{ service.slots }}x · {{ durationLabel(service.slots) }}
                         </span>
+                        <span v-if="service.capacity" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-600 whitespace-nowrap" data-class-badge>
+                            Turma de {{ service.capacity }}
+                        </span>
                     </div>
                     <p class="text-xs font-semibold text-zinc-600 mt-0.5">{{ formatPrice(service.price) }}</p>
                     <p v-if="service.description" class="text-xs text-zinc-500 break-words">{{ service.description }}</p>

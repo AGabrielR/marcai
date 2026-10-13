@@ -132,6 +132,21 @@ class DemoTemplates
                     ['Aula em dupla', 'Treino de 1 hora para duas pessoas.', 120, 1, 'personal-dupla'],
                 ],
             ],
+            'crossfit' => [
+                'label' => 'Crossfit e funcional',
+                'example' => 'marcar a sua aula',
+                'segment' => 'Crossfit e treino funcional',
+                'mode' => TenantMode::Servicos,
+                'color' => '#E11D48',
+                'slot_interval' => 60,
+                'hours' => [[self::WEEKDAYS, '06:00', '10:00'], [self::WEEKDAYS, '17:00', '21:00'], [[6], '08:00', '10:00']],
+                'items' => [
+                    ['WOD (aula de crossfit)', 'Aula de 1 hora com coach: aquecimento, técnica e o treino do dia.', 50, 1, 'personal-aula', null, 15],
+                    ['Funcional em grupo', 'Treino funcional de 1 hora, para todos os níveis.', 40, 1, 'personal-dupla', null, 12],
+                    ['Aula experimental', 'A primeira aula para conhecer o box, sem custo.', 0, 1, 'personal-aula', null, 15],
+                    ['Personal no box', 'Treino individual de 1 hora com coach.', 120, 1, 'personal-avaliacao'],
+                ],
+            ],
             'pet' => [
                 'label' => 'Banho e tosa',
                 'example' => 'marcar o banho do pet',
@@ -165,7 +180,7 @@ class DemoTemplates
                     ['Quadra por 1h30', 'Beach tennis, vôlei ou futevôlei, para até 4 pessoas.', 170, 3, 'arena-1h30'],
                     ['Quadra por 2 horas', 'Para o jogo com a turma toda.', 220, 4, 'arena-2h'],
                     ['Aula particular de beach tennis', '1 hora com professor, raquete e bolas inclusas.', 100, 2, 'arena-aula-particular'],
-                    ['Aula em grupo de beach tennis', '1 hora com professor, para até 4 alunos.', 160, 2, 'arena-aula-grupo'],
+                    ['Aula em grupo de beach tennis', '1 hora com professor, por aluno, turma de até 4.', 45, 2, 'arena-aula-grupo', null, 4],
                 ],
             ],
             'tatuagem' => [

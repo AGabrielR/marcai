@@ -60,6 +60,13 @@ function clearImage() {
 
 const duration = computed(() => (props.form.slots || 1) * props.slotInterval)
 
+const isClass = computed(() => Number(props.form.capacity) > 1)
+const canBeClass = computed(() => !isProduct.value && !props.form.quote_form && Number(props.form.place || 1) === 1)
+
+function setClass(value) {
+    props.form.capacity = value ? (Number(props.form.capacity) > 1 ? props.form.capacity : 10) : null
+}
+
 const durationLabel = computed(() => {
     const total = duration.value
     const hours = Math.floor(total / 60)
@@ -142,6 +149,30 @@ const durationLabel = computed(() => {
                     </p>
                 </div>
                 <InputError :message="form.errors.slots" />
+            </section>
+
+            <section v-if="canBeClass" class="surface p-5 sm:p-6" data-service-class>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Quantas pessoas por horário?</h2>
+                <p class="text-xs text-zinc-500 mb-4">
+                    Para aula em grupo, como crossfit, funcional ou beach tennis: várias pessoas marcam o mesmo horário até acabarem as vagas.
+                    Enquanto a turma acontece, quem dá a aula fica ocupado para os outros serviços.
+                </p>
+                <div class="flex flex-col gap-2">
+                    <label class="flex items-start gap-3 rounded-xl px-4 py-3 cursor-pointer" :class="!isClass ? 'brand-soft' : 'bg-zinc-50'">
+                        <input type="radio" :checked="!isClass" @change="setClass(false)" class="mt-1" />
+                        <span class="text-sm text-zinc-700">Uma pessoa por vez</span>
+                    </label>
+                    <label class="flex items-start gap-3 rounded-xl px-4 py-3 cursor-pointer" :class="isClass ? 'brand-soft' : 'bg-zinc-50'">
+                        <input type="radio" :checked="isClass" @change="setClass(true)" class="mt-1" />
+                        <span class="text-sm text-zinc-700">Turma: várias pessoas no mesmo horário</span>
+                    </label>
+                </div>
+                <div v-if="isClass" class="mt-4 max-w-xs">
+                    <InputLabel value="Vagas por turma" required />
+                    <NumberInput v-model="form.capacity" suffix="pessoas" :max-digits="3" placeholder="Ex.: 12" />
+                    <p class="text-xs text-zinc-500 mt-1.5">Na página, cada horário mostra quantas vagas ainda restam.</p>
+                </div>
+                <InputError :message="form.errors.capacity" />
             </section>
 
             <section v-if="!isProduct && quoteForms.length" class="surface p-5 sm:p-6" data-quote-form>

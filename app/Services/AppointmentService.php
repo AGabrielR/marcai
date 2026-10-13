@@ -14,6 +14,7 @@ use App\Models\Service;
 use App\Models\ServiceArea;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
+use App\Support\Phone;
 use App\Support\WhatsAppMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -122,7 +123,15 @@ class AppointmentService
 
             if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travelSlots)) {
                 throw ValidationException::withMessages([
-                    'start_time' => 'Este horário não está mais disponível. Escolha outro.',
+                    'start_time' => $service->isClass()
+                        ? 'Esta turma não tem mais vaga nesse horário. Escolha outro.'
+                        : 'Este horário não está mais disponível. Escolha outro.',
+                ]);
+            }
+
+            if ($service->isClass() && $this->alreadyInClass($tenant, $service, $date, $time, $location?->id, $professional?->id, $data['customer_phone'])) {
+                throw ValidationException::withMessages([
+                    'start_time' => 'Este telefone já tem vaga nessa turma.',
                 ]);
             }
 
@@ -183,6 +192,23 @@ class AppointmentService
         } finally {
             $lock->release();
         }
+    }
+
+    protected function alreadyInClass(Tenant $tenant, Service $service, string $date, string $time, ?int $locationId, ?int $professionalId, string $phone): bool
+    {
+        $wanted = Phone::normalize($phone);
+
+        return Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->where('service_id', $service->id)
+            ->onDate($date)
+            ->where('start_time', $time.':00')
+            ->where('location_id', $locationId)
+            ->where('professional_id', $professionalId)
+            ->blocking()
+            ->pluck('customer_phone')
+            ->contains(fn (?string $existing) => $existing !== null && Phone::normalize($existing) === $wanted);
     }
 
     public function homeArea(Tenant $tenant, Service $service, array $data, bool $requireAddress = true): ?ServiceArea
@@ -289,7 +315,7 @@ class AppointmentService
                 && $appointment->location_id === $location?->id
                 && $appointment->professional_id === $professional?->id
                 && $appointment->status->blocksSlot()
-                    ? $this->availability->occupiedSlots($tenant, $appointment)
+                    ? [$appointment->id]
                     : [];
 
             $free = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, (int) $appointment->travel_slots, $ignore)
@@ -423,6 +449,7 @@ class AppointmentService
 
                 $rows[] = [
                     'time' => $time,
+                    'classes' => $this->classesAt($atSlot),
                     'travel' => $atSlot->isEmpty() ? ($travel[$time] ?? null) : null,
                     'appointments' => $atSlot->map(fn (Appointment $appointment) => $this->formatForPanel($appointment))->values()->all(),
                     'capacity' => $capacity ?: null,
@@ -441,6 +468,28 @@ class AppointmentService
             'professional_id' => $professional?->id,
             'is_orders' => $tenant->sellsProducts(),
         ];
+    }
+
+    protected function classesAt(Collection $appointments): array
+    {
+        return $appointments
+            ->filter(fn (Appointment $appointment) => $appointment->service?->isClass() && $appointment->status->blocksSlot())
+            ->groupBy(fn (Appointment $appointment) => $appointment->service_id.'-'.$appointment->professional_id.'-'.$appointment->location_id)
+            ->map(function (Collection $group) {
+                $first = $group->first();
+                $capacity = $first->service->classCapacity();
+
+                return [
+                    'service' => $first->service->name,
+                    'professional' => $first->professional?->name,
+                    'location' => $first->location?->name,
+                    'enrolled' => $group->count(),
+                    'capacity' => $capacity,
+                    'remaining' => max(0, $capacity - $group->count()),
+                ];
+            })
+            ->values()
+            ->all();
     }
 
     public function metrics(Tenant $tenant, ?int $professionalId = null): array
@@ -540,6 +589,7 @@ class AppointmentService
         $items = $appointment->relationLoaded('items') ? $appointment->items : $appointment->items()->get();
 
         return $this->format($appointment) + [
+            'in_class' => (bool) $appointment->service?->isClass(),
             'amount_due' => $appointment->amountDue(),
             'deposit_paid' => $appointment->deposit_paid !== null ? (float) $appointment->deposit_paid : null,
             'club' => $membership ? [

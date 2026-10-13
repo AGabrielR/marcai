@@ -15,6 +15,7 @@ const form = useForm({
     description: props.service.description || '',
     price: props.service.price ?? '',
     slots: props.service.slots,
+    capacity: props.service.capacity ?? null,
     quote_form: props.service.quote_form ?? null,
     place: props.service.place ?? 1,
     color: props.service.color,
