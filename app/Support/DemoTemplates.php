@@ -141,10 +141,10 @@ class DemoTemplates
                 'slot_interval' => 60,
                 'hours' => [[self::WEEKDAYS, '06:00', '10:00'], [self::WEEKDAYS, '17:00', '21:00'], [[6], '08:00', '10:00']],
                 'items' => [
-                    ['WOD (aula de crossfit)', 'Aula de 1 hora com coach: aquecimento, técnica e o treino do dia.', 50, 1, 'personal-aula', null, 15],
-                    ['Funcional em grupo', 'Treino funcional de 1 hora, para todos os níveis.', 40, 1, 'personal-dupla', null, 12],
-                    ['Aula experimental', 'A primeira aula para conhecer o box, sem custo.', 0, 1, 'personal-aula', null, 15],
-                    ['Personal no box', 'Treino individual de 1 hora com coach.', 120, 1, 'personal-avaliacao'],
+                    ['WOD (aula de crossfit)', 'Aula de 1 hora com coach: aquecimento, técnica e o treino do dia.', 50, 1, 'crossfit-wod', null, 15],
+                    ['Funcional em grupo', 'Treino funcional de 1 hora, para todos os níveis.', 40, 1, 'crossfit-funcional', null, 12],
+                    ['Aula experimental', 'A primeira aula para conhecer o box, sem custo.', 0, 1, 'crossfit-experimental', null, 15],
+                    ['Personal no box', 'Treino individual de 1 hora com coach.', 120, 1, 'crossfit-personal'],
                 ],
             ],
             'pet' => [

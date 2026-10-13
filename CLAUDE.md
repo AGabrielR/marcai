@@ -1874,7 +1874,7 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   usuário quando vem `owner_name`), fuso pelo DDD, e some da lista de Clientes, das métricas, do relatório de avaliações e
   do aviso de cliente novo no Telegram (`whereNull('demo_expires_on')`). A página pública mostra a faixa "página de
   demonstração" (`tenant.demo_page`). Trocar o segmento refaz serviços e horários (`applyTemplate()`).
-- **Cada item de exemplo tem foto** (5º campo do item em `DemoTemplates`): 54 fotos do Unsplash (licença livre, sem
+- **Cada item de exemplo tem foto** (5º campo do item em `DemoTemplates`): 58 fotos do Unsplash (licença livre, sem
   crédito obrigatório), 900×900, versionadas em `resources/demo-photos/`. Elas são **compartilhadas**: `DemoTemplates::photoPath()`
   copia uma vez para `storage/app/public/demo-photos/` e todo serviço aponta para o mesmo arquivo. Por isso o `ServiceService`
   nunca apaga arquivo de `demo-photos/` (`DemoTemplates::isShared()`): quando o dono troca ou remove a foto de um serviço, só o
@@ -1889,7 +1889,7 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   `areas` apaga as regiões, desliga o recurso e volta os serviços para "No local". A categoria do Maps com manicure e
   "domicílio" cai nele antes de `unhas`.
 - **Crossfit e funcional** (`crossfit`): o 7º campo de um item do template é a vaga da turma (`services.capacity`); WOD, funcional e
-  aula experimental nascem como turma, e o personal no box é individual. As fotos são as do `personal`, reaproveitadas. A aula em grupo
+  aula experimental nascem como turma, e o personal no box é individual. A aula em grupo
   da Arena também é turma (4). A categoria do Maps com crossfit, cross training ou funcional cai nele antes de `personal`.
 - **Tatuagem e piercing**: o 6º campo de um item do template é o `QuoteForm` do serviço; "Tatuagem sob medida" nasce sem preço e
   pedindo orçamento (ver *Orçamentos*), e flash e piercing agendam direto. Sem chave Pix, a página de demonstração não pede sinal.
