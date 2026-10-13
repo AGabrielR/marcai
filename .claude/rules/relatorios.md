@@ -1,0 +1,68 @@
+---
+paths:
+  - "**/*Report*"
+  - "**/*Review*"
+  - "**/*Onboarding*"
+  - "**/WeekSummary*"
+  - "**/Promote.vue"
+  - "**/QrCode*"
+  - "resources/js/Pages/Panel/Dashboard.vue"
+---
+
+## Relatórios
+
+`ReportService` responde a três janelas fixas — hoje, últimos 7 dias e mês atual — mais uma série
+de 14 dias para o gráfico.
+
+| Métrica | O que conta |
+|---|---|
+| `appointments` | tudo que não foi cancelado |
+| `cancellations` | só cancelados |
+| `revenue` | soma do preço dos **concluídos** — dinheiro que entrou |
+| `expected` | soma do preço dos não cancelados — dinheiro previsto |
+
+`forTenant()` para o painel e `forPlatform()` para o admin, que ainda devolve `by_tenant` com as
+três janelas por cliente. Toda consulta usa `withoutGlobalScope('tenant')` com `where('tenant_id')`
+explícito — o relatório do admin cruza clientes de propósito, então não pode depender do scope.
+
+## Avaliações (eNPS)
+
+Duas fontes, mesma tabela, separadas por `reviews.author`:
+
+- `ReviewAuthor::Cliente` — quem agendou, convidado na tela de confirmação (`/avaliacao/{code}`),
+  sempre opcional e no máximo uma por agendamento
+- `ReviewAuthor::Tenant` — o dono do negócio avaliando o sistema, pelo próprio painel
+
+Cada resposta tem a nota eNPS (0–10) e três notas opcionais: praticidade, sistema e funcionalidades.
+
+eNPS = `%promotores (9–10) − %detratores (0–6)`. A conta vive em `ReviewService::summary()` e é
+replicada no front só para a pré-visualização; **a fonte de verdade é o back**.
+
+O convite some se o cliente desligar `reviews_enabled`.
+
+## Página inicial do dono: primeiros passos, sua semana e Divulgar
+
+A Agenda do dia (`Panel\DashboardController`) leva duas props que **só o dono** recebe (funcionário: `null`):
+
+| Prop | De onde | O que mostra |
+|---|---|---|
+| `onboarding` | `OnboardingService::forPanel()` | lista de primeiros passos com progresso; some quando tudo está feito ou quando o dono clica em "Esconder" (`tenants.onboarding_dismissed_at`) |
+| `weekSummary` | `ReportService::weekSummary()` | últimos 7 dias contra os 7 anteriores: recebidos (por `created_at`), pelo link (`channel = Site`), quanto entrou (`amountDue()` dos concluídos + mensalidades pagas), clientes novos, cancelamentos e o mais pedido |
+
+Os passos são calculados na hora, a partir do que já existe — não há tabela de progresso: serviço ativo,
+horário cadastrado, logo, telefone, push do usuário (só quando `webpush.enabled`), `tenants.link_shared_at`
+(marcado ao copiar o link, imprimir o cartaz ou baixar o QR em `/painel/divulgar`) e o primeiro agendamento
+pelo site. Cada passo aponta para a tela certa; as abas de Configurações aceitam `?aba=` (`hours`,
+`schedule`, `whatsapp`, `appearance`, `password`).
+
+`/painel/divulgar` (`OnboardingController::promote`, só o dono) mostra o link, textos prontos e um cartaz A4
+com logo, cor e QR code. O QR é **gerado no servidor** (`App\Support\QrCode`, biblioteca `bacon/bacon-qr-code`),
+nada sai para serviço de fora. O cartaz imprime pelo próprio navegador (`@media print` em `Promote.vue`, com
+`print-color-adjust: exact`); "Salvar como PDF" é o caminho no celular. O `v-html` do SVG é aceitável aqui
+porque o conteúdo é nosso, não do usuário.
+
+### De onde veio o agendamento: `appointments.channel`
+
+`BookingChannel` (`Site`, `Painel`), gravado em todo caminho de criação: `AppointmentService::book()` é o site,
+`RecurrenceService::create()` é o painel, e `OrderService::place()` decide por `$fromPanel` (pedido fixo do
+clube entra como painel). Agendamento anterior à coluna fica nulo. Caminho novo de criação grava o canal.
