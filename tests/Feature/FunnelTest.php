@@ -74,6 +74,30 @@ class FunnelTest extends TenantTestCase
         $this->assertSame('direto', $this->funnel()->normalizeSource(null, 'http://localhost/termos'));
         $this->assertSame('outros', $this->funnel()->normalizeSource('<script>'));
         $this->assertSame('outros', $this->funnel()->normalizeSource(null, 'https://bing.com/'));
+        $this->assertSame('paginas', $this->funnel()->normalizeSource(null, 'http://barbearia.localhost/'));
+        $this->assertSame('tiktok', $this->funnel()->normalizeSource(null, 'https://www.tiktok.com/@marcai'));
+    }
+
+    public function test_the_report_tells_where_today_and_each_day_came_from(): void
+    {
+        $this->funnel()->record(FunnelEvent::Visita, 'instagram');
+        $this->funnel()->record(FunnelEvent::Visita, 'instagram');
+        $this->funnel()->record(FunnelEvent::Visita, 'direto');
+        $this->funnel()->record(FunnelEvent::PaginaPedida, 'instagram');
+        $this->travel(-3)->days();
+        $this->funnel()->record(FunnelEvent::Visita, 'google');
+        $this->travelBack();
+
+        $report = $this->funnel()->report(7);
+
+        $this->assertSame(3, $report['today']['visits']);
+        $this->assertSame('Hoje', $report['today']['label']);
+        $this->assertSame(['instagram' => 2, 'direto' => 1], collect($report['today']['sources'])->pluck('visits', 'key')->all());
+        $this->assertSame(1, $report['today']['pages']);
+        $this->assertCount(2, $report['daily']);
+        $this->assertSame('Hoje', $report['daily'][0]['label']);
+        $this->assertSame('google', $report['daily'][1]['sources'][0]['key']);
+        $this->assertSame(['instagram' => 2, 'direto' => 1], end($report['series'])['by_source']);
     }
 
     public function test_the_browser_counts_visits_and_clicks_but_never_a_booking(): void

@@ -20,6 +20,10 @@ class FunnelService
         'facebook' => 'Facebook',
         'google' => 'Google',
         'whatsapp' => 'WhatsApp',
+        'tiktok' => 'TikTok',
+        'youtube' => 'YouTube',
+        'linkedin' => 'LinkedIn',
+        'paginas' => 'Páginas dos negócios',
         'indicacao' => 'Indicação',
         'prospeccao' => 'Prospecção',
         'direto' => 'Direto',
@@ -27,6 +31,8 @@ class FunnelService
     ];
 
     public const PERIODS = [7, 30, 90];
+
+    public const WEEKDAYS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
     public const SESSION_KEY = 'funnel_source';
 
@@ -142,7 +148,11 @@ class FunnelService
             str_contains($host, 'facebook.com') || $host === 'fb.me' => 'facebook',
             (bool) preg_match('/(^|\.)google\./', $host) => 'google',
             $host === 'wa.me' || str_contains($host, 'whatsapp') => 'whatsapp',
-            $this->isOwnHost($host) => 'direto',
+            str_contains($host, 'tiktok.com') => 'tiktok',
+            str_contains($host, 'youtube.com') || $host === 'youtu.be' => 'youtube',
+            str_contains($host, 'linkedin.com') || $host === 'lnkd.in' => 'linkedin',
+            $this->isCentralHost($host) => 'direto',
+            $this->isOwnHost($host) => 'paginas',
             default => 'outros',
         };
     }
@@ -160,11 +170,7 @@ class FunnelService
 
         $totals = $this->sumByEvent($rows);
 
-        $sources = $rows->groupBy('source')
-            ->map(fn ($items, string $source) => ['key' => $source, 'label' => self::SOURCES[$source] ?? $source] + $this->sumByEvent($items))
-            ->sortByDesc(fn (array $item) => [$item['pages'] + $item['booked'], $item['visits']])
-            ->values()
-            ->all();
+        $sources = $this->bySource($rows);
 
         return [
             'days' => $days,
@@ -178,7 +184,49 @@ class FunnelService
             ],
             'sources' => $sources,
             'series' => $this->series($rows, $from, $to, $days),
+            'today' => $this->day($rows, $to),
+            'daily' => $this->daily($rows, $from, $to),
         ];
+    }
+
+    protected function daily($rows, CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $days = [];
+
+        for ($day = $to; $day->gte($from); $day = $day->subDay()) {
+            $entry = $this->day($rows, $day);
+
+            if (array_sum(array_intersect_key($entry, array_flip(['visits', 'demo_clicks', 'whatsapp_clicks', 'booked', 'pages']))) > 0) {
+                $days[] = $entry;
+            }
+        }
+
+        return $days;
+    }
+
+    protected function day($rows, CarbonImmutable $day): array
+    {
+        $items = $rows->filter(fn (FunnelDaily $row) => $row->date->toDateString() === $day->toDateString());
+        $today = $this->today();
+
+        return [
+            'date' => $day->toDateString(),
+            'label' => match (true) {
+                $day->equalTo($today) => 'Hoje',
+                $day->equalTo($today->subDay()) => 'Ontem',
+                default => self::WEEKDAYS[$day->dayOfWeek].', '.$day->format('d/m'),
+            },
+            'sources' => $this->bySource($items),
+        ] + $this->sumByEvent($items);
+    }
+
+    protected function bySource($rows): array
+    {
+        return $rows->groupBy('source')
+            ->map(fn ($items, string $source) => ['key' => $source, 'label' => self::SOURCES[$source] ?? $source] + $this->sumByEvent($items))
+            ->sortByDesc(fn (array $item) => [$item['visits'], $item['pages'] + $item['booked']])
+            ->values()
+            ->all();
     }
 
     protected function series($rows, CarbonImmutable $from, CarbonImmutable $to, int $days): array
@@ -199,6 +247,10 @@ class FunnelService
                 'date' => $start->toDateString(),
                 'label' => $start->format('d/m'),
                 'label_full' => $step === 1 ? BrazilianDate::date($start) : BrazilianDate::date($start).' a '.BrazilianDate::date($end),
+                'by_source' => $items->filter(fn (FunnelDaily $row) => $row->event === FunnelEvent::Visita)
+                    ->groupBy('source')
+                    ->map(fn ($group) => (int) $group->sum('count'))
+                    ->all(),
             ] + $this->sumByEvent($items);
         }
 
@@ -221,6 +273,13 @@ class FunnelService
     protected function rate(int $part, int $whole): ?float
     {
         return $whole > 0 ? round($part / $whole * 100, 1) : null;
+    }
+
+    protected function isCentralHost(string $host): bool
+    {
+        $central = strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST));
+
+        return $central !== '' && ($host === $central || $host === 'www.'.$central);
     }
 
     protected function isOwnHost(string $host): bool

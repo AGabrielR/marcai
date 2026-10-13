@@ -141,6 +141,13 @@ Quatro regras:
    `discountLoginVisit()`: devolve a visita do dia daquela sessão (o cache guarda a origem dela) e marca a
    sessão com `LOGIN_MARK`, para ela não voltar a contar. Usuário logado também não conta visita.
 
+A tela mostra **Hoje** (visitas e origem de cada uma), as três etapas com a taxa entre elas, o gráfico de visitas
+**empilhado por origem** (`series[].by_source`), as origens do período e o **Dia a dia** (`daily`: só os dias com movimento, do
+mais recente, com as origens de cada dia). Tudo sai das mesmas linhas de `funnel_daily`. Referrer de um subdomínio de negócio
+vira **`paginas`** ("Páginas dos negócios"); só o domínio central (e o `www.`) continua "direto". TikTok, YouTube e LinkedIn
+têm origem própria. "Direto" é também quem abre pelo app do WhatsApp ou do Instagram, que escondem o referrer: o texto da
+tela explica isso e pede links com `?origem=`.
+
 Link da bio do Instagram: `https://marcaionline.com.br/?origem=instagram`. A Prospecção usa `?origem=prospeccao`. A landing rola até
 qualquer `#id` da URL depois de montar (`#planos`, `#vitrine`, `#gestao`, `#como-funciona`). `#arena`, `#tatuagem`, `#domicilio` e `#sempre` são
 abas da seção `#jeito`: a landing abre a aba e rola até a seção.
