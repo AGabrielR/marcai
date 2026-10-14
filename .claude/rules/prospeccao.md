@@ -32,7 +32,7 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   usuário quando vem `owner_name`), fuso pelo DDD, e some da lista de Clientes, das métricas, do relatório de avaliações e
   do aviso de cliente novo no Telegram (`whereNull('demo_expires_on')`). A página pública mostra a faixa "página de
   demonstração" (`tenant.demo_page`). Trocar o segmento refaz serviços e horários (`applyTemplate()`).
-- **Cada item de exemplo tem foto** (5º campo do item em `DemoTemplates`): 58 fotos do Unsplash (licença livre, sem
+- **Cada item de exemplo tem foto** (5º campo do item em `DemoTemplates`): 59 fotos do Unsplash (licença livre, sem
   crédito obrigatório), 900×900, versionadas em `resources/demo-photos/`. Elas são **compartilhadas**: `DemoTemplates::photoPath()`
   copia uma vez para `storage/app/public/demo-photos/` e todo serviço aponta para o mesmo arquivo. Por isso o `ServiceService`
   nunca apaga arquivo de `demo-photos/` (`DemoTemplates::isShared()`): quando o dono troca ou remove a foto de um serviço, só o

@@ -242,7 +242,7 @@ class DemoTemplates
                 'delivery_fee' => 10,
                 'min_notice' => 1440,
                 'items' => [
-                    ['Bolo personalizado', 'Do seu jeito: tema, sabor e tamanho. Conte como quer e mande fotos de referência, que a gente responde com o valor.', null, 1, 'confeitaria-bolo-aniversario', QuoteForm::Bolo],
+                    ['Bolo personalizado', 'Do seu jeito: tema, sabor e tamanho. Conte como quer e mande fotos de referência, que a gente responde com o valor.', null, 1, 'confeitaria-bolo-personalizado', QuoteForm::Bolo],
                     ['Bolo de pote', 'Recheios variados.', 12, 1, 'confeitaria-bolo-pote'],
                     ['Cento de brigadeiros', 'Brigadeiro tradicional.', 120, 1, 'confeitaria-brigadeiros'],
                     ['Bolo de aniversário (1 kg)', 'Massa e recheio à escolha.', 95, 1, 'confeitaria-bolo-aniversario'],
