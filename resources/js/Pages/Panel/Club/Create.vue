@@ -14,6 +14,7 @@ const form = useForm({
     limited: true,
     includes_delivery: false,
     uses_per_cycle: 4,
+    per_week: false,
     restricted: false,
     weekdays: [],
     starts_at: '',

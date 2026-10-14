@@ -22,6 +22,13 @@ produtos, "4 bolos por mês" (ver *Clube em encomenda*). Quem inscreve é **o do
 | `clube:mensalidades` | scheduler às 06:00: cria a mensalidade do mês que começou |
 | `club_standing_orders` | pedido fixo (produtos) ou horário fixo da assinante (serviços), ver abaixo |
 
+### Limite por semana (modo serviços)
+
+`club_plans.per_week` (só com limite e só em serviços; o controller grava falso no resto): "1 vez por semana" é o pacote semanal da
+manicure. `used()` conta de domingo a sábado da semana da data em vez do mês do clube, então `cover()`, o horário fixo e a tela
+("1 de 1 usos nesta semana") seguem sozinhos, e um mês de 5 quintas tem 5 horários. A mensalidade continua mensal. `usesLabel()`
+escreve "N vezes por semana"; o formulário do plano mostra **Por mês / Por semana** quando há limite.
+
 ### O mês do clube conta do dia em que o cliente entrou
 
 `periodFor()` usa `started_on` com `addMonthsNoOverflow` (entrou dia 31 → o mês seguinte começa dia 28/02).

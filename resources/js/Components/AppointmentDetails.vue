@@ -5,6 +5,7 @@ import axios from 'axios'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatDate, formatMoney } from '@/format'
 import { brandStyleFor } from '@/brand'
+import RescheduleDialog from '@/Components/RescheduleDialog.vue'
 
 const props = defineProps({
     appointment: { type: Object, default: null },
@@ -23,6 +24,8 @@ const itemsTotal = computed(() =>
 )
 
 const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
+const rescheduling = ref(false)
+const canReschedule = computed(() => !sellsProducts.value && props.appointment?.service && [1, 2].includes(props.appointment?.status?.value))
 
 const brandStyle = computed(() => brandStyleFor(page.props.tenant))
 const isOwner = computed(() => page.props.auth?.user && !page.props.auth.user.is_staff)
@@ -100,6 +103,15 @@ function setClub(covered) {
                             {{ formatDate(appointment.scheduled_date) }} ·
                             {{ appointment.start_time }} às {{ appointment.end_time }}
                         </dd>
+                        <button
+                            v-if="canReschedule"
+                            type="button"
+                            @click="rescheduling = true"
+                            class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
+                            data-reschedule
+                        >
+                            Remarcar
+                        </button>
                     </div>
 
                     <div v-if="showFamily" data-family-picker>
@@ -285,5 +297,11 @@ function setClub(covered) {
                 </dl>
             </div>
         </div>
+        <RescheduleDialog
+            v-if="rescheduling && appointment"
+            :appointment="appointment"
+            @saved="emit('close')"
+            @close="rescheduling = false"
+        />
     </Teleport>
 </template>

@@ -121,6 +121,7 @@ class StandingOrderController extends Controller
                 'customer' => $membership->customer?->name ?? 'Cliente removido',
                 'plan' => $membership->plan?->name,
                 'uses_per_cycle' => $membership->plan?->uses_per_cycle,
+                'per_week' => (bool) $membership->plan?->countsWeekly(),
                 'schedule' => $membership->plan?->scheduleLabel(),
             ],
             'standing' => $order ? $this->standing->format($order) : null,

@@ -162,6 +162,11 @@ class ClubService
             return 0;
         }
 
+        if (! $this->countsItems($membership->tenant_id) && $membership->plan?->countsWeekly()) {
+            $day = CarbonImmutable::parse(is_string($date) ? $date : $date->toDateString());
+            $period = [$day->startOfWeek(CarbonImmutable::SUNDAY), $day->endOfWeek(CarbonImmutable::SATURDAY)->startOfDay()];
+        }
+
         $appointments = Appointment::query()
             ->withoutGlobalScope('tenant')
             ->where('club_membership_id', $membership->id)
@@ -820,6 +825,7 @@ class ClubService
             'description' => $plan->description,
             'price' => (float) $plan->price,
             'uses_per_cycle' => $plan->uses_per_cycle,
+            'per_week' => $plan->countsWeekly(),
             'uses_label' => $plan->usesLabel($this->countsItems($plan->tenant_id)),
             'includes_delivery' => $plan->includes_delivery,
             'weekdays' => $plan->weekdays === null ? null : array_map('intval', $plan->weekdays),
@@ -848,7 +854,7 @@ class ClubService
                 'name' => $membership->customer->name,
                 'phone' => \App\Support\Phone::format($membership->customer->contactPhone()),
             ] : null,
-            'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle, 'schedule_label' => $plan->scheduleLabel()] : null,
+            'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle, 'per_week' => $plan->countsWeekly(), 'schedule_label' => $plan->scheduleLabel()] : null,
             'status' => [
                 'value' => $membership->status->value,
                 'label' => $membership->status->label(),

@@ -58,6 +58,10 @@ export function usageLabel(membership, products = false) {
         return `À vontade · ${used} ${used === 1 ? one : many} neste mês, contando os já marcados`
     }
 
+    if (membership.plan.per_week) {
+        return `${used} de ${membership.plan.uses_per_cycle} ${many} nesta semana, contando os já marcados`
+    }
+
     return `${used} de ${membership.plan.uses_per_cycle} ${many} do mês, contando os já marcados`
 }
 

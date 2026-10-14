@@ -1,6 +1,7 @@
 <script setup>
-import { onMounted, ref, watch } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { computed, onMounted, ref, watch } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
+import { brandStyleFor } from '@/brand'
 
 const props = defineProps({
     appointment: { type: Object, required: true },
@@ -8,7 +9,9 @@ const props = defineProps({
     suggestedDate: { type: String, default: null },
 })
 
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close', 'saved'])
+const page = usePage()
+const brandStyle = computed(() => brandStyleFor(page.props.tenant))
 
 const date = ref(props.suggestedDate || props.appointment.scheduled_date)
 const time = ref(null)
@@ -73,7 +76,10 @@ function submit() {
         },
         {
             preserveScroll: true,
-            onSuccess: () => emit('close'),
+            onSuccess: () => {
+                emit('saved')
+                emit('close')
+            },
             onError: (errors) => {
                 error.value = errors.start_time || errors.scheduled_date || 'Não foi possível remarcar.'
             },
@@ -90,7 +96,7 @@ onMounted(loadSlots)
 
 <template>
     <Teleport to="body">
-        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-5 sm:pb-0">
+        <div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center px-4 pb-5 sm:pb-0" :style="brandStyle" data-reschedule-dialog>
             <div class="absolute inset-0 bg-black/50" @click="emit('close')" />
 
             <div class="relative surface w-full max-w-lg p-5 sm:p-6 max-h-[85vh] overflow-y-auto">
@@ -158,7 +164,7 @@ onMounted(loadSlots)
                         @click="time = slot.time"
                         class="px-2 py-2.5 rounded-xl text-sm font-semibold border transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                         :class="time === slot.time
-                            ? 'bg-teal-600 text-white border-teal-600'
+                            ? 'brand-solid'
                             : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                     >
                         {{ slot.time }}

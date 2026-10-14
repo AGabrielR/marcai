@@ -257,6 +257,12 @@ por isso que existe a tela de conflitos (`/painel/bloqueios/{id}`):
 Cancelar de verdade avisa o cliente? Não. `WhatsAppMessage::cancellationLink()` monta a mensagem
 pronta, mas **quem envia é o dono do negócio**. Automatizar isso exigiria a API oficial do WhatsApp.
 
+### Remarcar pelo detalhe do atendimento
+
+No modo serviços, o detalhe (`AppointmentDetails.vue`) tem **Remarcar** para Pendente e Confirmado: abre o `RescheduleDialog` (o mesmo
+da tela de conflitos, que aplica `brandStyleFor()` no próprio contêiner por ser teleportado) e chama `PATCH /painel/agendamentos/{id}/reagendar`.
+Remarcar uma semana do horário fixo do clube só move aquela semana: o `generated_until` impede que a data original volte.
+
 ### `reschedule()` e a exceção do próprio horário
 
 `AppointmentService::reschedule()` roda dentro do mesmo lock de `book()` e revalida a

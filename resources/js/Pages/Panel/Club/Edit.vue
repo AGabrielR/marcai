@@ -15,6 +15,7 @@ const form = useForm({
     limited: props.plan.uses_per_cycle !== null,
     includes_delivery: Boolean(props.plan.includes_delivery),
     uses_per_cycle: props.plan.uses_per_cycle,
+    per_week: Boolean(props.plan.per_week),
     restricted: props.plan.weekdays !== null || props.plan.starts_at !== null,
     weekdays: props.plan.weekdays ?? [0, 1, 2, 3, 4, 5, 6],
     starts_at: props.plan.starts_at || '',

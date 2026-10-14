@@ -20,6 +20,7 @@ class ClubPlan extends Model
         'description',
         'price',
         'uses_per_cycle',
+        'per_week',
         'includes_delivery',
         'weekdays',
         'starts_at',
@@ -31,6 +32,7 @@ class ClubPlan extends Model
     protected $casts = [
         'price' => 'decimal:2',
         'uses_per_cycle' => 'integer',
+        'per_week' => 'boolean',
         'includes_delivery' => 'boolean',
         'weekdays' => 'array',
         'active' => 'boolean',
@@ -47,6 +49,11 @@ class ClubPlan extends Model
         return $this->hasMany(ClubMembership::class);
     }
 
+    public function countsWeekly(): bool
+    {
+        return $this->per_week && ! $this->isUnlimited();
+    }
+
     public function isUnlimited(): bool
     {
         return $this->uses_per_cycle === null;
@@ -60,6 +67,10 @@ class ClubPlan extends Model
 
         if ($items) {
             return $this->uses_per_cycle === 1 ? '1 item por mês' : "{$this->uses_per_cycle} itens por mês";
+        }
+
+        if ($this->per_week) {
+            return $this->uses_per_cycle === 1 ? '1 vez por semana' : "{$this->uses_per_cycle} vezes por semana";
         }
 
         return $this->uses_per_cycle === 1 ? '1 vez por mês' : "{$this->uses_per_cycle} vezes por mês";

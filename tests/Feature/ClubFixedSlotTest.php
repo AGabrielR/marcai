@@ -41,7 +41,7 @@ class ClubFixedSlotTest extends TenantTestCase
         return app(StandingOrderService::class);
     }
 
-    protected function studio(int $uses = 4): array
+    protected function studio(int $uses = 4, bool $weekly = false): array
     {
         $tenant = $this->makeTenant(['slug' => 'carla']);
         app(TenantContext::class)->set($tenant);
@@ -52,6 +52,7 @@ class ClubFixedSlotTest extends TenantTestCase
             'name' => 'Mãos sempre feitas',
             'price' => 110,
             'uses_per_cycle' => $uses,
+            'per_week' => $weekly,
             'active' => true,
             'service_ids' => [$manicure->id],
         ]);
@@ -227,6 +228,63 @@ class ClubFixedSlotTest extends TenantTestCase
         $this->thursday($membership, $manicure);
 
         $this->assertSame('2027-03-04', $this->booked()->last()->scheduled_date->toDateString());
+    }
+
+    public function test_moving_one_week_keeps_the_other_weeks_and_does_not_book_that_date_again(): void
+    {
+        [$tenant, $manicure, , $membership] = $this->studio();
+        $this->thursday($membership, $manicure);
+        $week = $this->booked()->first(fn ($appointment) => $appointment->scheduled_date->toDateString() === '2026-10-15');
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->patch($this->tenantUrl($tenant, "/painel/agendamentos/{$week->id}/reagendar"), ['scheduled_date' => '2026-10-13', 'start_time' => '10:00'])
+            ->assertSessionHasNoErrors();
+
+        $week->refresh();
+        $this->assertSame('2026-10-13', $week->scheduled_date->toDateString());
+        $this->assertSame($membership->id, $week->club_membership_id);
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-06 06:10:00', 'America/Sao_Paulo'));
+        $this->artisan('clube:pedidos-fixos')->assertSuccessful();
+
+        $dates = $this->dates($this->october());
+        $this->assertNotContains('2026-10-15', $dates);
+        $this->assertSame(['2026-10-08', '2026-10-13', '2026-10-22', '2026-10-29'], $dates);
+    }
+
+    public function test_a_weekly_plan_books_every_week_even_in_a_month_with_five(): void
+    {
+        [$tenant, $manicure, $customer, $membership] = $this->studio(1, weekly: true);
+
+        $this->standing()->create($membership, ['weekday' => 1, 'start_time' => '10:00', 'service_id' => $manicure->id]);
+
+        $this->assertSame(['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26', '2026-11-02'], $this->dates($this->october()));
+        $this->assertSame('1 vez por semana', $membership->plan->usesLabel());
+
+        $extra = app(RecurrenceService::class)->create($tenant, [
+            'service_id' => $manicure->id,
+            'scheduled_date' => '2026-10-14',
+            'start_time' => '15:00',
+            'customer_name' => $customer->name,
+            'customer_phone' => $customer->phone,
+        ])['created'][0];
+
+        $this->assertNull($extra->refresh()->club_membership_id);
+    }
+
+    public function test_the_owner_creates_a_weekly_plan(): void
+    {
+        [$tenant, $manicure] = $this->studio();
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->post($this->tenantUrl($tenant, '/painel/clube'), [
+                'name' => 'Toda semana', 'price' => 120, 'limited' => true, 'uses_per_cycle' => 1, 'per_week' => true,
+                'service_ids' => [$manicure->id], 'active' => true,
+            ])->assertSessionHasNoErrors();
+
+        $plan = \App\Models\ClubPlan::withoutGlobalScope('tenant')->where('name', 'Toda semana')->firstOrFail();
+        $this->assertTrue($plan->countsWeekly());
+        $this->assertSame('1 vez por semana', $plan->usesLabel());
     }
 
     public function test_the_form_lists_only_the_club_services_and_refuses_others(): void

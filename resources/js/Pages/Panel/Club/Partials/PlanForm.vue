@@ -39,7 +39,7 @@ const fullPrice = computed(() => {
 
     const cheapest = Math.min(...chosen.value.map((service) => Number(service.price || 0)))
 
-    return cheapest * Number(props.form.uses_per_cycle || 0)
+    return cheapest * Number(props.form.uses_per_cycle || 0) * (props.form.per_week && !sellsProducts.value ? 4 : 1)
 })
 
 const restricted = computed({
@@ -125,8 +125,30 @@ function toggleService(id) {
                         </button>
                     </div>
 
+                    <div v-if="!unlimited && !sellsProducts" class="mt-4 flex flex-wrap gap-2" data-club-per-week>
+                        <button
+                            type="button"
+                            @click="form.per_week = false"
+                            class="px-3 py-2 rounded-xl border text-sm font-semibold transition-all"
+                            :class="!form.per_week ? 'brand-solid' : 'bg-white border-zinc-300 text-zinc-600 hover:border-zinc-400'"
+                        >
+                            Por mês
+                        </button>
+                        <button
+                            type="button"
+                            @click="form.per_week = true"
+                            class="px-3 py-2 rounded-xl border text-sm font-semibold transition-all"
+                            :class="form.per_week ? 'brand-solid' : 'bg-white border-zinc-300 text-zinc-600 hover:border-zinc-400'"
+                        >
+                            Por semana
+                        </button>
+                    </div>
+                    <p v-if="!unlimited && !sellsProducts && form.per_week" class="mt-2 text-xs text-zinc-500">
+                        Pacote semanal: o mês com 5 semanas tem 5 atendimentos, sem você contar nada.
+                    </p>
+
                     <div v-if="!unlimited" class="mt-4 max-w-xs">
-                        <InputLabel :value="words.count_label" required />
+                        <InputLabel :value="!sellsProducts && form.per_week ? 'Vezes por semana' : words.count_label" required />
                         <NumberInput v-model="form.uses_per_cycle" placeholder="4" :suffix="words.count_suffix" :max-digits="3" />
                     </div>
                     <InputError :message="form.errors.uses_per_cycle" />
@@ -244,7 +266,7 @@ function toggleService(id) {
                     {{ formatMoney(form.price) }} <span class="text-sm font-medium text-zinc-500">por mês</span>
                 </p>
                 <p class="text-xs text-zinc-500 mt-1">
-                    {{ unlimited ? 'À vontade' : `${form.uses_per_cycle || 0} ${words.per_month}` }}
+                    {{ unlimited ? 'À vontade' : `${form.uses_per_cycle || 0} ${!sellsProducts && form.per_week ? 'vezes por semana' : words.per_month}` }}
                     <template v-if="sellsProducts && form.includes_delivery"> · entrega inclusa</template>
                     <template v-if="chosen.length"> · {{ chosen.map((item) => item.name).join(', ') }}</template>
                 </p>
