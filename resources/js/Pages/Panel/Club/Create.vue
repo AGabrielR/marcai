@@ -29,9 +29,9 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Novo clube" />
+    <Head title="Novo plano" />
 
-    <PanelLayout title="Novo clube" subtitle="Um plano mensal para o cliente fiel">
+    <PanelLayout title="Novo plano" subtitle="Um plano mensal para o cliente fiel">
         <form @submit.prevent="submit">
             <PlanForm :form="form" :services="services" />
 
@@ -41,7 +41,7 @@ function submit() {
                     :disabled="form.processing"
                     class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
                 >
-                    {{ form.processing ? 'Salvando...' : 'Criar clube' }}
+                    {{ form.processing ? 'Salvando...' : 'Criar plano' }}
                 </button>
                 <Link
                     href="/painel/clube"

@@ -70,7 +70,7 @@ const panels = [
     { key: 'faturamento', label: 'Faturamento', body: 'Quanto entrou de verdade e quanto está previsto, no dia, na semana e no mês. Sem planilha e sem caderninho.', image: painelRelatorios },
     { key: 'clientes', label: 'Clientes', body: 'Cada cliente com o histórico, quanto já gastou e a última visita. Veja quem não vem há 30, 60 ou 90 dias e chame no WhatsApp com um toque.', image: painelClientes },
     { key: 'equipe', label: 'Equipe', body: 'Cada pessoa com o próprio acesso e a própria agenda: o barbeiro vê só a dele, a recepção vê o dia inteiro. Recado para a equipe chega no celular de cada um, e você vê quem leu.', image: painelEquipe },
-    { key: 'clube', label: 'Clube de assinatura', body: 'Venda pacote mensal: 4 manicures por R$ 120, barba à vontade ou 4 bolos por mês. O sistema conta o uso, cobre o atendimento sozinho e organiza a mensalidade.', image: painelClube },
+    { key: 'clube', label: 'Assinaturas', body: 'Venda pacote mensal: 4 manicures por R$ 120, barba à vontade ou 4 bolos por mês. O sistema conta o uso, cobre o atendimento sozinho e organiza a mensalidade.', image: painelClube },
 ]
 
 const ways = [

@@ -24,8 +24,8 @@ const props = defineProps({
 })
 
 const tabs = computed(() => [
-    { key: 'clubes', label: 'Clubes', count: props.plans.length },
-    { key: 'membros', label: 'Membros', count: props.members.length },
+    { key: 'clubes', label: 'Planos', count: props.plans.length },
+    { key: 'membros', label: 'Assinantes', count: props.members.length },
     { key: 'mensalidades', label: 'Mensalidades', count: props.charges.unpaid.length },
 ])
 
@@ -75,7 +75,7 @@ function toggle(plan) {
 }
 
 function destroy(plan) {
-    if (!confirm(`Remover o clube "${plan.name}"?`)) {
+    if (!confirm(`Remover o plano "${plan.name}"?`)) {
         return
     }
 
@@ -162,15 +162,15 @@ function charged(charge) {
 </script>
 
 <template>
-    <Head title="Clube" />
+    <Head title="Assinaturas" />
 
-    <PanelLayout title="Clube" subtitle="Planos mensais para o cliente fiel">
+    <PanelLayout title="Assinaturas" subtitle="Planos mensais para o cliente fiel">
         <template #actions>
             <Link
                 href="/painel/clube/novo"
                 class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
             >
-                <span class="hidden sm:inline">Novo clube</span>
+                <span class="hidden sm:inline">Novo plano</span>
                 <span class="sm:hidden">Novo</span>
             </Link>
         </template>
@@ -220,11 +220,11 @@ function charged(charge) {
 
                     <div class="flex flex-col sm:items-end shrink-0 sm:mr-2">
                         <p class="text-sm font-bold text-zinc-700">{{ plan.members_count }}</p>
-                        <p class="text-xs text-zinc-400">{{ plan.members_count === 1 ? 'membro' : 'membros' }}</p>
+                        <p class="text-xs text-zinc-400">{{ plan.members_count === 1 ? 'assinante' : 'assinantes' }}</p>
                     </div>
 
                     <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
-                        <button type="button" @click="toggle(plan)" :title="plan.active ? 'Desativar clube' : 'Ativar clube'" class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors">
+                        <button type="button" @click="toggle(plan)" :title="plan.active ? 'Desativar plano' : 'Ativar plano'" class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
                             </svg>
@@ -234,7 +234,7 @@ function charged(charge) {
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />
                             </svg>
                         </Link>
-                        <button type="button" @click="destroy(plan)" title="Remover clube" class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <button type="button" @click="destroy(plan)" title="Remover plano" class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />
                             </svg>
@@ -245,12 +245,12 @@ function charged(charge) {
 
             <EmptyState
                 v-else
-                title="Nenhum clube ainda"
+                title="Nenhum plano ainda"
                 description="Crie um plano mensal, como 4 manicures por mês ou barba à vontade, e o cliente fiel paga uma vez só."
             >
                 <template #action>
                     <Link href="/painel/clube/novo" class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors">
-                        Criar o primeiro clube
+                        Criar o primeiro plano
                     </Link>
                 </template>
             </EmptyState>
@@ -258,10 +258,10 @@ function charged(charge) {
 
         <div v-show="activeTab === 'membros'" class="space-y-6">
             <section v-if="activePlans.length" class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-1">Adicionar ao clube</h2>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Adicionar assinante</h2>
                 <p class="text-xs text-zinc-500 mb-5">
-                    Os próximos agendamentos desse cliente nos serviços do clube já entram cobertos. A mensalidade vence
-                    no primeiro dia de cada mês do clube; sem pagamento registrado em 5 dias, a assinatura é encerrada sozinha.
+                    Os próximos agendamentos desse cliente nos serviços do plano já entram cobertos. A mensalidade vence
+                    no primeiro dia de cada mês da assinatura; sem pagamento registrado em 5 dias, a assinatura é encerrada sozinha.
                 </p>
 
                 <form @submit.prevent="addMember" class="grid gap-5 sm:grid-cols-2">
@@ -296,7 +296,7 @@ function charged(charge) {
                     </div>
 
                     <div>
-                        <InputLabel value="Clube" required />
+                        <InputLabel value="Plano" required />
                         <select
                             v-model.number="memberForm.club_plan_id"
                             class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
@@ -311,14 +311,14 @@ function charged(charge) {
                     <div>
                         <InputLabel value="Começa em" />
                         <TextInput v-model="memberForm.started_on" type="date" />
-                        <p class="text-xs text-zinc-500 mt-1.5">O mês do clube conta a partir desse dia.</p>
+                        <p class="text-xs text-zinc-500 mt-1.5">O mês da assinatura conta a partir desse dia.</p>
                         <InputError :message="memberForm.errors.started_on" />
                     </div>
 
                     <div>
                         <InputLabel value="Mensalidade combinada" />
                         <MoneyInput v-model="memberForm.price" :placeholder="selectedPlan ? formatMoney(selectedPlan.price).replace('R$', '').trim() : '0,00'" />
-                        <p class="text-xs text-zinc-500 mt-1.5">Em branco, vale o preço do clube.</p>
+                        <p class="text-xs text-zinc-500 mt-1.5">Em branco, vale o preço do plano.</p>
                         <InputError :message="memberForm.errors.price" />
                     </div>
 
@@ -328,7 +328,7 @@ function charged(charge) {
                             :disabled="memberForm.processing || !memberForm.customer_id"
                             class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
                         >
-                            {{ memberForm.processing ? 'Salvando...' : 'Adicionar ao clube' }}
+                            {{ memberForm.processing ? 'Salvando...' : 'Adicionar assinante' }}
                         </button>
                     </div>
                 </form>
@@ -384,7 +384,7 @@ function charged(charge) {
 
                         <form v-if="editingId === member.id" @submit.prevent="saveEdit(member)" class="grid gap-3 sm:grid-cols-2 mt-4 pt-4 border-t border-zinc-100" data-club-member-edit>
                             <div>
-                                <InputLabel value="Clube" />
+                                <InputLabel value="Plano" />
                                 <select
                                     v-model.number="editForm.club_plan_id"
                                     class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
@@ -399,7 +399,7 @@ function charged(charge) {
                                 <InputError :message="editForm.errors.price" />
                             </div>
                             <p class="sm:col-span-2 text-xs text-zinc-500">
-                                O valor novo vale para as próximas mensalidades e atualiza a que está em aberto. Trocar de clube recalcula os próximos {{ visits }}.
+                                O valor novo vale para as próximas mensalidades e atualiza a que está em aberto. Trocar de plano recalcula os próximos {{ visits }}.
                             </p>
                             <div class="sm:col-span-2 flex gap-2">
                                 <button type="submit" :disabled="editForm.processing" class="px-4 py-2 rounded-full text-xs font-semibold brand-solid disabled:opacity-60">
@@ -451,22 +451,22 @@ function charged(charge) {
 
             <EmptyState
                 v-else
-                title="Nenhum membro ainda"
-                :description="activePlans.length ? 'Adicione o primeiro cliente ao clube no formulário acima.' : 'Crie um clube antes de adicionar membros.'"
+                title="Nenhum assinante ainda"
+                :description="activePlans.length ? 'Adicione o primeiro assinante no formulário acima.' : 'Crie um plano antes de adicionar assinantes.'"
             />
         </div>
 
         <div v-show="activeTab === 'mensalidades'" class="space-y-6">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <MetricCard label="Membros ativos" :value="charges.totals.members ?? 0" />
-                <MetricCard label="Receita mensal do clube" :value="formatMoney(charges.totals.monthly)" />
+                <MetricCard label="Assinantes ativos" :value="charges.totals.members ?? 0" />
+                <MetricCard label="Receita mensal das assinaturas" :value="formatMoney(charges.totals.monthly)" />
                 <MetricCard label="Em aberto" :value="formatMoney(charges.totals.unpaid)" />
                 <MetricCard label="Recebido este mês" :value="formatMoney(charges.totals.paid_this_month)" tone="green" />
             </div>
 
             <section>
                 <h2 class="text-sm font-bold text-zinc-800 mb-1">Em aberto</h2>
-                <p class="text-xs text-zinc-500 mb-3">Sem pagamento registrado em 5 dias do início do mês do clube, a assinatura é encerrada sozinha.</p>
+                <p class="text-xs text-zinc-500 mb-3">Sem pagamento registrado em 5 dias do início do mês da assinatura, ela é encerrada sozinha.</p>
                 <div v-if="charges.unpaid.length" class="space-y-2.5">
                     <div
                         v-for="charge in charges.unpaid"

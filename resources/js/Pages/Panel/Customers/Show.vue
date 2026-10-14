@@ -224,7 +224,7 @@ function destroy() {
             <div v-if="merging" class="mt-4 rounded-2xl surface-sunken px-4 py-4" role="alertdialog" aria-labelledby="merge-title" data-merge-confirm>
                 <p id="merge-title" class="text-sm font-bold text-zinc-800">Juntar {{ merging.from.name }} com {{ merging.into.name }}?</p>
                 <ul class="mt-2 space-y-1 text-sm text-zinc-600">
-                    <li>Os agendamentos de {{ merging.from.name }} passam a ser de {{ merging.into.name }}, e o clube dele cobre os que ainda não foram pagos.</li>
+                    <li>Os agendamentos de {{ merging.from.name }} passam a ser de {{ merging.into.name }}, e a assinatura dele cobre os que ainda não foram pagos.</li>
                     <li>“{{ merging.from.name }}” vira apelido: da próxima vez, cai direto em {{ merging.into.name }}.</li>
                 </ul>
                 <div class="flex flex-wrap gap-2 mt-3">
@@ -263,7 +263,7 @@ function destroy() {
                     </div>
                     <div class="w-full sm:w-auto flex sm:flex-col items-center sm:items-end justify-between gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
                         <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
-                        <p v-if="appointment.club" class="text-xs font-semibold brand-text" :title="appointment.club.plan">Clube</p>
+                        <p v-if="appointment.club" class="text-xs font-semibold brand-text" :title="appointment.club.plan">Assinatura</p>
                         <p v-else class="text-xs font-semibold text-zinc-600">{{ formatMoney(appointment.price) }}</p>
                     </div>
                 </div>
@@ -277,7 +277,7 @@ function destroy() {
             <div class="space-y-6">
                 <section v-if="clubs !== null && (clubs.length || clubPlans.length)" class="surface p-5 sm:p-6" data-customer-club>
                     <div class="flex items-center justify-between gap-3 mb-3">
-                        <h2 class="text-sm font-bold text-zinc-800">Clube</h2>
+                        <h2 class="text-sm font-bold text-zinc-800">Assinatura</h2>
                         <Link href="/painel/clube?aba=membros" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">Ver todos</Link>
                     </div>
 
@@ -291,7 +291,7 @@ function destroy() {
                         <p class="text-xs text-zinc-400">{{ formatMoney(membership.price) }} por mês · desde {{ membership.started_on }}</p>
                     </div>
 
-                    <p v-if="!clubs.length" class="text-sm text-zinc-500 mb-3">Não faz parte de nenhum clube.</p>
+                    <p v-if="!clubs.length" class="text-sm text-zinc-500 mb-3">Não tem nenhuma assinatura.</p>
 
                     <template v-if="availablePlans.length">
                         <button
@@ -300,7 +300,7 @@ function destroy() {
                             @click="addingClub = true; clubForm.club_plan_id = availablePlans[0].id"
                             class="w-full px-4 py-2.5 rounded-full text-sm font-semibold brand-soft transition-colors"
                         >
-                            Adicionar ao clube
+                            Adicionar a uma assinatura
                         </button>
                         <form v-else @submit.prevent="addToClub" class="space-y-3">
                             <select

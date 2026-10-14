@@ -407,7 +407,7 @@ class OnlinePaymentService
         return $this->create($tenant, [
             'club_charge_id' => $charge->id,
             'amount' => (float) $charge->amount,
-            'description' => 'Mensalidade '.($membership?->plan?->name ?? 'do clube')." · {$tenant->name}",
+            'description' => 'Mensalidade '.($membership?->plan?->name ?? 'da assinatura')." · {$tenant->name}",
             'reference' => "club-charge-{$charge->id}",
             'payer_email' => null,
             'expires_at' => CarbonImmutable::now()->addMinutes(self::CLUB_MINUTES),
@@ -561,7 +561,7 @@ class OnlinePaymentService
             if ($payment->club_charge_id) {
                 $charge = ClubCharge::query()->withoutGlobalScope('tenant')->with('membership.customer', 'membership.plan')->find($payment->club_charge_id);
                 $who = $charge?->membership?->customer?->name ?? 'Cliente';
-                $plan = $charge?->membership?->plan?->name ?? 'clube';
+                $plan = $charge?->membership?->plan?->name ?? 'plano';
 
                 PixReceived::dispatch($tenant, $payment->id, 'Pix recebido: mensalidade', "{$who} pagou a mensalidade do {$plan}: {$value}{$net}.", '/painel/clube?aba=mensalidades');
 
@@ -806,7 +806,7 @@ class OnlinePaymentService
                 'id' => $payment->id,
                 'what' => $payment->appointment
                     ? $payment->appointment->customer_name.' · '.$payment->appointment->code
-                    : 'Mensalidade · '.($payment->clubCharge?->membership?->customer?->name ?? 'clube'),
+                    : 'Mensalidade · '.($payment->clubCharge?->membership?->customer?->name ?? 'assinatura'),
                 'amount' => (float) $payment->amount,
                 'fee' => $payment->fee !== null ? (float) $payment->fee : null,
                 'net' => $payment->net_amount !== null ? (float) $payment->net_amount : null,

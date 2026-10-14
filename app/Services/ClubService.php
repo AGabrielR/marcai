@@ -107,7 +107,7 @@ class ClubService
     {
         if ($plan->memberships()->open()->exists()) {
             throw ValidationException::withMessages([
-                'plan' => 'Este clube ainda tem membros. Cancele as assinaturas antes de remover, ou só desative o clube.',
+                'plan' => 'Este plano ainda tem assinantes. Cancele as assinaturas antes de remover, ou só desative o plano.',
             ]);
         }
 
@@ -410,8 +410,8 @@ class ClubService
         if (! $this->cover($appointment, anyTime: true)) {
             throw ValidationException::withMessages([
                 'club' => $this->countsItems($appointment->tenant_id)
-                    ? 'Nenhum clube deste cliente cobre este pedido agora: sem plano com estes produtos, assinatura parada ou itens do mês esgotados.'
-                    : 'Nenhum clube deste cliente cobre este atendimento agora: sem plano com este serviço, assinatura parada ou usos do mês esgotados.',
+                    ? 'Nenhuma assinatura deste cliente cobre este pedido agora: sem plano com estes produtos, assinatura parada ou itens do mês esgotados.'
+                    : 'Nenhuma assinatura deste cliente cobre este atendimento agora: sem plano com este serviço, assinatura parada ou usos esgotados.',
             ]);
         }
 
@@ -470,7 +470,7 @@ class ClubService
 
         if (ClubMembership::query()->where('customer_id', $customer->id)->where('club_plan_id', $plan->id)->open()->exists()) {
             throw ValidationException::withMessages([
-                'club_plan_id' => 'Este cliente já está neste clube.',
+                'club_plan_id' => 'Este cliente já assina este plano.',
             ]);
         }
 
@@ -507,7 +507,7 @@ class ClubService
             ->open()
             ->exists()) {
             throw ValidationException::withMessages([
-                'club_plan_id' => 'Este cliente já está nesse clube.',
+                'club_plan_id' => 'Este cliente já assina esse plano.',
             ]);
         }
 

@@ -71,7 +71,7 @@ class OnlinePaymentController extends Controller
             'charge' => [
                 'token' => $token,
                 'first_name' => strtok(trim((string) $customer?->name), ' ') ?: null,
-                'plan' => $membership?->plan?->name ?? 'Clube',
+                'plan' => $membership?->plan?->name ?? 'Assinatura',
                 'period' => BrazilianDate::date($charge->period_start).' a '.BrazilianDate::date($charge->period_end),
                 'amount' => (float) $charge->amount,
             ],

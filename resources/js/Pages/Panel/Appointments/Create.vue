@@ -365,7 +365,7 @@ function submit() {
                                 </button>
                             </div>
                             <p v-if="pickedMember?.club" class="text-xs font-semibold brand-text">
-                                {{ pickedMember.name }} tem o {{ pickedMember.club }}: este atendimento entra no clube dele.
+                                {{ pickedMember.name }} tem o {{ pickedMember.club }}: este atendimento entra na assinatura dele.
                             </p>
                             <p v-else-if="!pickedMember" class="text-xs text-zinc-500">
                                 Digite o nome no campo acima: ao salvar, a pessoa entra na família de {{ familyHolder?.name }}.

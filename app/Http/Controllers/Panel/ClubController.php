@@ -58,7 +58,7 @@ class ClubController extends Controller
     {
         $this->clubs->create($this->withUses($request->validated()));
 
-        return redirect()->route('panel.club.index')->with('success', 'Clube criado com sucesso.');
+        return redirect()->route('panel.club.index')->with('success', 'Plano criado com sucesso.');
     }
 
     public function edit(ClubPlan $plan): Response
@@ -73,14 +73,14 @@ class ClubController extends Controller
     {
         $this->clubs->update($plan, $this->withUses($request->validated()));
 
-        return redirect()->route('panel.club.index')->with('success', 'Clube atualizado.');
+        return redirect()->route('panel.club.index')->with('success', 'Plano atualizado.');
     }
 
     public function toggle(ClubPlan $plan): RedirectResponse
     {
         $plan = $this->clubs->toggleActive($plan);
 
-        return back()->with('success', $plan->active ? 'Clube ativado.' : 'Clube desativado. Quem já é membro continua com o benefício.');
+        return back()->with('success', $plan->active ? 'Plano ativado.' : 'Plano desativado. Quem já assina continua com o benefício.');
     }
 
     public function destroy(ClubPlan $plan): RedirectResponse
@@ -91,7 +91,7 @@ class ClubController extends Controller
             return back()->with('error', collect($exception->errors())->flatten()->first());
         }
 
-        return redirect()->route('panel.club.index')->with('success', 'Clube removido.');
+        return redirect()->route('panel.club.index')->with('success', 'Plano removido.');
     }
 
     public function storeMember(StoreClubMemberRequest $request): RedirectResponse
@@ -104,7 +104,7 @@ class ClubController extends Controller
             $data
         );
 
-        return back()->with('success', 'Cliente adicionado ao clube. A primeira mensalidade já está em Mensalidades.');
+        return back()->with('success', 'Assinante adicionado. A primeira mensalidade já está em Mensalidades.');
     }
 
     public function editMember(Request $request, ClubMembership $membership): RedirectResponse
@@ -115,8 +115,8 @@ class ClubController extends Controller
             'club_plan_id' => ['required', 'integer', Rule::exists('club_plans', 'id')->where('tenant_id', $tenantId)->whereNull('deleted_at')],
             'price' => ['required', 'numeric', 'min:0', 'max:99999.99'],
         ], [
-            'club_plan_id.required' => 'Escolha o clube.',
-            'club_plan_id.exists' => 'Clube inválido.',
+            'club_plan_id.required' => 'Escolha o plano.',
+            'club_plan_id.exists' => 'Plano inválido.',
             'price.required' => 'Informe a mensalidade combinada.',
         ]);
 
@@ -176,7 +176,7 @@ class ClubController extends Controller
             return back()->with('error', collect($exception->errors())->flatten()->first());
         }
 
-        return back()->with('success', $data['covered'] ? 'Atendimento coberto pelo clube.' : 'Atendimento volta a ser cobrado normalmente.');
+        return back()->with('success', $data['covered'] ? 'Atendimento coberto pela assinatura.' : 'Atendimento volta a ser cobrado normalmente.');
     }
 
     protected function serviceOptions(): array

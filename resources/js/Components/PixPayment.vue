@@ -228,7 +228,7 @@ onBeforeUnmount(() => {
 
             <template v-else>
                 <p class="text-sm font-bold text-zinc-900">Quer já deixar pago?</p>
-                <p v-if="state.club_amount > 0" class="text-xs text-zinc-500 mt-1">O seu clube cobre {{ formatMoney(state.club_amount) }}. Falta {{ formatMoney(state.total) }}.</p>
+                <p v-if="state.club_amount > 0" class="text-xs text-zinc-500 mt-1">A sua assinatura cobre {{ formatMoney(state.club_amount) }}. Falta {{ formatMoney(state.total) }}.</p>
                 <div class="grid gap-2 mt-3">
                     <button
                         type="button"

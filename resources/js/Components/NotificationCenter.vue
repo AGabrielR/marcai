@@ -141,7 +141,7 @@ function onClubAlert(payload) {
     push({
         key: `club-${payload.title}-${payload.body}`,
         kind: 'club',
-        title: 'Clube',
+        title: 'Assinaturas',
         name: payload.title,
         detail: payload.body,
         extra: null,
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
                             @click="router.get(alert.url || '/painel/clube?aba=mensalidades')"
                             class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold brand-soft transition-colors"
                         >
-                            Abrir o clube
+                            Abrir assinaturas
                         </button>
 
                         <button

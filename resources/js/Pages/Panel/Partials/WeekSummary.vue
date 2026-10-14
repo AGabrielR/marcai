@@ -52,7 +52,7 @@ const revenueChange = computed(() => change(props.summary.revenue, props.summary
             </div>
             <div class="surface-quiet px-3 sm:px-4 py-3">
                 <p class="text-base min-[360px]:text-xl font-bold text-zinc-800">{{ formatMoney(summary.revenue) }}</p>
-                <p class="text-xs text-zinc-500">entrou (concluídos e clube)</p>
+                <p class="text-xs text-zinc-500">entrou (concluídos e assinaturas)</p>
                 <p v-if="revenueChange" class="text-[11px] mt-1" :class="revenueChange.up === true ? 'text-green-600' : revenueChange.up === false ? 'text-red-500' : 'text-zinc-400'">{{ revenueChange.text }}</p>
             </div>
             <div class="surface-quiet px-3 sm:px-4 py-3">

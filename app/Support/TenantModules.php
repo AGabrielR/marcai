@@ -8,7 +8,7 @@ class TenantModules
 {
     public const LIST = [
         'club' => [
-            'label' => 'Clube de assinatura',
+            'label' => 'Assinaturas',
             'description' => 'Planos mensais para o cliente fiel. Desligado, o menu e o convite na sua página somem.',
         ],
         'promotions' => [

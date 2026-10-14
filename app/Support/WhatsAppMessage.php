@@ -314,7 +314,7 @@ class WhatsAppMessage
         $pix = app(\App\Services\OnlinePaymentService::class)->clubChargeLink($charge);
 
         return "Oi, {$first}! Aqui é da {$tenant?->name}. Passando para lembrar da mensalidade do "
-            .($membership?->plan?->name ?? 'clube').", de R$ {$valor}, referente a "
+            .($membership?->plan?->name ?? 'assinatura').", de R$ {$valor}, referente a "
             .$charge->period_start->format('d/m').' a '.$charge->period_end->format('d/m').'. '
             .($pix ? "Para pagar pelo Pix agora: {$pix}" : 'Consegue acertar por aqui?').' Qualquer dúvida é só chamar.';
     }

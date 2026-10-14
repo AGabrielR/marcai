@@ -267,9 +267,9 @@ function saveRules() {
         <div class="space-y-6">
             <section class="surface-sunken p-5 space-y-3 text-xs text-zinc-600">
                 <p><b class="text-zinc-800">Quem paga a taxa?</b> O {{ settings.gateway }} desconta a taxa dele de cada Pix, direto na sua conta, conforme o seu contrato com ele. O cliente paga o preço normal, e o Marcaí não fica com nada.</p>
-                <p><b class="text-zinc-800">Clube:</b> o que o clube cobre não é cobrado no Pix. Se o clube cobre tudo, o cliente nem vê o pagamento.</p>
+                <p><b class="text-zinc-800">Assinatura:</b> o que a assinatura cobre não é cobrado no Pix. Se ela cobre tudo, o cliente nem vê o pagamento.</p>
                 <p><b class="text-zinc-800">Cancelou um atendimento pago?</b> A devolução é feita por você, no app do {{ settings.gateway }}.</p>
-                <p><b class="text-zinc-800">Mensalidade do clube:</b> a mensagem de cobrança no WhatsApp passa a levar um link para o cliente pagar pelo Pix.</p>
+                <p><b class="text-zinc-800">Mensalidade da assinatura:</b> a mensagem de cobrança no WhatsApp passa a levar um link para o cliente pagar pelo Pix.</p>
             </section>
 
             <section v-if="settings.recent.length" class="surface p-5">

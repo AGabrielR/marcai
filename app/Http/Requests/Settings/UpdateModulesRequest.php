@@ -35,8 +35,8 @@ class UpdateModulesRequest extends FormRequest
                 $validator->errors()->add(
                     'modules.club',
                     $members === 1
-                        ? 'Há 1 assinatura ativa no clube. Cancele ou pause antes de desligar.'
-                        : "Há {$members} assinaturas ativas no clube. Cancele ou pause antes de desligar."
+                        ? 'Há 1 assinatura ativa. Cancele ou pause antes de desligar.'
+                        : "Há {$members} assinaturas ativas. Cancele ou pause antes de desligar."
                 );
             }
         });

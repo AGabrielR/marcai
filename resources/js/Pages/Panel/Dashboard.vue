@@ -331,7 +331,7 @@ function updateStatus(appointment, status) {
                                     {{ appointment.fulfillment.label }}
                                 </span>
                                 <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.club.plan">
-                                    Clube
+                                    Assinatura
                                 </span>
                                 <span v-if="appointment.at_home" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     Na casa do cliente

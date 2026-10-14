@@ -55,13 +55,13 @@ class ClubAlert implements ShouldBroadcast
         return match (true) {
             $this->skipped !== [] && $this->cancelled === [] && $this->ending === [] && $this->created === [] => $this->tenant->sellsProducts()
                 ? (count($this->skipped) === 1 ? 'Um pedido fixo não coube na agenda' : count($this->skipped).' pedidos fixos não couberam na agenda')
-                : (count($this->skipped) === 1 ? 'Um horário fixo do clube não coube na agenda' : count($this->skipped).' horários fixos do clube não couberam na agenda'),
-            count($this->cancelled) === 1 => 'Assinatura do clube encerrada',
-            count($this->cancelled) > 1 => count($this->cancelled).' assinaturas do clube encerradas',
-            count($this->ending) === 1 => 'Assinatura do clube encerra amanhã',
-            count($this->ending) > 1 => count($this->ending).' assinaturas do clube encerram amanhã',
-            count($this->created) === 1 => '1 mensalidade do clube para cobrar',
-            default => count($this->created).' mensalidades do clube para cobrar',
+                : (count($this->skipped) === 1 ? 'Um horário fixo não coube na agenda' : count($this->skipped).' horários fixos não couberam na agenda'),
+            count($this->cancelled) === 1 => 'Assinatura encerrada',
+            count($this->cancelled) > 1 => count($this->cancelled).' assinaturas encerradas',
+            count($this->ending) === 1 => 'Assinatura encerra amanhã',
+            count($this->ending) > 1 => count($this->ending).' assinaturas encerram amanhã',
+            count($this->created) === 1 => '1 mensalidade de assinatura para cobrar',
+            default => count($this->created).' mensalidades de assinatura para cobrar',
         };
     }
 
@@ -84,7 +84,7 @@ class ClubAlert implements ShouldBroadcast
         if ($this->skipped) {
             $lines[] = $this->tenant->sellsProducts()
                 ? 'Pedido fixo não criado (janela cheia, dia fechado ou produto indisponível): '.implode('; ', $this->skipped).'.'
-                : 'Horário fixo não marcado (horário ocupado, dia fechado ou serviço fora do clube), remarque à mão: '.implode('; ', $this->skipped).'.';
+                : 'Horário fixo não marcado (horário ocupado, dia fechado ou serviço fora do plano), remarque à mão: '.implode('; ', $this->skipped).'.';
         }
 
         return implode(' ', $lines);

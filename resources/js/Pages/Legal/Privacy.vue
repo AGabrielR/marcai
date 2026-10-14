@@ -61,7 +61,7 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     pagamento descontou
                 </li>
                 <li>
-                    <strong>Clube</strong>, quando o negócio inscreve a pessoa num plano mensal: o plano, a mensalidade
+                    <strong>Assinaturas</strong>, quando o negócio inscreve a pessoa num plano mensal: o plano, a mensalidade
                     combinada, as mensalidades com os pagamentos registrados e quais atendimentos o plano cobriu. Quem
                     inscreve e encerra é o negócio; sem pagamento registrado em 5 dias, a assinatura é encerrada sozinha
                 </li>

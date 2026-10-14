@@ -86,7 +86,7 @@ class StoreStandingOrderRequest extends FormRequest
         $membership = $this->membership();
 
         if ($membership && ! $membership->plan?->services()->withoutGlobalScope('tenant')->where('services.id', (int) $this->input('service_id'))->exists()) {
-            $validator->errors()->add('service_id', 'Este serviço não está no clube da assinante. Escolha um serviço que o clube cobre.');
+            $validator->errors()->add('service_id', 'Este serviço não está no plano da assinante. Escolha um serviço que o plano cobre.');
         }
     }
 

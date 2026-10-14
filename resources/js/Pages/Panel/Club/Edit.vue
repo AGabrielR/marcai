@@ -30,14 +30,14 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Editar clube" />
+    <Head title="Editar plano" />
 
-    <PanelLayout title="Editar clube" :subtitle="plan.name">
+    <PanelLayout title="Editar plano" :subtitle="plan.name">
         <form @submit.prevent="submit">
             <PlanForm :form="form" :services="services" />
 
             <p class="text-xs text-zinc-500 mt-4">
-                Mudar a mensalidade não altera o que já foi combinado com quem é membro: cada assinatura guarda o valor do dia em que entrou.
+                Mudar a mensalidade não altera o que já foi combinado com quem já assina: cada assinatura guarda o valor do dia em que entrou.
             </p>
 
             <div class="flex items-center gap-3 mt-6">
@@ -46,7 +46,7 @@ function submit() {
                     :disabled="form.processing"
                     class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
                 >
-                    {{ form.processing ? 'Salvando...' : 'Salvar clube' }}
+                    {{ form.processing ? 'Salvando...' : 'Salvar plano' }}
                 </button>
                 <Link
                     href="/painel/clube"

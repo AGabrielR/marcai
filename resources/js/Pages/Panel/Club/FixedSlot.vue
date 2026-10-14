@@ -62,7 +62,7 @@ function submit() {
 <template>
     <Head :title="editing ? 'Editar horário fixo' : 'Novo horário fixo'" />
 
-    <PanelLayout :title="editing ? 'Editar horário fixo' : 'Novo horário fixo'" :subtitle="`${membership.customer} · ${membership.plan || 'Clube'}`">
+    <PanelLayout :title="editing ? 'Editar horário fixo' : 'Novo horário fixo'" :subtitle="`${membership.customer} · ${membership.plan || 'Assinatura'}`">
         <form @submit.prevent="submit" class="grid gap-6 lg:grid-cols-3" data-fixed-slot-form>
             <div class="lg:col-span-2 space-y-6">
                 <section class="surface p-5 sm:p-6">
@@ -110,10 +110,10 @@ function submit() {
 
                 <section class="surface p-5 sm:p-6">
                     <h2 class="text-sm font-bold text-zinc-800 mb-1">Serviço</h2>
-                    <p class="text-xs text-zinc-500 mb-5">Só aparecem os serviços que o clube cobre.</p>
+                    <p class="text-xs text-zinc-500 mb-5">Só aparecem os serviços que o plano cobre.</p>
 
                     <p v-if="standing && !standing.available" class="text-xs font-semibold text-amber-600 mb-4" data-fixed-slot-unavailable>
-                        O serviço deste horário fixo foi desativado ou saiu do clube. Escolha outro.
+                        O serviço deste horário fixo foi desativado ou saiu do plano. Escolha outro.
                     </p>
 
                     <div v-if="services.length" class="grid gap-2.5 sm:grid-cols-2">
@@ -129,7 +129,7 @@ function submit() {
                             <span class="block text-xs opacity-80 mt-0.5">{{ option.duration }} min</span>
                         </button>
                     </div>
-                    <p v-else class="text-sm text-zinc-500">Este clube ainda não cobre nenhum serviço ativo.</p>
+                    <p v-else class="text-sm text-zinc-500">Este plano ainda não cobre nenhum serviço ativo.</p>
                     <InputError :message="form.errors.service_id" />
 
                     <div v-if="professionals.length > 1" class="mt-5">
@@ -170,7 +170,7 @@ function submit() {
                     <p v-else-if="membership.uses_per_cycle" class="text-xs text-zinc-400 mt-2">
                         O plano cobre {{ membership.uses_per_cycle }} por mês: num mês com mais semanas, o excedente não é marcado.
                     </p>
-                    <p v-if="membership.schedule" class="text-xs text-zinc-400 mt-1">Regra do clube: {{ membership.schedule }}. O horário fixo vale mesmo fora dela.</p>
+                    <p v-if="membership.schedule" class="text-xs text-zinc-400 mt-1">Regra do plano: {{ membership.schedule }}. O horário fixo vale mesmo fora dela.</p>
                 </section>
 
                 <div class="flex flex-wrap items-center gap-3">

@@ -14,21 +14,21 @@ const paid = ref(props.payment.state === 'paid')
 </script>
 
 <template>
-    <Head title="Mensalidade do clube" />
+    <Head title="Mensalidade da assinatura" />
 
     <PublicLayout>
         <div class="pt-10 pb-2 text-center">
             <h1 class="text-2xl font-bold text-zinc-900">
-                {{ charge.first_name ? `Oi, ${charge.first_name}!` : 'Mensalidade do clube' }}
+                {{ charge.first_name ? `Oi, ${charge.first_name}!` : 'Mensalidade da assinatura' }}
             </h1>
             <p class="text-sm text-zinc-400 mt-1.5 px-6">
-                {{ paid ? 'Esta mensalidade já está paga. Obrigado!' : 'Esta é a mensalidade do seu clube.' }}
+                {{ paid ? 'Esta mensalidade já está paga. Obrigado!' : 'Esta é a mensalidade da sua assinatura.' }}
             </p>
         </div>
 
         <dl class="rounded-3xl bg-zinc-50 px-6 py-5 space-y-4 mt-6">
             <div class="flex items-baseline justify-between gap-4">
-                <dt class="text-sm text-zinc-400 shrink-0">Clube</dt>
+                <dt class="text-sm text-zinc-400 shrink-0">Plano</dt>
                 <dd class="text-sm font-semibold text-zinc-900 text-right break-words min-w-0">{{ charge.plan }}</dd>
             </div>
             <div class="flex items-baseline justify-between gap-4">

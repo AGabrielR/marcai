@@ -36,8 +36,8 @@ class AuditService
 
     public const COMMANDS = [
         'appointments:remind' => 'lembrete de atendimento',
-        'clube:mensalidades' => 'mensalidades do clube',
-        'clube:pedidos-fixos' => 'pedidos fixos do clube',
+        'clube:mensalidades' => 'mensalidades das assinaturas',
+        'clube:pedidos-fixos' => 'pedidos fixos das assinaturas',
         'payments:alert' => 'aviso de pagamento em aberto',
         'marcai:purgar' => 'exclusão definitiva depois de 90 dias',
         'marcai:demos-vencidas' => 'páginas de demonstração vencidas',

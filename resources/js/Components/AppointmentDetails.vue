@@ -262,10 +262,10 @@ function setClub(covered) {
                             </p>
                         </template>
                         <p v-if="appointment.fixed_slot" class="text-xs mt-0.5 text-zinc-500" data-fixed-slot>
-                            Horário fixo do clube.<template v-if="appointment.fixed_slot.awaiting_payment"> Reservado: confirma sozinho quando a mensalidade for paga.</template>
+                            Horário fixo da assinatura.<template v-if="appointment.fixed_slot.awaiting_payment"> Reservado: confirma sozinho quando a mensalidade for paga.</template>
                         </p>
                         <p v-if="appointment.club?.outside_schedule" class="text-xs mt-0.5 text-amber-600" data-club-outside>
-                            Fora do que o clube cobre ({{ appointment.club.schedule }}), {{ appointment.fixed_slot ? 'incluído pelo horário fixo' : 'incluído à mão' }}.
+                            Fora do que o plano cobre ({{ appointment.club.schedule }}), {{ appointment.fixed_slot ? 'incluído pelo horário fixo' : 'incluído à mão' }}.
                         </p>
                         <p v-else-if="!fullyCovered || appointment.paid_at" class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
                             <template v-if="appointment.paid_at">
@@ -290,8 +290,8 @@ function setClub(covered) {
                             @click="setClub(!appointment.club)"
                             class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 text-xs font-semibold"
                         >
-                            <template v-if="sellsProducts">{{ appointment.club ? 'Cobrar este pedido normalmente' : 'Usar o clube do cliente neste pedido' }}</template>
-                            <template v-else>{{ appointment.club ? 'Cobrar este atendimento normalmente' : 'Usar o clube do cliente neste atendimento' }}</template>
+                            <template v-if="sellsProducts">{{ appointment.club ? 'Cobrar este pedido normalmente' : 'Usar a assinatura do cliente neste pedido' }}</template>
+                            <template v-else>{{ appointment.club ? 'Cobrar este atendimento normalmente' : 'Usar a assinatura do cliente neste atendimento' }}</template>
                         </button>
                     </div>
                 </dl>

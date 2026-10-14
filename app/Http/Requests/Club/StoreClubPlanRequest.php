@@ -43,12 +43,12 @@ class StoreClubPlanRequest extends FormRequest
         $noun = $products ? 'produto' : 'serviço';
 
         return [
-            'name.required' => 'Dê um nome ao clube.',
+            'name.required' => 'Dê um nome ao plano.',
             'price.required' => 'Informe a mensalidade.',
             'uses_per_cycle.required_if_accepted' => $products ? 'Informe quantos itens por mês, ou marque "À vontade".' : 'Informe quantas vezes por mês, ou marque "À vontade".',
             'uses_per_cycle.min' => $products ? 'O mínimo é 1 item por mês. Para ilimitado, marque "À vontade".' : 'O mínimo é 1 uso por mês. Para ilimitado, marque "À vontade".',
-            'service_ids.required' => "Escolha ao menos um {$noun} que o clube cobre.",
-            'service_ids.min' => "Escolha ao menos um {$noun} que o clube cobre.",
+            'service_ids.required' => "Escolha ao menos um {$noun} que o plano cobre.",
+            'service_ids.min' => "Escolha ao menos um {$noun} que o plano cobre.",
             'service_ids.*.exists' => ucfirst($noun).' inválido.',
             'weekdays.*.between' => 'Dia da semana inválido.',
             'starts_at.date_format' => 'Informe um horário válido.',
@@ -68,7 +68,7 @@ class StoreClubPlanRequest extends FormRequest
             $to = (string) $this->input('ends_at');
 
             if (! $days) {
-                $validator->errors()->add('weekdays', 'Escolha ao menos um dia em que o clube vale.');
+                $validator->errors()->add('weekdays', 'Escolha ao menos um dia em que o plano vale.');
 
                 return;
             }

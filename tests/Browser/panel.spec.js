@@ -7,7 +7,7 @@ const screens = [
     ['/painel/dashboard', 'Agenda do dia'],
     ['/painel/agendamentos', 'Agendamentos'],
     ['/painel/clientes', 'Clientes'],
-    ['/painel/clube', 'Clube'],
+    ['/painel/clube', 'Assinaturas'],
     ['/painel/promocoes', 'Promoções'],
     ['/painel/comunicados', 'Comunicados'],
     ['/painel/servicos', 'Serviços'],
@@ -57,7 +57,7 @@ test.describe('painel do cliente', () => {
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
         ).toHaveCount(18)
 
-        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Clube', 'Comunicados']) {
+        for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Assinaturas', 'Comunicados']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
         }
 
@@ -245,7 +245,7 @@ test.describe('painel do cliente', () => {
         await expectRendered(page)
 
         await expect(page.locator('aside nav').getByText('Pedidos do dia', { exact: true })).toBeVisible()
-        await expect(page.locator('aside nav').getByText('Clube', { exact: true })).toBeVisible()
+        await expect(page.locator('aside nav').getByText('Assinaturas', { exact: true })).toBeVisible()
 
         await page.goto(tenant('cookies', '/painel/clube/novo'), { waitUntil: 'networkidle' })
         await expectRendered(page)

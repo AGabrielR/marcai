@@ -30,8 +30,8 @@ class StoreClubMemberRequest extends FormRequest
         return [
             'customer_id.required' => 'Escolha o cliente.',
             'customer_id.exists' => 'Cliente inválido.',
-            'club_plan_id.required' => 'Escolha o clube.',
-            'club_plan_id.exists' => 'Clube inválido.',
+            'club_plan_id.required' => 'Escolha o plano.',
+            'club_plan_id.exists' => 'Plano inválido.',
         ];
     }
 }

@@ -69,7 +69,7 @@ class PlatformDigestService
                 ." no dia; na agenda do dia, {$concluded} ".($concluded === 1 ? 'concluído' : 'concluídos')
                 ." e {$cancelled} ".($cancelled === 1 ? 'cancelado' : 'cancelados').'.',
             'Receita mensal: '.$this->money($billing['mrr']).' · comissões '.$this->money($billing['commissions']).'.',
-            "Clubes: {$clubCount} ".($clubCount === 1 ? 'assinatura ativa' : 'assinaturas ativas').', '.$this->money($clubMonthly).' por mês.',
+            "Assinaturas: {$clubCount} ".($clubCount === 1 ? 'assinatura ativa' : 'assinaturas ativas').', '.$this->money($clubMonthly).' por mês.',
             'Aprovações pendentes: '.$pending.'.',
             "Prospecção: {$prospectsContacted} ".($prospectsContacted === 1 ? 'mensagem enviada' : 'mensagens enviadas')." no dia, {$prospectsOpen} em conversa.",
             "Erros abertos: {$errors}".($newErrors ? " ({$newErrors} ".($newErrors === 1 ? 'novo' : 'novos').' no dia)' : '').'.',

@@ -31,7 +31,7 @@ class MaterialService
         ],
         'apresentacao-barbearias' => [
             'title' => 'Apresentação · barbearias',
-            'description' => 'A linha do tempo só com telas de barbearia: barbeiro com agenda própria, clube da barba e férias.',
+            'description' => 'A linha do tempo só com telas de barbearia: barbeiro com agenda própria, assinatura da barba e férias.',
             'files' => ['pdf' => 'Marcai-Barbearias.pdf', 'pptx' => 'Marcai-Barbearias.pptx'],
             'public' => false,
         ],

@@ -149,7 +149,7 @@ function destroy(appointment) {
                                     Recorrente
                                 </span>
                                 <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.club.plan">
-                                    Clube
+                                    Assinatura
                                 </span>
                                 <span v-if="appointment.promotion" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.promotion">
                                     Promoção

@@ -72,14 +72,14 @@ function toggleService(id) {
     <div class="grid gap-6 lg:grid-cols-3">
         <div class="lg:col-span-2 space-y-6">
             <section class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-1">O clube</h2>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">O plano</h2>
                 <p class="text-xs text-zinc-500 mb-5">
                     {{ words.intro }}
                 </p>
 
                 <div class="grid gap-5 sm:grid-cols-2">
                     <div class="sm:col-span-2">
-                        <InputLabel value="Nome do clube" required />
+                        <InputLabel value="Nome do plano" required />
                         <TextInput v-model="form.name" :placeholder="words.name_placeholder" />
                         <InputError :message="form.errors.name" />
                     </div>
@@ -158,13 +158,13 @@ function toggleService(id) {
                     <input v-model="form.includes_delivery" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-zinc-300 brand-text brand-ring" />
                     <span>
                         <span class="block text-sm font-semibold text-zinc-800">Inclui a taxa de entrega</span>
-                        <span class="block text-xs text-zinc-500">Pedido com algum item do clube não paga a entrega.</span>
+                        <span class="block text-xs text-zinc-500">Pedido com algum item do plano não paga a entrega.</span>
                     </span>
                 </label>
             </section>
 
             <section class="surface p-5 sm:p-6" data-club-schedule>
-                <h2 class="text-sm font-bold text-zinc-800 mb-1">Quando o clube vale</h2>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Quando o plano vale</h2>
                 <p class="text-xs text-zinc-500 mb-5">
                     {{ words.outside }}
                 </p>
@@ -255,13 +255,13 @@ function toggleService(id) {
                 <h2 class="text-sm font-bold text-zinc-800 mb-4">Situação</h2>
                 <StatusToggle v-model="form.active" />
                 <p class="text-xs text-zinc-500 mt-3">
-                    Clube inativo não aparece para novos clientes. Quem já é membro continua com o benefício.
+                    Plano inativo não aparece para novos clientes. Quem já assina continua com o benefício.
                 </p>
             </section>
 
             <section class="surface-sunken border-0 p-5">
                 <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
-                <p class="text-sm font-bold text-zinc-800 break-words">{{ form.name || 'Nome do clube' }}</p>
+                <p class="text-sm font-bold text-zinc-800 break-words">{{ form.name || 'Nome do plano' }}</p>
                 <p class="text-lg font-bold text-zinc-900 mt-1">
                     {{ formatMoney(form.price) }} <span class="text-sm font-medium text-zinc-500">por mês</span>
                 </p>

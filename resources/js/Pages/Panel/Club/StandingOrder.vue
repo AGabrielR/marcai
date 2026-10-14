@@ -69,7 +69,7 @@ function submit() {
 <template>
     <Head :title="editing ? 'Editar pedido fixo' : 'Novo pedido fixo'" />
 
-    <PanelLayout :title="editing ? 'Editar pedido fixo' : 'Novo pedido fixo'" :subtitle="`${membership.customer} · ${membership.plan || 'Clube'}`">
+    <PanelLayout :title="editing ? 'Editar pedido fixo' : 'Novo pedido fixo'" :subtitle="`${membership.customer} · ${membership.plan || 'Assinatura'}`">
         <form @submit.prevent="submit" class="grid gap-6 lg:grid-cols-3" data-standing-form>
             <div class="lg:col-span-2 space-y-6">
                 <section class="surface p-5 sm:p-6">
@@ -115,7 +115,7 @@ function submit() {
 
                 <section class="surface p-5 sm:p-6">
                     <h2 class="text-sm font-bold text-zinc-800 mb-1">Produtos</h2>
-                    <p class="text-xs text-zinc-500 mb-5">Os itens cobertos pelo clube entram no saldo do mês; o que passar é cobrado normalmente, com o preço do dia.</p>
+                    <p class="text-xs text-zinc-500 mb-5">Os itens cobertos pela assinatura entram no saldo do mês; o que passar é cobrado normalmente, com o preço do dia.</p>
 
                     <p v-if="unavailable.length" class="text-xs font-semibold text-amber-600 mb-4" data-standing-unavailable>
                         {{ unavailable.map((item) => item.name).join(', ') }} não está mais à venda e saiu do pedido.

@@ -36,10 +36,10 @@ onBeforeUnmount(() => lockScroll(false))
             <div class="relative w-full sm:max-w-md bg-white rounded-t-[32px] sm:rounded-[32px] px-6 pt-6 pb-8 max-h-[88vh] overflow-y-auto">
                 <div class="w-10 h-1 rounded-full bg-zinc-200 mx-auto mb-5 sm:hidden" />
 
-                <p class="text-xs font-bold uppercase tracking-widest brand-text">Clube</p>
-                <h2 class="text-xl font-bold text-zinc-900 mt-1 leading-tight">{{ products ? 'Tem clube para este produto' : 'Tem clube para este serviço' }}</h2>
+                <p class="text-xs font-bold uppercase tracking-widest brand-text">Assinatura</p>
+                <h2 class="text-xl font-bold text-zinc-900 mt-1 leading-tight">{{ products ? 'Tem assinatura para este produto' : 'Tem assinatura para este serviço' }}</h2>
                 <p class="text-sm text-zinc-500 mt-1.5">
-                    {{ products ? 'Quem é do clube paga uma mensalidade e não paga cada item.' : 'Quem é do clube paga uma mensalidade e não paga cada atendimento.' }}
+                    {{ products ? 'Quem assina paga uma mensalidade e não paga cada item.' : 'Quem assina paga uma mensalidade e não paga cada atendimento.' }}
                 </p>
 
                 <div class="space-y-3 mt-5">
@@ -65,7 +65,7 @@ onBeforeUnmount(() => lockScroll(false))
 
                 <p class="text-xs text-zinc-500 mt-4 leading-relaxed">
                     A assinatura é feita direto com {{ businessName || 'o negócio' }}.
-                    <strong class="text-zinc-700">Já é do clube?</strong> Pode seguir: o seu plano é considerado no valor final<template v-if="plans?.some((plan) => plan.schedule_label)"> quando {{ products ? 'a janela estiver' : 'o horário estiver' }} dentro do que o clube cobre</template>.
+                    <strong class="text-zinc-700">Já é assinante?</strong> Pode seguir: o seu plano é considerado no valor final<template v-if="plans?.some((plan) => plan.schedule_label)"> quando {{ products ? 'a janela estiver' : 'o horário estiver' }} dentro do que o plano cobre</template>.
                 </p>
 
                 <button

@@ -443,7 +443,7 @@ class ClubTest extends TenantTestCase
         $this->artisan('clube:mensalidades')->assertSuccessful();
         Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->ending === ['Juliana Alves']
             && $alert->cancelled === []
-            && $alert->title() === 'Assinatura do clube encerra amanhã');
+            && $alert->title() === 'Assinatura encerra amanhã');
 
         $this->travelTo(CarbonImmutable::parse('2026-10-07 06:00', $tenant->timezone));
         $this->artisan('clube:mensalidades')->assertSuccessful();
@@ -464,7 +464,7 @@ class ClubTest extends TenantTestCase
         $this->artisan('clube:mensalidades')->assertSuccessful();
 
         Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->created === ['Juliana Alves']
-            && $alert->title() === '1 mensalidade do clube para cobrar'
+            && $alert->title() === '1 mensalidade de assinatura para cobrar'
             && $alert->broadcastAs() === 'club.alert'
             && $alert->tenant->is($tenant));
     }

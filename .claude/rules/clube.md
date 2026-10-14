@@ -9,6 +9,11 @@ paths:
 
 ## Clube (assinatura do cliente do negócio)
 
+> **Na tela o nome é "Assinaturas"**, nunca "clube" (pedido do dono do projeto em 14/10/2026: clube não soa natural). O módulo é
+> **Assinaturas**, cada `ClubPlan` é um **plano**, quem assina é **assinante** e a cobrança é a **mensalidade da assinatura**. O código
+> (`Club*`, `club_*`), as rotas (`/painel/clube`, `/clube/mensalidade/{token}`) e os comandos (`clube:*`) continuam com o nome antigo.
+> Texto novo segue o vocabulário da tela; os testes de navegador procuram "Assinaturas" no menu.
+
 O negócio vende um plano mensal ao cliente dele: "4 manicures por R$ 120", "barba à vontade" ou, em modo
 produtos, "4 bolos por mês" (ver *Clube em encomenda*). Quem inscreve é **o dono, pelo painel** (`/painel/clube` ou a ficha do cliente); a página pública só **apresenta** o clube.
 

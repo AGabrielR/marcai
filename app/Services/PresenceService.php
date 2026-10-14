@@ -34,7 +34,7 @@ class PresenceService
         '/painel/agendamentos' => 'Agendamentos',
         '/painel/pedidos' => 'Novo pedido',
         '/painel/clientes' => 'Clientes',
-        '/painel/clube' => 'Clube',
+        '/painel/clube' => 'Assinaturas',
         '/painel/promocoes' => 'Promoções',
         '/painel/servicos' => 'Serviços',
         '/painel/profissionais' => 'Profissionais',
