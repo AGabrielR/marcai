@@ -31,6 +31,8 @@ class StandingOrderService
 {
     public const DAYS_AHEAD = 7;
 
+    public const FIXED_DAYS_AHEAD = 90;
+
     public function __construct(
         protected OrderService $orders,
         protected TenantContext $context,
@@ -288,6 +290,7 @@ class StandingOrderService
         $now = ($now ?? CarbonImmutable::now($tenant->timezone))->setTimezone($tenant->timezone);
         $today = $now->startOfDay();
         $period = $this->clubs->periodFor($membership, $today);
+        $until = $today->addDays(max(self::FIXED_DAYS_AHEAD, (int) $tenant->max_advance_days));
 
         $slots = ClubStandingOrder::query()
             ->withoutGlobalScope('tenant')
@@ -301,12 +304,13 @@ class StandingOrderService
             return $result;
         }
 
-        $paid = ClubCharge::query()
+        $paidPeriods = ClubCharge::query()
             ->withoutGlobalScope('tenant')
             ->where('club_membership_id', $membership->id)
-            ->whereDate('period_start', $period[0]->toDateString())
             ->whereNotNull('paid_at')
-            ->exists();
+            ->get(['period_start'])
+            ->map(fn (ClubCharge $charge) => $charge->period_start->toDateString())
+            ->all();
 
         $candidates = [];
 
@@ -317,7 +321,7 @@ class StandingOrderService
                 $from = CarbonImmutable::parse($slot->generated_until->toDateString())->addDay();
             }
 
-            for ($date = $from; $date->lessThanOrEqualTo($period[1]); $date = $date->addDay()) {
+            for ($date = $from; $date->lessThanOrEqualTo($until); $date = $date->addDay()) {
                 if ($date->dayOfWeek !== $slot->weekday->value) {
                     continue;
                 }
@@ -361,6 +365,8 @@ class StandingOrderService
                     continue;
                 }
 
+                $paid = in_array($this->clubs->periodFor($membership, $date)[0]->toDateString(), $paidPeriods, true);
+
                 try {
                     $this->bookFixed($tenant, $slot, $customer, $date, $paid);
                     $result['created'][] = $label;
@@ -373,7 +379,7 @@ class StandingOrderService
             ClubStandingOrder::query()
                 ->withoutGlobalScope('tenant')
                 ->whereIn('id', $slots->pluck('id'))
-                ->update(['generated_until' => $period[1]->toDateString()]);
+                ->update(['generated_until' => $until->toDateString()]);
         } finally {
             $this->context->set($previous);
         }

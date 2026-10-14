@@ -255,7 +255,7 @@ function setClub(covered) {
                         <p v-if="appointment.club?.outside_schedule" class="text-xs mt-0.5 text-amber-600" data-club-outside>
                             Fora do que o clube cobre ({{ appointment.club.schedule }}), {{ appointment.fixed_slot ? 'incluído pelo horário fixo' : 'incluído à mão' }}.
                         </p>
-                        <p v-else class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
+                        <p v-else-if="!fullyCovered || appointment.paid_at" class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
                             <template v-if="appointment.paid_at">
                                 Pago em {{ appointment.paid_at }}
                                 <template v-if="appointment.payment_method">

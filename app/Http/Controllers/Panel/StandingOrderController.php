@@ -43,7 +43,7 @@ class StandingOrderController extends Controller
 
         return redirect('/painel/clube?aba=membros')->with('success', $this->products()
             ? 'Pedido fixo criado. Os pedidos dos próximos 7 dias já estão na agenda.'
-            : 'Horário fixo criado. Os horários até o fim do mês do clube já estão na agenda.');
+            : 'Horário fixo criado. As próximas semanas já estão reservadas na agenda.');
     }
 
     public function edit(int $standing): Response

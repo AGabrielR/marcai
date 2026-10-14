@@ -68,9 +68,10 @@ function submit() {
                 <section class="surface p-5 sm:p-6">
                     <h2 class="text-sm font-bold text-zinc-800 mb-1">Quando</h2>
                     <p class="text-xs text-zinc-500 mb-5">
-                        No primeiro dia de cada mês do clube, o sistema reserva esse horário em todas as semanas do mês, como
-                        <strong>Pendente</strong>. Quando você dá baixa na mensalidade (ou o Pix cai sozinho), eles viram
-                        <strong>Confirmado</strong>. Sem pagamento em 5 dias, a assinatura encerra e as reservas são canceladas.
+                        O horário fica reservado para ela nas próximas semanas, até onde a sua agenda abre (no mínimo 3 meses),
+                        enquanto a assinatura estiver ativa. Cada semana entra como <strong>Pendente</strong> e vira
+                        <strong>Confirmado</strong> quando a mensalidade daquele mês é paga (baixa ou Pix). Se a assinatura for
+                        cancelada, ou encerrar por falta de pagamento, as reservas são canceladas.
                     </p>
 
                     <InputLabel value="Dia da semana" required />

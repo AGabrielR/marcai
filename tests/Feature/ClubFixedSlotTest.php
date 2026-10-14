@@ -74,6 +74,11 @@ class ClubFixedSlotTest extends TenantTestCase
         return Appointment::withoutGlobalScope('tenant')->whereNotNull('club_standing_order_id')->orderBy('scheduled_date')->get();
     }
 
+    protected function october(): Collection
+    {
+        return $this->booked()->filter(fn (Appointment $appointment) => $appointment->scheduled_date->toDateString() <= '2026-11-04')->values();
+    }
+
     protected function dates(Collection $appointments): array
     {
         return $appointments->map(fn (Appointment $appointment) => $appointment->scheduled_date->toDateString())->values()->all();
@@ -84,14 +89,18 @@ class ClubFixedSlotTest extends TenantTestCase
         return ClubCharge::withoutGlobalScope('tenant')->where('club_membership_id', $membership->id)->whereDate('period_start', $start)->firstOrFail();
     }
 
-    public function test_a_fixed_slot_reserves_every_week_of_the_club_month_as_pending(): void
+    public function test_a_fixed_slot_stays_reserved_for_the_next_months_as_pending(): void
     {
         [, $manicure, , $membership] = $this->studio();
 
         $slot = $this->thursday($membership, $manicure);
         $booked = $this->booked();
 
-        $this->assertSame(['2026-10-08', '2026-10-15', '2026-10-22', '2026-10-29'], $this->dates($booked));
+        $this->assertSame([
+            '2026-10-08', '2026-10-15', '2026-10-22', '2026-10-29',
+            '2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26',
+            '2026-12-10', '2026-12-17', '2026-12-24', '2026-12-31',
+        ], $this->dates($booked));
         $booked->each(function (Appointment $appointment) use ($slot, $membership) {
             $this->assertSame(AppointmentStatus::Pendente, $appointment->status);
             $this->assertSame('14:00:00', $appointment->start_time);
@@ -101,7 +110,7 @@ class ClubFixedSlotTest extends TenantTestCase
         });
 
         $this->artisan('clube:pedidos-fixos')->assertSuccessful();
-        $this->assertCount(4, $this->booked());
+        $this->assertCount(12, $this->booked());
     }
 
     public function test_a_month_with_more_weeks_than_the_plan_stops_at_the_limit_without_warning(): void
@@ -111,7 +120,7 @@ class ClubFixedSlotTest extends TenantTestCase
 
         $this->standing()->create($membership, ['weekday' => 1, 'start_time' => '10:00', 'service_id' => $manicure->id]);
 
-        $this->assertSame(['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26'], $this->dates($this->booked()));
+        $this->assertSame(['2026-10-05', '2026-10-12', '2026-10-19', '2026-10-26'], $this->dates($this->october()));
         Event::assertNotDispatched(ClubAlert::class);
     }
 
@@ -124,7 +133,8 @@ class ClubFixedSlotTest extends TenantTestCase
             ->patch($this->tenantUrl($tenant, '/painel/clube/mensalidades/'.$this->charge($membership)->id.'/pagamento'), ['payment_method' => 1])
             ->assertRedirect();
 
-        $this->assertSame([AppointmentStatus::Confirmado], $this->booked()->pluck('status')->unique()->values()->all());
+        $this->assertSame([AppointmentStatus::Confirmado], $this->october()->pluck('status')->unique()->values()->all());
+        $this->assertSame(8, $this->booked()->where('status', AppointmentStatus::Pendente)->count());
     }
 
     public function test_a_slot_created_after_the_payment_is_booked_confirmed(): void
@@ -134,8 +144,8 @@ class ClubFixedSlotTest extends TenantTestCase
 
         $this->thursday($membership, $manicure);
 
-        $this->assertCount(4, $this->booked());
-        $this->assertSame([AppointmentStatus::Confirmado], $this->booked()->pluck('status')->unique()->values()->all());
+        $this->assertSame([AppointmentStatus::Confirmado], $this->october()->pluck('status')->unique()->values()->all());
+        $this->assertSame(8, $this->booked()->where('status', AppointmentStatus::Pendente)->count());
     }
 
     public function test_a_taken_time_is_skipped_and_the_owner_is_warned(): void
@@ -153,7 +163,7 @@ class ClubFixedSlotTest extends TenantTestCase
 
         $this->thursday($membership, $manicure);
 
-        $this->assertSame(['2026-10-08', '2026-10-22', '2026-10-29'], $this->dates($this->booked()));
+        $this->assertSame(['2026-10-08', '2026-10-22', '2026-10-29'], $this->dates($this->october()));
         Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->tenant->is($tenant)
             && count($alert->skipped) === 1
             && str_contains($alert->skipped[0], 'Juliana Prado')
@@ -162,7 +172,7 @@ class ClubFixedSlotTest extends TenantTestCase
             && str_contains($alert->body(), 'Horário fixo não marcado'));
 
         $this->artisan('clube:pedidos-fixos')->assertSuccessful();
-        $this->assertCount(3, $this->booked());
+        $this->assertCount(11, $this->booked());
     }
 
     public function test_an_unpaid_fee_cancels_the_reserved_slots_and_frees_the_agenda(): void
@@ -178,14 +188,16 @@ class ClubFixedSlotTest extends TenantTestCase
         $all = Appointment::withoutGlobalScope('tenant')->orderBy('scheduled_date')->get()->keyBy(fn ($appointment) => $appointment->scheduled_date->toDateString());
         $this->assertSame(AppointmentStatus::Pendente, $all['2026-10-08']->status);
 
-        foreach (['2026-10-15', '2026-10-22', '2026-10-29'] as $date) {
+        foreach (['2026-10-15', '2026-10-29', '2026-11-19', '2026-12-31'] as $date) {
             $this->assertSame(AppointmentStatus::Cancelado, $all[$date]->status);
         }
+
+        $this->assertSame(11, Appointment::withoutGlobalScope('tenant')->where('status', AppointmentStatus::Cancelado->value)->count());
 
         $this->assertTrue(app(AvailabilityService::class)->isSlotAvailable($tenant, $manicure, '2026-10-15', '14:00'));
     }
 
-    public function test_the_next_club_month_is_reserved_when_it_starts(): void
+    public function test_each_payment_confirms_its_month_and_the_reservation_keeps_rolling(): void
     {
         [, $manicure, , $membership] = $this->studio();
         $this->thursday($membership, $manicure);
@@ -196,14 +208,25 @@ class ClubFixedSlotTest extends TenantTestCase
         $this->travelTo(CarbonImmutable::parse('2026-11-05 06:10:00', 'America/Sao_Paulo'));
         $this->artisan('clube:pedidos-fixos')->assertSuccessful();
 
-        $november = $this->booked()->filter(fn ($appointment) => $appointment->scheduled_date->toDateString() >= '2026-11-05');
-
-        $this->assertSame(['2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26'], $this->dates($november));
-        $this->assertSame([AppointmentStatus::Pendente], $november->pluck('status')->unique()->values()->all());
         $this->assertSame(4, $this->booked()->where('status', AppointmentStatus::Confirmado)->count());
+        $this->assertSame(['2027-01-07', '2027-01-14', '2027-01-21', '2027-01-28'], $this->dates($this->booked()->filter(fn ($appointment) => $appointment->scheduled_date->year === 2027)));
 
         app(ClubService::class)->confirmCharge($this->charge($membership, '2026-11-05'));
-        $this->assertSame(8, $this->booked()->fresh()->where('status', AppointmentStatus::Confirmado)->count());
+
+        $this->assertSame(8, $this->booked()->where('status', AppointmentStatus::Confirmado)->count());
+        $this->assertSame(['2026-11-05', '2026-11-12', '2026-11-19', '2026-11-26'], $this->dates(
+            $this->booked()->where('status', AppointmentStatus::Confirmado)->filter(fn ($appointment) => $appointment->scheduled_date->month === 11)
+        ));
+    }
+
+    public function test_the_reservation_reaches_as_far_as_the_agenda_opens(): void
+    {
+        [$tenant, $manicure, , $membership] = $this->studio();
+        $tenant->update(['max_advance_days' => 150]);
+
+        $this->thursday($membership, $manicure);
+
+        $this->assertSame('2027-03-04', $this->booked()->last()->scheduled_date->toDateString());
     }
 
     public function test_the_form_lists_only_the_club_services_and_refuses_others(): void
@@ -226,7 +249,7 @@ class ClubFixedSlotTest extends TenantTestCase
             ->post($this->tenantUrl($tenant, "/painel/clube/membros/{$membership->id}/horarios-fixos"), ['weekday' => 4, 'start_time' => '14:00', 'service_id' => $manicure->id])
             ->assertRedirect('/painel/clube?aba=membros');
 
-        $this->assertCount(4, $this->booked());
+        $this->assertCount(12, $this->booked());
 
         $this->actingAs($owner)
             ->get($this->tenantUrl($tenant, '/painel/clube?aba=membros'))
