@@ -13,11 +13,12 @@ const channelName = computed(() => user.value?.professional_id
     ? `tenant.${tenant.value.id}.professional.${user.value.professional_id}.appointments`
     : `tenant.${tenant.value.id}.appointments`)
 const labels = computed(() => tenant.value?.labels || {})
-const announcementChannel = computed(() => `tenant.${tenant.value.id}.user.${user.value.id}.announcements`)
+const announcementChannel = computed(() => (tenant.value && user.value ? `tenant.${tenant.value.id}.user.${user.value.id}.announcements` : null))
 
 const alerts = ref([])
 let echo = null
 let channel = null
+let joined = []
 let refreshTimer = null
 
 const refreshable = {
@@ -234,6 +235,7 @@ onMounted(() => {
         return
     }
 
+    joined = [channelName.value, announcementChannel.value]
     channel = echo.private(channelName.value)
     channel.listen('.appointment.reminder', onReminder)
     channel.listen('.appointment.created', onCreated)
@@ -251,9 +253,8 @@ onMounted(() => {
 onBeforeUnmount(() => {
     clearTimeout(refreshTimer)
 
-    if (echo && tenant.value) {
-        echo.leave(channelName.value)
-        echo.leave(announcementChannel.value)
+    if (echo) {
+        joined.forEach((name) => echo.leave(name))
     }
 })
 </script>
