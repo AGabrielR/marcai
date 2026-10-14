@@ -64,7 +64,7 @@ class ClubDemoSeeder extends Seeder
         return [
             'manicure' => [
                 [
-                    'name' => 'Clube da Unha',
+                    'name' => 'Unha em dia',
                     'description' => '4 manicures por mês, com o horário de sempre garantido.',
                     'price' => 120,
                     'uses' => 4,
