@@ -716,7 +716,7 @@ class QuoteService
         return [
             'id' => $quote->id,
             'status' => $quote->status->value,
-            'status_label' => $quote->status->label(),
+            'status_label' => $quote->status->labelFor((bool) $quote->tenant?->sellsProducts()),
             'status_color' => $quote->status->color(),
             'customer_name' => $quote->customer_name,
             'customer_phone' => $quote->customer_phone,

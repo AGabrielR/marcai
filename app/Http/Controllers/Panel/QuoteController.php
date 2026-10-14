@@ -46,11 +46,11 @@ class QuoteController extends Controller
                 'summary' => collect($this->quotes->detailLines($quote))->pluck('value')->push(($photos = $quote->attachments->where('kind', QuoteAttachmentKind::Referencia)->count()) ? $photos.' foto(s)' : null)->filter()->implode(' · '),
                 'created_at' => BrazilianDate::dateTime($quote->created_at),
                 'session' => ($next = $quote->appointments->first())
-                    ? 'Sessão em '.$next->scheduled_date->format('d/m').' às '.substr((string) $next->start_time, 0, 5)
+                    ? ($tenant->sellsProducts() ? 'Encomenda em ' : 'Sessão em ').$next->scheduled_date->format('d/m').' às '.substr((string) $next->start_time, 0, 5)
                     : null,
             ])->values(),
             'counts' => $this->quotes->counts(),
-            'statuses' => collect(QuoteStatus::ordered())->map(fn (QuoteStatus $item) => ['value' => $item->value, 'label' => $item->label()])->values(),
+            'statuses' => collect(QuoteStatus::ordered())->map(fn (QuoteStatus $item) => ['value' => $item->value, 'label' => $item->labelFor($tenant->sellsProducts())])->values(),
             'selected' => $selected ? $this->quotes->formatForPanel($selected) : null,
             'durations' => $this->quotes->durationOptions(),
             'professionals' => $tenant->usesProfessionals()

@@ -27,6 +27,20 @@ enum QuoteStatus: int
         };
     }
 
+    public function labelFor(bool $orders): string
+    {
+        if (! $orders) {
+            return $this->label();
+        }
+
+        return match ($this) {
+            self::FazerRascunho => 'Fazer esboço',
+            self::RascunhoEnviado => 'Esboço enviado',
+            self::Agendado => 'Encomenda marcada',
+            default => $this->label(),
+        };
+    }
+
     public function publicLabel(): string
     {
         return match ($this) {
