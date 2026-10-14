@@ -18,12 +18,17 @@ class RespondQuoteRequest extends FormRequest
         return [
             'price' => ['required', 'numeric', 'min:0', 'max:999999.99'],
             'deposit' => ['nullable', 'numeric', 'min:0', 'max:999999.99'],
-            'duration_minutes' => ['required', 'integer', Rule::in(QuoteService::DURATIONS)],
-            'sessions' => ['required', 'integer', 'min:1', 'max:10'],
+            'duration_minutes' => [Rule::requiredIf(! $this->sellsProducts()), 'nullable', 'integer', Rule::in(QuoteService::DURATIONS)],
+            'sessions' => [Rule::requiredIf(! $this->sellsProducts()), 'nullable', 'integer', 'min:1', 'max:10'],
             'professional_id' => ['nullable', 'integer'],
             'reply' => ['nullable', 'string', 'max:1000'],
             'needs_draft' => ['nullable', 'boolean'],
         ];
+    }
+
+    protected function sellsProducts(): bool
+    {
+        return (bool) app(\App\Support\TenantContext::class)->current()?->sellsProducts();
     }
 
     public function messages(): array

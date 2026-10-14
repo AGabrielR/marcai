@@ -20,7 +20,12 @@ const slots = ref([])
 const loading = ref(false)
 const copied = ref(false)
 
-const form = useForm({ scheduled_date: '', start_time: '' })
+const form = useForm({ scheduled_date: '', start_time: '', fulfillment: 1, delivery_address: '' })
+const isOrder = computed(() => props.quote.is_order === true)
+const who = computed(() => (isOrder.value ? props.quote.business : 'o estúdio'))
+const Who = computed(() => (isOrder.value ? props.quote.business : 'O estúdio'))
+const thing = computed(() => (isOrder.value ? 'a encomenda' : 'o horário'))
+const canBook = computed(() => !!form.start_time && (!isOrder.value || form.fulfillment !== 2 || form.delivery_address.trim().length > 0))
 const receiptForm = useForm({ receipt: null })
 const draftForm = useForm({ feedback: '' })
 const approving = ref(false)
@@ -151,11 +156,11 @@ async function copyLink() {
                 <h1 class="mt-3 text-2xl font-bold text-zinc-900 break-words">
                     <template v-if="quote.status === 1">{{ quote.first_name }}, recebemos o seu pedido</template>
                     <template v-else-if="quote.status === 4">{{ quote.first_name }}, sobre o seu pedido</template>
-                    <template v-else-if="quote.status === 3">{{ quote.first_name }}, seu horário está marcado</template>
-                    <template v-else-if="quote.status === 5">{{ quote.first_name }}, seu horário está reservado</template>
+                    <template v-else-if="quote.status === 3">{{ quote.first_name }}, {{ isOrder ? 'sua encomenda está marcada' : 'seu horário está marcado' }}</template>
+                    <template v-else-if="quote.status === 5">{{ quote.first_name }}, {{ isOrder ? 'sua encomenda está reservada' : 'seu horário está reservado' }}</template>
                     <template v-else-if="quote.status === 6">{{ quote.first_name }}, recebemos o seu comprovante</template>
-                    <template v-else-if="quote.status === 7">{{ quote.first_name }}, o rascunho está em preparo</template>
-                    <template v-else-if="quote.status === 8">{{ quote.first_name }}, o rascunho chegou</template>
+                    <template v-else-if="quote.status === 7">{{ quote.first_name }}, {{ isOrder ? 'o esboço está em preparo' : 'o rascunho está em preparo' }}</template>
+                    <template v-else-if="quote.status === 8">{{ quote.first_name }}, {{ isOrder ? 'o esboço chegou' : 'o rascunho chegou' }}</template>
                     <template v-else>{{ quote.first_name }}, o seu orçamento chegou</template>
                 </h1>
                 <p class="text-sm text-zinc-500 mt-1 break-words">{{ quote.service }}<span v-if="quote.professional"> · com {{ quote.professional }}</span></p>
@@ -169,31 +174,31 @@ async function copyLink() {
             </div>
 
             <div v-if="answered" class="rounded-3xl bg-zinc-50 p-4 space-y-3" data-quote-answer>
-                <div class="grid grid-cols-3 gap-2">
+                <div class="grid gap-2" :class="isOrder ? 'grid-cols-1' : 'grid-cols-3'">
                     <div class="rounded-2xl bg-white px-3 py-2.5">
                         <p class="text-xs text-zinc-500">Valor</p>
                         <p class="text-base min-[360px]:text-lg font-bold text-zinc-900">{{ formatMoney(quote.price) }}</p>
                     </div>
-                    <div class="rounded-2xl bg-white px-3 py-2.5">
+                    <div v-if="!isOrder" class="rounded-2xl bg-white px-3 py-2.5">
                         <p class="text-xs text-zinc-500">Cada sessão</p>
                         <p class="text-base min-[360px]:text-lg font-bold text-zinc-900">{{ quote.duration_label }}</p>
                     </div>
-                    <div class="rounded-2xl bg-white px-3 py-2.5">
+                    <div v-if="!isOrder" class="rounded-2xl bg-white px-3 py-2.5">
                         <p class="text-xs text-zinc-500">Sessões</p>
                         <p class="text-base min-[360px]:text-lg font-bold text-zinc-900">{{ quote.sessions }}</p>
                     </div>
                 </div>
                 <p v-if="quote.deposit && quote.status === 2" class="text-sm text-zinc-700 leading-relaxed" data-deposit-terms>
-                    Para segurar o horário, o estúdio pede um sinal de <strong>{{ formatMoney(quote.deposit) }}</strong> pelo Pix, em até {{ quote.deposit_hours }} horas depois de você escolher o dia.
-                    <template v-if="quote.sessions === 1">O restante ({{ formatMoney(remainder) }}) é pago no dia.</template>
+                    Para garantir {{ thing }}, {{ who }} pede um sinal de <strong>{{ formatMoney(quote.deposit) }}</strong> pelo Pix, em até {{ quote.deposit_hours }} horas depois de você escolher o dia.
+                    <template v-if="quote.sessions === 1">O restante ({{ formatMoney(remainder) }}) é pago {{ isOrder ? 'na retirada ou na entrega' : 'no dia' }}.</template>
                 </p>
-                <p v-else-if="quote.deposit && quote.deposit_paid" class="text-sm font-semibold text-green-700">Sinal de {{ formatMoney(quote.deposit) }} confirmado pelo estúdio.</p>
+                <p v-else-if="quote.deposit && quote.deposit_paid" class="text-sm font-semibold text-green-700">Sinal de {{ formatMoney(quote.deposit) }} confirmado por {{ who }}.</p>
                 <p v-if="quote.valid_until && quote.status === 2" class="text-xs text-zinc-500">Orçamento válido até {{ quote.valid_until }}.</p>
             </div>
 
             <div v-if="quote.status === 5 && quote.deposit_mode === 'automatic'" class="space-y-3" data-deposit-automatic>
                 <p class="text-sm text-zinc-700 leading-relaxed px-1">
-                    Pague o sinal até <strong>{{ quote.deposit_due }}</strong>. A confirmação é na hora; sem o sinal nesse prazo, o horário volta a ficar livre.
+                    Pague o sinal até <strong>{{ quote.deposit_due }}</strong>. A confirmação é na hora; sem o sinal nesse prazo, {{ isOrder ? 'a encomenda é desmarcada' : 'o horário volta a ficar livre' }}.
                 </p>
                 <PixPayment
                     :payment="quote.deposit_payment"
@@ -208,17 +213,17 @@ async function copyLink() {
 
             <div v-else-if="quote.status === 5" class="rounded-3xl bg-zinc-50 p-5 space-y-4" data-deposit-card>
                 <p v-if="quote.deposit_refused" class="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" data-deposit-refused>
-                    O estúdio não encontrou o seu Pix. Confira no app do banco e envie o comprovante de novo.
+                    {{ Who }} não encontrou o seu Pix. Confira no app do banco e envie o comprovante de novo.
                 </p>
                 <div>
                     <p class="text-xs font-bold text-zinc-500">Sinal</p>
                     <p class="text-3xl font-bold text-zinc-900">{{ formatMoney(quote.deposit) }}</p>
                 </div>
                 <p class="text-sm text-zinc-700 leading-relaxed">
-                    Envie pelo Pix até <strong>{{ quote.deposit_due }}</strong>. Sem o sinal nesse prazo, o horário volta a ficar livre.
+                    Envie pelo Pix até <strong>{{ quote.deposit_due }}</strong>. Sem o sinal nesse prazo, {{ isOrder ? 'a encomenda é desmarcada' : 'o horário volta a ficar livre' }}.
                 </p>
                 <div class="rounded-2xl bg-white px-4 py-3">
-                    <p class="text-xs text-zinc-500">{{ quote.pix_owner && quote.pix_owner !== 'o estúdio' ? `Chave Pix de ${quote.pix_owner}` : 'Chave Pix do estúdio' }}</p>
+                    <p class="text-xs text-zinc-500">{{ quote.pix_owner && quote.pix_owner !== 'o estúdio' ? `Chave Pix de ${quote.pix_owner}` : (isOrder ? `Chave Pix de ${quote.business}` : 'Chave Pix do estúdio') }}</p>
                     <p class="text-[15px] font-semibold text-zinc-900 break-all" data-pix-key>{{ quote.pix_key }}</p>
                     <p v-if="quote.pix_name" class="text-xs text-zinc-500 mt-0.5 break-words">Em nome de {{ quote.pix_name }}</p>
                 </div>
@@ -236,11 +241,11 @@ async function copyLink() {
                     </label>
                 </div>
                 <p v-if="receiptError" class="text-sm text-red-600">{{ receiptError }}</p>
-                <p class="text-xs text-zinc-500 leading-relaxed">Mandou o Pix? Envie o print ou o PDF do comprovante: o estúdio é avisado na hora e, quando confirmar, esta página muda sozinha.</p>
+                <p class="text-xs text-zinc-500 leading-relaxed">Mandou o Pix? Envie o print ou o PDF do comprovante: {{ who }} é avisado na hora e, quando confirmar, esta página muda sozinha.</p>
             </div>
 
             <div v-if="quote.status === 6" class="rounded-3xl bg-zinc-50 p-5 space-y-4" data-receipt-card>
-                <p class="text-sm text-zinc-700 leading-relaxed">O estúdio foi avisado e vai conferir no banco. Seu horário continua reservado enquanto isso.</p>
+                <p class="text-sm text-zinc-700 leading-relaxed">{{ Who }} foi avisado e vai conferir no banco. {{ isOrder ? 'Sua encomenda continua reservada' : 'Seu horário continua reservado' }} enquanto isso.</p>
                 <div v-if="quote.receipt" class="flex items-center gap-3 rounded-2xl bg-white p-3">
                     <a :href="quote.receipt.url" target="_blank" rel="noopener" class="w-14 h-14 rounded-xl overflow-hidden bg-zinc-100 shrink-0 flex items-center justify-center text-xs font-bold text-zinc-500">
                         <span v-if="quote.receipt.is_pdf">PDF</span>
@@ -259,12 +264,12 @@ async function copyLink() {
             </div>
 
             <div v-if="quote.status === 7" class="rounded-3xl bg-zinc-50 p-5 space-y-3" data-draft-waiting>
-                <p class="text-sm text-zinc-700 leading-relaxed">O estúdio está preparando o rascunho do desenho. Quando ele chegar, você vê aqui e aprova ou pede um ajuste.</p>
+                <p class="text-sm text-zinc-700 leading-relaxed">{{ isOrder ? `${quote.business} está preparando o esboço da encomenda.` : 'O estúdio está preparando o rascunho do desenho.' }} Quando ele chegar, você vê aqui e aprova ou pede um ajuste.</p>
                 <p v-if="quote.draft_feedback" class="rounded-2xl bg-white px-4 py-3 text-sm text-zinc-700 break-words whitespace-pre-line"><span class="font-semibold">Você pediu:</span> {{ quote.draft_feedback }}</p>
             </div>
 
             <div v-if="quote.drafts.length" class="rounded-3xl bg-zinc-50 p-4 space-y-4" data-draft-card>
-                <p class="text-xs font-bold text-zinc-500 px-1">{{ quote.draft_approved ? 'Rascunho aprovado' : 'Rascunho do desenho' }}</p>
+                <p class="text-xs font-bold text-zinc-500 px-1">{{ quote.draft_approved ? (isOrder ? 'Esboço aprovado' : 'Rascunho aprovado') : (isOrder ? 'Esboço da encomenda' : 'Rascunho do desenho') }}</p>
                 <div class="grid gap-2" :class="quote.drafts.length > 1 ? 'grid-cols-2' : 'grid-cols-1'">
                     <a v-for="image in quote.drafts" :key="image.id" :href="image.url" target="_blank" rel="noopener" class="block rounded-2xl overflow-hidden bg-white" :class="quote.drafts.length > 1 ? 'aspect-square' : ''">
                         <img :src="image.url" :alt="image.name" class="w-full h-full object-cover" loading="lazy" />
@@ -272,7 +277,7 @@ async function copyLink() {
                 </div>
                 <p class="text-xs text-zinc-500 px-1">Toque na imagem para ampliar.</p>
                 <div v-if="quote.draft_note" class="rounded-2xl bg-white px-4 py-3">
-                    <p class="text-xs font-bold text-zinc-500">Recado do estúdio</p>
+                    <p class="text-xs font-bold text-zinc-500">Recado {{ isOrder ? `de ${quote.business}` : 'do estúdio' }}</p>
                     <p class="text-sm text-zinc-700 mt-1 whitespace-pre-line break-words">{{ quote.draft_note }}</p>
                 </div>
                 <template v-if="quote.status === 8">
@@ -306,7 +311,7 @@ async function copyLink() {
                             :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                             data-draft-approve
                         >
-                            Aprovar o rascunho
+                            {{ isOrder ? 'Aprovar o esboço' : 'Aprovar o rascunho' }}
                         </button>
                     </div>
                 </template>
@@ -326,25 +331,30 @@ async function copyLink() {
             </div>
 
             <div v-if="quote.reply" class="rounded-3xl bg-zinc-50 px-5 py-4">
-                <p class="text-xs font-bold text-zinc-500">Recado do estúdio</p>
+                <p class="text-xs font-bold text-zinc-500">Recado {{ isOrder ? `de ${quote.business}` : 'do estúdio' }}</p>
                 <p class="text-sm text-zinc-700 mt-1 whitespace-pre-line break-words">{{ quote.reply }}</p>
             </div>
 
             <div v-if="quote.appointments.length" class="space-y-2">
-                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ quote.status === 5 || quote.status === 6 ? 'Horário reservado' : 'Horários marcados' }}</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ isOrder ? (quote.status === 5 || quote.status === 6 ? 'Encomenda reservada' : 'Encomenda marcada') : (quote.status === 5 || quote.status === 6 ? 'Horário reservado' : 'Horários marcados') }}</p>
                 <Link
                     v-for="item in quote.appointments"
                     :key="item.code"
                     :href="`/agendamento/${item.code}`"
                     class="flex items-center justify-between gap-3 rounded-3xl bg-zinc-50 px-5 py-4"
                 >
-                    <span class="text-sm font-semibold text-zinc-900 break-words">{{ item.when }}</span>
+                    <span class="min-w-0">
+                        <span class="block text-sm font-semibold text-zinc-900 break-words">{{ item.when }}</span>
+                        <span v-if="item.fulfillment" class="block text-xs text-zinc-500 break-words">
+                            {{ item.fulfillment }}<template v-if="item.delivery_address"> em {{ item.delivery_address }}</template> · {{ formatMoney(item.price) }}
+                        </span>
+                    </span>
                     <svg class="w-5 h-5 text-zinc-300 shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" /></svg>
                 </Link>
             </div>
 
             <p v-if="quote.expired" class="rounded-3xl bg-amber-50 px-5 py-4 text-sm text-amber-800">
-                Este orçamento venceu em {{ quote.valid_until }}. Chame o estúdio para combinar de novo.
+                Este orçamento venceu em {{ quote.valid_until }}. Chame {{ who }} para combinar de novo.
             </p>
 
             <section v-if="picking && quote.bookable" class="space-y-6" data-quote-calendar>
@@ -367,7 +377,8 @@ async function copyLink() {
                         </button>
                     </div>
                 </div>
-                <p class="text-xs text-zinc-500">Só aparecem os dias em que cabem {{ quote.duration_label }} seguidas.</p>
+                <p class="text-xs text-zinc-500">{{ isOrder ? 'Escolha o dia e o horário para retirar ou receber.' : `Só aparecem os dias em que cabem ${quote.duration_label} seguidas.` }}</p>
+
 
                 <div v-if="date" class="space-y-2.5">
                     <p class="text-sm font-bold text-zinc-900">{{ longDate(date) }}</p>
@@ -386,6 +397,41 @@ async function copyLink() {
                         </button>
                     </template>
                     <p v-else class="text-sm text-zinc-500">Sem horário livre neste dia. Escolha outro.</p>
+                </div>
+
+                <div v-if="isOrder && date" class="space-y-2.5" data-quote-fulfillment>
+                    <p class="text-sm font-bold text-zinc-900">Como você quer receber?</p>
+                    <div class="grid gap-2" :class="quote.delivery ? 'grid-cols-2' : 'grid-cols-1'">
+                        <button
+                            type="button"
+                            @click="form.fulfillment = 1"
+                            class="min-h-[52px] rounded-2xl px-4 text-left text-[15px] font-semibold"
+                            :class="form.fulfillment === 1 ? '' : 'bg-zinc-50 text-zinc-800'"
+                            :style="form.fulfillment === 1 ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
+                        >
+                            Vou retirar
+                        </button>
+                        <button
+                            v-if="quote.delivery"
+                            type="button"
+                            @click="form.fulfillment = 2"
+                            class="min-h-[52px] rounded-2xl px-4 text-left text-[15px] font-semibold"
+                            :class="form.fulfillment === 2 ? '' : 'bg-zinc-50 text-zinc-800'"
+                            :style="form.fulfillment === 2 ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
+                        >
+                            Entrega<span v-if="quote.delivery.fee" class="block text-xs font-medium opacity-80">+ {{ formatMoney(quote.delivery.fee) }}</span>
+                        </button>
+                    </div>
+                    <textarea
+                        v-if="form.fulfillment === 2"
+                        v-model="form.delivery_address"
+                        rows="2"
+                        maxlength="255"
+                        placeholder="Rua, número, bairro e um ponto de referência"
+                        class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-400 focus:outline-none brand-ring"
+                    />
+                    <p v-if="form.errors.fulfillment" class="text-sm text-red-600">{{ form.errors.fulfillment }}</p>
+                    <p v-if="form.errors.delivery_address" class="text-sm text-red-600">{{ form.errors.delivery_address }}</p>
                 </div>
 
                 <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
@@ -414,13 +460,13 @@ async function copyLink() {
                     :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                     data-quote-pick
                 >
-                    {{ quote.appointments.length ? 'Marcar a próxima sessão' : 'Escolher o horário' }}
+                    {{ isOrder ? 'Escolher o dia da encomenda' : (quote.appointments.length ? 'Marcar a próxima sessão' : 'Escolher o horário') }}
                 </button>
                 <button
                     v-else-if="quote.bookable"
                     type="button"
                     @click="submit"
-                    :disabled="!form.start_time || form.processing"
+                    :disabled="!canBook || form.processing"
                     class="w-full py-4 rounded-2xl text-[15px] font-bold active:opacity-80 disabled:opacity-40"
                     :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                     data-quote-book

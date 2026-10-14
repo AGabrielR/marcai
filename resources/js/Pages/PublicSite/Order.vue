@@ -1,7 +1,7 @@
 <script setup>
 import PhoneInput from '@/Components/PhoneInput.vue'
 import { computed, onMounted, ref, watch } from 'vue'
-import { Head, router, useForm, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
@@ -212,7 +212,7 @@ function remove(product) {
 }
 
 function availabilityUrl(dateValue) {
-    const reference = lines.value[0]?.id || props.products[0]?.id
+    const reference = lines.value[0]?.id || props.products.find((product) => !product.requires_quote)?.id || props.products[0]?.id
     const params = new URLSearchParams({ service: reference, date: dateValue })
 
     if (locationId.value) {
@@ -409,7 +409,18 @@ function submit() {
                         </div>
                     </div>
 
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <div v-if="product.requires_quote" class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2" data-quote-product>
+                        <p class="text-sm text-zinc-500 min-w-0">Valor por orçamento · conte como quer e mande fotos</p>
+                        <Link
+                            :href="`/orcamento?servico=${product.id}`"
+                            class="shrink-0 px-4 py-2 rounded-full text-sm font-bold active:scale-95 transition-transform"
+                            :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
+                        >
+                            Pedir orçamento
+                        </Link>
+                    </div>
+
+                    <div v-else class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                         <div class="min-w-0">
                             <p class="text-sm font-semibold text-zinc-700">{{ money(product.price) }}</p>
                             <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>

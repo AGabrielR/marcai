@@ -73,6 +73,7 @@ class BookingController extends Controller
                     'price' => $service->price,
                     'color' => $service->color,
                     'image_url' => $service->image_url,
+                    'requires_quote' => $service->requiresQuote(),
                 ])->values(),
                 'locations' => $available->map(fn (Location $item) => [
                     'id' => $item->id,

@@ -33,7 +33,7 @@ class QuoteController extends Controller
         $tenant = $this->context->currentOrFail();
         $services = $this->quotes->quoteServices($tenant);
 
-        abort_if($services->isEmpty() || $tenant->sellsProducts(), 404);
+        abort_if($services->isEmpty(), 404);
 
         $team = $tenant->usesProfessionals()
             ? Professional::query()->active()->with('services:id')->orderBy('name')->get()
@@ -46,6 +46,7 @@ class QuoteController extends Controller
                 'description' => $service->description,
                 'image_url' => $service->image_url,
                 'questions' => $service->quote_form->questions(),
+                'placeholder' => $service->quote_form->ideaPlaceholder(),
                 'professionals' => $team
                     ->filter(fn (Professional $professional) => $professional->services->isEmpty() || $professional->services->contains('id', $service->id))
                     ->map(fn (Professional $professional) => ['id' => $professional->id, 'name' => $professional->name])
@@ -55,14 +56,14 @@ class QuoteController extends Controller
             'selectedProfessional' => $request->integer('profissional') ?: null,
             'weekdays' => collect(Weekday::cases())->map(fn (Weekday $day) => ['value' => $day->value, 'label' => mb_substr($day->label(), 0, 3)])->values(),
             'maxImages' => QuoteService::MAX_IMAGES,
+            'isOrder' => $tenant->sellsProducts(),
+            'minDate' => now($tenant->timezone)->toDateString(),
         ]);
     }
 
     public function store(StoreQuoteRequest $request): RedirectResponse
     {
         $tenant = $this->context->currentOrFail();
-
-        abort_if($tenant->sellsProducts(), 404);
 
         $quote = $this->quotes->create($tenant, $request->safe()->except(['images', 'website']), $request->file('images', []));
 
@@ -96,7 +97,7 @@ class QuoteController extends Controller
 
         $this->quotes->book($quote, $request->validated());
 
-        return redirect('/orcamento/'.$quote->code)->with('success', 'Horário marcado!');
+        return redirect('/orcamento/'.$quote->code)->with('success', $quote->tenant->sellsProducts() ? 'Encomenda marcada!' : 'Horário marcado!');
     }
 
     public function receipt(StoreReceiptRequest $request, string $code): RedirectResponse
@@ -105,7 +106,7 @@ class QuoteController extends Controller
 
         $this->quotes->sendReceipt($quote, $request->file('receipt'));
 
-        return redirect('/orcamento/'.$quote->code)->with('success', 'Comprovante enviado! O estúdio foi avisado.');
+        return redirect('/orcamento/'.$quote->code)->with('success', 'Comprovante enviado! '.$quote->tenant->name.' já foi avisado.');
     }
 
     public function approveDraft(string $code): RedirectResponse

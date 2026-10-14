@@ -126,7 +126,10 @@ class ServiceService
 
         if ($tenant && $tenant->sellsProducts()) {
             $data['slots'] = 1;
-            $data['quote_form'] = null;
+
+            if (! empty($data['quote_form']) && ! \App\Enums\QuoteForm::from((int) $data['quote_form'])->forOrders()) {
+                $data['quote_form'] = null;
+            }
         }
 
         if (array_key_exists('place', $data) || array_key_exists('quote_form', $data)) {

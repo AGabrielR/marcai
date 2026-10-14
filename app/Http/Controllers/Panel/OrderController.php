@@ -30,7 +30,7 @@ class OrderController extends Controller
         abort_unless($tenant->sellsProducts(), 404);
 
         return Inertia::render('Panel/Orders/Create', [
-            'products' => $this->services->getActive()->map(fn (Service $product) => [
+            'products' => $this->services->getActive()->reject(fn (Service $product) => $product->requiresQuote())->map(fn (Service $product) => [
                 'id' => $product->id,
                 'name' => $product->name,
                 'price' => $product->price === null ? null : (float) $product->price,

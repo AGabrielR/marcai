@@ -11,6 +11,8 @@ const props = defineProps({
     selectedProfessional: { type: Number, default: null },
     weekdays: { type: Array, default: () => [] },
     maxImages: { type: Number, default: 4 },
+    isOrder: { type: Boolean, default: false },
+    minDate: { type: String, default: '' },
 })
 
 const remembered = loadContact()
@@ -38,6 +40,10 @@ function chooseService(item) {
     if (!item.professionals.some((person) => person.id === form.professional_id)) {
         form.professional_id = null
     }
+}
+
+function setDetail(key, value) {
+    form.details = { ...form.details, [key]: value || undefined }
 }
 
 function choose(key, value) {
@@ -119,7 +125,9 @@ const field = 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-9
         <template #progress>
             <div class="mt-4">
                 <h1 class="text-xl font-bold text-zinc-900">Pedir orçamento</h1>
-                <p class="text-sm text-zinc-500 mt-0.5">Conte o que você quer. Você recebe o valor e o tempo, e escolhe o horário por aqui.</p>
+                <p class="text-sm text-zinc-500 mt-0.5">
+                    {{ isOrder ? 'Conte como você quer. Você recebe o valor por aqui e escolhe o dia de retirar ou receber.' : 'Conte o que você quer. Você recebe o valor e o tempo, e escolhe o horário por aqui.' }}
+                </p>
             </div>
         </template>
 
@@ -171,15 +179,26 @@ const field = 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-9
                     v-model="form.description"
                     rows="4"
                     maxlength="2000"
-                    placeholder="Ex.: uma rosa em traço fino, com folhas, subindo pelo antebraço"
+                    :placeholder="service.placeholder || 'Conte o que você quer, com o máximo de detalhes'"
                     :class="field"
                 />
                 <p v-if="form.errors.description" class="text-sm text-red-600">{{ form.errors.description }}</p>
             </section>
 
             <section v-for="question in service.questions" :key="question.key" class="space-y-2.5">
-                <p class="text-sm font-bold text-zinc-900">{{ question.label }}</p>
-                <div class="flex flex-wrap gap-2">
+                <label v-if="question.type === 'date'" :for="`quote-${question.key}`" class="block text-sm font-bold text-zinc-900">{{ question.label }}</label>
+                <input
+                    v-if="question.type === 'date'"
+                    :id="`quote-${question.key}`"
+                    type="date"
+                    :min="minDate"
+                    :value="form.details[question.key] || ''"
+                    @input="setDetail(question.key, $event.target.value)"
+                    :class="field"
+                    :data-detail="question.key"
+                />
+                <p v-else class="text-sm font-bold text-zinc-900">{{ question.label }}</p>
+                <div v-if="question.type !== 'date'" class="flex flex-wrap gap-2">
                     <button
                         v-for="option in question.options"
                         :key="option"
@@ -221,7 +240,7 @@ const field = 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-9
                 <p v-for="message in imageErrors" :key="message" class="text-sm text-red-600">{{ message }}</p>
             </section>
 
-            <section class="space-y-2.5">
+            <section v-if="!isOrder" class="space-y-2.5">
                 <p class="text-sm font-bold text-zinc-900">Dias que você prefere <span class="font-medium text-zinc-500">(opcional)</span></p>
                 <div class="grid grid-cols-7 gap-1.5">
                     <button

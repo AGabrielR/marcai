@@ -244,7 +244,7 @@ TXT;
 
         $prospect = Prospect::create(['user_id' => $this->admin()->id, 'name' => 'Doce Mel', 'phone' => '67999990001', 'niche' => 'confeitaria', 'status' => ProspectStatus::Novo]);
         $demo = $this->service()->createDemo($prospect);
-        $service = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->orderBy('sort_order')->firstOrFail();
+        $service = Service::withoutGlobalScope('tenant')->where('tenant_id', $demo->id)->where('name', 'Bolo de pote')->firstOrFail();
 
         $this->assertSame('demo-photos/confeitaria-bolo-pote.jpg', $service->image_path);
         \Illuminate\Support\Facades\Storage::disk('public')->assertExists($service->image_path);

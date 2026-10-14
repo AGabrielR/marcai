@@ -19,6 +19,8 @@ class BookQuoteRequest extends FormRequest
         return [
             'scheduled_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.$today],
             'start_time' => ['required', 'date_format:H:i'],
+            'fulfillment' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Enums\FulfillmentType::values())],
+            'delivery_address' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -28,6 +30,7 @@ class BookQuoteRequest extends FormRequest
             'scheduled_date.required' => 'Escolha o dia.',
             'scheduled_date.after_or_equal' => 'Escolha um dia a partir de hoje.',
             'start_time.required' => 'Escolha o horário.',
+            'delivery_address.max' => 'O endereço deve ter no máximo 255 caracteres.',
         ];
     }
 }

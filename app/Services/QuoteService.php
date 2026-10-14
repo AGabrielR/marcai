@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\AppointmentStatus;
+use App\Enums\FulfillmentType;
 use App\Enums\QuoteAttachmentKind;
 use App\Enums\QuoteForm;
 use App\Enums\QuoteStatus;
@@ -139,7 +140,9 @@ class QuoteService
         $professional = array_key_exists('professional_id', $data)
             ? $this->professionalFor($tenant, $quote->service, $data['professional_id'])
             : $quote->professional;
-        $sessions = max(1, (int) ($data['sessions'] ?? 1));
+        $orders = $tenant->sellsProducts();
+        $sessions = $orders ? 1 : max(1, (int) ($data['sessions'] ?? 1));
+        $duration = $orders ? max(5, (int) $tenant->slot_interval_minutes) : (int) $data['duration_minutes'];
         $deposit = round((float) ($data['deposit'] ?? 0), 2);
 
         if ($deposit > 0 && $this->depositRouteFor($tenant, $professional)['mode'] === 'studio' && blank($tenant->pix_key)) {
@@ -147,14 +150,14 @@ class QuoteService
         }
 
         if ($deposit > round((float) $data['price'] / $sessions, 2)) {
-            throw ValidationException::withMessages(['deposit' => 'O sinal não pode passar do valor de uma sessão.']);
+            throw ValidationException::withMessages(['deposit' => $orders ? 'O sinal não pode passar do valor do pedido.' : 'O sinal não pode passar do valor de uma sessão.']);
         }
 
         $quote->update([
             'status' => QuoteStatus::Respondido,
             'price' => $data['price'],
             'deposit' => $deposit > 0 ? $deposit : null,
-            'duration_minutes' => (int) $data['duration_minutes'],
+            'duration_minutes' => $duration,
             'sessions' => $sessions,
             'needs_draft' => (bool) ($data['needs_draft'] ?? false),
             'professional_id' => $professional?->id,
@@ -234,6 +237,8 @@ class QuoteService
             throw ValidationException::withMessages(['start_time' => 'Este orçamento não aceita mais horários. Fale com o estúdio.']);
         }
 
+        $delivery = $this->deliveryFor($quote, $data);
+
         $appointment = $this->appointments->book($quote->tenant, [
             'service_id' => $quote->service_id,
             'professional_id' => $quote->professional_id,
@@ -243,6 +248,15 @@ class QuoteService
             'customer_phone' => $quote->customer_phone,
             'notes' => null,
         ], $quote);
+
+        if ($delivery) {
+            $appointment->update([
+                'fulfillment' => $delivery['fulfillment'],
+                'delivery_address' => $delivery['address'],
+                'delivery_fee' => $delivery['fee'] ?: null,
+                'price' => round((float) $appointment->price + $delivery['fee'], 2),
+            ]);
+        }
 
         if ($quote->hasDeposit() && ! $quote->deposit_paid_at) {
             $quote->update([
@@ -262,6 +276,31 @@ class QuoteService
         $quote->update(['status' => $this->stageAfterDeposit($quote)]);
 
         return $appointment;
+    }
+
+    protected function deliveryFor(QuoteRequest $quote, array $data): ?array
+    {
+        $tenant = $quote->tenant;
+
+        if (! $tenant->sellsProducts()) {
+            return null;
+        }
+
+        $fulfillment = FulfillmentType::tryFrom((int) ($data['fulfillment'] ?? 0)) ?? FulfillmentType::Retirada;
+
+        if ($fulfillment === FulfillmentType::Entrega && ! $tenant->usesDelivery()) {
+            throw ValidationException::withMessages(['fulfillment' => 'Este negócio não faz entrega no momento.']);
+        }
+
+        if ($fulfillment->requiresAddress() && blank($data['delivery_address'] ?? null)) {
+            throw ValidationException::withMessages(['delivery_address' => 'Informe o endereço de entrega.']);
+        }
+
+        return [
+            'fulfillment' => $fulfillment,
+            'address' => $fulfillment->requiresAddress() ? trim((string) $data['delivery_address']) : null,
+            'fee' => $fulfillment === FulfillmentType::Entrega ? round((float) ($tenant->delivery_fee ?? 0), 2) : 0.0,
+        ];
     }
 
     public function sendDraft(QuoteRequest $quote, array $files, ?string $note): QuoteRequest
@@ -593,16 +632,17 @@ class QuoteService
         }
 
         $reserved = $quote->status !== QuoteStatus::Respondido;
+        $orders = $quote->tenant->sellsProducts();
         $steps = [
             ['label' => 'Pedido enviado', 'state' => 'done'],
             ['label' => 'Orçamento respondido', 'state' => 'done'],
-            ['label' => $reserved ? 'Horário reservado' : 'Escolher o horário', 'state' => $reserved ? 'done' : 'now'],
+            ['label' => $orders ? ($reserved ? 'Dia da encomenda reservado' : 'Escolher o dia') : ($reserved ? 'Horário reservado' : 'Escolher o horário'), 'state' => $reserved ? 'done' : 'now'],
         ];
 
         if ($quote->hasDeposit()) {
             $steps[] = match (true) {
                 $quote->deposit_paid_at !== null => ['label' => 'Sinal confirmado', 'state' => 'done'],
-                $quote->status === QuoteStatus::ConferirComprovante => ['label' => 'Sinal em conferência pelo estúdio', 'state' => 'now'],
+                $quote->status === QuoteStatus::ConferirComprovante => ['label' => $orders ? 'Sinal em conferência' : 'Sinal em conferência pelo estúdio', 'state' => 'now'],
                 $quote->status === QuoteStatus::AguardandoSinal => ['label' => 'Enviar o sinal', 'state' => 'now'],
                 default => ['label' => 'Sinal', 'state' => 'next'],
             };
@@ -617,7 +657,7 @@ class QuoteService
             };
         }
 
-        $steps[] = ['label' => 'Tudo pronto para a sessão', 'state' => $quote->status === QuoteStatus::Agendado ? 'done' : 'next'];
+        $steps[] = ['label' => $orders ? 'Encomenda confirmada' : 'Tudo pronto para a sessão', 'state' => $quote->status === QuoteStatus::Agendado ? 'done' : 'next'];
 
         return $steps;
     }
@@ -643,6 +683,20 @@ class QuoteService
         $first = Str::of($quote->customer_name)->before(' ')->toString() ?: $quote->customer_name;
         $name = $quote->tenant->name;
         $url = $this->statusUrl($quote);
+
+        if ($quote->tenant->sellsProducts()) {
+            $text = match (true) {
+                $quote->status === QuoteStatus::Recusado => "Oi, {$first}! Respondi o seu pedido de orçamento em {$name}: {$url}",
+                $quote->status === QuoteStatus::AguardandoSinal => "Oi, {$first}! Sua encomenda em {$name} está reservada. Para garantir, ".($this->depositRoute($quote)['mode'] === 'automatic' ? 'pague' : 'mande').' o sinal de '.$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone).($this->depositRoute($quote)['mode'] === 'automatic' ? ' por aqui, que a confirmação é na hora' : ' e envie o comprovante por aqui').": {$url}",
+                $quote->status === QuoteStatus::RascunhoEnviado => "Oi, {$first}! Preparei o esboço da sua encomenda. Dá uma olhada e me diz se aprova: {$url}",
+                $quote->status->scheduled() && $quote->deposit_paid_at !== null => "Oi, {$first}! Recebi o seu sinal de ".$this->money((float) $quote->deposit).". Sua encomenda em {$name} está confirmada. Os detalhes ficam aqui: {$url}",
+                $quote->status->scheduled() || $quote->status === QuoteStatus::ConferirComprovante => "Oi, {$first}! Sua encomenda em {$name} está marcada. Os detalhes ficam aqui: {$url}",
+                default => "Oi, {$first}! O orçamento que você pediu em {$name} está pronto. Veja o valor e escolha o dia por aqui: {$url}",
+            };
+
+            return 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
+        }
+
         $text = match (true) {
             $quote->status === QuoteStatus::Recusado => "Oi, {$first}! Respondi o seu pedido de orçamento em {$name}: {$url}",
             $quote->status === QuoteStatus::AguardandoSinal => ($this->depositRoute($quote)['mode'] === 'automatic'
@@ -707,6 +761,8 @@ class QuoteService
                     'id' => $appointment->id,
                     'when' => BrazilianDate::date($appointment->scheduled_date).' às '.substr((string) $appointment->start_time, 0, 5).' – '.substr((string) $appointment->end_time, 0, 5),
                     'status' => $appointment->status->label(),
+                    'fulfillment' => $appointment->fulfillment?->label(),
+                    'delivery_address' => $appointment->delivery_address,
                 ])->values()->all(),
             'status_url' => $this->statusUrl($quote),
             'whatsapp_url' => $quote->status === QuoteStatus::Novo ? null : $this->whatsappLink($quote),
@@ -723,6 +779,9 @@ class QuoteService
 
         return [
             'code' => $quote->code,
+            'is_order' => $tenant->sellsProducts(),
+            'business' => $tenant->name,
+            'delivery' => $tenant->usesDelivery() ? ['fee' => round((float) ($tenant->delivery_fee ?? 0), 2)] : null,
             'status' => $quote->status->value,
             'status_label' => $this->expired($quote) ? 'Orçamento vencido' : $quote->status->publicLabel(),
             'first_name' => Str::of($quote->customer_name)->before(' ')->toString() ?: $quote->customer_name,
@@ -769,6 +828,9 @@ class QuoteService
                 ->map(fn (Appointment $appointment) => [
                     'code' => $appointment->code,
                     'when' => BrazilianDate::date($appointment->scheduled_date).', das '.substr((string) $appointment->start_time, 0, 5).' às '.substr((string) $appointment->end_time, 0, 5),
+                    'fulfillment' => $appointment->fulfillment?->label(),
+                    'delivery_address' => $appointment->delivery_address,
+                    'price' => (float) $appointment->price,
                 ])->values()->all(),
             'contact_url' => WhatsAppMessage::normalizePhone($tenant->phone)
                 ? 'https://wa.me/'.WhatsAppMessage::normalizePhone($tenant->phone).'?text='.rawurlencode('Oi! Tenho uma dúvida sobre o meu pedido de orçamento ('.$quote->code.').')
@@ -820,7 +882,19 @@ class QuoteService
         foreach ($service->quote_form?->questions() ?? [] as $question) {
             $value = $details[$question['key']] ?? null;
 
-            if (is_string($value) && in_array($value, $question['options'], true)) {
+            if (! is_string($value)) {
+                continue;
+            }
+
+            if (($question['type'] ?? null) === 'date') {
+                if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $value) && strtotime($value) !== false) {
+                    $result[$question['key']] = $value;
+                }
+
+                continue;
+            }
+
+            if (in_array($value, $question['options'], true)) {
                 $result[$question['key']] = $value;
             }
         }
@@ -828,12 +902,18 @@ class QuoteService
         return $result ?: null;
     }
 
-    protected function detailLines(QuoteRequest $quote): array
+    public function detailLines(QuoteRequest $quote): array
     {
-        $labels = collect($quote->service?->quote_form?->questions() ?? [])->pluck('label', 'key');
+        $questions = collect($quote->service?->quote_form?->questions() ?? [])->keyBy('key');
 
-        return collect($quote->details ?? [])
-            ->map(fn ($value, $key) => ['label' => $labels[$key] ?? $key, 'value' => $value])
+        $details = $quote->details ?? [];
+        $ordered = $questions->keys()->filter(fn ($key) => array_key_exists($key, $details))->mapWithKeys(fn ($key) => [$key => $details[$key]])->all() + $details;
+
+        return collect($ordered)
+            ->map(fn ($value, $key) => [
+                'label' => $questions[$key]['label'] ?? $key,
+                'value' => ($questions[$key]['type'] ?? null) === 'date' ? BrazilianDate::date(CarbonImmutable::parse($value)) : $value,
+            ])
             ->values()
             ->all();
     }

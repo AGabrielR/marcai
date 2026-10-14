@@ -658,7 +658,7 @@ class ProspectService
                 'description' => $description,
                 'price' => $price,
                 'slots' => $products ? 1 : $slots,
-                'quote_form' => $products ? null : ($item[5] ?? null),
+                'quote_form' => $item[5] ?? null,
                 'capacity' => $products || ! empty($template['areas']) ? null : ($item[6] ?? null),
                 'place' => ! $products && ! empty($template['areas']) ? ($template['place'] ?? ServicePlace::Escolha) : ServicePlace::NoLocal,
                 'color' => $tenant->primary_color,

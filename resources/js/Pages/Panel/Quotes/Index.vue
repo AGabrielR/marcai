@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { Head, Link, router, useForm } from '@inertiajs/vue3'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
@@ -11,6 +11,8 @@ import NumberInput from '@/Components/NumberInput.vue'
 import InputError from '@/Components/InputError.vue'
 import AttachmentPicker from '@/Components/AttachmentPicker.vue'
 import { formatMoney } from '@/format'
+
+const isOrder = computed(() => usePage().props.tenant?.sells_products === true)
 
 const props = defineProps({
     status: { type: Number, required: true },
@@ -260,7 +262,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                 <MoneyInput v-model="form.price" />
                                 <InputError :message="form.errors.price" />
                             </div>
-                            <div>
+                            <div v-if="!isOrder">
                                 <label class="block text-sm font-semibold text-zinc-700 mb-1">Cada sessão leva</label>
                                 <select v-model="form.duration_minutes" :class="inputClass">
                                     <option v-for="item in durations" :key="item.value" :value="item.value">{{ item.label }}</option>
@@ -275,7 +277,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                     Para pedir sinal, <button type="button" @click="showSettings = true" class="font-semibold brand-text underline">cadastre a chave Pix</button>.
                                 </p>
                             </div>
-                            <div>
+                            <div v-if="!isOrder">
                                 <label class="block text-sm font-semibold text-zinc-700 mb-1">Sessões</label>
                                 <NumberInput v-model="form.sessions" placeholder="1" :max-digits="2" />
                                 <InputError :message="form.errors.sessions" />
@@ -291,14 +293,14 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         </div>
                         <div>
                             <label class="block text-sm font-semibold text-zinc-700 mb-1">Recado para a pessoa <span class="font-normal text-zinc-400">(opcional)</span></label>
-                            <textarea v-model="form.reply" rows="3" maxlength="1000" placeholder="Ex.: dá para fazer em uma sessão; te mostro o desenho antes" :class="inputClass" />
+                            <textarea v-model="form.reply" rows="3" maxlength="1000" :placeholder="isOrder ? 'Ex.: o valor já inclui o topo de bolo com o nome; a entrega é à parte' : 'Ex.: dá para fazer em uma sessão; te mostro o desenho antes'" :class="inputClass" />
                             <InputError :message="form.errors.reply" />
                         </div>
                         <label class="flex items-start gap-2.5 text-sm text-zinc-700 cursor-pointer">
                             <input v-model="form.needs_draft" type="checkbox" class="mt-0.5 w-4 h-4 rounded border-zinc-300 accent-[var(--brand)]" data-needs-draft />
-                            <span>Mandar um rascunho do desenho para a pessoa aprovar antes da sessão</span>
+                            <span>{{ isOrder ? 'Mandar um esboço ou foto de referência para a pessoa aprovar antes de fazer' : 'Mandar um rascunho do desenho para a pessoa aprovar antes da sessão' }}</span>
                         </label>
-                        <p v-if="form.sessions > 1 && form.price" class="text-xs text-zinc-500">Cada sessão entra na agenda com {{ formatMoney(form.price / form.sessions) }}.</p>
+                        <p v-if="!isOrder && form.sessions > 1 && form.price" class="text-xs text-zinc-500">Cada sessão entra na agenda com {{ formatMoney(form.price / form.sessions) }}.</p>
                         <div class="flex flex-wrap gap-2">
                             <button type="submit" :disabled="form.processing" class="px-5 py-2.5 rounded-xl brand-solid text-sm font-semibold disabled:opacity-60">
                                 {{ selected.status === NEW ? 'Enviar orçamento' : 'Salvar mudança' }}
@@ -307,7 +309,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                 Recusar
                             </button>
                         </div>
-                        <p class="text-xs text-zinc-500">Ao enviar, a página do pedido mostra o valor e libera só os horários em que a sessão cabe inteira na agenda.</p>
+                        <p class="text-xs text-zinc-500">{{ isOrder ? 'Ao enviar, a página do pedido mostra o valor e a pessoa escolhe o dia e o horário de retirar ou receber, dentro dos seus horários de pedido.' : 'Ao enviar, a página do pedido mostra o valor e libera só os horários em que a sessão cabe inteira na agenda.' }}</p>
                     </form>
 
                     <div v-if="selected.status === CHECK_RECEIPT" class="rounded-2xl bg-red-50 p-4 space-y-3" data-quote-receipt>
@@ -332,7 +334,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
                     <div v-if="selected.status === AWAITING_DEPOSIT" class="rounded-2xl bg-amber-50 p-4 space-y-3" data-quote-awaiting>
                         <p class="text-sm text-zinc-700">
-                            Esperando o sinal de <strong>{{ formatMoney(selected.deposit) }}</strong> até <strong>{{ selected.deposit_due }}</strong>. Sem ele, o horário volta a ficar livre sozinho.
+                            Esperando o sinal de <strong>{{ formatMoney(selected.deposit) }}</strong> até <strong>{{ selected.deposit_due }}</strong>. Sem ele, {{ isOrder ? 'a encomenda é desmarcada sozinha' : 'o horário volta a ficar livre sozinho' }}.
                         </p>
                         <p v-if="selected.deposit_route?.mode === 'automatic'" class="text-xs text-zinc-600" data-deposit-route>
                             Pelo Pix automático: quando cair na conta do Mercado Pago, o sinal é confirmado sozinho e você é avisado.
@@ -388,7 +390,8 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
                     <div v-if="selected.status !== NEW" class="surface-quiet rounded-2xl p-4 space-y-3">
                         <p v-if="selected.price !== null" class="text-sm text-zinc-700">
-                            <strong>{{ formatMoney(selected.price) }}</strong> · {{ durations.find((item) => item.value === selected.duration_minutes)?.label }} por sessão · {{ selected.sessions }} {{ selected.sessions === 1 ? 'sessão' : 'sessões' }}
+                            <strong>{{ formatMoney(selected.price) }}</strong>
+                            <template v-if="!isOrder"> · {{ durations.find((item) => item.value === selected.duration_minutes)?.label }} por sessão · {{ selected.sessions }} {{ selected.sessions === 1 ? 'sessão' : 'sessões' }}</template>
                             <span v-if="selected.deposit"> · sinal {{ formatMoney(selected.deposit) }}</span>
                             <span v-if="selected.valid_until" class="text-zinc-500"> · válido até {{ selected.valid_until }}</span>
                         </p>
@@ -404,8 +407,10 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             </button>
                         </div>
                         <div v-if="selected.appointments.length" class="space-y-1.5">
-                            <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Sessões marcadas ({{ selected.booked }} de {{ selected.sessions }})</p>
-                            <p v-for="item in selected.appointments" :key="item.id" class="text-sm text-zinc-700 break-words">{{ item.when }} · {{ item.status }}</p>
+                            <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ isOrder ? 'Encomenda marcada' : `Sessões marcadas (${selected.booked} de ${selected.sessions})` }}</p>
+                            <p v-for="item in selected.appointments" :key="item.id" class="text-sm text-zinc-700 break-words">
+                                {{ item.when }} · {{ item.status }}<template v-if="item.fulfillment"> · {{ item.fulfillment }}<template v-if="item.delivery_address"> em {{ item.delivery_address }}</template></template>
+                            </p>
                         </div>
                     </div>
                 </section>

@@ -49,6 +49,8 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
 - **Crossfit e funcional** (`crossfit`): o 7º campo de um item do template é a vaga da turma (`services.capacity`); WOD, funcional e
   aula experimental nascem como turma, e o personal no box é individual. A aula em grupo
   da Arena também é turma (4). A categoria do Maps com crossfit, cross training ou funcional cai nele antes de `personal`.
+- **Confeitaria**: o primeiro item é **Bolo personalizado**, sem preço e com `QuoteForm::Bolo` (o 6º campo vale também em modo
+  produtos); os outros produtos vão para o carrinho como sempre.
 - **Tatuagem e piercing**: o 6º campo de um item do template é o `QuoteForm` do serviço; "Tatuagem sob medida" nasce sem preço e
   pedindo orçamento (ver *Orçamentos*), e flash e piercing agendam direto. Sem chave Pix, a página de demonstração não pede sinal.
 - **Mensagens em variações** (`App\Support\ProspectMessages`): `users.prospect_messages` guarda uma **lista** de variações

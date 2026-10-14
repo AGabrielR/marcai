@@ -65,3 +65,22 @@ serviço é recusado em `AppointmentService::book()` (erro em `service_id`). O "
   `PaymentAlertService`, `PaymentController` e na mensagem de cobrança. Ao somar "a cobrar", use esses; ao somar receita, `DUE_SQL`.
 - **LGPD:** `CustomerService::anonymizeHistory()` troca nome, telefone e descrição do pedido e **apaga as fotos** (e o comprovante). Na auditoria,
   descrição, respostas e recado do pedido são dado pessoal (`AuditRules::PERSONAL_BY_MODEL`).
+
+### Orçamento no modo de pedidos (bolo personalizado)
+
+Produto também pode pedir orçamento: `QuoteForm::Bolo` (data da festa, ocasião e quantas pessoas) e `Geral` valem nos dois modos
+(`QuoteForm::options($tenant->sellsProducts())`, `forOrders()`/`forServices()`); `Tatuagem` é só de serviços e `ServiceService`
+grava nulo se vier num produto. Pergunta com `'type' => 'date'` é guardada em `Y-m-d` (`details()`) e mostrada em `d/m/Y`, e
+`detailLines()` segue a ordem das perguntas.
+
+| Onde | Como fica em modo produtos |
+|---|---|
+| catálogo (`Order.vue`) | o produto com `requires_quote` não tem +/−: mostra "Valor por orçamento" e **Pedir orçamento** (`/orcamento?servico=`); `OrderService::resolveItems()` ignora produto com `quote_form`, e o pedido pelo painel nem lista |
+| pedido de orçamento | o mesmo `/orcamento`, sem "Dias que você prefere" (`isOrder`), com o campo de data |
+| resposta do dono | só valor, sinal e recado: `respond()` grava `sessions = 1` e a duração de um bloco; `RespondQuoteRequest` só exige duração e sessões em modo serviços |
+| escolher o dia | `calendar()`/`slots()` caem em `windowsForOrders()` (janelas com o limite de pedidos); depois da janela a pessoa escolhe **Vou retirar** ou **Entrega** com endereço (`BookQuoteRequest`) |
+| gravar | `book()` passa pelo `AppointmentService::book()` de sempre e depois grava `fulfillment`, `delivery_address` e `delivery_fee` (`deliveryFor()`), somando a taxa ao `price`; entrega sem `usesDelivery()` ou sem endereço é recusada |
+| textos | página pública, passos, WhatsApp e painel falam de "encomenda" e do nome do negócio em vez de "sessão" e "estúdio"; o rascunho vira "esboço" |
+
+O menu "Orçamentos" (`tenant.has_quotes`) aparece nos dois modos. `QuoteOrderTest` cobre o fluxo.
+
