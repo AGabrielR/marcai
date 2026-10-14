@@ -539,7 +539,12 @@ class ClubService
         if ($status->covers()) {
             $this->ensureChargeFor($membership, $today);
             $this->coverUpcoming($membership->customer, $today);
+            app(StandingOrderService::class)->generateForMembership($membership->refresh());
         } else {
+            if ($status === ClubMembershipStatus::Cancelada) {
+                app(StandingOrderService::class)->releasePending($membership, $today);
+            }
+
             $this->releaseUpcoming($membership, $today);
         }
 
@@ -668,6 +673,8 @@ class ClubService
     public function confirmCharge(ClubCharge $charge, ?PaymentMethod $method = null): ClubCharge
     {
         $charge->update(['paid_at' => now(), 'payment_method' => $method]);
+
+        app(StandingOrderService::class)->confirmPaid($charge);
 
         return $charge->refresh();
     }
@@ -855,10 +862,8 @@ class ClubService
             'renews_on' => $period ? BrazilianDate::date($period[1]->addDay()) : BrazilianDate::date($membership->started_on),
             'cancelled_at' => BrazilianDate::date($membership->cancelled_at),
             'cancellation_reason' => $membership->cancellation_reason,
-            'standing_orders' => $this->countsItems($membership->tenant_id)
-                ? $membership->standingOrders()->with(['items.product'])->orderBy('weekday')->orderBy('start_time')->get()
-                    ->map(fn ($order) => app(StandingOrderService::class)->format($order))->values()->all()
-                : [],
+            'standing_orders' => $membership->standingOrders()->with(['items.product', 'service'])->orderBy('weekday')->orderBy('start_time')->get()
+                ->map(fn ($order) => app(StandingOrderService::class)->format($order))->values()->all(),
         ];
     }
 

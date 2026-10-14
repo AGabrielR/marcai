@@ -2,20 +2,26 @@
 
 namespace App\Services;
 
+use App\Enums\AppointmentStatus;
 use App\Enums\FulfillmentType;
 use App\Enums\Weekday;
+use App\Events\ClubAlert;
 use App\Models\Appointment;
 use App\Models\BusinessHour;
+use App\Models\ClubCharge;
 use App\Models\ClubPlan;
 use App\Models\ClubMembership;
 use App\Models\ClubStandingOrder;
+use App\Models\Customer;
 use App\Models\Service;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
 use App\Support\TenantContext;
 use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +34,9 @@ class StandingOrderService
     public function __construct(
         protected OrderService $orders,
         protected TenantContext $context,
+        protected ClubService $clubs,
+        protected RecurrenceService $recurrence,
+        protected AppointmentService $appointments,
     ) {}
 
     public function getAll(): Collection
@@ -43,7 +52,7 @@ class StandingOrderService
     public function forMembership(ClubMembership $membership): Collection
     {
         return $membership->standingOrders()
-            ->with(['items.product', 'location'])
+            ->with(['items.product', 'location', 'service', 'professional'])
             ->orderBy('weekday')
             ->orderBy('start_time')
             ->get();
@@ -51,10 +60,11 @@ class StandingOrderService
 
     public function create(ClubMembership $membership, array $data): ClubStandingOrder
     {
-        $items = $this->pullItems($data);
+        $products = $this->sellsProducts($membership->tenant_id);
+        $items = $products ? $this->pullItems($data) : [];
 
-        $standing = DB::transaction(function () use ($membership, $data, $items) {
-            $standing = ClubStandingOrder::create($this->normalize($data) + [
+        $standing = DB::transaction(function () use ($membership, $data, $items, $products) {
+            $standing = ClubStandingOrder::create($this->normalize($data, $products) + [
                 'tenant_id' => $membership->tenant_id,
                 'club_membership_id' => $membership->id,
             ]);
@@ -64,24 +74,25 @@ class StandingOrderService
             return $standing;
         });
 
-        $this->generateFor($standing->refresh());
+        $this->warn($standing, $this->generateFor($standing->refresh()));
 
         return $standing->load('items.product');
     }
 
     public function update(ClubStandingOrder $standing, array $data): ClubStandingOrder
     {
-        $items = array_key_exists('items', $data) ? $this->pullItems($data) : null;
+        $products = $this->sellsProducts($standing->tenant_id);
+        $items = $products && array_key_exists('items', $data) ? $this->pullItems($data) : null;
 
-        DB::transaction(function () use ($standing, $data, $items) {
-            $standing->update($this->normalize($data));
+        DB::transaction(function () use ($standing, $data, $items, $products) {
+            $standing->update($this->normalize($data, $products) + ($products ? [] : ['generated_until' => null]));
 
             if ($items !== null) {
                 $this->syncItems($standing, $items);
             }
         });
 
-        $this->generateFor($standing->refresh());
+        $this->warn($standing, $this->generateFor($standing->refresh()));
 
         return $standing->load('items.product');
     }
@@ -96,14 +107,41 @@ class StandingOrderService
         $standing->update(['active' => ! $standing->active]);
 
         if ($standing->active) {
-            $this->generateFor($standing->refresh());
+            $this->warn($standing, $this->generateFor($standing->refresh()));
         }
 
         return $standing->refresh();
     }
 
-    protected function normalize(array $data): array
+    protected function warn(ClubStandingOrder $standing, array $result): array
     {
+        $tenant = Tenant::query()->find($standing->tenant_id);
+
+        if ($tenant && ! $tenant->sellsProducts() && $result['skipped'] !== []) {
+            ClubAlert::dispatch($tenant, skipped: $result['skipped']);
+        }
+
+        return $result;
+    }
+
+    protected function sellsProducts(int $tenantId): bool
+    {
+        return (bool) Tenant::query()->find($tenantId)?->sellsProducts();
+    }
+
+    protected function normalize(array $data, bool $products = true): array
+    {
+        if (! $products) {
+            return array_filter([
+                'weekday' => isset($data['weekday']) ? (int) $data['weekday'] : null,
+                'start_time' => isset($data['start_time']) ? substr($data['start_time'], 0, 5).':00' : null,
+                'service_id' => isset($data['service_id']) ? (int) $data['service_id'] : null,
+                'professional_id' => ! empty($data['professional_id']) ? (int) $data['professional_id'] : null,
+                'location_id' => $data['location_id'] ?? null,
+                'active' => array_key_exists('active', $data) ? (bool) $data['active'] : null,
+            ], fn ($value, $key) => $value !== null || in_array($key, ['professional_id', 'location_id'], true), ARRAY_FILTER_USE_BOTH);
+        }
+
         $fulfillment = FulfillmentType::from((int) ($data['fulfillment'] ?? FulfillmentType::Retirada->value));
 
         return array_filter([
@@ -175,6 +213,10 @@ class StandingOrderService
         $membership = $standing->membership()->with('customer')->first();
         $customer = $membership?->customer;
 
+        if ($tenant && ! $tenant->sellsProducts() && $membership) {
+            return $standing->active ? $this->generateForMembership($membership, $now) : $result;
+        }
+
         if (! $standing->active || ! $tenant || ! $tenant->active || ! $tenant->sellsProducts()
             || ! $membership || ! $membership->status->covers() || ! $customer) {
             return $result;
@@ -232,6 +274,219 @@ class StandingOrderService
         return $result;
     }
 
+    public function generateForMembership(ClubMembership $membership, ?CarbonImmutable $now = null): array
+    {
+        $result = ['created' => [], 'skipped' => []];
+        $tenant = Tenant::query()->find($membership->tenant_id);
+        $customer = $membership->customer;
+
+        if (! $tenant || ! $tenant->active || $tenant->sellsProducts() || ! $tenant->usesModule('club')
+            || ! $membership->status->covers() || ! $customer) {
+            return $result;
+        }
+
+        $now = ($now ?? CarbonImmutable::now($tenant->timezone))->setTimezone($tenant->timezone);
+        $today = $now->startOfDay();
+        $period = $this->clubs->periodFor($membership, $today);
+
+        $slots = ClubStandingOrder::query()
+            ->withoutGlobalScope('tenant')
+            ->where('club_membership_id', $membership->id)
+            ->active()
+            ->whereNotNull('service_id')
+            ->with('service')
+            ->get();
+
+        if (! $period || $slots->isEmpty()) {
+            return $result;
+        }
+
+        $paid = ClubCharge::query()
+            ->withoutGlobalScope('tenant')
+            ->where('club_membership_id', $membership->id)
+            ->whereDate('period_start', $period[0]->toDateString())
+            ->whereNotNull('paid_at')
+            ->exists();
+
+        $candidates = [];
+
+        foreach ($slots as $slot) {
+            $from = $today;
+
+            if ($slot->generated_until && ! CarbonImmutable::parse($slot->generated_until->toDateString())->lessThan($today)) {
+                $from = CarbonImmutable::parse($slot->generated_until->toDateString())->addDay();
+            }
+
+            for ($date = $from; $date->lessThanOrEqualTo($period[1]); $date = $date->addDay()) {
+                if ($date->dayOfWeek !== $slot->weekday->value) {
+                    continue;
+                }
+
+                if ($date->equalTo($today) && substr($slot->start_time, 0, 5) <= $now->format('H:i')) {
+                    continue;
+                }
+
+                $candidates[] = ['date' => $date, 'slot' => $slot];
+            }
+        }
+
+        usort($candidates, fn ($a, $b) => [$a['date']->toDateString(), $a['slot']->start_time] <=> [$b['date']->toDateString(), $b['slot']->start_time]);
+
+        $plan = $membership->plan()->withoutGlobalScope('tenant')->first();
+        $covered = $plan ? $plan->services()->withoutGlobalScope('tenant')->pluck('services.id')->all() : [];
+        $previous = $this->context->current();
+        $this->context->set($tenant);
+
+        try {
+            foreach ($candidates as ['date' => $date, 'slot' => $slot]) {
+                if (Appointment::withoutGlobalScope('tenant')->withTrashed()
+                    ->where('club_standing_order_id', $slot->id)
+                    ->whereDate('scheduled_date', $date->toDateString())
+                    ->exists()) {
+                    continue;
+                }
+
+                $label = $customer->name.', '.$this->dayLabel($date, $slot->start_time);
+
+                if (! $slot->service || $slot->service->trashed() || ! $slot->service->active || ! in_array($slot->service_id, $covered, true)) {
+                    Log::info('horario fixo pulado', ['standing_order' => $slot->id, 'date' => $date->toDateString(), 'reason' => 'servico fora do clube']);
+                    $result['skipped'][] = $label;
+
+                    continue;
+                }
+
+                if (! $plan->isUnlimited() && $this->clubs->used($membership, $date) >= $plan->uses_per_cycle) {
+                    Log::info('horario fixo pulado', ['standing_order' => $slot->id, 'date' => $date->toDateString(), 'reason' => 'usos do mes esgotados']);
+
+                    continue;
+                }
+
+                try {
+                    $this->bookFixed($tenant, $slot, $customer, $date, $paid);
+                    $result['created'][] = $label;
+                } catch (ValidationException|ModelNotFoundException|HttpException|LockTimeoutException $exception) {
+                    Log::info('horario fixo pulado', ['standing_order' => $slot->id, 'date' => $date->toDateString(), 'reason' => $exception->getMessage()]);
+                    $result['skipped'][] = $label;
+                }
+            }
+
+            ClubStandingOrder::query()
+                ->withoutGlobalScope('tenant')
+                ->whereIn('id', $slots->pluck('id'))
+                ->update(['generated_until' => $period[1]->toDateString()]);
+        } finally {
+            $this->context->set($previous);
+        }
+
+        return $result;
+    }
+
+    protected function bookFixed(Tenant $tenant, ClubStandingOrder $slot, Customer $customer, CarbonImmutable $date, bool $paid): Appointment
+    {
+        $lock = Cache::lock("tenant:{$tenant->id}:booking:{$date->toDateString()}", 10);
+        $lock->block(5);
+
+        try {
+            $appointment = $this->recurrence->create($tenant, [
+                'service_id' => $slot->service_id,
+                'location_id' => $tenant->usesLocations() ? $slot->location_id : null,
+                'professional_id' => $slot->professional_id,
+                'scheduled_date' => $date->toDateString(),
+                'start_time' => substr($slot->start_time, 0, 5),
+                'occurrences' => 1,
+                'customer_name' => $customer->name,
+                'customer_phone' => $customer->contactPhone(),
+                'customer_email' => $customer->email,
+            ])['created'][0];
+        } finally {
+            $lock->release();
+        }
+
+        $appointment->forceFill([
+            'club_standing_order_id' => $slot->id,
+            'status' => $paid ? AppointmentStatus::Confirmado : AppointmentStatus::Pendente,
+        ])->save();
+
+        if (! $appointment->club_membership_id) {
+            $this->clubs->cover($appointment, anyTime: true);
+        }
+
+        return $appointment;
+    }
+
+    public function confirmPaid(ClubCharge $charge): int
+    {
+        $membership = ClubMembership::query()->withoutGlobalScope('tenant')->with('customer')->find($charge->club_membership_id);
+
+        if (! $membership || $this->sellsProducts($membership->tenant_id)) {
+            return 0;
+        }
+
+        $confirmed = 0;
+
+        $this->fixedAppointments($membership)
+            ->where('status', AppointmentStatus::Pendente->value)
+            ->whereDate('scheduled_date', '>=', $charge->period_start->toDateString())
+            ->whereDate('scheduled_date', '<=', $charge->period_end->toDateString())
+            ->get()
+            ->each(function (Appointment $appointment) use (&$confirmed) {
+                $this->appointments->updateStatus($appointment, AppointmentStatus::Confirmado);
+                $confirmed++;
+            });
+
+        Log::info('horarios fixos confirmados pela mensalidade', ['club_charge' => $charge->id, 'confirmed' => $confirmed]);
+
+        $result = $this->generateForMembership($membership);
+        $tenant = Tenant::query()->find($membership->tenant_id);
+
+        if ($tenant && $result['skipped'] !== []) {
+            ClubAlert::dispatch($tenant, skipped: $result['skipped']);
+        }
+
+        return $confirmed;
+    }
+
+    public function releasePending(ClubMembership $membership, CarbonImmutable $from): int
+    {
+        if ($this->sellsProducts($membership->tenant_id)) {
+            return 0;
+        }
+
+        $released = 0;
+
+        $this->fixedAppointments($membership)
+            ->where('status', AppointmentStatus::Pendente->value)
+            ->whereDate('scheduled_date', '>=', $from->toDateString())
+            ->get()
+            ->each(function (Appointment $appointment) use (&$released) {
+                $appointment->forceFill(['club_standing_order_id' => null])->save();
+                $this->appointments->updateStatus($appointment, AppointmentStatus::Cancelado);
+                $released++;
+            });
+
+        ClubStandingOrder::query()
+            ->withoutGlobalScope('tenant')
+            ->where('club_membership_id', $membership->id)
+            ->update(['generated_until' => null]);
+
+        Log::info('horarios fixos liberados', ['club_membership' => $membership->id, 'released' => $released]);
+
+        return $released;
+    }
+
+    protected function fixedAppointments(ClubMembership $membership)
+    {
+        $slotIds = ClubStandingOrder::query()
+            ->withoutGlobalScope('tenant')
+            ->withTrashed()
+            ->where('club_membership_id', $membership->id)
+            ->pluck('id');
+
+        return Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->whereIn('club_standing_order_id', $slotIds);
+    }
+
     public function windowsFor(Tenant $tenant): array
     {
         $interval = max(5, (int) $tenant->slot_interval_minutes);
@@ -256,6 +511,25 @@ class StandingOrderService
 
     public function format(ClubStandingOrder $standing): array
     {
+        if ($standing->service_id) {
+            $service = $standing->relationLoaded('service') ? $standing->service : $standing->service()->first();
+            $professional = $standing->professional_id ? $standing->professional()->first() : null;
+
+            return [
+                'id' => $standing->id,
+                'weekday' => $standing->weekday->value,
+                'start_time' => substr($standing->start_time, 0, 5),
+                'service_id' => $standing->service_id,
+                'professional_id' => $standing->professional_id,
+                'location_id' => $standing->location_id,
+                'active' => $standing->active,
+                'label' => self::everyLabel($standing->weekday).', '.substr($standing->start_time, 0, 5),
+                'detail' => ($service?->name ?? 'Serviço removido').($professional ? ' · com '.$professional->name : ''),
+                'available' => (bool) ($service && $service->active && ! $service->trashed()),
+                'items' => [],
+            ];
+        }
+
         $items = $standing->relationLoaded('items') ? $standing->items : $standing->items()->with('product')->get();
 
         return [
@@ -267,7 +541,8 @@ class StandingOrderService
             'location_id' => $standing->location_id,
             'active' => $standing->active,
             'label' => self::everyLabel($standing->weekday).', '.substr($standing->start_time, 0, 5)
-                .' · '.$standing->fulfillment->label(),
+                .' · '.$standing->fulfillment?->label(),
+            'detail' => $items->map(fn ($item) => $item->quantity.'× '.($item->product?->name ?? 'Produto removido'))->implode(', '),
             'items' => $items->map(fn ($item) => [
                 'service_id' => $item->service_id,
                 'name' => $item->product?->name ?? 'Produto removido',

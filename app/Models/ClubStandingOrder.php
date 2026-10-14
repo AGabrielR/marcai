@@ -23,13 +23,17 @@ class ClubStandingOrder extends Model
         'fulfillment',
         'delivery_address',
         'location_id',
+        'service_id',
+        'professional_id',
         'active',
+        'generated_until',
     ];
 
     protected $casts = [
         'weekday' => Weekday::class,
         'fulfillment' => FulfillmentType::class,
         'active' => 'boolean',
+        'generated_until' => 'date',
     ];
 
     public function membership(): BelongsTo
@@ -45,6 +49,21 @@ class ClubStandingOrder extends Model
     public function location(): BelongsTo
     {
         return $this->belongsTo(Location::class)->withoutGlobalScope('tenant');
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class)->withoutGlobalScope('tenant')->withTrashed();
+    }
+
+    public function professional(): BelongsTo
+    {
+        return $this->belongsTo(Professional::class)->withoutGlobalScope('tenant');
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class)->withoutGlobalScope('tenant');
     }
 
     public function scopeActive($query)

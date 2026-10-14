@@ -358,6 +358,12 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'update'])->whereNumber('standing')->name('club.standing.update')->middleware('module:club');
         Route::patch('/clube/pedidos-fixos/{standing}/toggle', [StandingOrderController::class, 'toggle'])->whereNumber('standing')->name('club.standing.toggle')->middleware('module:club');
         Route::delete('/clube/pedidos-fixos/{standing}', [StandingOrderController::class, 'destroy'])->whereNumber('standing')->name('club.standing.destroy')->middleware('module:club');
+        Route::get('/clube/membros/{membership}/horarios-fixos/novo', [StandingOrderController::class, 'create'])->name('club.fixed.create')->middleware('module:club');
+        Route::post('/clube/membros/{membership}/horarios-fixos', [StandingOrderController::class, 'store'])->name('club.fixed.store')->middleware('module:club');
+        Route::get('/clube/horarios-fixos/{standing}/editar', [StandingOrderController::class, 'edit'])->whereNumber('standing')->name('club.fixed.edit')->middleware('module:club');
+        Route::put('/clube/horarios-fixos/{standing}', [StandingOrderController::class, 'update'])->whereNumber('standing')->name('club.fixed.update')->middleware('module:club');
+        Route::patch('/clube/horarios-fixos/{standing}/toggle', [StandingOrderController::class, 'toggle'])->whereNumber('standing')->name('club.fixed.toggle')->middleware('module:club');
+        Route::delete('/clube/horarios-fixos/{standing}', [StandingOrderController::class, 'destroy'])->whereNumber('standing')->name('club.fixed.destroy')->middleware('module:club');
 
         Route::get('/clientes', [CustomerController::class, 'index'])->name('customers.index');
         Route::get('/clientes/{customer}', [CustomerController::class, 'show'])->name('customers.show');

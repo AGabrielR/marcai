@@ -140,7 +140,7 @@ Rotas em português (`/painel/servicos`, `/configuracoes/horarios`), *names* em 
 | Materiais (vendedor) | central (admin e vendedor) | `/admin/materiais`, `/materiais/{chave}` | `Admin\MaterialController` | `MaterialService` |
 | Avisos do vendedor | central (vendedor) | `/admin/avisos/{id}` | `Admin\SellerInboxController` | `AnnouncementService` |
 | Prospecção | central (admin e vendedor) | `/admin/prospeccao` | `Admin\ProspectController` | `ProspectService` |
-| Pedido fixo do clube | tenant (dono, produtos) | `/painel/clube/membros/{id}/pedidos-fixos`, `/painel/clube/pedidos-fixos/{id}` | `Panel\StandingOrderController` | `StandingOrderService` |
+| Pedido fixo / horário fixo do clube | tenant (dono) | `/painel/clube/membros/{id}/pedidos-fixos` (produtos) e `/horarios-fixos` (serviços), `/painel/clube/pedidos-fixos/{id}`, `/painel/clube/horarios-fixos/{id}` | `Panel\StandingOrderController` | `StandingOrderService` |
 | Comunicados (negócio) | tenant (dono) | `/painel/comunicados` | `Panel\AnnouncementController` | `AnnouncementService` |
 | Comunicados recebidos | tenant | `/painel/avisos/{id}` | `Panel\ReceivedAnnouncementController` | `AnnouncementService` |
 | Comunicados (plataforma) | central (admin) | `/admin/comunicados` | `Admin\AnnouncementController` | `AnnouncementService` |

@@ -249,8 +249,11 @@ function setClub(covered) {
                                 {{ appointment.club.plan }}: {{ appointment.club.items_covered }} de {{ appointment.club.items_total }} itens cobertos · cliente paga {{ formatMoney(appointment.amount_due) }}
                             </p>
                         </template>
+                        <p v-if="appointment.fixed_slot" class="text-xs mt-0.5 text-zinc-500" data-fixed-slot>
+                            Horário fixo do clube.<template v-if="appointment.fixed_slot.awaiting_payment"> Reservado: confirma sozinho quando a mensalidade for paga.</template>
+                        </p>
                         <p v-if="appointment.club?.outside_schedule" class="text-xs mt-0.5 text-amber-600" data-club-outside>
-                            Fora do que o clube cobre ({{ appointment.club.schedule }}), incluído à mão.
+                            Fora do que o clube cobre ({{ appointment.club.schedule }}), {{ appointment.fixed_slot ? 'incluído pelo horário fixo' : 'incluído à mão' }}.
                         </p>
                         <p v-else class="text-xs mt-1" :class="appointment.paid_at ? 'text-green-600' : 'text-amber-600'">
                             <template v-if="appointment.paid_at">

@@ -20,6 +20,7 @@ produtos, "4 bolos por mês" (ver *Clube em encomenda*). Quem inscreve é **o do
 | `appointments.club_membership_id` | o atendimento coberto |
 | `ClubService` | período, uso, cobertura, inscrição, mensalidades, formatação |
 | `clube:mensalidades` | scheduler às 06:00: cria a mensalidade do mês que começou |
+| `club_standing_orders` | pedido fixo (produtos) ou horário fixo da assinante (serviços), ver abaixo |
 
 ### O mês do clube conta do dia em que o cliente entrou
 
@@ -129,6 +130,36 @@ do membro em `/painel/clube?aba=membros` (`Panel\StandingOrderController`, `Stan
 
 Editar o pedido fixo **não** mexe nos pedidos já criados: o dono ajusta ou cancela esses na agenda, como qualquer
 pedido.
+
+### Horário fixo da assinante (modo serviços)
+
+"Toda quinta, 14:00, Manicure": no modo serviços o mesmo `ClubStandingOrder` vira **horário fixo**, com `service_id` (um serviço
+que o plano cobre), `professional_id` opcional, `location_id` e sem itens nem `fulfillment` (nulo). As rotas são
+`/painel/clube/membros/{id}/horarios-fixos` e `/painel/clube/horarios-fixos/{id}` (mesmo `StandingOrderController`, tela
+`Panel/Club/FixedSlot`); o cartão do membro mostra "+ Horário fixo". O ciclo segue a **mensalidade**, não a semana:
+
+| Momento | O que acontece |
+|---|---|
+| começa o mês do clube | `clube:pedidos-fixos` (06:10, depois da mensalidade das 06:00) marca o horário em **todas as semanas do mês do clube** (`periodFor()`), como **Pendente** |
+| criar, editar ou retomar o horário fixo | marca na hora, de hoje até o fim do mês do clube (hoje só se o horário ainda não passou) |
+| mensalidade paga (`confirmCharge()`: "Marcar como paga" ou o Pix pelo site) | `StandingOrderService::confirmPaid()` passa os Pendentes daquele mês para **Confirmado**; o que for marcado depois do pagamento já nasce Confirmado |
+| sem pagamento em 5 dias | a assinatura encerra (`cancelOverdue()` → `changeStatus(Cancelada)`) e `releasePending()` **cancela** os Pendentes de hoje em diante, soltando o `club_standing_order_id` deles para poderem voltar se a assinatura for reativada |
+| reativar | `changeStatus(Ativa)` chama `generateForMembership()` de novo |
+| desfazer o pagamento | não mexe em nada |
+
+- **Por onde passa:** `bookFixed()` pega o mesmo `Cache::lock` do `book()` e cria pelo `RecurrenceService::create()` (uma ocorrência,
+  sem `AppointmentCreated`, então o dono não recebe um push por horário), grava `club_standing_order_id` e o status, e cobre com
+  `cover($a, anyTime: true)` quando a regra de dias e horários do plano não cobriria: foi o dono que escolheu o horário.
+- **Limite do plano:** antes de cada data, `used()` do mês; esgotado, a data é pulada **sem aviso** (num mês de 5 quintas, o plano de 4
+  marca 4). Com vários horários fixos, as datas são preenchidas em ordem de data e hora.
+- **Não coube** (horário ocupado, dia fechado, serviço desativado ou fora do plano): a data é pulada, logada, e o dono recebe
+  `ClubAlert` com `skipped` ("Horário fixo não marcado…, remarque à mão"). Ao criar, editar ou retomar, o aviso sai na hora (`warn()`).
+- **Não repete:** `club_standing_orders.generated_until` guarda até onde o horário já foi considerado (o fim do mês do clube), então
+  data pulada ou remarcada pelo dono não volta no dia seguinte; editar zera o campo. A checagem de `unique(club_standing_order_id,
+  scheduled_date)` continua valendo, com cancelados e apagados.
+- O detalhe do atendimento mostra "Horário fixo do clube" e, enquanto Pendente, "confirma sozinho quando a mensalidade for paga"
+  (`formatForPanel()['fixed_slot']`). Nada vai para o cliente sozinho: o lembrete pelo WhatsApp continua sendo o toque do dono.
+- `ClubFixedSlotTest` cobre o ciclo.
 
 ### Na página pública
 

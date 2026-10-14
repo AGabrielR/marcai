@@ -606,6 +606,9 @@ class AppointmentService
                 ),
             ] : null,
             'can_use_club' => ! $membership && $appointment->customer_id !== null,
+            'fixed_slot' => $appointment->club_standing_order_id && $appointment->service_id && ! $appointment->tenant?->sellsProducts() ? [
+                'awaiting_payment' => $appointment->status === AppointmentStatus::Pendente,
+            ] : null,
             'customer_id' => $appointment->customer_id,
             'customer_unsure' => (bool) $appointment->customer_unsure,
             'online_payment' => config('payments.online') ? app(OnlinePaymentService::class)->forPanel($appointment) : null,

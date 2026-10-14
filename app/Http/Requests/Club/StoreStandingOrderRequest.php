@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Club;
 
 use App\Enums\FulfillmentType;
+use App\Models\ClubMembership;
 use App\Support\TenantContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -12,14 +13,24 @@ class StoreStandingOrderRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        abort_unless(app(TenantContext::class)->currentOrFail()->sellsProducts(), 404);
-
         return true;
     }
 
     public function rules(): array
     {
-        $tenantId = app(TenantContext::class)->currentOrFail()->id;
+        $tenant = app(TenantContext::class)->currentOrFail();
+        $tenantId = $tenant->id;
+
+        if (! $tenant->sellsProducts()) {
+            return [
+                'weekday' => ['required', 'integer', 'between:0,6'],
+                'start_time' => ['required', 'date_format:H:i'],
+                'service_id' => ['required', 'integer', Rule::exists('services', 'id')->where('tenant_id', $tenantId)->where('active', true)->whereNull('deleted_at')],
+                'professional_id' => ['nullable', 'integer', Rule::exists('professionals', 'id')->where('tenant_id', $tenantId)->where('active', true)->whereNull('deleted_at')],
+                'location_id' => ['nullable', 'integer', Rule::exists('locations', 'id')->where('tenant_id', $tenantId)->whereNull('deleted_at')],
+                'active' => ['boolean'],
+            ];
+        }
 
         return [
             'weekday' => ['required', 'integer', 'between:0,6'],
@@ -38,7 +49,9 @@ class StoreStandingOrderRequest extends FormRequest
     {
         return [
             'weekday.required' => 'Escolha o dia da semana.',
-            'start_time.required' => 'Escolha a janela.',
+            'start_time.required' => app(TenantContext::class)->currentOrFail()->sellsProducts() ? 'Escolha a janela.' : 'Escolha o horário.',
+            'service_id.required' => 'Escolha o serviço.',
+            'service_id.exists' => 'Serviço inválido ou inativo.',
             'delivery_address.required_if' => 'Informe o endereço de entrega.',
             'items.required' => 'Escolha ao menos um produto.',
             'items.min' => 'Escolha ao menos um produto.',
@@ -52,9 +65,35 @@ class StoreStandingOrderRequest extends FormRequest
         $validator->after(function (Validator $validator) {
             $tenant = app(TenantContext::class)->currentOrFail();
 
+            if (! $tenant->sellsProducts()) {
+                $this->validateService($validator);
+
+                return;
+            }
+
             if ((int) $this->input('fulfillment') === FulfillmentType::Entrega->value && ! $tenant->usesDelivery()) {
                 $validator->errors()->add('fulfillment', 'Este negócio não faz entrega no momento.');
             }
         });
+    }
+
+    protected function validateService(Validator $validator): void
+    {
+        if ($validator->errors()->has('service_id')) {
+            return;
+        }
+
+        $membership = $this->membership();
+
+        if ($membership && ! $membership->plan?->services()->withoutGlobalScope('tenant')->where('services.id', (int) $this->input('service_id'))->exists()) {
+            $validator->errors()->add('service_id', 'Este serviço não está no clube da assinante. Escolha um serviço que o clube cobre.');
+        }
+    }
+
+    protected function membership(): ?ClubMembership
+    {
+        $membership = $this->route('membership');
+
+        return $membership instanceof ClubMembership ? $membership : null;
     }
 }

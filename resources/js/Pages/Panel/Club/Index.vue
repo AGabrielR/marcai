@@ -100,20 +100,22 @@ function setStatus(member, status, question) {
     router.patch(`/painel/clube/membros/${member.id}`, { status }, { preserveScroll: true })
 }
 
+const fixedPath = computed(() => (page.props.tenant?.sells_products ? 'pedidos-fixos' : 'horarios-fixos'))
+
 function toggleStanding(order) {
-    router.patch(`/painel/clube/pedidos-fixos/${order.id}/toggle`, {}, { preserveScroll: true })
+    router.patch(`/painel/clube/${fixedPath.value}/${order.id}/toggle`, {}, { preserveScroll: true })
 }
 
 function removeStanding(order) {
-    if (!confirm('Remover este pedido fixo? Os pedidos já criados continuam na agenda.')) {
+    const question = page.props.tenant?.sells_products
+        ? 'Remover este pedido fixo? Os pedidos já criados continuam na agenda.'
+        : 'Remover este horário fixo? Os horários já marcados continuam na agenda.'
+
+    if (!confirm(question)) {
         return
     }
 
-    router.delete(`/painel/clube/pedidos-fixos/${order.id}`, { preserveScroll: true })
-}
-
-function itemsLabel(order) {
-    return order.items.map((item) => `${item.quantity}× ${item.name}`).join(', ')
+    router.delete(`/painel/clube/${fixedPath.value}/${order.id}`, { preserveScroll: true })
 }
 
 const editingId = ref(null)
@@ -355,16 +357,16 @@ function charged(charge) {
                         </p>
 
                         <div
-                            v-if="page.props.tenant?.sells_products && member.status.value !== 3 && editingId !== member.id"
+                            v-if="member.status.value !== 3 && editingId !== member.id"
                             class="mt-3 pt-3 border-t border-zinc-100 space-y-2"
                             data-standing-orders
                         >
                             <div v-for="order in member.standing_orders || []" :key="order.id" class="text-sm" data-standing-order>
                                 <p class="font-semibold break-words" :class="order.active ? 'text-zinc-700' : 'text-zinc-400 line-through'">{{ order.label }}</p>
-                                <p class="text-zinc-500 break-words">{{ itemsLabel(order) }}</p>
+                                <p class="text-zinc-500 break-words">{{ order.detail }}</p>
                                 <div class="flex flex-wrap items-center gap-3 mt-1">
                                     <span v-if="!order.active" class="text-xs font-semibold text-amber-600">Pausado</span>
-                                    <Link :href="`/painel/clube/pedidos-fixos/${order.id}/editar`" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">Editar</Link>
+                                    <Link :href="`/painel/clube/${fixedPath}/${order.id}/editar`" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">Editar</Link>
                                     <button type="button" @click="toggleStanding(order)" class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 text-xs font-semibold">
                                         {{ order.active ? 'Pausar' : 'Retomar' }}
                                     </button>
@@ -372,11 +374,11 @@ function charged(charge) {
                                 </div>
                             </div>
                             <Link
-                                :href="`/painel/clube/membros/${member.id}/pedidos-fixos/novo`"
+                                :href="`/painel/clube/membros/${member.id}/${fixedPath}/novo`"
                                 class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
                                 data-standing-new
                             >
-                                + Pedido fixo
+                                {{ page.props.tenant?.sells_products ? '+ Pedido fixo' : '+ Horário fixo' }}
                             </Link>
                         </div>
 
