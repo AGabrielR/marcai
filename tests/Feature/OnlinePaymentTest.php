@@ -448,29 +448,16 @@ class OnlinePaymentTest extends TenantTestCase
             && $event->broadcastAs() === 'pix.received');
     }
 
-    public function test_only_the_listed_businesses_see_online_payment(): void
+    public function test_every_business_sees_online_payment_while_it_is_on(): void
     {
-        config(['payments.tenants' => ['navalha']]);
-        [$tenant, $service] = $this->shop();
-        [$other, $otherService] = $this->shop(OnlinePaymentMode::Oferecer, ['slug' => 'outra']);
-        $owner = $this->makeOwner($other);
+        [$tenant] = $this->shop();
+        [$other] = $this->shop(OnlinePaymentMode::Oferecer, ['slug' => 'outra']);
 
         $this->assertTrue(app(OnlinePaymentService::class)->availableFor($tenant));
+        $this->assertTrue(app(OnlinePaymentService::class)->availableFor($other));
+
+        config(['payments.online' => false]);
         $this->assertFalse(app(OnlinePaymentService::class)->availableFor($other));
-
-        $this->actingAs($owner)
-            ->get($this->tenantUrl($other, '/painel/configuracoes'))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('onlinePayment', null));
-
-        $this->actingAs($owner)
-            ->put($this->tenantUrl($other, '/painel/configuracoes/pagamento-online'), ['mode' => 1, 'hold_minutes' => 15])
-            ->assertNotFound();
-
-        auth()->logout();
-        $appointment = $this->book($other, $otherService);
-
-        $this->get($this->tenantUrl($other, "/agendamento/{$appointment->code}"))
-            ->assertInertia(fn (AssertableInertia $page) => $page->where('payment', null));
     }
 
     public function test_cancelling_in_the_panel_cancels_the_open_pix(): void

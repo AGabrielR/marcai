@@ -13,9 +13,10 @@ paths:
 
 ## Pix pelo site (pagamento online)
 
-**Ligado por negócio**: `ONLINE_PAYMENTS=false` (`config('payments.online')`) esconde a aba, as rotas do painel dão 404 e o site
-não muda nada. Com ele ligado, `ONLINE_PAYMENTS_TENANTS` diz **quais negócios** veem (slugs separados por vírgula; `*` = todos,
-o padrão). Quem decide é `OnlinePaymentService::availableFor($tenant)`, usado em tudo que antes olhava só a chave global.
+**Ligado para todos**: `ONLINE_PAYMENTS=false` (`config('payments.online')`) esconde a aba, as rotas do painel dão 404 e o site
+não muda nada. Ligado, **todo negócio** vê a aba e escolhe se usa: quem libera é a própria conexão da conta do Mercado Pago, nunca uma
+lista no `.env` (`ONLINE_PAYMENTS_TENANTS` existiu e saiu em 15/10/2026, a pedido do dono do projeto). Quem decide é
+`OnlinePaymentService::availableFor($tenant)`.
 
 O dinheiro **nunca passa pelo Marcaí**: o negócio conecta a conta dele (Configurações → Pagamento online, `Panel\OnlinePaymentController`)
 colando o Access Token de produção, que fica em `tenants.payment_credentials` com cast `encrypted:array`, fora do `$fillable`, no

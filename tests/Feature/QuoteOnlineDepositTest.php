@@ -34,7 +34,7 @@ class QuoteOnlineDepositTest extends TenantTestCase
     {
         parent::setUp();
 
-        config(['payments.online' => true, 'payments.tenants' => ['*']]);
+        config(['payments.online' => true]);
         Event::fake([QuoteAlert::class, PixReceived::class]);
 
         Http::fake(function (ClientRequest $request) {

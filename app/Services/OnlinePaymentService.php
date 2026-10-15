@@ -53,13 +53,7 @@ class OnlinePaymentService
 
     public function availableFor(?Tenant $tenant): bool
     {
-        if (! $tenant || ! $this->enabled()) {
-            return false;
-        }
-
-        $allowed = (array) config('payments.tenants', ['*']);
-
-        return in_array('*', $allowed, true) || in_array($tenant->slug, $allowed, true);
+        return $tenant !== null && $this->enabled();
     }
 
     public function connected(Tenant $tenant): bool
