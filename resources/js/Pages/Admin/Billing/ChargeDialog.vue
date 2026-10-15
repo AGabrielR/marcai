@@ -93,6 +93,10 @@ async function copyCode() {
                 Este cliente está no mês grátis até {{ subscription.billing.free_until }}. A primeira mensalidade aparece no mês em que ela vence.
             </p>
 
+            <p v-if="subscription?.billing?.auto_renew" class="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800" data-auto-renew>
+                Este cliente tem renovação automática no cartão: a cobrança sai sozinha pelo Mercado Pago.
+            </p>
+
             <div v-if="payUrl" class="rounded-xl bg-teal-50 px-4 py-3" data-charge-link>
                 <p class="text-xs font-semibold text-teal-800 mb-1">Link de pagamento (Pix com desconto até o vencimento, ou cartão)</p>
                 <p class="font-mono text-xs text-teal-900 break-all">{{ payUrl }}</p>

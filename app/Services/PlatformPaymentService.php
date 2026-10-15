@@ -140,6 +140,97 @@ class PlatformPaymentService
         return $preference['url'];
     }
 
+    public function startAutoRenew(SubscriptionCharge $charge): string
+    {
+        $this->guardOpen($charge);
+
+        $subscription = $charge->subscription;
+        $owner = $subscription?->tenant?->users()->where('role', \App\Enums\UserRole::Cliente->value)->whereNotNull('email')->orderBy('id')->first();
+
+        if (! $subscription || ! $owner) {
+            throw new PaymentGatewayException('Este negócio não tem um dono com e-mail para ativar a renovação automática.');
+        }
+
+        if ($subscription->auto_renew_id && $subscription->auto_renew_status === 'authorized') {
+            throw new PaymentGatewayException('A renovação automática já está ativa neste cartão.');
+        }
+
+        $annual = $subscription->cycle === BillingCycle::Anual;
+        $amount = round($this->charges->amountFor($subscription) * (1 - $this->discountPercent() / 100), 2);
+        $now = CarbonImmutable::now(config('app.timezone'));
+        $due = $this->dueEnd($charge)->startOfDay()->setTime(9, 0);
+
+        $plan = $this->gateway->preapproval($this->credentials(), [
+            'amount' => $amount,
+            'months' => $annual ? 12 : 1,
+            'reference' => 'marcai-sub-'.$subscription->id,
+            'description' => 'Assinatura do Marcaí'.($subscription->plan ? ' · plano '.$subscription->plan->name : '').($annual ? ' (anual)' : ' (mensal)'),
+            'payer_email' => $owner->email,
+            'back_url' => $this->linkFor($charge),
+            'start_date' => $due->greaterThan($now->addMinutes(10)) ? $due->toIso8601String() : null,
+        ]);
+
+        $subscription->forceFill(['auto_renew_id' => $plan['id'], 'auto_renew_status' => 'pending'])->save();
+
+        Log::channel('payments')->info('platform.autorenew.created', ['subscription' => $subscription->id, 'amount' => $amount, 'annual' => $annual]);
+
+        return $plan['url'];
+    }
+
+    public function cancelAutoRenew(\App\Models\Subscription $subscription): void
+    {
+        if (! $subscription->auto_renew_id) {
+            return;
+        }
+
+        if ($this->enabled()) {
+            try {
+                $this->gateway->cancelPreapproval($this->credentials(), $subscription->auto_renew_id);
+            } catch (PaymentGatewayException $exception) {
+                Log::channel('payments')->warning('platform.autorenew.cancel_failed', ['subscription' => $subscription->id, 'reason' => $exception->getMessage()]);
+            }
+        }
+
+        $subscription->forceFill(['auto_renew_id' => null, 'auto_renew_status' => 'cancelled'])->save();
+
+        Log::channel('payments')->info('platform.autorenew.cancelled', ['subscription' => $subscription->id]);
+    }
+
+    protected function autoRenewNotified(string $type, string $id): void
+    {
+        if (str_contains($type, 'authorized_payment')) {
+            $payment = $this->gateway->authorizedPayment($this->credentials(), $id);
+            $subscription = \App\Models\Subscription::query()->where('auto_renew_id', $payment['preapproval'])->first();
+
+            if (! $subscription || $payment['status'] !== 'paid') {
+                Log::channel('payments')->info('platform.autorenew.payment_ignored', ['status' => $payment['status'], 'known' => (bool) $subscription]);
+
+                return;
+            }
+
+            $this->charges->generateCurrent();
+            $charge = $this->charges->pendingFor($subscription);
+
+            if (! $charge) {
+                Log::channel('payments')->warning('platform.autorenew.unmatched', ['subscription' => $subscription->id, 'amount' => $payment['amount']]);
+
+                return;
+            }
+
+            $this->settle($charge, $payment['amount'], 'recorrente', $payment['payment']);
+
+            return;
+        }
+
+        $plan = $this->gateway->preapprovalStatus($this->credentials(), $id);
+        $subscription = \App\Models\Subscription::query()->where('auto_renew_id', $plan['id'])->first();
+
+        if ($subscription) {
+            $subscription->forceFill(['auto_renew_status' => Str::limit($plan['status'], 20, '')])->save();
+            Log::channel('payments')->info('platform.autorenew.status', ['subscription' => $subscription->id, 'status' => $plan['status']]);
+        }
+    }
+
     public function refresh(SubscriptionCharge $charge): SubscriptionCharge
     {
         if ($charge->paid_at || ! $charge->gateway_order_id || ! $this->enabled()) {
@@ -187,6 +278,16 @@ class PlatformPaymentService
         }
 
         Log::channel('payments')->info('platform.notification.received', ['type' => Str::limit($type, 40)]);
+
+        if (str_contains($type, 'preapproval') || str_contains($type, 'authorized_payment')) {
+            try {
+                $this->autoRenewNotified($type, $id);
+            } catch (PaymentGatewayException $exception) {
+                Log::channel('payments')->warning('platform.autorenew.fetch_failed', ['reason' => $exception->getMessage()]);
+            }
+
+            return;
+        }
 
         try {
             $data = str_contains($type, 'payment')
@@ -277,6 +378,7 @@ class PlatformPaymentService
             'paid' => $charge->paid_at !== null,
             'paid_at' => BrazilianDate::dateTime($charge->paid_at),
             'contact_phone' => config('app.contact_phone'),
+            'auto_renew' => $charge->subscription?->auto_renew_status === 'authorized',
         ];
     }
 

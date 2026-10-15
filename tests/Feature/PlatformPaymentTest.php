@@ -55,6 +55,11 @@ class PlatformPaymentTest extends TenantTestCase
         Http::fake([
             '*/v1/orders/ord-1' => fn () => Http::response(['id' => 'ord-1', 'status' => $this->orderStatus, 'total_amount' => '56.05', 'total_paid_amount' => '56.05', 'external_reference' => 'marcai-charge-'.SubscriptionCharge::query()->value('id')]),
             '*/v1/orders' => Http::response(['id' => 'ord-1', 'status' => 'created', 'transactions' => ['payments' => [['payment_method' => ['qr_code' => '00020126PIXDOMARCAI']]]]]),
+            '*/preapproval/pre-1' => fn (Request $request) => $request->method() === 'PUT'
+                ? Http::response(['id' => 'pre-1', 'status' => 'cancelled'])
+                : Http::response(['id' => 'pre-1', 'status' => 'authorized', 'external_reference' => 'marcai-sub-1']),
+            '*/preapproval' => Http::response(['id' => 'pre-1', 'init_point' => 'https://www.mercadopago.com.br/subscriptions/checkout?preapproval_id=pre-1']),
+            '*/authorized_payments/*' => Http::response(['preapproval_id' => 'pre-1', 'status' => 'processed', 'transaction_amount' => 56.05, 'payment' => ['id' => 777, 'status' => 'approved']]),
             '*/checkout/preferences' => Http::response(['id' => 'pref-1', 'init_point' => 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=pref-1']),
             '*/v1/payments/*' => fn () => Http::response(['status' => 'approved', 'transaction_amount' => 590, 'external_reference' => 'marcai-charge-'.SubscriptionCharge::query()->value('id'), 'payment_type_id' => 'credit_card', 'date_approved' => '2026-10-05T10:00:00-03:00']),
         ]);
@@ -102,6 +107,40 @@ class PlatformPaymentTest extends TenantTestCase
 
         $this->postJson('/pagamentos/marcai?type=payment&data.id=123')->assertOk();
         $this->assertSame('cartao', $charge->refresh()->paid_via);
+    }
+
+    public function test_the_monthly_card_payment_has_no_installments(): void
+    {
+        $this->fakeGateway();
+        $charge = $this->charge();
+
+        $this->post(app(PlatformPaymentService::class)->linkFor($charge).'/cartao', [], ['X-Inertia' => 'true'])->assertStatus(409);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/checkout/preferences') && $request['payment_methods']['installments'] === 1);
+    }
+
+    public function test_auto_renewal_authorizes_the_card_pays_each_charge_and_stops_when_cancelled(): void
+    {
+        $this->fakeGateway();
+        $charge = $this->charge();
+        $subscription = Subscription::find($charge->subscription_id);
+        $link = app(PlatformPaymentService::class)->linkFor($charge);
+
+        $this->post($link.'/automatica', [], ['X-Inertia' => 'true'])->assertStatus(409);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/preapproval') && $request->method() === 'POST'
+            && $request['auto_recurring']['frequency'] === 1 && $request['auto_recurring']['transaction_amount'] === 56.05
+            && filled($request['payer_email']) && $request['auto_recurring']['start_date'] !== null);
+        $this->assertSame('pending', $subscription->refresh()->auto_renew_status);
+
+        $this->postJson('/pagamentos/marcai?type=subscription_preapproval&data.id=pre-1')->assertOk();
+        $this->assertSame('authorized', $subscription->refresh()->auto_renew_status);
+
+        $this->postJson('/pagamentos/marcai?type=subscription_authorized_payment&data.id=999')->assertOk();
+        $this->assertSame('recorrente', $charge->refresh()->paid_via);
+        $this->assertNotNull($charge->paid_at);
+
+        app(BillingService::class)->update($subscription, ['status' => SubscriptionStatus::Cancelada->value]);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/preapproval/pre-1') && $request->method() === 'PUT' && $request['status'] === 'cancelled');
+        $this->assertNull($subscription->refresh()->auto_renew_id);
     }
 
     public function test_the_admin_charge_goes_with_the_payment_link_instead_of_the_fixed_pix(): void

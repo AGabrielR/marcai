@@ -14,7 +14,7 @@ class Subscription extends Model
 
     protected $fillable = [
         'tenant_id', 'plan_id', 'partner_id', 'price', 'commission',
-        'status', 'started_on', 'trial_ends_on', 'cancelled_on', 'notes', 'cycle',
+        'status', 'started_on', 'trial_ends_on', 'cancelled_on', 'notes', 'cycle', 'auto_renew_id', 'auto_renew_status',
     ];
 
     protected $casts = [

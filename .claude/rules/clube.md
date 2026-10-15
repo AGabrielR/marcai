@@ -45,6 +45,12 @@ com `period_start` = data do atendimento, ou o dia seguinte livre) e cobre com e
 Confirmada se o pacote dela já foi pago, e `confirmPaid()` confirma pelo `club_charge_id`. A tela mostra "2 de 4 atendimentos do pacote" e
 "pacote desde dd/mm"; a mensalidade, "Pacote a partir de dd/mm". `ClubFixedSlotTest` cobre.
 
+**Pagar para usar:** atendimento coberto por pacote **não pago** fica Pendente (`cover()` rebaixa o Confirmado) e o detalhe avisa
+(`package_unpaid`); pagar o pacote (`confirmPaid()`) confirma **todos** os atendimentos dele. **Fim do pacote:** quando o último atendimento
+é concluído (`AppointmentService::update()`) ou, sem marcar concluído, quando a data dele passa (`clube:mensalidades` de manhã),
+`warnRenewal()` cria a renovação se ainda não existe e manda `ClubAlert` com `renewals` ("Pacote encerrado: cobre a renovação", link
+para Mensalidades, onde está a cobrança pronta no WhatsApp). `club_charges.renewal_alerted_at` garante um aviso por pacote.
+
 ### O mês do clube conta do dia em que o cliente entrou
 
 `periodFor()` usa `started_on` com `addMonthsNoOverflow` (entrou dia 31 → o mês seguinte começa dia 28/02).

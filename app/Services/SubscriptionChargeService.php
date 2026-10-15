@@ -214,6 +214,7 @@ class SubscriptionChargeService
         $free = $this->freeUntil($subscription);
 
         return [
+            'auto_renew' => $subscription->auto_renew_status === 'authorized',
             'free_until' => $free && $free->greaterThan($today) ? BrazilianDate::date($free) : null,
             'charge' => $last ? $this->format($last, $today) : null,
         ];

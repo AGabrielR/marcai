@@ -111,6 +111,14 @@ Com `MARCAI_MERCADOPAGO_TOKEN` no `.env` (`payments.platform.access_token`, cont
 | cartão | `preference()` (Checkout Pro, página do Mercado Pago, sem dado de cartão aqui): anual em até `MARCAI_CARD_INSTALLMENTS` (10) parcelas, mensal à vista; boleto fora |
 | confirmação | aviso (`type=order` consulta a order, `type=payment` consulta `/v1/payments/{id}`), consulta da página a cada 5 s e `marcai:pagamentos-online` (`syncPending()`) a cada minuto; `settle()` grava `paid_at`, `paid_amount`, `paid_via` (pix ou cartao), `gateway_payment_id` e passa Mês grátis/Inadimplente para Ativa, como o "Marcar como paga" |
 
+**Renovação automática no cartão** (assinaturas do Mercado Pago, `POST /preapproval`): o botão da página chama `startAutoRenew()`, que cria
+o plano recorrente com o e-mail do dono, 1 ou 12 meses e o valor já com o desconto de pagamento em dia, começando no vencimento em aberto
+(ou na hora, se ele já passou), e grava `subscriptions.auto_renew_id`/`auto_renew_status`. O aviso `subscription_preapproval` atualiza a
+situação (`authorized` mostra "Renovação automática ativa" na página e no Cobrar); `subscription_authorized_payment` aprovado quita a
+mensalidade em aberto mais antiga (`paid_via` = `recorrente`). Cancelar a assinatura ou mudar preço ou ciclo no cadastro cancela o
+recorrente no Mercado Pago (`cancelAutoRenew()`); o dono também cancela pelo próprio Mercado Pago. **O parcelamento é só do anual**; os
+juros das parcelas são do Marcaí, e o "parcelamento sem acréscimo" se liga na conta do Mercado Pago, não no código.
+
 Com o gateway ligado, **Cobrar** (comunicado e WhatsApp) leva o **link de pagamento** em vez do Pix fixo (`ChargeService::send()`,
 `link_url` "Pagar a assinatura"), e o Financeiro mostra o link na cobrança (`format()['pay_url']`). Com `MARCAI_MERCADOPAGO_WEBHOOK_SECRET`
 a assinatura do aviso é conferida. Tudo vai para o log `payments` com o prefixo `platform.`, sem token nem código Pix. `PlatformPaymentTest` cobre.

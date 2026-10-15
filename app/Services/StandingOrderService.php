@@ -434,7 +434,7 @@ class StandingOrderService
 
         $package = (bool) $membership->plan?->isPackage();
 
-        $this->fixedAppointments($membership)
+        ($package ? Appointment::query()->withoutGlobalScope('tenant') : $this->fixedAppointments($membership))
             ->where('status', AppointmentStatus::Pendente->value)
             ->when($package, fn ($query) => $query->where('club_charge_id', $charge->id))
             ->when(! $package, fn ($query) => $query

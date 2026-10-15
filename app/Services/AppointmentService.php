@@ -362,9 +362,22 @@ class AppointmentService
             app(OnlinePaymentService::class)->cancelOpen($appointment);
         }
 
+        if ($appointment->status === AppointmentStatus::Concluido && $appointment->wasChanged('status') && $appointment->club_charge_id) {
+            $this->warnRenewal($appointment);
+        }
+
         $this->availability->forgetDate($appointment->tenant, $appointment->scheduled_date->toDateString());
 
         return $appointment->refresh();
+    }
+
+    protected function warnRenewal(Appointment $appointment): void
+    {
+        $package = \App\Models\ClubCharge::query()->withoutGlobalScope('tenant')->find($appointment->club_charge_id);
+
+        if ($package && $this->clubs->warnRenewal($package)) {
+            \App\Events\ClubAlert::dispatch($appointment->tenant, renewals: [$appointment->customer?->name ?? $appointment->customer_name]);
+        }
     }
 
     public function updateStatus(Appointment $appointment, AppointmentStatus $status): Appointment
@@ -606,6 +619,8 @@ class AppointmentService
                 ),
             ] : null,
             'can_use_club' => ! $membership && $appointment->customer_id !== null,
+            'package_unpaid' => $appointment->club_charge_id
+                && \App\Models\ClubCharge::query()->withoutGlobalScope('tenant')->whereKey($appointment->club_charge_id)->whereNull('paid_at')->exists(),
             'fixed_slot' => $appointment->club_standing_order_id && $appointment->service_id && ! $appointment->tenant?->sellsProducts() ? [
                 'awaiting_payment' => $appointment->status === AppointmentStatus::Pendente,
             ] : null,

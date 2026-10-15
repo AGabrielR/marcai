@@ -22,6 +22,7 @@ class ClubCharge extends Model
         'paid_at',
         'payment_method',
         'charged_at',
+        'renewal_alerted_at',
         'pay_token',
     ];
 
@@ -32,6 +33,7 @@ class ClubCharge extends Model
         'paid_at' => 'datetime',
         'payment_method' => PaymentMethod::class,
         'charged_at' => 'datetime',
+        'renewal_alerted_at' => 'datetime',
     ];
 
     public function membership(): BelongsTo

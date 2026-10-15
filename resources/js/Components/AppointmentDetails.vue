@@ -261,6 +261,9 @@ function setClub(covered) {
                                 {{ appointment.club.plan }}: {{ appointment.club.items_covered }} de {{ appointment.club.items_total }} itens cobertos · cliente paga {{ formatMoney(appointment.amount_due) }}
                             </p>
                         </template>
+                        <p v-if="appointment.package_unpaid" class="text-xs mt-0.5 font-semibold text-amber-600" data-package-unpaid>
+                            Este atendimento é de um pacote ainda não pago: confirma quando a mensalidade do pacote for paga.
+                        </p>
                         <p v-if="appointment.fixed_slot" class="text-xs mt-0.5 text-zinc-500" data-fixed-slot>
                             Horário fixo da assinatura.<template v-if="appointment.fixed_slot.awaiting_payment"> Reservado: confirma sozinho quando a mensalidade for paga.</template>
                         </p>

@@ -107,6 +107,9 @@ Route::post('/mensalidade/{token}/pix', [\App\Http\Controllers\PlatformPaymentCo
 Route::post('/mensalidade/{token}/cartao', [\App\Http\Controllers\PlatformPaymentController::class, 'card'])
     ->middleware(['central', 'throttle:payment-start'])
     ->name('platform.charge.card');
+Route::post('/mensalidade/{token}/automatica', [\App\Http\Controllers\PlatformPaymentController::class, 'autoRenew'])
+    ->middleware(['central', 'throttle:payment-start'])
+    ->name('platform.charge.auto');
 Route::get('/mensalidade/{token}/situacao', [\App\Http\Controllers\PlatformPaymentController::class, 'status'])
     ->middleware(['central', 'throttle:public-lookup'])
     ->name('platform.charge.status');

@@ -43,6 +43,11 @@ class BillingService
     {
         $subscription->update($this->fill($data, $subscription));
 
+        if ($subscription->auto_renew_id && ($subscription->wasChanged('status') && $subscription->status === \App\Enums\SubscriptionStatus::Cancelada
+            || $subscription->wasChanged('price') || $subscription->wasChanged('cycle'))) {
+            app(PlatformPaymentService::class)->cancelAutoRenew($subscription);
+        }
+
         return $subscription->refresh();
     }
 

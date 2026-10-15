@@ -51,6 +51,17 @@ class PlatformPaymentController extends Controller
         }
     }
 
+    public function autoRenew(string $token): SymfonyResponse
+    {
+        $charge = $this->payments->findByToken($token);
+
+        try {
+            return Inertia::location($this->payments->startAutoRenew($charge));
+        } catch (PaymentGatewayException $exception) {
+            return back()->withErrors(['card' => $exception->getMessage()]);
+        }
+    }
+
     public function status(string $token): JsonResponse
     {
         $charge = $this->payments->refresh($this->payments->findByToken($token));
@@ -63,7 +74,7 @@ class PlatformPaymentController extends Controller
         $id = (string) ($request->query('data_id') ?? $request->query('data.id') ?? $request->input('data.id') ?? $request->query('id') ?? '');
         $type = (string) ($request->query('type') ?? $request->input('type') ?? $request->query('topic') ?? 'order');
 
-        if ($id !== '' && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) && (str_contains($type, 'order') || str_contains($type, 'payment'))) {
+        if ($id !== '' && preg_match('/^[A-Za-z0-9_-]{1,64}$/', $id) && (str_contains($type, 'order') || str_contains($type, 'payment') || str_contains($type, 'preapproval'))) {
             $this->payments->notified($type, $id, $request->header('x-signature'), $request->header('x-request-id'));
         } else {
             Log::channel('payments')->info('platform.notification.discarded', ['type' => \Illuminate\Support\Str::limit($type, 40), 'has_id' => $id !== '']);

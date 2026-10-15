@@ -20,6 +20,7 @@ class ClubAlert implements ShouldBroadcast
         public array $ending = [],
         public array $created = [],
         public array $skipped = [],
+        public array $renewals = [],
     ) {}
 
     public function broadcastOn(): array
@@ -45,7 +46,7 @@ class ClubAlert implements ShouldBroadcast
 
     public function url(): string
     {
-        return $this->cancelled === [] && $this->ending === [] && $this->created === []
+        return $this->cancelled === [] && $this->ending === [] && $this->created === [] && $this->renewals === []
             ? '/painel/clube?aba=membros'
             : '/painel/clube?aba=mensalidades';
     }
@@ -53,6 +54,9 @@ class ClubAlert implements ShouldBroadcast
     public function title(): string
     {
         return match (true) {
+            $this->renewals !== [] && $this->cancelled === [] && $this->ending === [] => count($this->renewals) === 1
+                ? 'Pacote encerrado: cobre a renovação'
+                : count($this->renewals).' pacotes encerrados: cobre as renovações',
             $this->skipped !== [] && $this->cancelled === [] && $this->ending === [] && $this->created === [] => $this->tenant->sellsProducts()
                 ? (count($this->skipped) === 1 ? 'Um pedido fixo não coube na agenda' : count($this->skipped).' pedidos fixos não couberam na agenda')
                 : (count($this->skipped) === 1 ? 'Um horário fixo não coube na agenda' : count($this->skipped).' horários fixos não couberam na agenda'),
@@ -79,6 +83,10 @@ class ClubAlert implements ShouldBroadcast
 
         if ($this->created) {
             $lines[] = 'Mensalidade nova: '.implode(', ', $this->created).'.';
+        }
+
+        if ($this->renewals) {
+            $lines[] = 'Acabou o pacote de: '.implode(', ', $this->renewals).'. O próximo atendimento só depois do pagamento; mande a cobrança pronta pelo WhatsApp em Mensalidades.';
         }
 
         if ($this->skipped) {

@@ -18,7 +18,7 @@ class GenerateClubCharges extends Command
 
         foreach ($digests as $digest) {
             if ($digest['tenant']) {
-                ClubAlert::dispatch($digest['tenant'], $digest['cancelled'], $digest['ending'], $digest['created']);
+                ClubAlert::dispatch($digest['tenant'], $digest['cancelled'], $digest['ending'], $digest['created'], renewals: $digest['renewals'] ?? []);
             }
         }
 

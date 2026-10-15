@@ -187,6 +187,81 @@ class MercadoPagoGateway implements PixGateway
         ];
     }
 
+    public function preapproval(array $credentials, array $data): array
+    {
+        $amount = round((float) $data['amount'], 2);
+
+        $response = $this->call($credentials, 'POST', '/preapproval', [
+            'reason' => Str::limit($data['description'], 240, ''),
+            'external_reference' => $data['reference'],
+            'payer_email' => $data['payer_email'],
+            'back_url' => $data['back_url'],
+            'status' => 'pending',
+            'auto_recurring' => array_filter([
+                'frequency' => (int) $data['months'],
+                'frequency_type' => 'months',
+                'transaction_amount' => $amount,
+                'currency_id' => 'BRL',
+                'start_date' => $data['start_date'] ?? null,
+            ]),
+        ], [
+            'reference' => $data['reference'],
+            'amount' => $amount,
+            'months' => (int) $data['months'],
+        ]);
+
+        $this->guard($response);
+
+        $url = $response->json('init_point');
+
+        if (! $url || ! $response->json('id')) {
+            throw new PaymentGatewayException('O Mercado Pago não devolveu o link da renovação automática. Tente de novo em instantes.');
+        }
+
+        return ['id' => (string) $response->json('id'), 'url' => $url];
+    }
+
+    public function preapprovalStatus(array $credentials, string $id): array
+    {
+        $response = $this->call($credentials, 'GET', '/preapproval/'.rawurlencode($id), null, ['preapproval' => $id]);
+
+        $this->guard($response);
+
+        return [
+            'id' => (string) $response->json('id'),
+            'status' => (string) $response->json('status'),
+            'reference' => $response->json('external_reference'),
+        ];
+    }
+
+    public function authorizedPayment(array $credentials, string $id): array
+    {
+        $response = $this->call($credentials, 'GET', '/authorized_payments/'.rawurlencode($id), null, ['authorized_payment' => $id]);
+
+        $this->guard($response);
+
+        $data = $response->json();
+        $paymentStatus = (string) data_get($data, 'payment.status', '');
+
+        return [
+            'preapproval' => (string) ($data['preapproval_id'] ?? ''),
+            'status' => match (true) {
+                $paymentStatus === 'approved' => 'paid',
+                in_array($paymentStatus, ['rejected', 'cancelled', 'refunded'], true) => 'cancelled',
+                default => 'pending',
+            },
+            'amount' => (float) ($data['transaction_amount'] ?? 0),
+            'payment' => (string) data_get($data, 'payment.id', $id),
+        ];
+    }
+
+    public function cancelPreapproval(array $credentials, string $id): void
+    {
+        $response = $this->call($credentials, 'PUT', '/preapproval/'.rawurlencode($id), ['status' => 'cancelled'], ['preapproval' => $id]);
+
+        $this->guard($response);
+    }
+
     public function cancel(array $credentials, string $id): void
     {
         $response = $this->call($credentials, 'POST', '/v1/orders/'.rawurlencode($id).'/cancel', []);
@@ -288,7 +363,11 @@ class MercadoPagoGateway implements PixGateway
         }
 
         try {
-            $response = $method === 'POST' ? $client->post($path, $body ?? []) : $client->get($path);
+            $response = match ($method) {
+                'POST' => $client->post($path, $body ?? []),
+                'PUT' => $client->put($path, $body ?? []),
+                default => $client->get($path),
+            };
         } catch (ConnectionException $exception) {
             Log::channel('payments')->error('mercadopago.unreachable', $context + [
                 'method' => $method,

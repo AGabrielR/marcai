@@ -306,6 +306,62 @@ class ClubFixedSlotTest extends TenantTestCase
         $this->assertSame($first->id, $book('2026-10-22')->club_charge_id);
     }
 
+    public function test_the_last_session_of_a_package_warns_the_owner_and_the_next_waits_for_the_payment(): void
+    {
+        Event::fake([ClubAlert::class]);
+        [$tenant, $manicure, $customer, $membership] = $this->studio(2, package: true);
+        $book = fn (string $date) => app(RecurrenceService::class)->create($tenant, [
+            'service_id' => $manicure->id, 'scheduled_date' => $date, 'start_time' => '10:00',
+            'customer_name' => $customer->name, 'customer_phone' => $customer->phone,
+        ])['created'][0]->refresh();
+        app(ClubService::class)->confirmCharge($this->charges($membership)->first());
+
+        [$first, $second] = [$book('2026-10-06'), $book('2026-10-08')];
+        $this->assertSame(AppointmentStatus::Confirmado, $second->status);
+
+        app(AppointmentService::class)->updateStatus($first, AppointmentStatus::Concluido);
+        Event::assertNotDispatched(ClubAlert::class);
+
+        app(AppointmentService::class)->updateStatus($second, AppointmentStatus::Concluido);
+        Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->renewals === ['Juliana Prado']
+            && str_contains($alert->title(), 'renovação') && $alert->url() === '/painel/clube?aba=mensalidades');
+
+        $renewal = $this->charges($membership)->last();
+        $this->assertNull($renewal->paid_at);
+        $this->assertCount(2, $this->charges($membership));
+
+        $third = $book('2026-10-13');
+        $this->assertSame($renewal->id, $third->club_charge_id);
+        $this->assertSame(AppointmentStatus::Pendente, $third->status);
+        $this->assertTrue(app(AppointmentService::class)->formatForPanel($third)['package_unpaid']);
+
+        app(ClubService::class)->confirmCharge($renewal);
+        $this->assertSame(AppointmentStatus::Confirmado, $third->refresh()->status);
+    }
+
+    public function test_a_package_used_up_without_marking_done_is_warned_once_in_the_morning(): void
+    {
+        Event::fake([ClubAlert::class]);
+        [$tenant, $manicure, $customer, $membership] = $this->studio(2, package: true);
+        app(ClubService::class)->confirmCharge($this->charges($membership)->first());
+
+        foreach (['2026-10-06', '2026-10-08'] as $date) {
+            app(RecurrenceService::class)->create($tenant, [
+                'service_id' => $manicure->id, 'scheduled_date' => $date, 'start_time' => '10:00',
+                'customer_name' => $customer->name, 'customer_phone' => $customer->phone,
+            ]);
+        }
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-09 06:00:00', 'America/Sao_Paulo'));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        $this->travelTo(CarbonImmutable::parse('2026-10-10 06:00:00', 'America/Sao_Paulo'));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+
+        Event::assertDispatchedTimes(ClubAlert::class, 1);
+        Event::assertDispatched(ClubAlert::class, fn (ClubAlert $alert) => $alert->renewals === ['Juliana Prado']);
+        $this->assertCount(2, $this->charges($membership));
+    }
+
     public function test_fixed_slots_on_a_package_are_confirmed_package_by_package(): void
     {
         [, $manicure, , $membership] = $this->studio(4, package: true);

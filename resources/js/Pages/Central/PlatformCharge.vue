@@ -14,11 +14,11 @@ const paid = ref(props.charge.paid || props.payment.state === 'paid')
 const opening = ref(false)
 const cardError = ref(null)
 
-function payWithCard() {
+function payWithCard(path = 'cartao') {
     opening.value = true
     cardError.value = null
 
-    router.post(`/mensalidade/${props.charge.token}/cartao`, {}, {
+    router.post(`/mensalidade/${props.charge.token}/${path}`, {}, {
         onError: (errors) => {
             cardError.value = errors.card || 'Não foi possível abrir o pagamento no cartão. Tente de novo.'
         },
@@ -81,11 +81,31 @@ function payWithCard() {
                     <button
                         type="button"
                         :disabled="opening"
-                        @click="payWithCard"
+                        @click="payWithCard('cartao')"
                         class="mt-3 w-full py-3 rounded-2xl bg-white border border-zinc-300 text-sm font-semibold text-zinc-700 hover:bg-zinc-50 disabled:opacity-60"
                     >
-                        {{ opening ? 'Abrindo...' : charge.annual ? `Pagar em até ${charge.installments}x no cartão` : 'Pagar no cartão' }}
+                        {{ opening ? 'Abrindo...' : charge.annual ? `Pagar em até ${charge.installments}x no cartão` : 'Pagar só esta no cartão' }}
                     </button>
+
+                    <p v-if="charge.auto_renew" class="mt-4 text-xs font-semibold text-teal-700" data-auto-renew-on>
+                        Renovação automática ativa: as próximas cobranças saem sozinhas no cartão.
+                    </p>
+                    <template v-else>
+                        <p class="text-sm font-semibold text-zinc-900 mt-5">Renovação automática</p>
+                        <p class="text-xs text-zinc-500 mt-1">
+                            Autorize o cartão uma vez e a {{ charge.annual ? 'anuidade' : 'mensalidade' }} é cobrada sozinha, sempre com o desconto de pagamento em dia.
+                            Dá para cancelar quando quiser, no próprio Mercado Pago.
+                        </p>
+                        <button
+                            type="button"
+                            :disabled="opening"
+                            @click="payWithCard('automatica')"
+                            class="mt-3 w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-sm font-semibold text-white disabled:opacity-60"
+                            data-auto-renew
+                        >
+                            {{ opening ? 'Abrindo...' : 'Ativar renovação automática no cartão' }}
+                        </button>
+                    </template>
                     <p v-if="cardError" class="text-sm text-red-600 mt-2">{{ cardError }}</p>
                 </div>
             </template>

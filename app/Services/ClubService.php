@@ -246,6 +246,9 @@ class ClubService
                     [
                         'club_membership_id' => $membership->id,
                         'club_charge_id' => $package?->id,
+                        'status' => $package && ! $package->paid_at && $appointment->status === AppointmentStatus::Confirmado
+                            ? AppointmentStatus::Pendente
+                            : $appointment->status,
                         'club_amount' => round(max(0, $price - (float) ($appointment->delivery_fee ?? 0)), 2),
                     ],
                     $appointment->promotion_id ? ['price' => $price, 'promotion_id' => null, 'discount' => null] : []
@@ -288,6 +291,62 @@ class ClubService
         $packages = $this->packages($membership);
 
         return $packages->first(fn (ClubCharge $package) => $this->packageUsed($package, $exceptAppointmentId) < $size) ?? $packages->last();
+    }
+
+    public function packageFinished(ClubCharge $package): bool
+    {
+        $membership = ClubMembership::query()->withoutGlobalScope('tenant')->with('plan')->find($package->club_membership_id);
+
+        if (! $membership?->plan?->isPackage()) {
+            return false;
+        }
+
+        $sessions = Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('club_charge_id', $package->id)
+            ->where('status', '!=', AppointmentStatus::Cancelado->value)
+            ->get(['id', 'status', 'scheduled_date']);
+
+        if ($sessions->count() < (int) $membership->plan->uses_per_cycle) {
+            return false;
+        }
+
+        $tenant = Tenant::query()->find($membership->tenant_id);
+        $today = CarbonImmutable::now($tenant?->timezone ?? config('app.timezone'))->toDateString();
+
+        return $sessions->every(fn (Appointment $session) => $session->status === AppointmentStatus::Concluido
+            || $session->scheduled_date->toDateString() < $today);
+    }
+
+    public function renewalFor(ClubCharge $package): ClubCharge
+    {
+        $membership = ClubMembership::query()->withoutGlobalScope('tenant')->with('plan')->findOrFail($package->club_membership_id);
+        $next = $this->packages($membership)->first(fn (ClubCharge $charge) => $charge->id !== $package->id
+            && ($charge->period_start->greaterThan($package->period_start) || ($charge->period_start->equalTo($package->period_start) && $charge->id > $package->id)));
+
+        if ($next) {
+            return $next;
+        }
+
+        $tenant = Tenant::query()->find($membership->tenant_id);
+
+        return $this->packageFor($membership, CarbonImmutable::now($tenant?->timezone ?? config('app.timezone'))->startOfDay());
+    }
+
+    public function warnRenewal(ClubCharge $package): ?ClubCharge
+    {
+        if ($package->renewal_alerted_at || ! $this->packageFinished($package)) {
+            return null;
+        }
+
+        $renewal = $this->renewalFor($package);
+        $package->forceFill(['renewal_alerted_at' => now()])->save();
+
+        if ($renewal->paid_at) {
+            return null;
+        }
+
+        return $renewal;
     }
 
     protected function packageFor(ClubMembership $membership, CarbonImmutable $date, ?int $exceptAppointmentId = null): ClubCharge
@@ -698,7 +757,7 @@ class ClubService
         $digest = [];
 
         $note = function (ClubMembership $membership, string $list) use (&$digest) {
-            $digest[$membership->tenant_id] ??= ['tenant' => $membership->tenant, 'cancelled' => [], 'ending' => [], 'created' => []];
+            $digest[$membership->tenant_id] ??= ['tenant' => $membership->tenant, 'cancelled' => [], 'ending' => [], 'created' => [], 'renewals' => []];
             $digest[$membership->tenant_id][$list][] = $membership->customer?->name ?? 'Cliente removido';
         };
 
@@ -718,6 +777,19 @@ class ClubService
             ->filter(fn (ClubCharge $charge) => $charge->period_start->toDateString() === CarbonImmutable::now($charge->membership->tenant?->timezone ?? config('app.timezone'))->toDateString()
                 && $charge->period_start->toDateString() !== $charge->membership->started_on->toDateString())
             ->each(fn (ClubCharge $charge) => $note($charge->membership, 'created'));
+
+        ClubCharge::query()
+            ->withoutGlobalScope('tenant')
+            ->whereNull('renewal_alerted_at')
+            ->whereHas('membership', fn ($query) => $query->withoutGlobalScope('tenant')->covering()
+                ->whereHas('plan', fn ($plan) => $plan->withoutGlobalScope('tenant')->where('per_package', true)->whereNotNull('uses_per_cycle')))
+            ->with(['membership' => fn ($query) => $query->withoutGlobalScope('tenant')->with(['tenant', 'customer'])])
+            ->get()
+            ->each(function (ClubCharge $package) use ($note) {
+                if ($this->warnRenewal($package)) {
+                    $note($package->membership, 'renewals');
+                }
+            });
 
         return array_values($digest);
     }
