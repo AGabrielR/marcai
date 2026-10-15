@@ -120,6 +120,36 @@ class WhatsAppMessageTest extends TenantTestCase
         $this->assertTrue($tenant->locations_enabled);
     }
 
+    public function test_the_owner_customizes_the_other_messages_and_the_default_text_keeps_following_the_default(): void
+    {
+        $appointment = $this->makeAppointment();
+        $tenant = $appointment->tenant;
+        $default = \App\Support\WhatsAppTemplates::definitions($tenant)['remarcado']['default'];
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->put($this->tenantUrl($tenant, '/painel/configuracoes'), [
+                'slot_interval_minutes' => 30, 'min_notice_minutes' => 0, 'max_advance_days' => 30, 'reminder_minutes_before' => 20,
+                'whatsapp_template' => WhatsAppMessage::templateFor($tenant), 'timezone' => 'America/Sao_Paulo',
+                'whatsapp_templates' => [
+                    'cobranca' => 'Oi {cliente}, ficou {valor} do dia {data}. Pix: 11999999999',
+                    'remarcado' => $default,
+                    'inventado' => 'não existe',
+                ],
+            ])
+            ->assertSessionHasNoErrors();
+
+        $tenant->refresh();
+        $this->assertSame(['cobranca' => 'Oi {cliente}, ficou {valor} do dia {data}. Pix: 11999999999'], $tenant->whatsapp_templates);
+
+        $appointment->forceFill(['price' => 50, 'status' => 3])->save();
+        $this->assertSame('Oi Marina Alves, ficou R$ 50,00 do dia 23/09/2026. Pix: 11999999999', WhatsAppMessage::chargeMessage($appointment->refresh()->load('tenant')));
+        $this->assertStringContainsString('foi remarcado para 23/09/2026 às 14:00', WhatsAppMessage::rescheduledMessage($appointment));
+
+        $this->actingAs($this->makeOwner($tenant, ['email' => 'dono2@agenda.local']))
+            ->get($this->tenantUrl($tenant, '/painel/configuracoes'))
+            ->assertInertia(fn ($page) => $page->where('whatsappMessages.2.key', 'cobranca')->where('whatsappMessages.2.text', 'Oi {cliente}, ficou {valor} do dia {data}. Pix: 11999999999'));
+    }
+
     public function test_appointment_payload_exposes_the_whatsapp_link(): void
     {
         $tenant = $this->makeTenant();

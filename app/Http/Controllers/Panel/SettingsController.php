@@ -55,6 +55,7 @@ class SettingsController extends Controller
             ],
             'businessHours' => $this->businessHours->groupedByWeekday($tenant),
             'whatsappExample' => WhatsAppMessage::exampleValues($tenant),
+            'whatsappMessages' => \App\Support\WhatsAppTemplates::forSettings($tenant, \App\Models\Service::query()->whereNotNull('quote_form')->exists()),
             'whatsappPlaceholders' => collect(WhatsAppMessage::placeholdersFor($tenant))
                 ->map(fn (string $label, string $token) => ['token' => $token, 'label' => $label])
                 ->values(),

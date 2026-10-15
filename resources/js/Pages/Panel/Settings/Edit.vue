@@ -24,6 +24,7 @@ const props = defineProps({
     timezones: { type: Array, default: () => [] },
     whatsappPlaceholders: { type: Array, default: () => [] },
     whatsappExample: { type: Object, default: () => ({}) },
+    whatsappMessages: { type: Array, default: () => [] },
     locationsCount: { type: Number, default: 0 },
     professionalsCount: { type: Number, default: 0 },
     modules: { type: Array, default: () => [] },
@@ -100,6 +101,22 @@ function insertToken(token) {
     settingsForm.whatsapp_template = `${settingsForm.whatsapp_template || ''} ${token}`.trim()
 }
 
+const openMessage = ref(null)
+
+function insertMessageToken(key, token) {
+    settingsForm.whatsapp_templates[key] = `${settingsForm.whatsapp_templates[key] || ''} ${token}`.trim()
+}
+
+function messagePreview(message) {
+    const values = { ...message.example, '{negocio}': businessName.value }
+
+    return Object.entries(values).reduce((text, [token, value]) => text.split(token).join(value), settingsForm.whatsapp_templates[message.key] || '')
+}
+
+function restoreMessage(message) {
+    settingsForm.whatsapp_templates[message.key] = message.default
+}
+
 const hoursForm = useForm({
     days: props.businessHours.map((day) => ({
         weekday: day.weekday,
@@ -123,6 +140,7 @@ const settingsForm = useForm({
     payment_alerts_enabled: props.settings.payment_alerts_enabled,
     payment_alert_hours: props.settings.payment_alert_hours,
     whatsapp_template: props.settings.whatsapp_template,
+    whatsapp_templates: Object.fromEntries(props.whatsappMessages.map((message) => [message.key, message.text])),
     timezone: props.settings.timezone,
     phone: props.settings.phone || '',
     address: props.settings.address || '',
@@ -636,7 +654,7 @@ function submitAppearance() {
 
         <form v-show="activeTab === 'whatsapp'" @submit.prevent="submitSettings" class="max-w-3xl">
             <section class="surface p-5 sm:p-6">
-                <h2 class="text-sm font-bold text-zinc-800 mb-1">Mensagem do WhatsApp</h2>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Lembrete do {{ settings.sells_products ? 'pedido' : 'horário' }}</h2>
                 <p class="text-xs text-zinc-500 mb-5">
                     É o texto que abre no WhatsApp quando você toca em <span class="font-semibold">Avisar no WhatsApp</span>
                     na agenda ou no aviso de horário. Você ainda revisa e envia manualmente.
@@ -671,12 +689,69 @@ function submitAppearance() {
                 </div>
             </section>
 
+            <section v-if="whatsappMessages.length" class="surface p-5 sm:p-6 mt-6" data-whatsapp-messages>
+                <h2 class="text-sm font-bold text-zinc-800 mb-1">Outras mensagens</h2>
+                <p class="text-xs text-zinc-500 mb-4">
+                    As mensagens prontas de cobrança, remarcação, assinatura e orçamento. Toque para abrir e mudar o texto; em branco, vale o padrão.
+                </p>
+
+                <div class="space-y-2">
+                    <div v-for="message in whatsappMessages" :key="message.key" class="surface-quiet" :data-whatsapp-message="message.key">
+                        <button
+                            type="button"
+                            @click="openMessage = openMessage === message.key ? null : message.key"
+                            class="w-full flex items-center justify-between gap-3 px-4 py-3 text-left"
+                        >
+                            <span class="min-w-0">
+                                <span class="block text-sm font-semibold text-zinc-800 break-words">{{ message.label }}</span>
+                                <span class="block text-xs text-zinc-500 break-words">{{ message.hint }}</span>
+                            </span>
+                            <span class="shrink-0 text-xs font-semibold brand-text">{{ openMessage === message.key ? 'Fechar' : 'Editar' }}</span>
+                        </button>
+
+                        <div v-if="openMessage === message.key" class="px-4 pb-4">
+                            <textarea
+                                v-model="settingsForm.whatsapp_templates[message.key]"
+                                rows="4"
+                                :placeholder="message.default"
+                                class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                            />
+                            <InputError :message="settingsForm.errors[`whatsapp_templates.${message.key}`]" />
+
+                            <div class="flex flex-wrap gap-2 mt-3">
+                                <button
+                                    v-for="placeholder in message.placeholders"
+                                    :key="placeholder.token"
+                                    type="button"
+                                    @click="insertMessageToken(message.key, placeholder.token)"
+                                    :title="placeholder.label"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold font-mono bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
+                                >
+                                    {{ placeholder.token }}
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="restoreMessage(message)"
+                                    class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                                >
+                                    Voltar ao texto padrão
+                                </button>
+                            </div>
+
+                            <div class="rounded-2xl bg-green-50 px-4 py-3 mt-3 max-w-sm">
+                                <p class="text-sm text-zinc-800 whitespace-pre-line break-words">{{ messagePreview(message) || 'Em branco: vale o texto padrão.' }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
             <button
                 type="submit"
                 :disabled="settingsForm.processing"
                 class="mt-6 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
-                {{ settingsForm.processing ? 'Salvando...' : 'Salvar mensagem' }}
+                {{ settingsForm.processing ? 'Salvando...' : 'Salvar mensagens' }}
             </button>
         </form>
 

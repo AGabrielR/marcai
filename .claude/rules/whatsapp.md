@@ -39,3 +39,22 @@ que já estava gravado — foi assim que as confeitarias saíram do texto de bar
 
 O link entra em `AppointmentService::format()` (`whatsapp_url`) e no payload do
 `AppointmentReminder`, então aparece na lista, na agenda e no toast de lembrete.
+
+### As outras mensagens também são editáveis
+
+`tenants.whatsapp_templates` (JSON, **só o que difere do padrão**) guarda as mensagens prontas além do lembrete, editadas em
+Configurações → WhatsApp → "Outras mensagens". Quem define cada uma é `App\Support\WhatsAppTemplates::definitions()`: rótulo, onde
+aparece, o **texto padrão** (que muda no modo de pedidos) e as variáveis aceitas.
+
+| Chave | Onde sai | Variáveis |
+|---|---|---|
+| `remarcar_bloqueio` | conflitos de um bloqueio | `{cliente}` `{negocio}` `{data}` `{hora}` `{motivo}` |
+| `remarcado` | depois de remarcar | `{cliente}` `{negocio}` `{data}` `{hora}` |
+| `cobranca` | A receber | `{cliente}` `{negocio}` `{valor}` `{data}` |
+| `mensalidade` | Assinaturas → Mensalidades | `{cliente}` (primeiro nome) `{negocio}` `{plano}` `{valor}` `{periodo}` `{pagamento}` |
+| `volta` | Clientes (quem sumiu) | `{cliente}` (primeiro nome) `{negocio}` `{link}` |
+| `orcamento_*` (pronto, sinal, sinal recebido, marcado, rascunho, recusado) | Orçamentos, só aparece na tela quando há serviço por orçamento | `{cliente}` `{negocio}` `{link}`, e no sinal `{sinal}` `{prazo}` `{instrucao_sinal}` |
+
+`WhatsAppTemplates::render($tenant, $chave, $valores)` monta; `normalize()` descarta chave desconhecida, texto vazio e texto igual ao
+padrão (o mesmo cuidado do `isDefault()` do lembrete), então o negócio continua acompanhando melhorias do padrão. Mensagem nova entra
+em `KINDS`, em `definitions()` e no `example()` (a pré-visualização da tela usa esses valores de exemplo, com o nome do negócio).

@@ -222,16 +222,13 @@ class WhatsAppMessage
 
     public static function cancellationMessage(Appointment $appointment, ?string $reason = null): string
     {
-        $tenant = $appointment->tenant;
-        $motivo = $reason ? " ({$reason})" : '';
-        $what = $tenant?->sellsProducts()
-            ? 'o seu pedido das '.substr($appointment->start_time, 0, 5)
-            : 'o seu horário das '.substr($appointment->start_time, 0, 5);
-
-        return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
-            ."Infelizmente vamos estar fechados no dia {$appointment->scheduled_date->format('d/m/Y')}{$motivo}, "
-            ."e {$what} precisa ser remarcado. "
-            .'Qual outro dia fica bom para você?';
+        return WhatsAppTemplates::render($appointment->tenant, 'remarcar_bloqueio', [
+            '{cliente}' => $appointment->customer_name,
+            '{negocio}' => $appointment->tenant?->name,
+            '{data}' => $appointment->scheduled_date->format('d/m/Y'),
+            '{hora}' => substr($appointment->start_time, 0, 5),
+            '{motivo}' => $reason ? " ({$reason})" : '',
+        ]);
     }
 
     public static function cancellationLink(Appointment $appointment, ?string $reason = null): ?string
@@ -247,15 +244,11 @@ class WhatsAppMessage
 
     public static function comebackMessage(Customer $customer, Tenant $tenant): string
     {
-        $first = strtok(trim($customer->name), ' ') ?: $customer->name;
-
-        if ($tenant->sellsProducts()) {
-            return "Oi, {$first}! Aqui é da {$tenant->name}. Faz um tempinho que você não pede com a gente "
-                .'e a gente sentiu sua falta. Quer fazer um pedido? '.$tenant->url;
-        }
-
-        return "Oi, {$first}! Aqui é da {$tenant->name}. Faz um tempinho que você não aparece por aqui "
-            .'e a gente sentiu sua falta. Quer marcar um horário? '.$tenant->url;
+        return WhatsAppTemplates::render($tenant, 'volta', [
+            '{cliente}' => strtok(trim($customer->name), ' ') ?: $customer->name,
+            '{negocio}' => $tenant->name,
+            '{link}' => $tenant->url,
+        ]);
     }
 
     public static function comebackLink(Customer $customer, Tenant $tenant): ?string
@@ -271,24 +264,22 @@ class WhatsAppMessage
 
     public static function rescheduledMessage(Appointment $appointment): string
     {
-        $tenant = $appointment->tenant;
-
-        $what = $tenant?->sellsProducts() ? 'Seu pedido' : 'Seu horário';
-
-        return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
-            ."{$what} foi remarcado para {$appointment->scheduled_date->format('d/m/Y')} às "
-            .substr($appointment->start_time, 0, 5).'. Qualquer coisa é só avisar por aqui.';
+        return WhatsAppTemplates::render($appointment->tenant, 'remarcado', [
+            '{cliente}' => $appointment->customer_name,
+            '{negocio}' => $appointment->tenant?->name,
+            '{data}' => $appointment->scheduled_date->format('d/m/Y'),
+            '{hora}' => substr($appointment->start_time, 0, 5),
+        ]);
     }
 
     public static function chargeMessage(Appointment $appointment): string
     {
-        $tenant = $appointment->tenant;
-        $valor = number_format($appointment->amountToCharge(), 2, ',', '.');
-        $data = $appointment->scheduled_date->format('d/m/Y');
-
-        return "Oi, {$appointment->customer_name}! Aqui é da {$tenant?->name}. "
-            ."Passando para lembrar do pagamento de R$ {$valor} referente ao ".($tenant?->sellsProducts() ? 'pedido' : 'atendimento')." do dia {$data}. "
-            .'Consegue acertar por aqui? Qualquer dúvida é só chamar.';
+        return WhatsAppTemplates::render($appointment->tenant, 'cobranca', [
+            '{cliente}' => $appointment->customer_name,
+            '{negocio}' => $appointment->tenant?->name,
+            '{valor}' => 'R$ '.number_format($appointment->amountToCharge(), 2, ',', '.'),
+            '{data}' => $appointment->scheduled_date->format('d/m/Y'),
+        ]);
     }
 
     public static function clubInterestLink(Tenant $tenant, string $planName): ?string
@@ -309,16 +300,18 @@ class WhatsAppMessage
         $membership = $charge->membership;
         $customer = $membership?->customer;
         $tenant = Tenant::query()->find($charge->tenant_id);
-        $first = strtok(trim((string) $customer?->name), ' ') ?: (string) $customer?->name;
-        $valor = number_format((float) $charge->amount, 2, ',', '.');
         $pix = app(\App\Services\OnlinePaymentService::class)->clubChargeLink($charge);
 
-        return "Oi, {$first}! Aqui é da {$tenant?->name}. Passando para lembrar da mensalidade do "
-            .($membership?->plan?->name ?? 'assinatura').", de R$ {$valor}, referente "
-            .($membership?->plan?->isPackage()
-                ? 'ao pacote de '.$membership->plan->uses_per_cycle.' atendimentos que começa em '.$charge->period_start->format('d/m').'. '
-                : 'a '.$charge->period_start->format('d/m').' a '.$charge->period_end->format('d/m').'. ')
-            .($pix ? "Para pagar pelo Pix agora: {$pix}" : 'Consegue acertar por aqui?').' Qualquer dúvida é só chamar.';
+        return WhatsAppTemplates::render($tenant, 'mensalidade', [
+            '{cliente}' => strtok(trim((string) $customer?->name), ' ') ?: (string) $customer?->name,
+            '{negocio}' => $tenant?->name,
+            '{plano}' => $membership?->plan?->name ?? 'assinatura',
+            '{valor}' => 'R$ '.number_format((float) $charge->amount, 2, ',', '.'),
+            '{periodo}' => $membership?->plan?->isPackage()
+                ? $membership->plan->uses_per_cycle.' atendimentos a partir de '.$charge->period_start->format('d/m')
+                : $charge->period_start->format('d/m').' a '.$charge->period_end->format('d/m'),
+            '{pagamento}' => $pix ? "Para pagar pelo Pix agora: {$pix}" : 'Consegue acertar por aqui?',
+        ]);
     }
 
     public static function clubChargeLink(ClubCharge $charge): ?string

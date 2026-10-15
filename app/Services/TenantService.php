@@ -104,6 +104,10 @@ class TenantService
             $data['whatsapp_template'] = null;
         }
 
+        if (array_key_exists('whatsapp_templates', $data)) {
+            $data['whatsapp_templates'] = \App\Support\WhatsAppTemplates::normalize($tenant, array_merge($tenant->whatsapp_templates ?? [], (array) $data['whatsapp_templates']));
+        }
+
         $tenant->update($data);
         $this->availability->bumpVersion($tenant);
 

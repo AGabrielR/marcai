@@ -26,6 +26,8 @@ class UpdateSettingsRequest extends FormRequest
             'delivery_enabled' => ['boolean'],
             'delivery_fee' => ['nullable', 'numeric', 'min:0', 'max:9999.99'],
             'whatsapp_template' => ['required', 'string', 'max:800'],
+            'whatsapp_templates' => ['nullable', 'array'],
+            'whatsapp_templates.*' => ['nullable', 'string', 'max:800'],
             'timezone' => ['required', 'string', 'max:64'],
             'phone' => ['nullable', 'string', 'max:30'],
             'address' => ['nullable', 'string', 'max:255'],
@@ -50,6 +52,7 @@ class UpdateSettingsRequest extends FormRequest
             'delivery_fee.max' => 'A taxa de entrega parece alta demais.',
             'whatsapp_template.required' => 'Escreva a mensagem do WhatsApp.',
             'whatsapp_template.max' => 'A mensagem deve ter no máximo 800 caracteres.',
+            'whatsapp_templates.*.max' => 'Cada mensagem deve ter no máximo 800 caracteres.',
             'timezone.required' => 'Informe o fuso horário.',
         ];
     }

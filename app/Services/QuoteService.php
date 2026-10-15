@@ -684,29 +684,28 @@ class QuoteService
         $name = $quote->tenant->name;
         $url = $this->statusUrl($quote);
 
-        if ($quote->tenant->sellsProducts()) {
-            $text = match (true) {
-                $quote->status === QuoteStatus::Recusado => "Oi, {$first}! Respondi o seu pedido de orçamento em {$name}: {$url}",
-                $quote->status === QuoteStatus::AguardandoSinal => "Oi, {$first}! Sua encomenda em {$name} está reservada. Para garantir, ".($this->depositRoute($quote)['mode'] === 'automatic' ? 'pague' : 'mande').' o sinal de '.$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone).($this->depositRoute($quote)['mode'] === 'automatic' ? ' por aqui, que a confirmação é na hora' : ' e envie o comprovante por aqui').": {$url}",
-                $quote->status === QuoteStatus::RascunhoEnviado => "Oi, {$first}! Preparei o esboço da sua encomenda. Dá uma olhada e me diz se aprova: {$url}",
-                $quote->status->scheduled() && $quote->deposit_paid_at !== null => "Oi, {$first}! Recebi o seu sinal de ".$this->money((float) $quote->deposit).". Sua encomenda em {$name} está confirmada. Os detalhes ficam aqui: {$url}",
-                $quote->status->scheduled() || $quote->status === QuoteStatus::ConferirComprovante => "Oi, {$first}! Sua encomenda em {$name} está marcada. Os detalhes ficam aqui: {$url}",
-                default => "Oi, {$first}! O orçamento que você pediu em {$name} está pronto. Veja o valor e escolha o dia por aqui: {$url}",
-            };
-
-            return 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
-        }
-
-        $text = match (true) {
-            $quote->status === QuoteStatus::Recusado => "Oi, {$first}! Respondi o seu pedido de orçamento em {$name}: {$url}",
-            $quote->status === QuoteStatus::AguardandoSinal => ($this->depositRoute($quote)['mode'] === 'automatic'
-                ? "Oi, {$first}! Seu horário em {$name} está reservado. Para garantir, pague o sinal de ".$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone)." por aqui, que a confirmação é na hora: {$url}"
-                : "Oi, {$first}! Seu horário em {$name} está reservado. Para garantir, mande o sinal de ".$this->money((float) $quote->deposit).' pelo Pix até '.$this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone)." e envie o comprovante por aqui: {$url}"),
-            $quote->status === QuoteStatus::RascunhoEnviado => "Oi, {$first}! O rascunho do seu desenho está pronto. Dá uma olhada e me diz se aprova: {$url}",
-            $quote->status->scheduled() && $quote->deposit_paid_at !== null => "Oi, {$first}! Recebi o seu sinal de ".$this->money((float) $quote->deposit).". Seu horário em {$name} está confirmado. Os detalhes ficam aqui: {$url}",
-            $quote->status->scheduled() || $quote->status === QuoteStatus::ConferirComprovante => "Oi, {$first}! Seu horário em {$name} está marcado. Os detalhes ficam aqui: {$url}",
-            default => "Oi, {$first}! O orçamento que você pediu em {$name} está pronto. Veja o valor e escolha o horário por aqui: {$url}",
+        $automatic = $this->depositRoute($quote)['mode'] === 'automatic';
+        $deposit = $quote->deposit ? $this->money((float) $quote->deposit) : '';
+        $deadline = $quote->deposit_due_at ? $this->deadlineLabel($quote->deposit_due_at, $quote->tenant->timezone) : '';
+        $kind = match (true) {
+            $quote->status === QuoteStatus::Recusado => 'orcamento_recusado',
+            $quote->status === QuoteStatus::AguardandoSinal => 'orcamento_sinal',
+            $quote->status === QuoteStatus::RascunhoEnviado => 'orcamento_rascunho',
+            $quote->status->scheduled() && $quote->deposit_paid_at !== null => 'orcamento_sinal_recebido',
+            $quote->status->scheduled() || $quote->status === QuoteStatus::ConferirComprovante => 'orcamento_marcado',
+            default => 'orcamento_pronto',
         };
+
+        $text = \App\Support\WhatsAppTemplates::render($quote->tenant, $kind, [
+            '{cliente}' => $first,
+            '{negocio}' => $name,
+            '{link}' => $url,
+            '{sinal}' => $deposit,
+            '{prazo}' => $deadline,
+            '{instrucao_sinal}' => $automatic
+                ? "pague o sinal de {$deposit} pelo Pix até {$deadline} por aqui, que a confirmação é na hora"
+                : "mande o sinal de {$deposit} pelo Pix até {$deadline} e envie o comprovante por aqui",
+        ]);
 
         return 'https://wa.me/'.$phone.'?text='.rawurlencode($text);
     }

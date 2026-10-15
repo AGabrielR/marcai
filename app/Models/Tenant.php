@@ -40,6 +40,7 @@ class Tenant extends Model
         'delivery_fee',
         'orders_per_window',
         'whatsapp_template',
+        'whatsapp_templates',
         'pix_key',
         'pix_name',
         'quote_deposit_hours',
@@ -47,6 +48,7 @@ class Tenant extends Model
     ];
 
     protected $casts = [
+        'whatsapp_templates' => 'array',
         'active' => 'boolean',
         'is_demo' => 'boolean',
         'link_shared_at' => 'datetime',
