@@ -190,7 +190,9 @@ class ClubController extends Controller
     protected function withUses(array $data): array
     {
         $data['uses_per_cycle'] = $data['limited'] ? (int) $data['uses_per_cycle'] : null;
-        $data['per_week'] = $data['limited'] && ! $this->context->currentOrFail()->sellsProducts() && (bool) ($data['per_week'] ?? false);
+        $services = $data['limited'] && ! $this->context->currentOrFail()->sellsProducts();
+        $data['per_package'] = $services && (bool) ($data['per_package'] ?? false);
+        $data['per_week'] = $services && ! $data['per_package'] && (bool) ($data['per_week'] ?? false);
         $data['includes_delivery'] = $this->context->currentOrFail()->sellsProducts() && (bool) ($data['includes_delivery'] ?? false);
         $restricted = (bool) ($data['restricted'] ?? false);
         $days = array_values(array_unique(array_map('intval', $data['weekdays'] ?? [])));

@@ -97,6 +97,24 @@ plano como imagem anexada (copiada do disco `public` para o anexo privado do com
 vê se foi lido. A alternativa é o WhatsApp do dono (`owner.whatsapp`), com a mensagem e o copia e cola; a imagem não vai
 pelo `wa.me`.
 
+### Pagamento online das mensalidades do Marcaí (Mercado Pago da plataforma)
+
+Com `MARCAI_MERCADOPAGO_TOKEN` no `.env` (`payments.platform.access_token`, conta do dono do projeto, **nunca** de um negócio),
+`PlatformPaymentService::enabled()` liga a cobrança pelo gateway e o Pix fixo do plano vira só reserva:
+
+| Peça | Papel |
+|---|---|
+| `subscription_charges.pay_token` | 40 caracteres, senha do link `/mensalidade/{token}` (domínio central, sem login), criado por `linkFor()` |
+| `PlatformPaymentController` | página (`Central/PlatformCharge`, com o mesmo `PixPayment.vue`), `POST …/pix`, `POST …/cartao`, `GET …/situacao` e o aviso `POST /pagamentos/marcai` (fora do CSRF) |
+| Pix | `MercadoPagoGateway::create()` (API de Orders), referência `marcai-charge-{id}`, vale 24 h ou até o fim do vencimento; o código fica em `pix_code`/`pix_amount`/`pix_expires_at` e é reaproveitado enquanto vale com o mesmo valor |
+| desconto | `amountDue()`: até o fim do dia do vencimento, `MARCAI_EARLY_DISCOUNT_PERCENT` (padrão 5%, teto 50) sobre `amount`; depois, o valor cheio |
+| cartão | `preference()` (Checkout Pro, página do Mercado Pago, sem dado de cartão aqui): anual em até `MARCAI_CARD_INSTALLMENTS` (10) parcelas, mensal à vista; boleto fora |
+| confirmação | aviso (`type=order` consulta a order, `type=payment` consulta `/v1/payments/{id}`), consulta da página a cada 5 s e `marcai:pagamentos-online` (`syncPending()`) a cada minuto; `settle()` grava `paid_at`, `paid_amount`, `paid_via` (pix ou cartao), `gateway_payment_id` e passa Mês grátis/Inadimplente para Ativa, como o "Marcar como paga" |
+
+Com o gateway ligado, **Cobrar** (comunicado e WhatsApp) leva o **link de pagamento** em vez do Pix fixo (`ChargeService::send()`,
+`link_url` "Pagar a assinatura"), e o Financeiro mostra o link na cobrança (`format()['pay_url']`). Com `MARCAI_MERCADOPAGO_WEBHOOK_SECRET`
+a assinatura do aviso é conferida. Tudo vai para o log `payments` com o prefixo `platform.`, sem token nem código Pix. `PlatformPaymentTest` cobre.
+
 ### A conta
 
 `BillingService::summary()` devolve MRR, comissões, impostos, gateway, custos e lucro. As alíquotas

@@ -30,6 +30,19 @@ const unlimited = computed({
     },
 })
 
+const cycles = [
+    { key: 'month', label: 'Por mês' },
+    { key: 'week', label: 'Por semana' },
+    { key: 'package', label: 'Por pacote' },
+]
+
+const cycle = computed(() => (props.form.per_package ? 'package' : props.form.per_week ? 'week' : 'month'))
+
+function setCycle(key) {
+    props.form.per_week = key === 'week'
+    props.form.per_package = key === 'package'
+}
+
 const chosen = computed(() => props.services.filter((service) => props.form.service_ids.includes(service.id)))
 
 const fullPrice = computed(() => {
@@ -39,7 +52,7 @@ const fullPrice = computed(() => {
 
     const cheapest = Math.min(...chosen.value.map((service) => Number(service.price || 0)))
 
-    return cheapest * Number(props.form.uses_per_cycle || 0) * (props.form.per_week && !sellsProducts.value ? 4 : 1)
+    return cheapest * Number(props.form.uses_per_cycle || 0) * (props.form.per_week && !props.form.per_package && !sellsProducts.value ? 4 : 1)
 })
 
 const restricted = computed({
@@ -127,28 +140,24 @@ function toggleService(id) {
 
                     <div v-if="!unlimited && !sellsProducts" class="mt-4 flex flex-wrap gap-2" data-club-per-week>
                         <button
+                            v-for="option in cycles"
+                            :key="option.key"
                             type="button"
-                            @click="form.per_week = false"
+                            @click="setCycle(option.key)"
                             class="px-3 py-2 rounded-xl border text-sm font-semibold transition-all"
-                            :class="!form.per_week ? 'brand-solid' : 'bg-white border-zinc-300 text-zinc-600 hover:border-zinc-400'"
+                            :class="cycle === option.key ? 'brand-solid' : 'bg-white border-zinc-300 text-zinc-600 hover:border-zinc-400'"
                         >
-                            Por mês
-                        </button>
-                        <button
-                            type="button"
-                            @click="form.per_week = true"
-                            class="px-3 py-2 rounded-xl border text-sm font-semibold transition-all"
-                            :class="form.per_week ? 'brand-solid' : 'bg-white border-zinc-300 text-zinc-600 hover:border-zinc-400'"
-                        >
-                            Por semana
+                            {{ option.label }}
                         </button>
                     </div>
-                    <p v-if="!unlimited && !sellsProducts && form.per_week" class="mt-2 text-xs text-zinc-500">
-                        Pacote semanal: o mês com 5 semanas tem 5 atendimentos, sem você contar nada.
+                    <p v-if="!unlimited && !sellsProducts && cycle !== 'month'" class="mt-2 text-xs text-zinc-500">
+                        {{ cycle === 'week'
+                            ? 'Pacote semanal: o mês com 5 semanas tem 5 atendimentos, sem você contar nada.'
+                            : 'Pacote fechado: quando os atendimentos acabam, o próximo já entra na renovação, com uma mensalidade nova para cobrar.' }}
                     </p>
 
                     <div v-if="!unlimited" class="mt-4 max-w-xs">
-                        <InputLabel :value="!sellsProducts && form.per_week ? 'Vezes por semana' : words.count_label" required />
+                        <InputLabel :value="sellsProducts ? words.count_label : { week: 'Vezes por semana', package: 'Atendimentos no pacote', month: words.count_label }[cycle]" required />
                         <NumberInput v-model="form.uses_per_cycle" placeholder="4" :suffix="words.count_suffix" :max-digits="3" />
                     </div>
                     <InputError :message="form.errors.uses_per_cycle" />
@@ -266,13 +275,13 @@ function toggleService(id) {
                     {{ formatMoney(form.price) }} <span class="text-sm font-medium text-zinc-500">por mês</span>
                 </p>
                 <p class="text-xs text-zinc-500 mt-1">
-                    {{ unlimited ? 'À vontade' : `${form.uses_per_cycle || 0} ${!sellsProducts && form.per_week ? 'vezes por semana' : words.per_month}` }}
+                    {{ unlimited ? 'À vontade' : (!sellsProducts && cycle === 'package' ? `Pacote de ${form.uses_per_cycle || 0} atendimentos` : `${form.uses_per_cycle || 0} ${!sellsProducts && cycle === 'week' ? 'vezes por semana' : words.per_month}`) }}
                     <template v-if="sellsProducts && form.includes_delivery"> · entrega inclusa</template>
                     <template v-if="chosen.length"> · {{ chosen.map((item) => item.name).join(', ') }}</template>
                 </p>
                 <p v-if="schedule" class="text-xs font-semibold brand-text mt-1 break-words">Vale: {{ schedule }}</p>
                 <p v-if="fullPrice" class="text-xs text-zinc-400 mt-2">
-                    Avulso, sairia a partir de {{ formatMoney(fullPrice) }} por mês.
+                    Avulso, sairia a partir de {{ formatMoney(fullPrice) }} {{ form.per_package && !sellsProducts ? 'por pacote' : 'por mês' }}.
                 </p>
             </section>
         </div>

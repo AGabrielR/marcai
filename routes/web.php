@@ -98,6 +98,21 @@ Route::get('/pagina-gratis', [\App\Http\Controllers\FreePageController::class, '
 Route::post('/pagina-gratis', [\App\Http\Controllers\FreePageController::class, 'store'])
     ->middleware(['central', 'throttle:free-page'])
     ->name('free-page.store');
+Route::get('/mensalidade/{token}', [\App\Http\Controllers\PlatformPaymentController::class, 'show'])
+    ->middleware(['central', 'throttle:public-page'])
+    ->name('platform.charge.show');
+Route::post('/mensalidade/{token}/pix', [\App\Http\Controllers\PlatformPaymentController::class, 'pix'])
+    ->middleware(['central', 'throttle:payment-start'])
+    ->name('platform.charge.pix');
+Route::post('/mensalidade/{token}/cartao', [\App\Http\Controllers\PlatformPaymentController::class, 'card'])
+    ->middleware(['central', 'throttle:payment-start'])
+    ->name('platform.charge.card');
+Route::get('/mensalidade/{token}/situacao', [\App\Http\Controllers\PlatformPaymentController::class, 'status'])
+    ->middleware(['central', 'throttle:public-lookup'])
+    ->name('platform.charge.status');
+Route::post('/pagamentos/marcai', [\App\Http\Controllers\PlatformPaymentController::class, 'notify'])
+    ->middleware(['central', 'throttle:payment-webhook'])
+    ->name('platform.charge.notify');
 Route::post('/funil', [FunnelController::class, 'store'])
     ->middleware(['central', 'throttle:funnel'])
     ->name('funnel.store');

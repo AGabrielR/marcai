@@ -27,8 +27,9 @@ class ChargeService
         $cycle = $subscription->cycle ?? BillingCycle::Mensal;
         $pix = $plan->pixFor($cycle);
         $qrPath = $cycle === BillingCycle::Anual ? $plan->pix_annual_qr : $plan->pix_monthly_qr;
+        $online = app(PlatformPaymentService::class);
 
-        if (! $pix['code'] && ! $qrPath) {
+        if (! $online->enabled() && ! $pix['code'] && ! $qrPath) {
             throw ValidationException::withMessages([
                 'charge' => 'Cadastre antes o Pix '.mb_strtolower($cycle->label()).' do plano '.$plan->name.' (Planos → Pix de cobrança).',
             ]);
@@ -55,6 +56,32 @@ class ChargeService
         $amount = $charges->money((float) $charge->amount);
         $title = $charges->label($charge).' do Marcaí';
         $due = \App\Support\BrazilianDate::date($charge->due_on);
+
+        if ($online->enabled()) {
+            $url = $online->linkFor($charge);
+            $discount = $online->withDiscount($charge) ? $online->discountPercent() : 0;
+
+            $announcement = $this->announcements->publish($admin, null, [
+                'title' => $title,
+                'body' => "Olá! Segue a sua assinatura do Marcaí.\n\n"
+                    .'Plano: '.$plan->name.' ('.mb_strtolower($cycle->label()).")\n"
+                    .'Valor: '.$amount."\n"
+                    .'Vencimento: '.$due."\n\n"
+                    .($discount > 0 ? 'Pagando até o vencimento, você ganha '.rtrim(rtrim(number_format($discount, 1, ',', ''), '0'), ',').'% de desconto: '.$charges->money($online->amountDue($charge)).".\n\n" : '')
+                    .'Toque em "Pagar a assinatura" para pagar pelo Pix, com confirmação na hora'
+                    .($cycle === BillingCycle::Anual ? ', ou no cartão em até '.max(1, (int) config('payments.platform.card_installments')).'x.' : ', ou no cartão.')."\n\n"
+                    .'Qualquer dúvida, é só chamar '.config('app.contact_name').' no WhatsApp: '.config('app.contact_phone').'.',
+                'audience' => AnnouncementAudience::Donos->value,
+                'only_tenant_id' => $tenant->id,
+                'highlight' => true,
+                'link_url' => $url,
+                'link_label' => 'Pagar a assinatura',
+            ]);
+
+            $charges->markCharged($charge);
+
+            return $announcement;
+        }
 
         $how = array_filter([
             $pix['code'] ? 'Toque em "Copiar código Pix" e cole no app do seu banco, na opção Pix copia e cola.' : null,

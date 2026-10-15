@@ -156,6 +156,12 @@ class ClubService
 
     public function used(ClubMembership $membership, CarbonImmutable|string $date, ?int $exceptAppointmentId = null): int
     {
+        if (! $this->countsItems($membership->tenant_id) && $membership->plan?->isPackage()) {
+            $package = $this->currentPackage($membership, $exceptAppointmentId);
+
+            return $package ? $this->packageUsed($package, $exceptAppointmentId) : 0;
+        }
+
         $period = $this->periodFor($membership, $date);
 
         if (! $period) {
@@ -229,13 +235,19 @@ class ClubService
                 continue;
             }
 
-            if ($plan->isUnlimited() || $this->used($membership, $date, $appointment->id) < $plan->uses_per_cycle) {
+            $package = $plan->isPackage() ? $this->packageFor($membership, $date, $appointment->id) : null;
+
+            if ($package || $plan->isUnlimited() || $this->used($membership, $date, $appointment->id) < $plan->uses_per_cycle) {
                 $price = $appointment->promotion_id
                     ? round((float) $appointment->price + (float) $appointment->discount, 2)
                     : (float) $appointment->price;
 
                 $appointment->forceFill(array_merge(
-                    ['club_membership_id' => $membership->id, 'club_amount' => round(max(0, $price - (float) ($appointment->delivery_fee ?? 0)), 2)],
+                    [
+                        'club_membership_id' => $membership->id,
+                        'club_charge_id' => $package?->id,
+                        'club_amount' => round(max(0, $price - (float) ($appointment->delivery_fee ?? 0)), 2),
+                    ],
                     $appointment->promotion_id ? ['price' => $price, 'promotion_id' => null, 'discount' => null] : []
                 ))->save();
 
@@ -248,6 +260,61 @@ class ClubService
         }
 
         return null;
+    }
+
+    public function packages(ClubMembership $membership): Collection
+    {
+        return ClubCharge::query()
+            ->withoutGlobalScope('tenant')
+            ->where('club_membership_id', $membership->id)
+            ->orderBy('period_start')
+            ->orderBy('id')
+            ->get();
+    }
+
+    public function packageUsed(ClubCharge $package, ?int $exceptAppointmentId = null): int
+    {
+        return Appointment::query()
+            ->withoutGlobalScope('tenant')
+            ->where('club_charge_id', $package->id)
+            ->where('status', '!=', AppointmentStatus::Cancelado->value)
+            ->when($exceptAppointmentId, fn ($query) => $query->whereKeyNot($exceptAppointmentId))
+            ->count();
+    }
+
+    public function currentPackage(ClubMembership $membership, ?int $exceptAppointmentId = null): ?ClubCharge
+    {
+        $size = (int) $membership->plan?->uses_per_cycle;
+        $packages = $this->packages($membership);
+
+        return $packages->first(fn (ClubCharge $package) => $this->packageUsed($package, $exceptAppointmentId) < $size) ?? $packages->last();
+    }
+
+    protected function packageFor(ClubMembership $membership, CarbonImmutable $date, ?int $exceptAppointmentId = null): ClubCharge
+    {
+        $size = (int) $membership->plan->uses_per_cycle;
+        $open = $this->packages($membership)->first(fn (ClubCharge $package) => $this->packageUsed($package, $exceptAppointmentId) < $size);
+
+        if ($open) {
+            return $open;
+        }
+
+        $start = $date;
+
+        while (ClubCharge::query()->withoutGlobalScope('tenant')->withTrashed()
+            ->where('club_membership_id', $membership->id)
+            ->whereDate('period_start', $start->toDateString())
+            ->exists()) {
+            $start = $start->addDay();
+        }
+
+        return ClubCharge::create([
+            'tenant_id' => $membership->tenant_id,
+            'club_membership_id' => $membership->id,
+            'period_start' => $start->toDateString(),
+            'period_end' => $start->toDateString(),
+            'amount' => $membership->price,
+        ]);
     }
 
     protected function coverOrder(Appointment $order, Tenant $tenant, bool $anyTime = false): ?ClubMembership
@@ -376,8 +443,8 @@ class ClubService
 
     protected function clearCoverage(Appointment $appointment): void
     {
-        if ($appointment->club_membership_id || $appointment->club_amount !== null) {
-            $appointment->forceFill(['club_membership_id' => null, 'club_amount' => null])->save();
+        if ($appointment->club_membership_id || $appointment->club_amount !== null || $appointment->club_charge_id) {
+            $appointment->forceFill(['club_membership_id' => null, 'club_charge_id' => null, 'club_amount' => null])->save();
         }
 
         AppointmentItem::query()
@@ -460,7 +527,7 @@ class ClubService
         return Appointment::query()
             ->withoutGlobalScope('tenant')
             ->whereIn('id', $ids)
-            ->update(['club_membership_id' => null, 'club_amount' => null]);
+            ->update(['club_membership_id' => null, 'club_charge_id' => null, 'club_amount' => null]);
     }
 
     public function enroll(Customer $customer, ClubPlan $plan, array $data = []): ClubMembership
@@ -562,6 +629,22 @@ class ClubService
             return null;
         }
 
+        if (! $this->countsItems($membership->tenant_id) && $membership->plan?->isPackage()) {
+            $packages = $this->packages($membership);
+
+            if ($packages->isNotEmpty() || $today->lessThan(CarbonImmutable::parse($membership->started_on->toDateString()))) {
+                return $packages->last();
+            }
+
+            return ClubCharge::create([
+                'tenant_id' => $membership->tenant_id,
+                'club_membership_id' => $membership->id,
+                'period_start' => $membership->started_on->toDateString(),
+                'period_end' => $membership->started_on->toDateString(),
+                'amount' => $membership->price,
+            ]);
+        }
+
         $period = $this->periodFor($membership, $today);
 
         if (! $period) {
@@ -624,6 +707,17 @@ class ClubService
             onEnding: fn (ClubMembership $membership) => $note($membership, 'ending'),
         );
         $this->generateCharges(onCreated: fn (ClubMembership $membership) => $note($membership, 'created'));
+
+        ClubCharge::query()
+            ->withoutGlobalScope('tenant')
+            ->unpaid()
+            ->whereHas('membership', fn ($query) => $query->withoutGlobalScope('tenant')->covering()
+                ->whereHas('plan', fn ($plan) => $plan->withoutGlobalScope('tenant')->where('per_package', true)->whereNotNull('uses_per_cycle')))
+            ->with(['membership' => fn ($query) => $query->withoutGlobalScope('tenant')->with(['tenant', 'customer'])])
+            ->get()
+            ->filter(fn (ClubCharge $charge) => $charge->period_start->toDateString() === CarbonImmutable::now($charge->membership->tenant?->timezone ?? config('app.timezone'))->toDateString()
+                && $charge->period_start->toDateString() !== $charge->membership->started_on->toDateString())
+            ->each(fn (ClubCharge $charge) => $note($charge->membership, 'created'));
 
         return array_values($digest);
     }
@@ -826,6 +920,7 @@ class ClubService
             'price' => (float) $plan->price,
             'uses_per_cycle' => $plan->uses_per_cycle,
             'per_week' => $plan->countsWeekly(),
+            'per_package' => $plan->isPackage(),
             'uses_label' => $plan->usesLabel($this->countsItems($plan->tenant_id)),
             'includes_delivery' => $plan->includes_delivery,
             'weekdays' => $plan->weekdays === null ? null : array_map('intval', $plan->weekdays),
@@ -846,6 +941,7 @@ class ClubService
         $today = CarbonImmutable::now($tenant?->timezone ?? config('app.timezone'))->startOfDay();
         $period = $this->periodFor($membership, $today);
         $plan = $membership->plan;
+        $package = $plan?->isPackage() && ! $this->countsItems($membership->tenant_id) ? $this->currentPackage($membership) : null;
 
         return [
             'id' => $membership->id,
@@ -854,7 +950,7 @@ class ClubService
                 'name' => $membership->customer->name,
                 'phone' => \App\Support\Phone::format($membership->customer->contactPhone()),
             ] : null,
-            'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle, 'per_week' => $plan->countsWeekly(), 'schedule_label' => $plan->scheduleLabel()] : null,
+            'plan' => $plan ? ['id' => $plan->id, 'name' => $plan->name, 'uses_per_cycle' => $plan->uses_per_cycle, 'per_week' => $plan->countsWeekly(), 'per_package' => $plan->isPackage(), 'schedule_label' => $plan->scheduleLabel()] : null,
             'status' => [
                 'value' => $membership->status->value,
                 'label' => $membership->status->label(),
@@ -864,8 +960,9 @@ class ClubService
             'plan_id' => $membership->club_plan_id,
             'started_on' => BrazilianDate::date($membership->started_on),
             'used' => $period ? $this->used($membership, $today) : 0,
-            'period' => $period ? BrazilianDate::date($period[0]).' a '.BrazilianDate::date($period[1]) : null,
-            'renews_on' => $period ? BrazilianDate::date($period[1]->addDay()) : BrazilianDate::date($membership->started_on),
+            'period' => $package ? null : ($period ? BrazilianDate::date($period[0]).' a '.BrazilianDate::date($period[1]) : null),
+            'package_since' => $package ? BrazilianDate::date($package->period_start) : null,
+            'renews_on' => $package ? null : ($period ? BrazilianDate::date($period[1]->addDay()) : BrazilianDate::date($membership->started_on)),
             'cancelled_at' => BrazilianDate::date($membership->cancelled_at),
             'cancellation_reason' => $membership->cancellation_reason,
             'standing_orders' => $membership->standingOrders()->with(['items.product', 'service'])->orderBy('weekday')->orderBy('start_time')->get()
@@ -880,7 +977,9 @@ class ClubService
         return [
             'id' => $charge->id,
             'amount' => (float) $charge->amount,
-            'period' => BrazilianDate::date($charge->period_start).' a '.BrazilianDate::date($charge->period_end),
+            'period' => $membership?->plan?->isPackage()
+                ? 'Pacote a partir de '.BrazilianDate::date($charge->period_start)
+                : BrazilianDate::date($charge->period_start).' a '.BrazilianDate::date($charge->period_end),
             'paid_at' => BrazilianDate::dateTime($charge->paid_at),
             'charged_at' => BrazilianDate::dateTime($charge->charged_at),
             'payment_method' => $charge->payment_method ? [

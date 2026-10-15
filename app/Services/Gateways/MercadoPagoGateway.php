@@ -128,6 +128,65 @@ class MercadoPagoGateway implements PixGateway
         ];
     }
 
+    public function preference(array $credentials, array $data): array
+    {
+        $amount = round((float) $data['amount'], 2);
+
+        $response = $this->call($credentials, 'POST', '/checkout/preferences', [
+            'items' => [[
+                'id' => $data['reference'],
+                'title' => Str::limit($data['description'], 240, ''),
+                'quantity' => 1,
+                'currency_id' => 'BRL',
+                'unit_price' => $amount,
+            ]],
+            'external_reference' => $data['reference'],
+            'payment_methods' => [
+                'installments' => (int) $data['installments'],
+                'excluded_payment_types' => [['id' => 'ticket'], ['id' => 'atm']],
+            ],
+            'back_urls' => ['success' => $data['back_url'], 'pending' => $data['back_url'], 'failure' => $data['back_url']],
+            'auto_return' => 'approved',
+            'notification_url' => $data['notification_url'],
+            'statement_descriptor' => 'MARCAI',
+        ], [
+            'reference' => $data['reference'],
+            'amount' => $amount,
+            'installments' => (int) $data['installments'],
+        ]);
+
+        $this->guard($response);
+
+        $url = $response->json('init_point');
+
+        if (! $url) {
+            throw new PaymentGatewayException('O Mercado Pago não devolveu o link de pagamento. Tente de novo em instantes.');
+        }
+
+        return ['id' => (string) $response->json('id'), 'url' => $url];
+    }
+
+    public function payment(array $credentials, string $id): array
+    {
+        $response = $this->call($credentials, 'GET', '/v1/payments/'.rawurlencode($id), null, ['payment' => $id]);
+
+        $this->guard($response);
+
+        $data = $response->json();
+
+        return [
+            'status' => match ((string) ($data['status'] ?? '')) {
+                'approved' => 'paid',
+                'pending', 'in_process', 'authorized' => 'pending',
+                default => 'cancelled',
+            },
+            'amount' => (float) ($data['transaction_amount'] ?? 0),
+            'reference' => $data['external_reference'] ?? null,
+            'method' => (string) ($data['payment_type_id'] ?? ''),
+            'paid_at' => ! empty($data['date_approved']) ? CarbonImmutable::parse($data['date_approved']) : null,
+        ];
+    }
+
     public function cancel(array $credentials, string $id): void
     {
         $response = $this->call($credentials, 'POST', '/v1/orders/'.rawurlencode($id).'/cancel', []);

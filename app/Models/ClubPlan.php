@@ -21,6 +21,7 @@ class ClubPlan extends Model
         'price',
         'uses_per_cycle',
         'per_week',
+        'per_package',
         'includes_delivery',
         'weekdays',
         'starts_at',
@@ -33,6 +34,7 @@ class ClubPlan extends Model
         'price' => 'decimal:2',
         'uses_per_cycle' => 'integer',
         'per_week' => 'boolean',
+        'per_package' => 'boolean',
         'includes_delivery' => 'boolean',
         'weekdays' => 'array',
         'active' => 'boolean',
@@ -51,7 +53,12 @@ class ClubPlan extends Model
 
     public function countsWeekly(): bool
     {
-        return $this->per_week && ! $this->isUnlimited();
+        return $this->per_week && ! $this->per_package && ! $this->isUnlimited();
+    }
+
+    public function isPackage(): bool
+    {
+        return $this->per_package && ! $this->isUnlimited();
     }
 
     public function isUnlimited(): bool
@@ -67,6 +74,10 @@ class ClubPlan extends Model
 
         if ($items) {
             return $this->uses_per_cycle === 1 ? '1 item por mês' : "{$this->uses_per_cycle} itens por mês";
+        }
+
+        if ($this->isPackage()) {
+            return $this->uses_per_cycle === 1 ? 'Pacote de 1 atendimento' : "Pacote de {$this->uses_per_cycle} atendimentos";
         }
 
         if ($this->per_week) {

@@ -359,13 +359,13 @@ class StandingOrderService
                     continue;
                 }
 
-                if (! $plan->isUnlimited() && $this->clubs->used($membership, $date) >= $plan->uses_per_cycle) {
+                if (! $plan->isUnlimited() && ! $plan->isPackage() && $this->clubs->used($membership, $date) >= $plan->uses_per_cycle) {
                     Log::info('horario fixo pulado', ['standing_order' => $slot->id, 'date' => $date->toDateString(), 'reason' => 'usos do mes esgotados']);
 
                     continue;
                 }
 
-                $paid = in_array($this->clubs->periodFor($membership, $date)[0]->toDateString(), $paidPeriods, true);
+                $paid = $plan->isPackage() ? null : in_array($this->clubs->periodFor($membership, $date)[0]->toDateString(), $paidPeriods, true);
 
                 try {
                     $this->bookFixed($tenant, $slot, $customer, $date, $paid);
@@ -387,7 +387,7 @@ class StandingOrderService
         return $result;
     }
 
-    protected function bookFixed(Tenant $tenant, ClubStandingOrder $slot, Customer $customer, CarbonImmutable $date, bool $paid): Appointment
+    protected function bookFixed(Tenant $tenant, ClubStandingOrder $slot, Customer $customer, CarbonImmutable $date, ?bool $paid): Appointment
     {
         $lock = Cache::lock("tenant:{$tenant->id}:booking:{$date->toDateString()}", 10);
         $lock->block(5);
@@ -408,14 +408,16 @@ class StandingOrderService
             $lock->release();
         }
 
-        $appointment->forceFill([
-            'club_standing_order_id' => $slot->id,
-            'status' => $paid ? AppointmentStatus::Confirmado : AppointmentStatus::Pendente,
-        ])->save();
+        $appointment->forceFill(['club_standing_order_id' => $slot->id])->save();
 
         if (! $appointment->club_membership_id) {
             $this->clubs->cover($appointment, anyTime: true);
         }
+
+        $paid ??= $appointment->club_charge_id
+            && ClubCharge::query()->withoutGlobalScope('tenant')->whereKey($appointment->club_charge_id)->whereNotNull('paid_at')->exists();
+
+        $appointment->forceFill(['status' => $paid ? AppointmentStatus::Confirmado : AppointmentStatus::Pendente])->save();
 
         return $appointment;
     }
@@ -430,10 +432,14 @@ class StandingOrderService
 
         $confirmed = 0;
 
+        $package = (bool) $membership->plan?->isPackage();
+
         $this->fixedAppointments($membership)
             ->where('status', AppointmentStatus::Pendente->value)
-            ->whereDate('scheduled_date', '>=', $charge->period_start->toDateString())
-            ->whereDate('scheduled_date', '<=', $charge->period_end->toDateString())
+            ->when($package, fn ($query) => $query->where('club_charge_id', $charge->id))
+            ->when(! $package, fn ($query) => $query
+                ->whereDate('scheduled_date', '>=', $charge->period_start->toDateString())
+                ->whereDate('scheduled_date', '<=', $charge->period_end->toDateString()))
             ->get()
             ->each(function (Appointment $appointment) use (&$confirmed) {
                 $this->appointments->updateStatus($appointment, AppointmentStatus::Confirmado);

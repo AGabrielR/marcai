@@ -350,7 +350,7 @@ function charged(charge) {
                             <StatusBadge :label="member.status.label" :color="member.status.color" />
                         </div>
                         <p class="text-sm text-zinc-600 mt-0.5 break-words">{{ member.plan?.name }} · {{ formatMoney(member.price) }} por mês</p>
-                        <p class="text-xs text-zinc-500 mt-0.5">{{ usage(member) }}<template v-if="member.period"> · mês de {{ member.period }}</template></p>
+                        <p class="text-xs text-zinc-500 mt-0.5">{{ usage(member) }}<template v-if="member.period"> · mês de {{ member.period }}</template><template v-if="member.package_since"> · pacote desde {{ member.package_since }}</template></p>
                         <p class="text-xs text-zinc-400">Desde {{ member.started_on }}<template v-if="member.customer"> · {{ member.customer.phone }}</template></p>
                         <p v-if="member.status.value === 3" class="text-xs font-semibold text-red-600 mt-1" data-club-cancelled>
                             Encerrada em {{ member.cancelled_at }}<template v-if="member.cancellation_reason">: {{ member.cancellation_reason }}</template>

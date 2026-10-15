@@ -12,7 +12,12 @@ class SubscriptionCharge extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['subscription_id', 'tenant_id', 'period', 'cycle', 'amount', 'due_on', 'charged_at', 'paid_at', 'paid_by_id'];
+    protected $fillable = [
+        'subscription_id', 'tenant_id', 'period', 'cycle', 'amount', 'due_on', 'charged_at', 'paid_at', 'paid_by_id',
+        'pay_token', 'gateway_order_id', 'pix_code', 'pix_amount', 'pix_expires_at', 'paid_amount', 'paid_via', 'gateway_payment_id',
+    ];
+
+    protected $hidden = ['pay_token', 'pix_code'];
 
     protected $casts = [
         'cycle' => BillingCycle::class,
@@ -20,6 +25,9 @@ class SubscriptionCharge extends Model
         'due_on' => 'date',
         'charged_at' => 'datetime',
         'paid_at' => 'datetime',
+        'pix_amount' => 'decimal:2',
+        'pix_expires_at' => 'datetime',
+        'paid_amount' => 'decimal:2',
     ];
 
     public function subscription(): BelongsTo

@@ -7,4 +7,10 @@ return [
     'mercadopago' => [
         'base_url' => env('MERCADOPAGO_BASE_URL', 'https://api.mercadopago.com'),
     ],
+    'platform' => [
+        'access_token' => env('MARCAI_MERCADOPAGO_TOKEN'),
+        'webhook_secret' => env('MARCAI_MERCADOPAGO_WEBHOOK_SECRET'),
+        'early_discount_percent' => (float) env('MARCAI_EARLY_DISCOUNT_PERCENT', 5),
+        'card_installments' => (int) env('MARCAI_CARD_INSTALLMENTS', 10),
+    ],
 ];

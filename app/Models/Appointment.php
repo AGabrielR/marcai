@@ -26,6 +26,7 @@ class Appointment extends Model
         'customer_unsure',
         'customer_device_id',
         'club_membership_id',
+        'club_charge_id',
         'club_amount',
         'deposit_paid',
         'payment_due_at',

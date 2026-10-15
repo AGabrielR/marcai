@@ -41,7 +41,7 @@ class ClubFixedSlotTest extends TenantTestCase
         return app(StandingOrderService::class);
     }
 
-    protected function studio(int $uses = 4, bool $weekly = false): array
+    protected function studio(int $uses = 4, bool $weekly = false, bool $package = false): array
     {
         $tenant = $this->makeTenant(['slug' => 'carla']);
         app(TenantContext::class)->set($tenant);
@@ -53,6 +53,7 @@ class ClubFixedSlotTest extends TenantTestCase
             'price' => 110,
             'uses_per_cycle' => $uses,
             'per_week' => $weekly,
+            'per_package' => $package,
             'active' => true,
             'service_ids' => [$manicure->id],
         ]);
@@ -272,6 +273,59 @@ class ClubFixedSlotTest extends TenantTestCase
         $this->assertNull($extra->refresh()->club_membership_id);
     }
 
+    protected function charges(ClubMembership $membership): Collection
+    {
+        return ClubCharge::withoutGlobalScope('tenant')->where('club_membership_id', $membership->id)->orderBy('period_start')->get();
+    }
+
+    public function test_a_package_plan_renews_when_the_sessions_run_out(): void
+    {
+        [$tenant, $manicure, $customer, $membership] = $this->studio(4, package: true);
+        $book = fn (string $date) => app(RecurrenceService::class)->create($tenant, [
+            'service_id' => $manicure->id, 'scheduled_date' => $date, 'start_time' => '10:00',
+            'customer_name' => $customer->name, 'customer_phone' => $customer->phone,
+        ])['created'][0]->refresh();
+
+        $first = $this->charges($membership)->first();
+        $this->assertSame('Pacote de 4 atendimentos', $membership->plan->usesLabel());
+
+        $sessions = collect(['2026-10-06', '2026-10-08', '2026-10-13', '2026-10-15'])->map($book);
+        $sessions->each(fn ($appointment) => $this->assertSame($first->id, $appointment->club_charge_id));
+        $this->assertCount(1, $this->charges($membership));
+
+        $fifth = $book('2026-10-20');
+        $renewal = $this->charges($membership)->last();
+
+        $this->assertCount(2, $this->charges($membership));
+        $this->assertSame($renewal->id, $fifth->club_charge_id);
+        $this->assertSame('2026-10-20', $renewal->period_start->toDateString());
+        $this->assertNull($renewal->paid_at);
+        $this->assertSame(0.0, $fifth->amountDue());
+
+        app(\App\Services\AppointmentService::class)->updateStatus($sessions[1], AppointmentStatus::Cancelado);
+        $this->assertSame($first->id, $book('2026-10-22')->club_charge_id);
+    }
+
+    public function test_fixed_slots_on_a_package_are_confirmed_package_by_package(): void
+    {
+        [, $manicure, , $membership] = $this->studio(4, package: true);
+        app(ClubService::class)->confirmCharge($this->charges($membership)->first());
+
+        $this->thursday($membership, $manicure);
+
+        $booked = $this->booked();
+        $this->assertCount(13, $booked);
+        $this->assertSame(4, $booked->where('status', AppointmentStatus::Confirmado)->count());
+        $this->assertCount(4, $this->charges($membership));
+
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 06:00:00', 'America/Sao_Paulo'));
+        $this->artisan('clube:mensalidades')->assertSuccessful();
+        $this->assertSame(ClubMembershipStatus::Ativa, $membership->refresh()->status);
+
+        app(ClubService::class)->confirmCharge($this->charges($membership)[1]);
+        $this->assertSame(8, $this->booked()->where('status', AppointmentStatus::Confirmado)->count());
+    }
+
     public function test_the_owner_creates_a_weekly_plan(): void
     {
         [$tenant, $manicure] = $this->studio();
@@ -285,6 +339,16 @@ class ClubFixedSlotTest extends TenantTestCase
         $plan = \App\Models\ClubPlan::withoutGlobalScope('tenant')->where('name', 'Toda semana')->firstOrFail();
         $this->assertTrue($plan->countsWeekly());
         $this->assertSame('1 vez por semana', $plan->usesLabel());
+
+        $this->actingAs($this->makeOwner($tenant, ['email' => 'outra@agenda.local']))
+            ->post($this->tenantUrl($tenant, '/painel/clube'), [
+                'name' => 'Pacote de 4', 'price' => 120, 'limited' => true, 'uses_per_cycle' => 4, 'per_week' => true, 'per_package' => true,
+                'service_ids' => [$manicure->id], 'active' => true,
+            ])->assertSessionHasNoErrors();
+
+        $package = \App\Models\ClubPlan::withoutGlobalScope('tenant')->where('name', 'Pacote de 4')->firstOrFail();
+        $this->assertTrue($package->isPackage());
+        $this->assertFalse($package->per_week);
     }
 
     public function test_the_form_lists_only_the_club_services_and_refuses_others(): void

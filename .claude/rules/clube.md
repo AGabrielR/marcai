@@ -34,6 +34,17 @@ manicure. `used()` conta de domingo a sábado da semana da data em vez do mês d
 ("1 de 1 usos nesta semana") seguem sozinhos, e um mês de 5 quintas tem 5 horários. A mensalidade continua mensal. `usesLabel()`
 escreve "N vezes por semana"; o formulário do plano mostra **Por mês / Por semana** quando há limite.
 
+### Pacote de atendimentos (modo serviços)
+
+`club_plans.per_package` (com limite, só serviços; o controller desliga `per_week` junto): "Pacote de 4 atendimentos". O ciclo não é
+data: **cada `ClubCharge` é um pacote**, e cada atendimento coberto guarda o pacote que consome em `appointments.club_charge_id`.
+`cover()` usa o primeiro pacote com vaga (`packageFor()`, contando os não cancelados); sem vaga, **cria a renovação** (mensalidade nova
+com `period_start` = data do atendimento, ou o dia seguinte livre) e cobre com ela. `enroll()` cria o primeiro pacote no `started_on`;
+`clube:mensalidades` não gera pacote por data e só avisa a renovação no dia em que ela começa. A carência de 5 dias conta do
+`period_start`, então renovação futura (criada pelo horário fixo) não encerra ninguém antes da hora. No horário fixo, a semana nasce
+Confirmada se o pacote dela já foi pago, e `confirmPaid()` confirma pelo `club_charge_id`. A tela mostra "2 de 4 atendimentos do pacote" e
+"pacote desde dd/mm"; a mensalidade, "Pacote a partir de dd/mm". `ClubFixedSlotTest` cobre.
+
 ### O mês do clube conta do dia em que o cliente entrou
 
 `periodFor()` usa `started_on` com `addMonthsNoOverflow` (entrou dia 31 → o mês seguinte começa dia 28/02).

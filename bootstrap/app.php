@@ -37,7 +37,7 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $middleware->encryptCookies(except: [\App\Support\DisplayTimezone::COOKIE, \App\Support\TeamDevice::COOKIE]);
-        $middleware->validateCsrfTokens(except: ['erros-do-navegador', 'presenca', 'presenca/sair', 'funil', 'pagamentos/notificacao']);
+        $middleware->validateCsrfTokens(except: ['erros-do-navegador', 'presenca', 'presenca/sair', 'funil', 'pagamentos/notificacao', 'pagamentos/marcai']);
 
         $middleware->alias([
             'tenant' => EnsureTenant::class,

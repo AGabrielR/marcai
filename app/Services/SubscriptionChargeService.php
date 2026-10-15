@@ -233,6 +233,8 @@ class SubscriptionChargeService
             'paid_at' => BrazilianDate::dateTime($charge->paid_at),
             'charged_at' => BrazilianDate::dateTime($charge->charged_at),
             'due_today' => ! $charge->paid_at && $due->equalTo($today),
+            'pay_url' => ! $charge->paid_at && app(PlatformPaymentService::class)->enabled() ? app(PlatformPaymentService::class)->linkFor($charge) : null,
+            'paid_via' => $charge->paid_via,
             'overdue' => ! $charge->paid_at && $due->lessThan($today),
         ];
     }

@@ -164,7 +164,10 @@ function submit() {
                         {{ everyWeekday(form.weekday) }}<template v-if="form.start_time">, {{ form.start_time }}</template>
                     </p>
                     <p class="text-xs text-zinc-500 mt-1 break-words">{{ service?.name || 'Nenhum serviço ainda' }}</p>
-                    <p v-if="membership.uses_per_cycle && membership.per_week" class="text-xs text-zinc-400 mt-2">
+                    <p v-if="membership.uses_per_cycle && membership.per_package" class="text-xs text-zinc-400 mt-2">
+                        Pacote de {{ membership.uses_per_cycle }}: cada horário entra no pacote em uso, e quando ele acaba o próximo já é a renovação, confirmada quando for paga.
+                    </p>
+                    <p v-else-if="membership.uses_per_cycle && membership.per_week" class="text-xs text-zinc-400 mt-2">
                         O plano é de {{ membership.uses_per_cycle }} por semana: toda semana tem o horário dela.
                     </p>
                     <p v-else-if="membership.uses_per_cycle" class="text-xs text-zinc-400 mt-2">

@@ -122,6 +122,7 @@ class StandingOrderController extends Controller
                 'plan' => $membership->plan?->name,
                 'uses_per_cycle' => $membership->plan?->uses_per_cycle,
                 'per_week' => (bool) $membership->plan?->countsWeekly(),
+                'per_package' => (bool) $membership->plan?->isPackage(),
                 'schedule' => $membership->plan?->scheduleLabel(),
             ],
             'standing' => $order ? $this->standing->format($order) : null,

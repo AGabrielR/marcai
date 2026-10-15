@@ -25,6 +25,7 @@ class StoreClubPlanRequest extends FormRequest
             'limited' => ['required', 'boolean'],
             'uses_per_cycle' => ['nullable', 'required_if_accepted:limited', 'integer', 'min:1', 'max:999'],
             'per_week' => ['boolean'],
+            'per_package' => ['boolean'],
             'includes_delivery' => ['boolean'],
             'restricted' => ['boolean'],
             'weekdays' => ['nullable', 'array'],

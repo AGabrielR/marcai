@@ -34,6 +34,7 @@ const pending = computed(() => {
     return charge && !charge.paid ? charge : null
 })
 const amount = computed(() => pending.value?.amount ?? subscription.value?.charge ?? 0)
+const payUrl = computed(() => pending.value?.pay_url || null)
 const tableAmount = computed(() => {
     if (pix.value?.amount !== null && pix.value?.amount !== undefined) {
         return pix.value.amount
@@ -52,7 +53,10 @@ const message = computed(() => {
         `Segue o Pix da sua assinatura (${subscription.value?.plan || 'plano'}, ${annual.value ? 'anual' : 'mensal'}): ${money(amount.value)}${pending.value ? `, vencimento ${pending.value.due_on}` : ''}.`,
     ]
 
-    if (pix.value?.code) {
+    if (payUrl.value) {
+        lines[2] = `Segue o link da sua assinatura (${subscription.value?.plan || 'plano'}, ${annual.value ? 'anual' : 'mensal'}): ${money(amount.value)}${pending.value ? `, vencimento ${pending.value.due_on}` : ''}. Pagando até o vencimento tem desconto, e dá para pagar no Pix ou no cartão${annual.value ? ' em até 10x' : ''}.`
+        lines.push('', payUrl.value)
+    } else if (pix.value?.code) {
         lines.push('', 'Pix copia e cola:', pix.value.code)
     }
 
@@ -67,7 +71,7 @@ const whatsappUrl = computed(() => (props.tenant.owner?.whatsapp
 
 async function copyCode() {
     try {
-        await navigator.clipboard.writeText(pix.value.code)
+        await navigator.clipboard.writeText(payUrl.value || pix.value.code)
         copied.value = true
         setTimeout(() => {
             copied.value = false
@@ -89,17 +93,22 @@ async function copyCode() {
                 Este cliente está no mês grátis até {{ subscription.billing.free_until }}. A primeira mensalidade aparece no mês em que ela vence.
             </p>
 
-            <p v-if="!pix?.code && !pix?.qr_url" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <div v-if="payUrl" class="rounded-xl bg-teal-50 px-4 py-3" data-charge-link>
+                <p class="text-xs font-semibold text-teal-800 mb-1">Link de pagamento (Pix com desconto até o vencimento, ou cartão)</p>
+                <p class="font-mono text-xs text-teal-900 break-all">{{ payUrl }}</p>
+            </div>
+
+            <p v-if="!payUrl && !pix?.code && !pix?.qr_url" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 Este plano ainda não tem Pix de cobrança {{ annual ? 'anual' : 'mensal' }}. Cadastre em Planos → Pix de cobrança.
             </p>
 
-            <p v-if="differs && (pix?.code || pix?.qr_url)" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            <p v-if="!payUrl && differs && (pix?.code || pix?.qr_url)" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">
                 O Pix do plano é de {{ money(tableAmount) }}, mas este cliente paga {{ money(amount) }}. Confira o valor antes de enviar.
             </p>
 
-            <img v-if="pix?.qr_url" :src="pix.qr_url" alt="QR code do Pix" class="w-48 h-48 mx-auto rounded-2xl bg-white object-contain" />
+            <img v-if="!payUrl && pix?.qr_url" :src="pix.qr_url" alt="QR code do Pix" class="w-48 h-48 mx-auto rounded-2xl bg-white object-contain" />
 
-            <div v-if="pix?.code" class="rounded-xl bg-zinc-50 px-4 py-3">
+            <div v-if="!payUrl && pix?.code" class="rounded-xl bg-zinc-50 px-4 py-3">
                 <p class="text-xs font-semibold text-zinc-500 mb-1">Pix copia e cola</p>
                 <p class="font-mono text-xs text-zinc-700 break-all">{{ pix.code }}</p>
             </div>
@@ -108,7 +117,7 @@ async function copyCode() {
 
             <div class="flex flex-wrap gap-2">
                 <button
-                    v-if="pix?.code || pix?.qr_url"
+                    v-if="payUrl || pix?.code || pix?.qr_url"
                     type="button"
                     @click="sendAsAnnouncement"
                     :disabled="sendForm.processing"
@@ -126,10 +135,10 @@ async function copyCode() {
                 >
                     Enviar no WhatsApp
                 </a>
-                <button v-if="pix?.code" type="button" @click="copyCode" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
-                    {{ copied ? 'Copiado!' : 'Copiar copia e cola' }}
+                <button v-if="payUrl || pix?.code" type="button" @click="copyCode" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
+                    {{ copied ? 'Copiado!' : payUrl ? 'Copiar link' : 'Copiar copia e cola' }}
                 </button>
-                <a v-if="pix?.qr_url" :href="pix.qr_url" download class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
+                <a v-if="!payUrl && pix?.qr_url" :href="pix.qr_url" download class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
                     Baixar QR code
                 </a>
             </div>
