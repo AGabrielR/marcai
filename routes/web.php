@@ -120,6 +120,9 @@ Route::post('/funil', [FunnelController::class, 'store'])
     ->middleware(['central', 'throttle:funnel'])
     ->name('funnel.store');
 
+Route::get('/robots.txt', [\App\Http\Controllers\SeoController::class, 'robots'])->name('robots');
+Route::get('/sitemap.xml', [\App\Http\Controllers\SeoController::class, 'sitemap'])->middleware('central')->name('sitemap');
+
 Route::get('/manifest.webmanifest', [AppManifestController::class, 'manifest'])->name('manifest');
 Route::get('/app-icon-maskable-{size}.png', [AppManifestController::class, 'maskable'])
     ->whereNumber('size')

@@ -336,7 +336,7 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Fazer pedido" />
+    <Head :title="businessName ? `Fazer pedido em ${businessName}` : 'Fazer pedido'" />
 
     <PublicLayout :show-back="step > 1" @back="goBack">
         <template #progress>

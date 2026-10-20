@@ -136,6 +136,11 @@ class TenantController extends Controller
     public function store(StoreTenantRequest $request): RedirectResponse
     {
         $data = $request->validated();
+
+        if ($this->sellerPartnerId() !== null) {
+            $data['is_demo'] = false;
+        }
+
         $tenant = $this->tenants->create($data);
         $this->syncSubscription($tenant, $data);
 
@@ -172,6 +177,7 @@ class TenantController extends Controller
             'owner_name', 'owner_email', 'owner_phone', 'owner_password',
             'plan_id', 'partner_id', 'subscription_status', 'subscription_price', 'subscription_cycle', 'subscription_trial_ends_on',
             'subscription_commission', 'started_on',
+            ...($this->sellerPartnerId() !== null ? ['active', 'is_demo', 'referred_by_id'] : []),
         ])->all());
         $this->tenants->syncOwner($tenant, $data);
         $this->syncSubscription($tenant, $data);

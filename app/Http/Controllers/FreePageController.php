@@ -30,7 +30,11 @@ class FreePageController extends Controller
             'result' => $request->session()->get('free_page'),
             'demoDays' => ProspectService::DEMO_DAYS,
             'seller' => $request->integer('vendedor') ?: null,
-        ]);
+        ])->withViewData(app(\App\Services\SeoService::class)->central(
+            'Página de agendamento grátis',
+            'Monte grátis a página de agendamento ou de pedidos do seu negócio em poucos minutos e teste com seus clientes, sem cartão.',
+            '/pagina-gratis',
+        ));
     }
 
     public function store(StoreFreePageRequest $request): RedirectResponse

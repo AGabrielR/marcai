@@ -3,7 +3,10 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="noindex, nofollow">
+    <meta name="robots" content="{{ ($indexable ?? false) ? 'index, follow' : 'noindex, nofollow' }}">
+    @if (($indexable ?? false) && isset($canonical))
+    <link rel="canonical" href="{{ $canonical }}">
+    @endif
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
     <link rel="icon" type="image/svg+xml" href="/brand/marcai-mark.svg">
@@ -24,6 +27,9 @@
     <meta property="og:url" content="{{ $shareMeta['url'] }}">
     <meta name="description" content="{{ $shareMeta['description'] }}">
     @endisset
+    @foreach ($structuredData ?? [] as $schema)
+    <script type="application/ld+json">@json($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG)</script>
+    @endforeach
 
     <script>
         (function () {
@@ -49,10 +55,11 @@
         })();
     </script>
 
-    <title inertia>{{ config('app.name', 'Marcaí') }}</title>
+    <title inertia>{{ $pageTitle ?? config('app.name', 'Marcaí') }}</title>
 
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet" />
+    <link rel="preload" as="style" href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+    <noscript><link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700,800&display=swap" rel="stylesheet"></noscript>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @inertiaHead

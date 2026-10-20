@@ -468,9 +468,12 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
         <div class="space-y-6">
             <section class="surface p-5 sm:p-6">
                 <h2 class="text-sm font-bold text-zinc-800 mb-5">Situação</h2>
-                <StatusToggle v-model="form.active" />
+                <StatusToggle v-if="!isSeller" v-model="form.active" />
+                <p v-else class="text-sm text-zinc-600">
+                    {{ form.active ? 'Ativo' : 'Inativo' }}<template v-if="isEdit">. Para ativar ou inativar, peça pela lista de clientes: a mudança passa pela aprovação.</template>
+                </p>
 
-                <div class="mt-5 pt-5 border-t border-zinc-100">
+                <div v-if="!isSeller" class="mt-5 pt-5 border-t border-zinc-100">
                     <label class="flex items-start gap-3 cursor-pointer">
                         <input
                             type="checkbox"
@@ -489,7 +492,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     <InputError :message="form.errors.is_demo" />
                 </div>
 
-                <div class="mt-5 pt-5 border-t border-zinc-100">
+                <div v-if="!isSeller || !isEdit" class="mt-5 pt-5 border-t border-zinc-100">
                     <InputLabel value="Indicado por" />
                     <select
                         v-model="form.referred_by_id"

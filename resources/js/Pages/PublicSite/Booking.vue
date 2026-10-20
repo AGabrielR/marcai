@@ -499,7 +499,7 @@ function submit() {
 </script>
 
 <template>
-    <Head title="Agendar horário" />
+    <Head :title="businessName ? `Agendar horário em ${businessName}` : 'Agendar horário'" />
 
     <PublicLayout :show-back="step > 1" @back="goBack">
         <template #progress>

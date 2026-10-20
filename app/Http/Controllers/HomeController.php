@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Tenant;
+use App\Services\SeoService;
 use App\Services\ServiceService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
@@ -19,9 +20,11 @@ class HomeController extends Controller
     public function index(Request $request): Response
     {
         if ($this->context->has()) {
-            return app(\App\Http\Controllers\PublicSite\BookingController::class)->index($request);
+            return app(\App\Http\Controllers\PublicSite\BookingController::class)->index($request)
+                ->withViewData(app(SeoService::class)->tenant($this->context->currentOrFail(), $request->getSchemeAndHttpHost()));
         }
 
+        $plans = \App\Models\Plan::active()->ordered()->get();
         $sales = Tenant::where('slug', config('app.sales_slug'))->where('active', true)->first();
 
         return Inertia::render('Central/Welcome', [
@@ -31,7 +34,7 @@ class HomeController extends Controller
                 'phone' => config('app.contact_phone'),
                 'phone_digits' => preg_replace('/\D+/', '', config('app.contact_phone')),
             ],
-            'plans' => \App\Models\Plan::active()->ordered()->get()->map(fn (\App\Models\Plan $plan) => [
+            'plans' => $plans->map(fn (\App\Models\Plan $plan) => [
                 'id' => $plan->id,
                 'name' => $plan->name,
                 'description' => $plan->description,
@@ -49,6 +52,6 @@ class HomeController extends Controller
                 'primary_color' => $tenant->primary_color,
                 'logo_url' => $tenant->logo_url,
             ]),
-        ]);
+        ])->withViewData(app(SeoService::class)->landing($plans));
     }
 }

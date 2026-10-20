@@ -24,6 +24,22 @@ mesma coisa, e não existe caminho de código novo para dar defeito.
 Os horários são os do painel desse cliente, como em qualquer outro: mudar a disponibilidade é
 Configurações → Horários, sem deploy.
 
+## SEO (busca no Google)
+
+Até 19/10/2026 **toda página saía com `noindex, nofollow`** (fixo no `app.blade.php` desde o primeiro commit), e o Marcaí não
+aparecia em busca nenhuma. Hoje o padrão continua `noindex` e **só libera quem passa `indexable`** pelo `withViewData()` do
+`SeoService`: a landing (`landing()`, com título, descrição, canonical e JSON-LD `SoftwareApplication` + `Organization`, preço
+vindo dos planos), `/termos`, `/privacidade` e `/pagina-gratis` no domínio central, e a página inicial de **negócio ativo que não
+é demonstração** (`tenant()`, JSON-LD `LocalBusiness`). Painel, login, admin, links com token e página de demonstração ficam fora.
+
+- `GET /robots.txt` é rota (`SeoController`), não arquivo: no central e em negócio real bloqueia `/painel` e `/admin` e aponta o
+  `Sitemap:`; em demonstração responde `Disallow: /`. Não recrie `public/robots.txt`; o `prod.conf` manda `/robots.txt` direto para o `index.php`, porque o volume `public/` de produção guarda o arquivo antigo (o entrypoint copia, não apaga).
+- `GET /sitemap.xml` só no central: as 4 páginas centrais e a página de cada negócio real (cross-host vale porque o robots.txt de
+  cada subdomínio aponta para ele).
+- O `<title>` do servidor vem de `pageTitle` (sem SSR, é o que WhatsApp e robô sem JavaScript leem); o do navegador continua no
+  `<Head>` de cada página, com " · Marcaí" no fim.
+- Falta do lado de fora, com o dono do projeto: cadastrar o domínio no Google Search Console e enviar o sitemap.
+
 ## Landing page e modo do cliente
 
 `/` no domínio central é a landing comercial, com o contato de `config('app.contact_name')` e

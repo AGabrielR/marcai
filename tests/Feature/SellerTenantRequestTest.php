@@ -62,6 +62,23 @@ class SellerTenantRequestTest extends TenantTestCase
         $this->assertSame(1, SubscriptionChangeRequest::pending()->count());
     }
 
+    public function test_the_seller_cannot_change_status_demo_or_referral_through_the_edit_form(): void
+    {
+        $referrer = $this->makeTenant(['slug' => 'quem-indicou']);
+
+        $this->actingAs($this->seller)->put("http://localhost/admin/tenants/{$this->client->id}", [
+            'name' => $this->client->name, 'slug' => $this->client->slug, 'mode' => 1,
+            'primary_color' => '#0D9488', 'secondary_color' => '#18181B', 'timezone' => 'America/Sao_Paulo',
+            'slot_interval_minutes' => 30, 'min_notice_minutes' => 30, 'max_advance_days' => 60,
+            'active' => false, 'is_demo' => true, 'referred_by_id' => $referrer->id,
+        ])->assertSessionHasNoErrors();
+
+        $client = $this->client->fresh();
+        $this->assertTrue($client->active);
+        $this->assertFalse((bool) $client->is_demo);
+        $this->assertNull($client->referred_by_id);
+    }
+
     public function test_the_seller_cannot_delete_a_client_directly(): void
     {
         $this->actingAs($this->seller)->delete("/admin/tenants/{$this->client->id}");

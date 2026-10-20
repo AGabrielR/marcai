@@ -235,6 +235,11 @@ administrador aprovar no Financeiro — mesmo caminho da troca de plano. `approv
 campo presente: `tenant_removal` apaga o cliente, `tenant_active` alterna a situação, e qualquer
 outro campo cai no ramo da assinatura.
 
+**A edição do cliente não é atalho para isso.** `PUT /admin/tenants/{id}` é o mesmo do administrador, então o `update()` descarta
+`active`, `is_demo` e `referred_by_id` quando quem salva é vendedor, e o `store()` força `is_demo` falso. Sem isso o vendedor
+reativava cliente inativado por falta de pagamento, marcava cliente como demonstração (some do faturamento: `counted()` deixa de
+gerar mensalidade) ou inventava indicação. O `TenantForm.vue` esconde os três para ele. `SellerTenantRequestTest` trava o caso.
+
 > **`/admin/minha-conta` já esteve no grupo `admin`** enquanto o menu do vendedor apontava para
 > ela: 403 sem nem poder trocar a senha. Rota nova que o vendedor enxerga no menu vai no grupo
 > `sales`, nunca no `admin`.

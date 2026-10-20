@@ -25,6 +25,9 @@ paths:
 - **A imagem de produção não monta o código por volume.** Assets e `vendor` entram no build, e
   `opcache.validate_timestamps=0` faz o PHP nunca reler o disco — por isso todo deploy é
   `build` + `up -d`, nunca só um `git pull`.
+- **Arquivo do build tem cache de um ano** (`/build/assets/`, nome com hash, `immutable` no `prod.conf`) e `/brand/` de 7 dias.
+  O `app.js` carrega cada tela sob demanda (`import.meta.glob` sem `eager`): antes a página pública baixava o sistema inteiro,
+  1,2 MB de JavaScript (352 KB comprimidos); hoje fica em torno de 350 KB (120 KB). Não volte o `eager: true`.
 - **`APP_TENANT_SCHEME=https` em produção.** `Tenant::getUrlAttribute()` monta os links do painel do
   administrador a partir dele; sem isso o admin abre os clientes em `http://` e toma redirect.
 - **`public/` é volume nomeado, e volume nomeado não se atualiza sozinho.** O Docker só copia da

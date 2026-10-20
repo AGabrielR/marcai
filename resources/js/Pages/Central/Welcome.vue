@@ -414,7 +414,7 @@ const features = [
 </script>
 
 <template>
-    <Head title="Marcaí — agenda e pedidos para o seu negócio" />
+    <Head title="Agenda online e pedidos para o seu negócio" />
 
     <div class="theme-static min-h-screen bg-zinc-950 overflow-x-clip">
         <header class="max-w-6xl mx-auto px-5 py-6 flex items-center gap-3">
