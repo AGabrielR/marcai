@@ -29,7 +29,7 @@ paths:
   O `app.js` carrega cada tela sob demanda (`import.meta.glob` sem `eager`): antes a página pública baixava o sistema inteiro,
   1,2 MB de JavaScript (352 KB comprimidos); hoje fica em torno de 350 KB (120 KB). Não volte o `eager: true`.
 - **`prod.conf` e `Caddyfile` são montados como arquivo único**, e montagem de arquivo único fica presa ao arquivo antigo quando o
-  `git` troca o arquivo: o `reload` relia a versão velha. Assim o `robots.txt` novo e o cache dos assets (17/10) não entraram no
+  `git` troca o arquivo: o `reload` relia a versão velha. Assim o `robots.txt` novo e o cache dos assets (19/10) não entraram no
   ar. O deploy compara o arquivo do disco com o de dentro do container (`config_changed()`) e, se mudou, recria o container
   em vez de só recarregar. O próprio `deploy.sh` só vale a partir do deploy seguinte: o bash já leu o script antes do `git merge`.
 - **A versão do PHP é fixa no `FROM` dos dois Dockerfiles** (`php:8.4.27-fpm-alpine`). O deploy não faz `--pull`, então com a
