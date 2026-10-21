@@ -346,6 +346,11 @@ assets_match() {
     fi
 }
 
+config_changed() {
+    local compose="$1" service="$2" source="$3" target="$4"
+    [ "$(md5sum < "$source" | cut -d' ' -f1)" != "$($compose exec -T "$service" cat "$target" 2>/dev/null | md5sum | cut -d' ' -f1)" ]
+}
+
 deploy() {
     local branch="$1" compose="$2"
 
@@ -374,8 +379,16 @@ deploy() {
     $compose up -d || return 1
 
     step "recarregar nginx e caddy"
-    $compose exec -T nginx nginx -s reload || return 1
-    $compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || return 1
+    if config_changed "$compose" nginx docker/nginx/prod.conf /etc/nginx/conf.d/default.conf; then
+        $compose up -d --no-deps --force-recreate nginx || return 1
+    else
+        $compose exec -T nginx nginx -s reload || return 1
+    fi
+    if config_changed "$compose" caddy docker/caddy/Caddyfile /etc/caddy/Caddyfile; then
+        $compose up -d --no-deps --force-recreate caddy || return 1
+    else
+        $compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile || return 1
+    fi
 
     step "reiniciar queue e scheduler"
     $compose restart queue scheduler || return 1
