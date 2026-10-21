@@ -28,6 +28,9 @@ paths:
 - **Arquivo do build tem cache de um ano** (`/build/assets/`, nome com hash, `immutable` no `prod.conf`) e `/brand/` de 7 dias.
   O `app.js` carrega cada tela sob demanda (`import.meta.glob` sem `eager`): antes a página pública baixava o sistema inteiro,
   1,2 MB de JavaScript (352 KB comprimidos); hoje fica em torno de 350 KB (120 KB). Não volte o `eager: true`.
+- **A versão do PHP é fixa no `FROM` dos dois Dockerfiles** (`php:8.4.27-fpm-alpine`). O deploy não faz `--pull`, então com a
+  tag solta (`8.4-fpm-alpine`) o servidor seguia com a imagem que já tinha em cache: em 21/10/2026 estava em 8.4.26, vulnerável
+  a CVE-2026-109618 e CVE-2026-109619 (RCE, corrigidas na 8.4.27). Correção de segurança do PHP = trocar o número nos dois e publicar.
 - **`APP_TENANT_SCHEME=https` em produção.** `Tenant::getUrlAttribute()` monta os links do painel do
   administrador a partir dele; sem isso o admin abre os clientes em `http://` e toma redirect.
 - **`public/` é volume nomeado, e volume nomeado não se atualiza sozinho.** O Docker só copia da

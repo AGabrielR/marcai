@@ -33,7 +33,7 @@ RUN composer install \
         --prefer-dist
 
 # ---------- 4. imagem final ----------
-FROM php:8.4-fpm-alpine AS app
+FROM php:8.4.27-fpm-alpine AS app
 
 RUN apk add --no-cache \
         bash \
