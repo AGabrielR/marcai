@@ -171,8 +171,8 @@ function skip() {
             </div>
             <p class="text-xs text-zinc-500 mb-3 break-words">
                 {{ current.niche_label }}<span v-if="current.city"> · {{ current.city }}</span>
-                <span v-if="current.phone"> · {{ current.phone }}</span>
-                <span v-if="current.instagram"> · <a :href="current.instagram_profile_url" target="_blank" rel="noopener" class="text-teal-700 font-semibold hover:underline" data-instagram-profile>@{{ current.instagram }}</a></span>
+                <span v-if="current.phone"> · <a v-if="current.whatsapp" :href="`https://wa.me/${current.whatsapp}`" target="_blank" rel="noopener" class="hover:underline" data-whatsapp-link>{{ current.phone }}</a><template v-else>{{ current.phone }}</template></span>
+                <span v-if="current.instagram"> · <a :href="current.instagram_profile_url" target="_blank" rel="noopener" class="hover:underline" data-instagram-profile>@{{ current.instagram }}</a></span>
             </p>
 
             <div v-if="channels.length > 1" class="flex gap-1 mb-2 bg-zinc-100 p-1 rounded-xl w-fit" data-queue-channels>
