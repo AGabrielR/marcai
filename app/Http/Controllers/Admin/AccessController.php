@@ -25,7 +25,7 @@ class AccessController extends Controller
     public function index(Request $request): Response
     {
         $filters = $request->only(['tipo', 'negocio', 'busca', 'periodo']);
-        $auditFilters = $request->only(['recurso', 'acao', 'origem', 'quem', 'negocio', 'periodo']);
+        $auditFilters = $request->only(['recurso', 'acao', 'origem', 'quem', 'negocio', 'periodo', 'escopo']);
         $tab = in_array($request->query('aba'), ['registro', 'funil', 'alteracoes'], true) ? $request->query('aba') : 'agora';
         $days = (int) $request->query('dias', 30);
 
@@ -35,7 +35,7 @@ class AccessController extends Controller
             'logs' => fn () => $tab === 'registro' ? $this->logs->search($filters) : null,
             'funnel' => fn () => $tab === 'funil' ? $this->funnel->report($days) : null,
             'audit' => fn () => $tab === 'alteracoes' ? $this->audit->search($auditFilters) : null,
-            'auditFilters' => array_merge(['recurso' => '', 'acao' => '', 'origem' => '', 'quem' => '', 'negocio' => '', 'periodo' => '7'], array_filter($auditFilters, fn ($value) => $value !== null)),
+            'auditFilters' => array_merge(['recurso' => '', 'acao' => '', 'origem' => '', 'quem' => '', 'negocio' => '', 'periodo' => '7', 'escopo' => 'clientes'], array_filter($auditFilters, fn ($value) => $value !== null)),
             'auditOptions' => fn () => $tab === 'alteracoes' ? $this->audit->options() : null,
             'funnelPeriods' => FunnelService::PERIODS,
             'filters' => [
@@ -45,7 +45,9 @@ class AccessController extends Controller
                 'periodo' => $filters['periodo'] ?? '7',
             ],
             'events' => collect(AccessEvent::cases())->map(fn (AccessEvent $event) => ['value' => $event->value, 'label' => $event->label()])->values(),
-            'tenants' => fn () => Tenant::query()->orderBy('name')->get(['id', 'name'])->map(fn (Tenant $tenant) => ['id' => $tenant->id, 'name' => $tenant->name])->values(),
+            'tenants' => fn () => Tenant::query()
+                ->when($tab === 'alteracoes' && ($auditFilters['escopo'] ?? 'clientes') === 'clientes', fn ($query) => $query->whereNull('demo_expires_on'))
+                ->orderBy('name')->get(['id', 'name'])->map(fn (Tenant $tenant) => ['id' => $tenant->id, 'name' => $tenant->name])->values(),
             'periods' => collect(AccessLogService::PERIODS)->map(fn ($label, $value) => ['value' => (string) $value, 'label' => $label])->values(),
             'retentionMonths' => AccessLogService::RETENTION_MONTHS,
         ]);

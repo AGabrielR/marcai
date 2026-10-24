@@ -45,6 +45,9 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 <option value="">Pessoas, site e automático</option>
                 <option v-for="item in options.origins" :key="item.value" :value="String(item.value)">{{ item.label }}</option>
             </select>
+            <select v-if="tenants && options.scopes" v-model="form.escopo" :class="inputClass" aria-label="Quais negócios" @change="search">
+                <option v-for="item in options.scopes" :key="item.value" :value="item.value">{{ item.label }}</option>
+            </select>
             <select v-if="tenants" v-model="form.negocio" :class="inputClass" aria-label="Negócio" @change="search">
                 <option value="">Todos os negócios</option>
                 <option value="plataforma">Administração e vendedores</option>

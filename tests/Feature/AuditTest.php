@@ -90,6 +90,24 @@ class AuditTest extends TenantTestCase
                 ->where('audit.data.0.tenant', $tenant->name));
     }
 
+    public function test_the_admin_list_hides_prospect_demo_pages_unless_asked(): void
+    {
+        $real = $this->makeTenant(['slug' => 'cliente-real', 'name' => 'Cliente Real']);
+        $demo = $this->makeTenant(['slug' => 'vitrine-prospeccao', 'name' => 'Vitrine Prospeccao', 'is_demo' => true]);
+        $demo->forceFill(['demo_expires_on' => now()->addDays(10)->toDateString()])->save();
+        $this->makeService($real, attributes: ['name' => 'Corte real']);
+        $this->makeService($demo, attributes: ['name' => 'Corte demo']);
+        $admin = User::factory()->create(['role' => UserRole::Admin, 'tenant_id' => null, 'active' => true]);
+        app(\App\Support\TenantContext::class)->set(null);
+
+        $records = fn (string $query) => collect($this->actingAs($admin)->get('http://localhost/admin/acessos?aba=alteracoes&recurso=Service'.$query)->viewData('page')['props']['audit']['data'])->pluck('record')->all();
+
+        $this->assertSame(['Corte real'], $records(''));
+        $this->assertSame(['Corte demo'], $records('&escopo=demos'));
+        $this->assertEqualsCanonicalizing(['Corte real', 'Corte demo'], $records('&escopo=tudo'));
+        $this->assertSame(['Corte demo'], $records('&negocio='.$demo->id));
+    }
+
     public function test_scheduled_commands_are_recorded_as_automatic_with_the_task_name(): void
     {
         $tenant = $this->makeTenant(['is_demo' => true, 'active' => true]);
@@ -101,7 +119,7 @@ class AuditTest extends TenantTestCase
         $this->assertSame(AuditActor::Automatico, $log->actor_type);
         $this->assertSame('marcai:demos-vencidas', $log->source);
 
-        $this->actingAs(User::factory()->admin()->create())->get('http://localhost/admin/acessos?aba=alteracoes&recurso=Tenant&acao=2&origem='.AuditActor::Automatico->value)
+        $this->actingAs(User::factory()->admin()->create())->get('http://localhost/admin/acessos?aba=alteracoes&escopo=tudo&recurso=Tenant&acao=2&origem='.AuditActor::Automatico->value)
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('audit.data.0.actor', 'Automático')
                 ->where('audit.data.0.source', 'páginas de demonstração vencidas'));

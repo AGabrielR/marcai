@@ -34,6 +34,12 @@ class AuditService
         'tudo' => 'Últimos 12 meses',
     ];
 
+    public const SCOPES = [
+        'clientes' => 'Clientes e administração',
+        'demos' => 'Páginas de demonstração',
+        'tudo' => 'Tudo',
+    ];
+
     public const COMMANDS = [
         'appointments:remind' => 'lembrete de atendimento',
         'clube:mensalidades' => 'mensalidades das assinaturas',
@@ -257,6 +263,7 @@ class AuditService
             ->when(! $tenant && ! empty($filters['negocio']), fn ($query) => $filters['negocio'] === 'plataforma'
                 ? $query->whereNull('tenant_id')
                 : $query->where('tenant_id', (int) $filters['negocio']))
+            ->when(! $tenant && ! $this->specificBusiness($filters), fn ($query) => $this->scoped($query, $filters['escopo'] ?? 'clientes'))
             ->when(! empty($filters['recurso']) && in_array($filters['recurso'], $types, true), fn ($query) => $query->where('auditable_type', $filters['recurso']))
             ->when(isset($filters['acao']) && AuditEvent::tryFrom((int) $filters['acao']), fn ($query) => $query->where('event', (int) $filters['acao']))
             ->when(isset($filters['origem']) && AuditActor::tryFrom((int) $filters['origem']), fn ($query) => $query->where('actor_type', (int) $filters['origem']))
@@ -267,6 +274,22 @@ class AuditService
             ->paginate(50)
             ->withQueryString()
             ->through(fn (AuditLog $log) => $this->format($log, $tenant));
+    }
+
+    protected function specificBusiness(array $filters): bool
+    {
+        return ! empty($filters['negocio']) && $filters['negocio'] !== 'plataforma';
+    }
+
+    protected function scoped($query, string $scope)
+    {
+        $pages = Tenant::withTrashed()->whereNotNull('demo_expires_on')->select('id');
+
+        return match ($scope) {
+            'tudo' => $query,
+            'demos' => $query->whereIn('tenant_id', $pages),
+            default => $query->where(fn ($inner) => $inner->whereNull('tenant_id')->orWhereNotIn('tenant_id', $pages)),
+        };
     }
 
     public function format(AuditLog $log, ?Tenant $viewer = null): array
@@ -338,6 +361,7 @@ class AuditService
         return [
             'types' => collect($types)->map(fn (string $type) => ['value' => $type, 'label' => AuditRules::typeLabel($type, $products)])->sortBy('label')->values()->all(),
             'events' => collect(AuditEvent::cases())->map(fn (AuditEvent $event) => ['value' => $event->value, 'label' => Str::ucfirst($event->label())])->values()->all(),
+            'scopes' => collect(self::SCOPES)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
             'origins' => collect(AuditActor::cases())->map(fn (AuditActor $actor) => ['value' => $actor->value, 'label' => $actor->label()])->values()->all(),
             'periods' => collect(self::PERIODS)->map(fn (string $label, string|int $value) => ['value' => (string) $value, 'label' => $label])->values()->all(),
             'retention_months' => self::RETENTION_MONTHS,
