@@ -285,7 +285,7 @@ function contactUrl(prospect) {
                         </div>
                         <p class="text-xs text-zinc-500 mt-0.5 break-words">{{ prospect.niche_label }}<span v-if="prospect.city"> · {{ prospect.city }}</span></p>
                         <p v-if="prospect.phone" class="text-sm text-zinc-600 break-words">{{ prospect.phone }}<span v-if="prospect.contact_name"> · {{ prospect.contact_name }}</span></p>
-                        <p v-if="prospect.instagram" class="text-sm text-zinc-600 break-words">@{{ prospect.instagram }}</p>
+                        <p v-if="prospect.instagram" class="text-sm text-zinc-600 break-words"><a :href="prospect.instagram_profile_url" target="_blank" rel="noopener" class="text-teal-700 font-semibold hover:underline" data-instagram-profile>@{{ prospect.instagram }}</a></p>
                         <p v-if="prospect.owner" class="text-xs text-zinc-400 break-words">Na lista de {{ prospect.owner }}</p>
                         <p v-if="prospect.last_contact_at" class="text-xs text-zinc-400">Último contato: {{ prospect.last_contact_at }}</p>
                         <p v-if="prospect.next_follow_up_label" class="text-xs font-semibold" :class="prospect.due ? 'text-teal-700' : 'text-zinc-500'">

@@ -105,6 +105,16 @@ TXT;
         $this->assertSame(['ZAYD BARBEARIA'], $parsed['invalid']);
     }
 
+    public function test_the_instagram_handle_links_to_the_profile(): void
+    {
+        $seller = $this->seller();
+        app(TenantContext::class)->set(null);
+        Prospect::create(['user_id' => $seller->id, 'name' => 'Studio Ana', 'instagram' => 'studioana', 'niche' => 'unhas', 'status' => \App\Enums\ProspectStatus::Novo]);
+
+        $this->actingAs($seller)->get('http://localhost/admin/prospeccao')->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('prospects.0.instagram_profile_url', 'https://www.instagram.com/studioana'));
+    }
+
     public function test_importing_creates_contacts_and_a_demo_page_for_each_and_skips_duplicates(): void
     {
         $seller = $this->seller();

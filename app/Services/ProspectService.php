@@ -1107,6 +1107,7 @@ class ProspectService
             'whatsapp' => $whatsapp,
             'whatsapp_url' => $whatsapp ? 'https://wa.me/'.$whatsapp.(isset($texts['whatsapp']) ? '?text='.rawurlencode($texts['whatsapp']) : '') : null,
             'instagram_url' => $prospect->instagram ? 'https://ig.me/m/'.$prospect->instagram : null,
+            'instagram_profile_url' => $prospect->instagram ? 'https://www.instagram.com/'.$prospect->instagram : null,
             'demo' => $demo ? [
                 'id' => $demo->id,
                 'url' => $demo->url,
