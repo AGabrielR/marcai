@@ -40,6 +40,11 @@ class AuditService
         'tudo' => 'Tudo',
     ];
 
+    public const STATUSES = [
+        'ativos' => 'Só negócios ativos',
+        'inativos' => 'Só negócios inativos',
+    ];
+
     public const COMMANDS = [
         'appointments:remind' => 'lembrete de atendimento',
         'clube:mensalidades' => 'mensalidades das assinaturas',
@@ -264,6 +269,7 @@ class AuditService
                 ? $query->whereNull('tenant_id')
                 : $query->where('tenant_id', (int) $filters['negocio']))
             ->when(! $tenant && ! $this->specificBusiness($filters), fn ($query) => $this->scoped($query, $filters['escopo'] ?? 'clientes'))
+            ->when(! $tenant && ! $this->specificBusiness($filters) && isset(self::STATUSES[$filters['situacao'] ?? '']), fn ($query) => $this->byStatus($query, $filters['situacao']))
             ->when(! empty($filters['recurso']) && in_array($filters['recurso'], $types, true), fn ($query) => $query->where('auditable_type', $filters['recurso']))
             ->when(isset($filters['acao']) && AuditEvent::tryFrom((int) $filters['acao']), fn ($query) => $query->where('event', (int) $filters['acao']))
             ->when(isset($filters['origem']) && AuditActor::tryFrom((int) $filters['origem']), fn ($query) => $query->where('actor_type', (int) $filters['origem']))
@@ -279,6 +285,16 @@ class AuditService
     protected function specificBusiness(array $filters): bool
     {
         return ! empty($filters['negocio']) && $filters['negocio'] !== 'plataforma';
+    }
+
+    protected function byStatus($query, string $status)
+    {
+        $ids = Tenant::withTrashed()
+            ->when($status === 'ativos', fn ($tenants) => $tenants->where('active', true)->whereNull('deleted_at'))
+            ->when($status === 'inativos', fn ($tenants) => $tenants->where(fn ($inner) => $inner->where('active', false)->orWhereNotNull('deleted_at')))
+            ->select('id');
+
+        return $query->whereIn('tenant_id', $ids);
     }
 
     protected function scoped($query, string $scope)
@@ -361,6 +377,7 @@ class AuditService
         return [
             'types' => collect($types)->map(fn (string $type) => ['value' => $type, 'label' => AuditRules::typeLabel($type, $products)])->sortBy('label')->values()->all(),
             'events' => collect(AuditEvent::cases())->map(fn (AuditEvent $event) => ['value' => $event->value, 'label' => Str::ucfirst($event->label())])->values()->all(),
+            'statuses' => collect(self::STATUSES)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
             'scopes' => collect(self::SCOPES)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
             'origins' => collect(AuditActor::cases())->map(fn (AuditActor $actor) => ['value' => $actor->value, 'label' => $actor->label()])->values()->all(),
             'periods' => collect(self::PERIODS)->map(fn (string $label, string|int $value) => ['value' => (string) $value, 'label' => $label])->values()->all(),

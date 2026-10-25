@@ -41,7 +41,7 @@ Regras:
 - **Acessos → Alterações esconde as páginas de demonstração da prospecção por padrão** (filtro `escopo`: Clientes e administração,
   Páginas de demonstração, Tudo). Em 24/10/2026, 58 dos 63 negócios eram páginas de prospecção e cada uma grava cerca de 25 linhas
   ao nascer (horários e serviços de exemplo): 80% da lista. É página de prospecção o tenant com `demo_expires_on` (some ao virar
-  cliente). Escolher um negócio específico ignora o filtro. A gravação continua; só a lista filtra.
+  cliente). O filtro `situacao` (Ativos e inativos, só ativos, só inativos; negócio apagado conta como inativo) entra junto. Escolher um negócio específico ignora os dois. A gravação continua; só a lista filtra.
 - **Retenção de 12 meses** (`RETENTION_MONTHS`), apagada pelo `marcai:saude --limpar`. A política de privacidade (seções 2 e 5)
   diz isso.
 - Mudança feita com `->update()` em query (sem model) **não** passa por evento e não aparece. Para algo que precisa de

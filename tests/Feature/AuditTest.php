@@ -106,6 +106,11 @@ class AuditTest extends TenantTestCase
         $this->assertSame(['Corte demo'], $records('&escopo=demos'));
         $this->assertEqualsCanonicalizing(['Corte real', 'Corte demo'], $records('&escopo=tudo'));
         $this->assertSame(['Corte demo'], $records('&negocio='.$demo->id));
+
+        $real->forceFill(['active' => false])->save();
+        $this->assertSame([], $records('&situacao=ativos'));
+        $this->assertSame(['Corte real'], $records('&situacao=inativos'));
+        $this->assertSame(['Corte real'], $records(''));
     }
 
     public function test_scheduled_commands_are_recorded_as_automatic_with_the_task_name(): void

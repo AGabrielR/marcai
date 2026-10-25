@@ -25,7 +25,7 @@ class AccessController extends Controller
     public function index(Request $request): Response
     {
         $filters = $request->only(['tipo', 'negocio', 'busca', 'periodo']);
-        $auditFilters = $request->only(['recurso', 'acao', 'origem', 'quem', 'negocio', 'periodo', 'escopo']);
+        $auditFilters = $request->only(['recurso', 'acao', 'origem', 'quem', 'negocio', 'periodo', 'escopo', 'situacao']);
         $tab = in_array($request->query('aba'), ['registro', 'funil', 'alteracoes'], true) ? $request->query('aba') : 'agora';
         $days = (int) $request->query('dias', 30);
 
@@ -35,7 +35,7 @@ class AccessController extends Controller
             'logs' => fn () => $tab === 'registro' ? $this->logs->search($filters) : null,
             'funnel' => fn () => $tab === 'funil' ? $this->funnel->report($days) : null,
             'audit' => fn () => $tab === 'alteracoes' ? $this->audit->search($auditFilters) : null,
-            'auditFilters' => array_merge(['recurso' => '', 'acao' => '', 'origem' => '', 'quem' => '', 'negocio' => '', 'periodo' => '7', 'escopo' => 'clientes'], array_filter($auditFilters, fn ($value) => $value !== null)),
+            'auditFilters' => array_merge(['recurso' => '', 'acao' => '', 'origem' => '', 'quem' => '', 'negocio' => '', 'periodo' => '7', 'escopo' => 'clientes', 'situacao' => ''], array_filter($auditFilters, fn ($value) => $value !== null)),
             'auditOptions' => fn () => $tab === 'alteracoes' ? $this->audit->options() : null,
             'funnelPeriods' => FunnelService::PERIODS,
             'filters' => [
