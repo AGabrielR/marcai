@@ -250,7 +250,8 @@ class AvailabilityService
         ?Location $location = null,
         ?Professional $professional = null,
         int $travelSlots = 0,
-        array $ignore = []
+        array $ignore = [],
+        bool $enforceNotice = true
     ): array {
         if ($tenant->sellsProducts()) {
             return $this->windowsForOrders($tenant, $date);
@@ -313,7 +314,7 @@ class AvailabilityService
                     $reason = 'Turma lotada';
                 }
 
-                if ($available && $startsAt->subMinutes($travelSlots * $interval)->lessThan($minStart)) {
+                if ($available && $enforceNotice && $startsAt->subMinutes($travelSlots * $interval)->lessThan($minStart)) {
                     $available = false;
                     $reason = 'Fora da antecedência mínima';
                 }

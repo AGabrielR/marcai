@@ -346,6 +346,133 @@ class AppointmentService
         }
     }
 
+    public function swapCandidates(Appointment $appointment, string $date, ?int $professionalScope = null): Collection
+    {
+        $anchor = $this->minutesOf($appointment->start_time);
+        $sameDay = $appointment->scheduled_date->toDateString() === $date;
+
+        return Appointment::query()
+            ->with(['service', 'professional'])
+            ->onDate($date)
+            ->whereKeyNot($appointment->id)
+            ->whereIn('status', [AppointmentStatus::Pendente, AppointmentStatus::Confirmado])
+            ->when($professionalScope !== null, fn ($query) => $query->where('professional_id', $professionalScope))
+            ->orderBy('start_time')
+            ->get()
+            ->filter(fn (Appointment $other) => $this->swappable($other))
+            ->sortBy(fn (Appointment $other) => $sameDay ? abs($this->minutesOf($other->start_time) - $anchor) : $this->minutesOf($other->start_time))
+            ->values();
+    }
+
+    public function swap(Appointment $first, Appointment $second, bool $keepStatus): array
+    {
+        $tenant = $first->tenant;
+
+        if ($first->is($second)) {
+            throw ValidationException::withMessages(['with' => 'Escolha outro atendimento para trocar.']);
+        }
+
+        foreach ([$first, $second] as $appointment) {
+            if (! $this->swappable($appointment)) {
+                throw ValidationException::withMessages(['with' => 'Só dá para trocar atendimentos pendentes ou confirmados que não sejam de turma.']);
+            }
+        }
+
+        $firstSlot = [$first->scheduled_date->toDateString(), substr($first->start_time, 0, 5)];
+        $secondSlot = [$second->scheduled_date->toDateString(), substr($second->start_time, 0, 5)];
+
+        if (min($firstSlot[0], $secondSlot[0]) < now($tenant->timezone)->toDateString()) {
+            throw ValidationException::withMessages(['with' => 'Não dá para trocar com um atendimento de um dia que já passou.']);
+        }
+
+        $locks = [];
+
+        foreach (collect([$firstSlot[0], $secondSlot[0]])->unique()->sort()->values() as $date) {
+            $lock = Cache::lock("tenant:{$tenant->id}:booking:{$date}", 10);
+
+            if (! $lock->get()) {
+                foreach ($locks as $held) {
+                    $held->release();
+                }
+
+                throw ValidationException::withMessages(['with' => 'Não foi possível trocar agora. Tente novamente em instantes.']);
+            }
+
+            $locks[] = $lock;
+        }
+
+        try {
+            DB::transaction(function () use ($tenant, $first, $second, $firstSlot, $secondSlot, $keepStatus) {
+                $this->forgetDates($tenant, $firstSlot[0], $secondSlot[0]);
+
+                $this->moveTo($first, $secondSlot, [$first->id, $second->id], $keepStatus);
+                $this->forgetDates($tenant, $firstSlot[0], $secondSlot[0]);
+
+                $this->moveTo($second, $firstSlot, [$second->id], $keepStatus);
+                $this->forgetDates($tenant, $firstSlot[0], $secondSlot[0]);
+
+                $this->clubs->reapply($first->refresh());
+                $this->clubs->reapply($second->refresh());
+            });
+        } finally {
+            $this->forgetDates($tenant, $firstSlot[0], $secondSlot[0]);
+
+            foreach ($locks as $held) {
+                $held->release();
+            }
+        }
+
+        return [
+            $first->refresh()->load(['service', 'professional', 'tenant']),
+            $second->refresh()->load(['service', 'professional', 'tenant']),
+        ];
+    }
+
+    protected function moveTo(Appointment $appointment, array $slot, array $ignore, bool $keepStatus): void
+    {
+        [$date, $time] = $slot;
+        $tenant = $appointment->tenant;
+
+        $slots = $this->availability->slotsForService($tenant, $date, $appointment->service, $appointment->location, $appointment->professional, (int) $appointment->travel_slots, $ignore, false);
+        $found = collect($slots)->firstWhere('time', $time);
+
+        if (! $found || ! $found['available']) {
+            $reason = $found ? Str::lcfirst($found['reason'] ?? 'horário indisponível') : 'fora do horário de atendimento';
+
+            throw ValidationException::withMessages([
+                'with' => "{$appointment->customer_name} ({$appointment->service->name}) não cabe às {$time} de ".BrazilianDate::date(CarbonImmutable::parse($date)).": {$reason}.",
+            ]);
+        }
+
+        $appointment->update([
+            'scheduled_date' => $date,
+            'start_time' => $time.':00',
+            'end_time' => $this->availability->endTimeFor($tenant, $appointment->service, $time),
+            'reminded_at' => null,
+            ...($keepStatus ? [] : ['status' => AppointmentStatus::Pendente]),
+        ]);
+    }
+
+    protected function swappable(Appointment $appointment): bool
+    {
+        return $appointment->service
+            && ! $appointment->tenant->sellsProducts()
+            && ! $appointment->service->isClass()
+            && in_array($appointment->status, [AppointmentStatus::Pendente, AppointmentStatus::Confirmado], true);
+    }
+
+    protected function forgetDates(Tenant $tenant, string ...$dates): void
+    {
+        foreach (array_unique($dates) as $date) {
+            $this->availability->forgetDate($tenant, $date);
+        }
+    }
+
+    protected function minutesOf(string $time): int
+    {
+        return ((int) substr($time, 0, 2)) * 60 + (int) substr($time, 3, 2);
+    }
+
     protected function isSameSlot(Appointment $appointment, string $date, string $time, ?int $locationId, ?int $professionalId): bool
     {
         return $appointment->scheduled_date->toDateString() === $date
@@ -546,6 +673,7 @@ class AppointmentService
                 'name' => $appointment->service->name,
                 'color' => $appointment->service->color,
                 'slots' => $appointment->service->slots,
+                'is_class' => $appointment->service->isClass(),
             ] : null,
             'whatsapp_url' => WhatsAppMessage::linkFor($appointment),
             'paid_at' => BrazilianDate::dateTime($appointment->paid_at),

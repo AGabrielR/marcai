@@ -263,6 +263,27 @@ No modo serviços, o detalhe (`AppointmentDetails.vue`) tem **Remarcar** para Pe
 da tela de conflitos, que aplica `brandStyleFor()` no próprio contêiner por ser teleportado) e chama `PATCH /painel/agendamentos/{id}/reagendar`.
 Remarcar uma semana do horário fixo do clube só move aquela semana: o `generated_until` impede que a data original volte.
 
+### Trocar o horário de dois atendimentos (`swap()`)
+
+No detalhe (`AppointmentDetails.vue`), **Trocar horário** abre o `SwapDialog.vue`: escolhe-se a data (abre no dia do atendimento), a lista traz os
+Pendente/Confirmado desse dia mais perto do horário primeiro (`GET /painel/agendamentos/{id}/troca?date=`, `swapCandidates()`; outros dias em
+ordem de hora) e `PATCH …/trocar` (`with`, `keep_status`) chama `AppointmentService::swap()`. Cada um mantém serviço, profissional e unidade; só
+data e hora de início mudam, o fim é recalculado pela duração do próprio serviço, e `reminded_at` zera para o lembrete sair no horário novo.
+A resposta é JSON (`axios`, exceção à regra do `useForm`) porque o diálogo mostra, para cada pessoa, o botão de WhatsApp com a mensagem `remarcado`.
+
+- **Checkbox "Já combinei com as duas pessoas"** (desmarcada por padrão): marcada, os dois mantêm o status; desmarcada, voltam para Pendente.
+  O valor é do request, mas quem aplica é o serviço.
+- **Locks:** um por dia (`tenant:{id}:booking:{data}`), pegos **sempre em ordem crescente de data**, para duas trocas cruzadas não se
+  travarem. Falhou um, solta os que pegou ("Não foi possível trocar agora").
+- **A checagem é em sequência, dentro de `DB::transaction`:** o primeiro é movido com os dois ids em `$ignore`; depois o segundo é checado já
+  vendo o primeiro no lugar novo (é o que pega "dois serviços de durações diferentes que se sobrepõem depois de trocar"). Qualquer recusa
+  desfaz tudo e a mensagem diz quem não coube, onde e por quê.
+- **Sem antecedência mínima e sem "horário que já passou" no mesmo dia:** `slotsForService(..., enforceNotice: false)`. A troca acontece
+  justamente perto da hora (a cliente atrasou), e a antecedência mínima da página pública recusaria o 15:00 às 14:50. Só dia anterior a hoje é recusado.
+- Fora: turma, atendimento cancelado/concluído, modo produtos. Funcionário ligado a um profissional só troca dentro da própria agenda (403
+  nos dois lados); id de outro negócio dá 404 pelo escopo do tenant. Recorrência e horário fixo do clube: vale só para aquela ocorrência.
+- Não há evento de tempo real em `reschedule()` nem em `swap()`: quem tem a agenda aberta em outro aparelho vê a mudança na próxima atualização.
+
 ### `reschedule()` e a exceção do próprio horário
 
 `AppointmentService::reschedule()` roda dentro do mesmo lock de `book()` e revalida a

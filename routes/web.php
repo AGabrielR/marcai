@@ -271,6 +271,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
     Route::post('/pedidos', [PanelOrderController::class, 'store'])->name('orders.store');
     Route::delete('/recorrencias/{series}', [AppointmentController::class, 'destroySeries'])->name('appointments.series.destroy');
     Route::patch('/agendamentos/{appointment}/reagendar', [AppointmentController::class, 'reschedule'])->name('appointments.reschedule');
+    Route::get('/agendamentos/{appointment}/troca', [AppointmentController::class, 'swapCandidates'])->name('appointments.swap-candidates');
+    Route::patch('/agendamentos/{appointment}/trocar', [AppointmentController::class, 'swap'])->name('appointments.swap');
     Route::get('/agendamentos/{appointment}/familia', [AppointmentController::class, 'family'])->name('appointments.family.show');
     Route::patch('/agendamentos/{appointment}/cliente', [AppointmentController::class, 'assignCustomer'])->name('appointments.customer');
     Route::patch('/agendamentos/{appointment}', [AppointmentController::class, 'update'])->name('appointments.update');

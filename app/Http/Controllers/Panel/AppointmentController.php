@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\RecurrenceFrequency;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Appointment\StorePanelAppointmentRequest;
+use App\Http\Requests\Appointment\SwapAppointmentRequest;
 use App\Http\Requests\Appointment\UpdateAppointmentRequest;
 use App\Models\Appointment;
 use App\Models\AppointmentSeries;
@@ -20,7 +21,9 @@ use App\Services\LocationService;
 use App\Services\ProfessionalService;
 use App\Services\RecurrenceService;
 use App\Services\ServiceService;
+use App\Support\BrazilianDate;
 use App\Support\TenantContext;
+use App\Support\WhatsAppMessage;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -223,6 +226,46 @@ class AppointmentController extends Controller
         $this->appointments->reschedule($appointment, $this->withinAgenda($request, $data));
 
         return back()->with('success', 'Agendamento remarcado. Avise o cliente pelo WhatsApp.');
+    }
+
+    public function swapCandidates(Request $request, Appointment $appointment): JsonResponse
+    {
+        $this->guardAgenda($request, $appointment->professional_id);
+
+        $data = $request->validate(['date' => ['required', 'date_format:Y-m-d']]);
+
+        return response()->json([
+            'appointments' => $this->appointments
+                ->swapCandidates($appointment, $data['date'], $request->user()->agendaProfessionalId())
+                ->map(fn (Appointment $other) => [
+                    'id' => $other->id,
+                    'start_time' => substr($other->start_time, 0, 5),
+                    'customer_name' => $other->customer_name,
+                    'service' => $other->service?->name,
+                    'professional' => $other->professional?->name,
+                ])
+                ->values(),
+        ]);
+    }
+
+    public function swap(SwapAppointmentRequest $request, Appointment $appointment): JsonResponse
+    {
+        $this->guardAgenda($request, $appointment->professional_id);
+
+        $other = Appointment::query()->findOrFail($request->integer('with'));
+
+        $this->guardAgenda($request, $other->professional_id);
+
+        $swapped = $this->appointments->swap($appointment, $other, $request->boolean('keep_status'));
+
+        return response()->json([
+            'appointments' => collect($swapped)->map(fn (Appointment $item) => [
+                'id' => $item->id,
+                'customer_name' => $item->customer_name,
+                'when' => BrazilianDate::date($item->scheduled_date).' às '.substr($item->start_time, 0, 5),
+                'whatsapp_url' => WhatsAppMessage::linkFor($item),
+            ])->values(),
+        ]);
     }
 
     public function update(UpdateAppointmentRequest $request, Appointment $appointment): RedirectResponse

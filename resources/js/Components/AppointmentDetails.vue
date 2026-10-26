@@ -6,6 +6,7 @@ import StatusBadge from '@/Components/StatusBadge.vue'
 import { formatDate, formatMoney } from '@/format'
 import { brandStyleFor } from '@/brand'
 import RescheduleDialog from '@/Components/RescheduleDialog.vue'
+import SwapDialog from '@/Components/SwapDialog.vue'
 
 const props = defineProps({
     appointment: { type: Object, default: null },
@@ -25,6 +26,7 @@ const itemsTotal = computed(() =>
 
 const deliveryFee = computed(() => Number(props.appointment?.delivery_fee || 0))
 const rescheduling = ref(false)
+const swapping = ref(false)
 const canReschedule = computed(() => !sellsProducts.value && props.appointment?.service && [1, 2].includes(props.appointment?.status?.value))
 
 const brandStyle = computed(() => brandStyleFor(page.props.tenant))
@@ -103,15 +105,25 @@ function setClub(covered) {
                             {{ formatDate(appointment.scheduled_date) }} ·
                             {{ appointment.start_time }} às {{ appointment.end_time }}
                         </dd>
-                        <button
-                            v-if="canReschedule"
-                            type="button"
-                            @click="rescheduling = true"
-                            class="mt-2 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
-                            data-reschedule
-                        >
-                            Remarcar
-                        </button>
+                        <div v-if="canReschedule" class="mt-2 flex flex-wrap gap-2">
+                            <button
+                                type="button"
+                                @click="rescheduling = true"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
+                                data-reschedule
+                            >
+                                Remarcar
+                            </button>
+                            <button
+                                v-if="!appointment.service.is_class"
+                                type="button"
+                                @click="swapping = true"
+                                class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50"
+                                data-swap
+                            >
+                                Trocar horário
+                            </button>
+                        </div>
                     </div>
 
                     <div v-if="showFamily" data-family-picker>
@@ -300,6 +312,11 @@ function setClub(covered) {
                 </dl>
             </div>
         </div>
+        <SwapDialog
+            v-if="swapping && appointment"
+            :appointment="appointment"
+            @close="swapping = false; emit('close')"
+        />
         <RescheduleDialog
             v-if="rescheduling && appointment"
             :appointment="appointment"
