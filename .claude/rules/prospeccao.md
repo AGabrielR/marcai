@@ -32,7 +32,7 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
   usuário quando vem `owner_name`), fuso pelo DDD, e some da lista de Clientes, das métricas, do relatório de avaliações e
   do aviso de cliente novo no Telegram (`whereNull('demo_expires_on')`). A página pública mostra a faixa "página de
   demonstração" (`tenant.demo_page`). Trocar o segmento refaz serviços e horários (`applyTemplate()`).
-- **Cada item de exemplo tem foto** (5º campo do item em `DemoTemplates`): 59 fotos do Unsplash (licença livre, sem
+- **Cada item de exemplo tem foto** (5º campo do item em `DemoTemplates`): 61 fotos do Unsplash (licença livre, sem
   crédito obrigatório), 900×900, versionadas em `resources/demo-photos/`. Elas são **compartilhadas**: `DemoTemplates::photoPath()`
   copia uma vez para `storage/app/public/demo-photos/` e todo serviço aponta para o mesmo arquivo. Por isso o `ServiceService`
   nunca apaga arquivo de `demo-photos/` (`DemoTemplates::isShared()`): quando o dono troca ou remove a foto de um serviço, só o
@@ -49,6 +49,9 @@ e passam por `ProspectService::findOrFail($user, $id)`: id de outra pessoa dá 4
 - **Crossfit e funcional** (`crossfit`): o 7º campo de um item do template é a vaga da turma (`services.capacity`); WOD, funcional e
   aula experimental nascem como turma, e o personal no box é individual. A aula em grupo
   da Arena também é turma (4). A categoria do Maps com crossfit, cross training ou funcional cai nele antes de `personal`.
+- **Academia** (`academia`, desde 29/10/2026): aulas em grupo como turma por horário (spinning 20, ritmos 25, barra 20, funcional 15, experimental 10), com
+  preço de diária para quem não é aluno, mais avaliação e personal individuais. Antes "academia" caía em `personal`, que só tem aula
+  individual; hoje `personal` pega só personal e pilates.
 - **Confeitaria**: o primeiro item é **Bolo personalizado**, sem preço e com `QuoteForm::Bolo` (o 6º campo vale também em modo
   produtos); os outros produtos vão para o carrinho como sempre.
 - **Tatuagem e piercing**: o 6º campo de um item do template é o `QuoteForm` do serviço; "Tatuagem sob medida" nasce sem preço e

@@ -198,6 +198,8 @@ class ClassCapacityTest extends TenantTestCase
         $template = DemoTemplates::get('crossfit');
         $this->assertSame(15, $template['items'][0][6]);
         $this->assertSame('crossfit', app(ProspectService::class)->nicheFromCategory('CrossFit Box · Academia'));
-        $this->assertSame('personal', app(ProspectService::class)->nicheFromCategory('Academia de ginástica'));
+        $this->assertSame('academia', app(ProspectService::class)->nicheFromCategory('Academia de ginástica'));
+        $this->assertSame('personal', app(ProspectService::class)->nicheFromCategory('Personal trainer'));
+        $this->assertSame(20, DemoTemplates::get('academia')['items'][0][6]);
     }
 }
