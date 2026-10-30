@@ -4,8 +4,11 @@ import { buildReport, reportKey } from './error-scrub'
 const ENDPOINT = '/erros-do-navegador'
 const MAX_REPORTS = 10
 
+const RELOAD_KEY = 'marcai_preload_reload'
+
 const sent = new Set()
 let installed = false
+let reloading = false
 
 function currentUrl() {
     try {
@@ -33,6 +36,10 @@ function environment() {
 
 export function reportError(error, context = {}) {
     try {
+        if (reloading) {
+            return
+        }
+
         const report = buildReport(error, { url: currentUrl(), ...context })
         const key = reportKey(report)
 
@@ -74,6 +81,20 @@ export function installErrorReporter() {
 
     window.addEventListener('unhandledrejection', (event) => {
         reportError(event.reason, { name: 'UnhandledRejection' })
+    })
+
+    window.addEventListener('vite:preloadError', (event) => {
+        try {
+            if (Date.now() - Number(sessionStorage.getItem(RELOAD_KEY) || 0) < 60000) {
+                return
+            }
+
+            sessionStorage.setItem(RELOAD_KEY, String(Date.now()))
+            reloading = true
+            event.preventDefault()
+            window.location.reload()
+        } catch {
+        }
     })
 }
 

@@ -99,13 +99,7 @@ async function sendInstagram() {
         return
     }
 
-    let copying = Promise.reject(new Error('sem área de transferência'))
-
-    try {
-        copying = navigator.clipboard.writeText(texts.value.instagram || texts.value.whatsapp || '')
-    } catch {
-        copied.value = false
-    }
+    const copying = (async () => navigator.clipboard.writeText(texts.value.instagram || texts.value.whatsapp || ''))()
 
     window.open(item.instagram_url, '_blank', 'noopener')
 

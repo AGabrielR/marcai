@@ -103,6 +103,7 @@ services:
     image: mysql:8.0
     container_name: marcai_mysql
     restart: unless-stopped
+    oom_score_adj: -500
     environment:
       MYSQL_DATABASE: ${DB_DATABASE}
       MYSQL_USER: ${DB_USERNAME}

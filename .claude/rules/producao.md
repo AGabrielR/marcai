@@ -110,6 +110,11 @@ paths:
   precisa ser compatível com o código anterior (acrescentar coluna, nunca renomear ou apagar no mesmo deploy).
 - **Página de "atualizando" no lugar do 502.** Se mesmo assim o nginx responder 502/504 (ou estiver fora), o Caddy
   serve `docker/caddy/atualizando/index.html` com status 503: a página tenta de novo a cada 3 s e volta sozinha.
+- **O servidor tem 2 GB de RAM e nenhuma swap, e o build do deploy disputa memória com o stack.** Em 24/10 e 29/10/2026 o
+  `docker buildx` esgotou a memória e o kernel matou o `mysqld`: alguns segundos de "Connection refused", e os comandos agendados
+  daquele minuto falharam (`marcai:pagamentos-online` foi para `/admin/saude`). Desde 30/10 o MySQL tem `oom_score_adj: -500` no
+  compose: se faltar memória, o kernel mata outra coisa antes do banco. O remédio de verdade é swap no host (2 GB em `/swapfile`,
+  no `/etc/fstab`, com `vm.swappiness=10`), que fica a cargo do dono do projeto.
 - **O deploy limpa o Docker depois de dar certo.** `cleanup_docker()` apaga as imagens sem nome (cada
   build deixa a anterior órfã) e deixa o cache de build em até 4 GB (`DEPLOY_BUILD_CACHE`). Sem isso,
   66 imagens velhas e 16 GB de cache levaram o disco a 80% em uma semana. O resumo diário do Telegram
