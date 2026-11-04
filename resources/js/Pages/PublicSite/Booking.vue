@@ -7,7 +7,7 @@ import ClubOffer from '@/Components/ClubOffer.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney, formatPrice } from '@/format'
-import { promotionFor, quotePromotion } from '@/promotions'
+import { promotionFor, promotionPrice, quotePromotion } from '@/promotions'
 import { readableOn } from '@/contrast'
 import Avatar from '@/Components/Avatar.vue'
 
@@ -194,6 +194,10 @@ const months = computed(() => {
 
     return groups
 })
+
+const todayKey = computed(() => calendar.value[0]?.date || '')
+const noFreeDay = computed(() => calendar.value.length > 0 && calendar.value.every((day) => day.available_count === 0))
+const todayFull = computed(() => calendar.value[0]?.available_count === 0)
 
 const canContinue = computed(() => {
     if (stepKey.value === 'date') {
@@ -584,6 +588,9 @@ function submit() {
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
                         <span v-if="item.requires_quote" class="block text-xs text-zinc-500 break-words">Valor por orçamento · conte a sua ideia e mande fotos</span>
+                        <span v-else-if="promotionPrice(promotionFor(promotions, item.id), item.price) !== null" class="block text-xs text-zinc-400 break-words" data-promotion-catalog-price>
+                            {{ durationLabel(item.duration) }} · <s>{{ formatMoney(item.price) }}</s> <span class="font-semibold brand-text">{{ formatMoney(promotionPrice(promotionFor(promotions, item.id), item.price)) }}</span>
+                        </span>
                         <span v-else class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
                         <span v-if="item.class_capacity" class="inline-block mt-1 mr-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-class-badge>Turma de até {{ item.class_capacity }} pessoas</span>
                         <span v-if="placeBadge(item)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-place-badge>{{ placeBadge(item) }}</span>
@@ -683,11 +690,18 @@ function submit() {
                 <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando dias...</p>
 
                 <div v-else class="space-y-7">
+                    <p v-if="noFreeDay" class="text-sm text-zinc-500 rounded-2xl bg-zinc-50 px-4 py-3" data-calendar-empty>
+                        Nenhum horário livre nos próximos dias para essa escolha. Volte e tente outro serviço{{ professionals.length > 1 ? ' ou profissional' : '' }}.
+                    </p>
+                    <p v-else-if="todayFull" class="text-sm text-zinc-500" data-calendar-today-full>
+                        Hoje não tem mais horário livre. Os dias em destaque têm vaga.
+                    </p>
+
                     <div v-for="month in months" :key="month.key">
                         <p class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">{{ month.label }}</p>
 
                         <div class="grid grid-cols-7 gap-y-2 text-center">
-                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-300 pb-1">
+                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-400 pb-1">
                                 {{ initial }}
                             </span>
 
@@ -699,8 +713,9 @@ function submit() {
                                 type="button"
                                 @click="chooseDate(day)"
                                 :disabled="day.available_count === 0"
+                                :aria-label="`${day.day}${day.date === todayKey ? ', hoje' : ''}${day.available_count === 0 ? ', sem horário livre' : ''}`"
                                 class="mx-auto w-10 h-10 rounded-full text-sm font-semibold transition-colors disabled:text-zinc-300"
-                                :class="day.date === date ? '' : 'text-zinc-700 enabled:active:bg-zinc-100'"
+                                :class="[day.date === date ? '' : 'text-zinc-700 enabled:active:bg-zinc-100', day.date === todayKey ? 'underline underline-offset-4' : '']"
                                 :style="day.date === date ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                             >
                                 {{ day.day }}

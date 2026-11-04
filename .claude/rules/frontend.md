@@ -392,6 +392,9 @@ existe** no sistema — sem SMTP configurado, quem esquecer a senha precisa de v
   (é o que `Settings/Edit.vue` faz na aba Aparência, via `POST /painel/configuracoes/aparencia`)
 - Inputs: `rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition`
 - Erros: `form.errors.campo` com `text-sm text-red-600`
+- **Rótulo ligado ao campo** (leitor de tela e toque no rótulo): o `InputLabel` liga-se sozinho ao único `input`/`select`/`textarea` do
+  mesmo contêiner, só quando ele é o único rótulo ali; com dois rótulos ou dois campos no mesmo bloco não liga nada, para não rotular o
+  campo errado. Nesses casos, e em `<label>` escrito à mão (telas públicas), use `for` + `id`.
 - Formulários compartilhados entre criar e editar ficam em `Pages/<Módulo>/Partials/<X>Form.vue`
   recebendo o `form` como prop
 

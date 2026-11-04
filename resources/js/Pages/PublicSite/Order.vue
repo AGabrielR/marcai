@@ -6,7 +6,7 @@ import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney as money } from '@/format'
-import { promotionFor, quotePromotion } from '@/promotions'
+import { promotionFor, promotionPrice, quotePromotion } from '@/promotions'
 import { readableOn } from '@/contrast'
 import ImageLightbox from '@/Components/ImageLightbox.vue'
 import ClubOffer from '@/Components/ClubOffer.vue'
@@ -422,7 +422,10 @@ function submit() {
 
                     <div v-else class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                         <div class="min-w-0">
-                            <p class="text-sm font-semibold text-zinc-700">{{ money(product.price) }}</p>
+                            <p v-if="promotionPrice(promotionFor(promotions, product.id), product.price) !== null" class="text-sm font-semibold text-zinc-700" data-promotion-catalog-price>
+                                <s class="font-normal text-zinc-400">{{ money(product.price) }}</s> <span class="brand-text">{{ money(promotionPrice(promotionFor(promotions, product.id), product.price)) }}</span>
+                            </p>
+                            <p v-else class="text-sm font-semibold text-zinc-700">{{ money(product.price) }}</p>
                             <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
                                 {{ promotionFor(promotions, product.id).label }} · {{ promotionFor(promotions, product.id).period }}
                             </span>
