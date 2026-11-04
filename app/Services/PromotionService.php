@@ -254,7 +254,7 @@ class PromotionService
                 'applies_by' => $promotion->applies_by->value,
                 'starts_on' => $promotion->starts_on->toDateString(),
                 'ends_on' => $promotion->ends_on->toDateString(),
-                'period' => $this->periodLabel($promotion),
+                'period' => $this->periodLabel($promotion, $today),
                 'service_ids' => $promotion->services->pluck('id')->values()->all(),
             ])
             ->values()
@@ -266,15 +266,20 @@ class PromotionService
         return $tenant->usesModule('promotions') && Promotion::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id)->active()->whereNotNull('code')->exists();
     }
 
-    public function periodLabel(Promotion $promotion): string
+    public function periodLabel(Promotion $promotion, string $today): string
     {
-        $range = $promotion->starts_on->equalTo($promotion->ends_on)
-            ? $promotion->starts_on->format('d/m')
-            : $promotion->starts_on->format('d/m').' a '.$promotion->ends_on->format('d/m');
+        $end = $promotion->ends_on->format('d/m');
+
+        $range = match (true) {
+            $promotion->ends_on->toDateString() === $today => 'só hoje',
+            $promotion->starts_on->toDateString() <= $today => "até {$end}",
+            $promotion->starts_on->equalTo($promotion->ends_on) => 'em '.$end,
+            default => 'de '.$promotion->starts_on->format('d/m').' a '.$end,
+        };
 
         return $promotion->applies_by === PromotionWindow::Agendamento
-            ? "Agendando de {$range}"
-            : "Para {$range}";
+            ? "Agendando {$range}"
+            : "Atendimentos {$range}";
     }
 
     public function format(Promotion $promotion): array

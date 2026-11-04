@@ -6,6 +6,7 @@ const props = defineProps({
     autocomplete: { type: String, default: 'current-password' },
     placeholder: { type: String, default: '' },
     variant: { type: String, default: 'panel' },
+    id: { type: String, default: null },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -22,6 +23,7 @@ const classes = computed(() =>
 <template>
     <div class="relative">
         <input
+            :id="id"
             :value="modelValue"
             :type="visible ? 'text' : 'password'"
             :autocomplete="autocomplete"

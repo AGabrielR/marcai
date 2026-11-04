@@ -24,11 +24,17 @@ const loadingSlots = ref(false)
 const preview = ref([])
 const loadingPreview = ref(false)
 
+const query = new URLSearchParams(window.location.search)
+const askedLocation = props.locations.find((item) => item.id === Number(query.get('location')))
+const askedProfessional = props.professionals.find((item) => item.id === Number(query.get('professional')))
+const askedDate = /^\d{4}-\d{2}-\d{2}$/.test(query.get('date') || '') && query.get('date') >= props.today ? query.get('date') : null
+let askedTime = askedDate ? query.get('time') : null
+
 const form = useForm({
     service_id: props.services[0]?.id ?? null,
-    location_id: props.locations[0]?.id ?? null,
-    professional_id: null,
-    scheduled_date: props.today,
+    location_id: askedLocation?.id ?? props.locations[0]?.id ?? null,
+    professional_id: askedProfessional?.id ?? null,
+    scheduled_date: askedDate ?? props.today,
     start_time: '',
     customer_name: '',
     customer_phone: '',
@@ -182,6 +188,12 @@ watch(
         form.start_time = ''
         preview.value = []
         await loadSlots()
+
+        if (askedTime && slots.value.some((slot) => slot.time === askedTime && slot.available)) {
+            form.start_time = askedTime
+        }
+
+        askedTime = null
     },
     { immediate: true }
 )

@@ -62,8 +62,9 @@ function submit() {
 
             <form @submit.prevent="submit" class="bg-white rounded-2xl border border-zinc-200 p-6 space-y-5">
                 <div>
-                    <InputLabel value="E-mail ou telefone" required />
+                    <InputLabel for="login" value="E-mail ou telefone" required />
                     <TextInput
+                        id="login"
                         v-model="form.login"
                         type="text"
                         autocomplete="username"
@@ -76,8 +77,8 @@ function submit() {
                 </div>
 
                 <div>
-                    <InputLabel value="Senha" required />
-                    <PasswordInput v-model="form.password" autocomplete="current-password" />
+                    <InputLabel for="password" value="Senha" required />
+                    <PasswordInput id="password" v-model="form.password" autocomplete="current-password" />
                     <InputError :message="form.errors.password" />
                 </div>
 

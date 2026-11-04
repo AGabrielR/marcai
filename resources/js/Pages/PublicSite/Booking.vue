@@ -775,8 +775,9 @@ function submit() {
 
                 <form id="booking-form" @submit.prevent="submit" class="space-y-4">
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Nome completo</label>
+                        <label for="booking-name" class="block text-xs font-semibold text-zinc-500 mb-1.5">Nome completo</label>
                         <input
+                            id="booking-name"
                             v-model="form.customer_name"
                             type="text"
                             autocomplete="name"
@@ -787,14 +788,15 @@ function submit() {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Telefone / WhatsApp</label>
-                        <PhoneInput v-model="form.customer_phone" variant="public" />
+                        <label for="booking-phone" class="block text-xs font-semibold text-zinc-500 mb-1.5">Telefone / WhatsApp</label>
+                        <PhoneInput id="booking-phone" v-model="form.customer_phone" variant="public" />
                         <p v-if="form.errors.customer_phone" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_phone }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="text-zinc-300">(opcional)</span></label>
+                        <label for="booking-email" class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="font-normal text-zinc-400">(opcional)</span></label>
                         <input
+                            id="booking-email"
                             v-model="form.customer_email"
                             type="email"
                             autocomplete="email"
@@ -820,7 +822,7 @@ function submit() {
                             <p v-if="form.errors.address" class="text-sm text-red-600 mt-1.5">{{ form.errors.address }}</p>
                         </div>
                         <div>
-                            <label for="home-reference" class="block text-xs font-semibold text-zinc-500 mb-1.5">Ponto de referência <span class="text-zinc-300">(opcional)</span></label>
+                            <label for="home-reference" class="block text-xs font-semibold text-zinc-500 mb-1.5">Ponto de referência <span class="font-normal text-zinc-400">(opcional)</span></label>
                             <input
                                 id="home-reference"
                                 v-model="form.address_reference"
@@ -833,8 +835,9 @@ function submit() {
                     </template>
 
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="text-zinc-300">(opcional)</span></label>
+                        <label for="booking-notes" class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="font-normal text-zinc-400">(opcional)</span></label>
                         <textarea
+                            id="booking-notes"
                             v-model="form.notes"
                             rows="3"
                             class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition resize-none"

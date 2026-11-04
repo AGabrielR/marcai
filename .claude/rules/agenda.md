@@ -257,6 +257,12 @@ por isso que existe a tela de conflitos (`/painel/bloqueios/{id}`):
 Cancelar de verdade avisa o cliente? Não. `WhatsAppMessage::cancellationLink()` monta a mensagem
 pronta, mas **quem envia é o dono do negócio**. Automatizar isso exigiria a API oficial do WhatsApp.
 
+### Agendar a partir de um horário livre
+
+Na Agenda do dia (modo serviços), cada linha **Livre** tem **Agendar**, que abre `/painel/agendamentos/novo?date=&time=&location=&professional=`
+com a unidade e o profissional selecionados na agenda. O `Create.vue` só aceita da URL o que está nas próprias props (unidade e profissional
+da lista, data a partir de hoje) e só marca o horário se ele vier livre na disponibilidade; o resto continua sendo validado no envio.
+
 ### Remarcar pelo detalhe do atendimento
 
 No modo serviços, o detalhe (`AppointmentDetails.vue`) tem **Remarcar** para Pendente e Confirmado: abre o `RescheduleDialog` (o mesmo

@@ -1,7 +1,7 @@
 <script setup>
 import RefreshButton from '@/Components/RefreshButton.vue'
 import { computed, ref } from 'vue'
-import { Head, router, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import AppointmentDetails from '@/Components/AppointmentDetails.vue'
@@ -85,6 +85,20 @@ function goToProfessional(professionalId) {
 function updateStatus(appointment, status) {
     router.patch(`/painel/agendamentos/${appointment.id}`, { status, notes: appointment.notes }, { preserveScroll: true })
 }
+
+function newAppointmentUrl(row) {
+    const params = new URLSearchParams({ date: props.agenda.date, time: row.time })
+
+    if (props.selectedLocation) {
+        params.set('location', props.selectedLocation)
+    }
+
+    if (props.selectedProfessional) {
+        params.set('professional', props.selectedProfessional)
+    }
+
+    return `/painel/agendamentos/novo?${params.toString()}`
+}
 </script>
 
 <template>
@@ -134,8 +148,6 @@ function updateStatus(appointment, status) {
                 <p class="text-xs text-zinc-500 mt-0.5">{{ card.label }}</p>
             </div>
         </div>
-
-        <WeekSummary v-if="weekSummary" :summary="weekSummary" />
 
         <HorizontalScroll v-if="professionals.length" class="mb-4" inner-class="flex gap-2 pb-1">
             <button
@@ -265,9 +277,18 @@ function updateStatus(appointment, status) {
                         <span class="text-zinc-400"> · {{ row.travel.customer_name }} às {{ row.travel.starts_at }}</span>
                     </p>
 
-                    <p v-else-if="!row.appointments.length" class="text-sm text-zinc-400">
-                        {{ agenda.is_orders ? 'Janela livre' : 'Livre' }}
-                    </p>
+                    <p v-else-if="!row.appointments.length && agenda.is_orders" class="text-sm text-zinc-400">Janela livre</p>
+
+                    <div v-else-if="!row.appointments.length" class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
+                        <p class="text-sm text-zinc-400">Livre</p>
+                        <Link
+                            :href="newAppointmentUrl(row)"
+                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
+                            data-book-slot
+                        >
+                            Agendar
+                        </Link>
+                    </div>
 
                     <p v-else-if="agenda.is_orders" class="text-sm font-semibold text-zinc-700">
                         {{ row.appointments.length }} {{ row.appointments.length === 1 ? 'pedido' : 'pedidos' }}
@@ -410,6 +431,8 @@ function updateStatus(appointment, status) {
                 </div>
             </div>
         </div>
+
+        <WeekSummary v-if="weekSummary" :summary="weekSummary" class="mt-6" />
         <AppointmentDetails :appointment="details" @close="details = null" />
     </PanelLayout>
 </template>

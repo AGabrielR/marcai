@@ -599,8 +599,9 @@ function submit() {
 
                 <form id="order-form" @submit.prevent="submit" class="space-y-4">
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Nome completo</label>
+                        <label for="order-name" class="block text-xs font-semibold text-zinc-500 mb-1.5">Nome completo</label>
                         <input
+                            id="order-name"
                             v-model="form.customer_name"
                             type="text"
                             autocomplete="name"
@@ -611,14 +612,15 @@ function submit() {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Telefone / WhatsApp</label>
-                        <PhoneInput v-model="form.customer_phone" variant="public" />
+                        <label for="order-phone" class="block text-xs font-semibold text-zinc-500 mb-1.5">Telefone / WhatsApp</label>
+                        <PhoneInput id="order-phone" v-model="form.customer_phone" variant="public" />
                         <p v-if="form.errors.customer_phone" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_phone }}</p>
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="text-zinc-300">(opcional)</span></label>
+                        <label for="order-email" class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="font-normal text-zinc-400">(opcional)</span></label>
                         <input
+                            id="order-email"
                             v-model="form.customer_email"
                             type="email"
                             autocomplete="email"
@@ -629,8 +631,9 @@ function submit() {
                     </div>
 
                     <div>
-                        <label class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="text-zinc-300">(opcional)</span></label>
+                        <label for="order-notes" class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="font-normal text-zinc-400">(opcional)</span></label>
                         <textarea
+                            id="order-notes"
                             v-model="form.notes"
                             rows="3"
                             placeholder="Alguma preferência ou recado?"

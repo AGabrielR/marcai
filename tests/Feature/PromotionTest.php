@@ -71,6 +71,20 @@ class PromotionTest extends TenantTestCase
         return Appointment::withoutGlobalScope('tenant')->latest('id')->firstOrFail();
     }
 
+    public function test_the_period_label_reads_from_today(): void
+    {
+        [$tenant] = $this->salon();
+        $service = app(PromotionService::class);
+
+        $promotion = $this->promotion($tenant);
+        $this->assertSame('Atendimentos de 04/05 a 10/05', $service->periodLabel($promotion, '2026-05-01'));
+        $this->assertSame('Atendimentos até 10/05', $service->periodLabel($promotion, '2026-05-06'));
+        $this->assertSame('Atendimentos só hoje', $service->periodLabel($promotion, '2026-05-10'));
+
+        $booking = $this->promotion($tenant, ['name' => 'Semana', 'applies_by' => PromotionWindow::Agendamento->value]);
+        $this->assertSame('Agendando até 10/05', $service->periodLabel($booking, '2026-05-04'));
+    }
+
     public function test_for_the_period_counts_the_day_of_the_visit(): void
     {
         [$tenant, $manicure] = $this->salon();
