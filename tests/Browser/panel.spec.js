@@ -22,6 +22,7 @@ const screens = [
     ['/painel/equipe', 'Equipe'],
     ['/painel/historico', 'Histórico'],
     ['/painel/assistente', 'Marcaí IA'],
+    ['/painel/ajuda', 'Ajuda'],
 ]
 
 const ownerOnly = [
@@ -58,7 +59,11 @@ test.describe('painel do cliente', () => {
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
         ).toHaveCount(20)
 
-        await expect(page.locator('[data-help-link]')).toHaveAttribute('href', /\/guia\/servicos#agenda-do-dia$/)
+        await expect(page.locator('[data-help-link]')).toHaveAttribute('href', /\/painel\/ajuda#agenda-do-dia$/)
+        await page.locator('[data-help-link]').click()
+        await page.waitForURL(/\/painel\/ajuda#agenda-do-dia$/)
+        await expect(page.locator('#agenda-do-dia')).toBeInViewport()
+        await expect(page.locator('aside nav a', { hasText: 'Agenda do dia' })).toBeVisible()
 
         for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Assinaturas', 'Comunicados']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()

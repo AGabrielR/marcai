@@ -13,6 +13,7 @@ const jobs = [
     ['33-painel-relatorios', 'painel-relatorios', 1800],
     ['36-painel-mobile', 'painel-mobile', 780],
     ['47-painel-equipe', 'painel-equipe', 1800],
+    ['90-painel-marcai-ia', 'painel-marcai-ia', 1800],
     ['108-orcamento-pedido', 'tatuagem-pedido', 780],
     ['109-orcamento-sinal', 'tatuagem-sinal', 780],
     ['111-orcamento-rascunho', 'tatuagem-rascunho', 780],

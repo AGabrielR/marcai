@@ -51,7 +51,7 @@ já tem — Relatórios, acesso por pessoa e comunicados são argumento do Profi
 
 **A ordem da landing é enxuta de propósito** (reorganizada em 05/10/2026, de 13 blocos e quase 11 telas para 8 blocos e 6):
 herói → **Feito para** (botões de segmento que levam à vitrine no modo certo ou à aba certa de `#jeito`) → vitrine em vídeo →
-**um painel só** (`#gestao`, abas com uma imagem por vez) → **Feito para o seu jeito de trabalhar** (`#jeito`: Arena, que abre primeiro,
+**um painel só** (`#gestao`, abas com uma imagem por vez; abre na aba **Marcaí IA** desde 06/11/2026, print `90-painel-marcai-ia` do `prints-landing.mjs`) → **Feito para o seu jeito de trabalhar** (`#jeito`: Arena, que abre primeiro,
 Tatuagem, A domicílio e O de sempre) → **E tem mais** (6 cartões, só o que não aparece em outro lugar) → quem já usa → planos → chamada final. Funcionalidade
 nova entra como **aba** de `panels` ou de `ways` no `Welcome.vue`, ou troca um dos 6 cartões; não abra seção nova nem repita o mesmo
 argumento em dois lugares. Os prints alternam tema claro e escuro (ver *Material comercial*).

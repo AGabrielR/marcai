@@ -31,11 +31,34 @@ export const ownerGuide = {
                         {
                             steps: [
                                 { title: 'Seu endereço e seu acesso', text: 'Criamos o seu endereço e o seu acesso ao painel, já com as suas cores. O primeiro mês é grátis.' },
-                                { title: 'Horários e catálogo', text: { s: 'Você cadastra os horários de funcionamento e os serviços, com preço e duração.', p: 'Você cadastra os horários de funcionamento e os produtos, com foto e preço.' } },
+                                { title: 'Horários e catálogo', text: { s: 'Você cadastra os horários de funcionamento e os serviços, com preço e duração, ou pede para a [Marcaí IA](#marcai-ia) montar tudo a partir de uma foto da sua tabela.', p: 'Você cadastra os horários de funcionamento e os produtos, com foto e preço, ou pede para a [Marcaí IA](#marcai-ia) montar tudo a partir de uma foto do seu cardápio.' } },
                                 { title: 'Divulgue o link', text: { s: 'A partir daí, o cliente marca e você acompanha.', p: 'A partir daí, o cliente pede e você acompanha.' } },
                             ],
                         },
                         { tip: 'Para entrar no painel, abra o endereço do seu negócio e toque em **Entrar**, no alto da página.' },
+                    ],
+                },
+                {
+                    id: 'marcai-ia',
+                    title: 'Marcaí IA: configure conversando',
+                    blocks: [
+                        { p: { s: 'A **Marcaí IA** é o nosso agente de configuração, no menu do painel. Você escreve do seu jeito ou manda uma foto da sua tabela de preços, e ela monta os seus serviços, horários, equipe e cores. Ela também traz a agenda que você já tem, de uma foto do caderno ou de um PDF de outro sistema.', p: 'A **Marcaí IA** é o nosso agente de configuração, no menu do painel. Você escreve do seu jeito ou manda uma foto do seu cardápio, e ela monta os seus produtos com preço, os horários de retirada ou entrega e as cores da página.' } },
+                        {
+                            steps: [
+                                { title: 'Conte ou mande a foto', text: { s: 'Ex.: "corte R$ 40, 30 minutos; barba R$ 30; atendo de segunda a sábado das 9h às 19h".', p: 'Ex.: "bolo de pote R$ 12, brigadeiro R$ 3,50; entrego de terça a sábado".' } },
+                                { title: 'Confira o cartão', text: 'Ela devolve um resumo do que entendeu. Toque em **Editar** para mudar um preço, um nome ou tirar algum item.' },
+                                { title: 'Confirme', text: 'Só ao tocar em **Confirmar** a mudança vai para a sua página. **Descartar** não muda nada.' },
+                            ],
+                        },
+                        { p: 'Em **Sua configuração**, no alto da conversa, ficam todos os passos, com **Fazer agora** em cada um. Se a sua página veio de uma demonstração, ela começa trocando os itens e o horário de exemplo pelos seus.' },
+                        { tip: 'Nada é salvo sem você confirmar. São até **15 mensagens por dia** (foto ou PDF conta como uma), e a conversa é apagada sozinha depois de 30 dias. Se preferir, tudo continua dando para fazer pelo menu, um por um.' },
+                        {
+                            faq: [
+                                { q: 'Ela marca ou cancela atendimentos sozinha?', a: 'Não. Ela só propõe; quem grava é você, ao confirmar. Na importação da agenda, horário ocupado ou fora do expediente fica de fora e ela avisa.' },
+                                { q: 'O que vai para a IA?', a: 'Só o que você escreve ou envia na conversa. Se mandar a agenda para importar, vão os nomes e telefones que estiverem nela. Os arquivos não ficam guardados.' },
+                                { q: 'Dá para desligar?', a: 'Dá: em Configurações → Módulos, desligue a Marcaí IA e o item some do menu.' },
+                            ],
+                        },
                     ],
                 },
                 {

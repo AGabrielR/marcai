@@ -211,7 +211,7 @@ export const sellerGuide = {
                         {
                             steps: [
                                 { title: 'Os dois endereços', text: 'A página pública, para divulgar, e o /login, para ele entrar.' },
-                                { title: 'Primeiros passos', text: 'Horários, serviços ou produtos com preço e, se for o caso, profissionais e unidades. O painel mostra o que falta.' },
+                                { title: 'Primeiros passos', text: 'Horários, serviços ou produtos com preço e, se for o caso, profissionais e unidades. O painel mostra o que falta, e a **Marcaí IA** faz isso numa conversa: o gestor manda a foto da tabela de preços e só confere. Se a página veio da sua demonstração, ela começa trocando os exemplos pelos dele.' },
                                 { title: 'No celular', text: 'Instalar o painel na tela de início e ligar os avisos pelo sino.' },
                                 { title: 'O guia', text: 'Mande o link do Guia do Marcaí do tipo de negócio dele. Tem a resposta para quase tudo do dia a dia.' },
                             ],
@@ -232,6 +232,7 @@ export const sellerGuide = {
                         { quote: 'A cliente de toda semana abre o link e o horário de sempre já vem escolhido. Em três toques ela está marcada.' },
                         { quote: 'Com a assinatura, a cliente de toda semana paga uma vez por mês, e você sabe quanto vai entrar antes de o mês começar.' },
                         { quote: 'Quem não liga para quem atende escolhe Sem preferência e vê os horários de toda a equipe. Mais horário na tela é mais agendamento fechado.' },
+                        { quote: 'Você não precisa cadastrar nada na mão: manda a foto da sua tabela de preços para a Marcaí IA, ela monta tudo e você só confere. Dá até para trazer a agenda do caderno por foto.' },
                         { p: 'Para mostrar uma função com calma, mande o link da parte certa do Guia do Marcaí: cada título tem o botão **Copiar link**.' },
                     ],
                 },

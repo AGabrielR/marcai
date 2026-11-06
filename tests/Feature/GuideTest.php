@@ -72,4 +72,17 @@ class GuideTest extends TenantTestCase
         auth()->logout();
         $this->get('http://localhost/admin/guia-do-vendedor')->assertRedirect();
     }
+
+    public function test_the_guide_opens_inside_the_panel_for_owner_and_staff(): void
+    {
+        $tenant = $this->makeTenant();
+        $staff = User::factory()->staffOf($tenant)->create();
+
+        $this->actingAs($this->makeOwner($tenant))->get($this->tenantUrl($tenant, '/painel/ajuda'))
+            ->assertOk()
+            ->assertInertia(fn (AssertableInertia $page) => $page->component('Panel/Help'));
+        $this->actingAs($staff)->get($this->tenantUrl($tenant, '/painel/ajuda'))->assertOk();
+        app(\App\Support\TenantContext::class)->set(null);
+        $this->get('http://localhost/painel/ajuda')->assertNotFound();
+    }
 }

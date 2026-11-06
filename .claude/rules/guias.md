@@ -27,9 +27,13 @@ e a busca acha o assunto. Só as apresentações continuam para baixar (`.pptx`/
   para clientes no WhatsApp.
 - **Materiais** lista os três guias primeiro, com **Abrir** e, nos públicos, **Copiar link para o cliente** (entradas com `link` no
   `CATALOG`, sem arquivo). O guia do vendedor tem comissão e processo de venda: nunca público.
-- **Ajuda no painel:** o item "Ajuda" do menu (`data-help-link`, depois de "Página pública") abre o guia do modo do negócio na parte da
-  tela atual, por `HELP_SECTIONS` em `resources/js/guides/render.js` (prefixo do endereço → id da seção, ou `{ s, p }` quando muda
-  com o modo). Tela nova no painel ganha a entrada dela lá. O menu tem 19 links para o dono e 5 para o funcionário.
+- **Ajuda dentro do painel** (desde 06/11/2026): o item "Ajuda" do menu (`data-help-link`, depois de "Página pública") **não abre outra
+  aba**. Ele leva a `/painel/ajuda` (`Panel\HelpController`, grupo `tenant.user`: dono e funcionário), que mostra o mesmo Guia do Marcaí
+  do modo do negócio dentro do `PanelLayout`, com o menu e a cor do negócio (`GuideArticle` com `embedded`: índice lateral só a partir de
+  `xl`, porque o menu já ocupa a esquerda, e `top-24` no índice para não ficar sob o cabeçalho). Abre na parte da tela atual por
+  `HELP_SECTIONS` em `resources/js/guides/render.js` (prefixo do endereço → id da seção, ou `{ s, p }` quando muda com o modo). Tela nova
+  no painel ganha a entrada dela lá. O `GuideArticle` usa `brand-*` (no domínio central eles caem no teal). O guia público
+  `/guia/{modo}` continua para quem ainda não é cliente e para o link mandado no WhatsApp.
 
 ### Como o conteúdo é escrito
 

@@ -12,6 +12,7 @@ import painelPedidos from '@/../images/vitrine/painel-pedidos.webp'
 import painelMobile from '@/../images/vitrine/painel-mobile.webp'
 import painelClientes from '@/../images/vitrine/painel-clientes-escuro.webp'
 import painelEquipe from '@/../images/vitrine/painel-equipe.webp'
+import painelMarcaiIa from '@/../images/vitrine/painel-marcai-ia.webp'
 import painelCobrancas from '@/../images/vitrine/painel-cobrancas-escuro.webp'
 import painelNovoAgendamento from '@/../images/vitrine/painel-novo-agendamento-escuro.webp'
 import painelClube from '@/../images/vitrine/painel-clube-escuro.webp'
@@ -63,6 +64,7 @@ const showcase = {
 }
 
 const panels = [
+    { key: 'ia', label: 'Marcaí IA', body: 'Configure conversando: mande a foto da sua tabela de preços e a Marcaí IA monta seus serviços, horários e equipe. Ela até traz a agenda do seu caderno. Você confere e confirma.', image: painelMarcaiIa },
     { key: 'agenda', label: 'Agenda do dia', body: 'Quem vem, a que horas e com quem. O dia inteiro numa tela, com aviso e som alguns minutos antes de cada atendimento.', image: painelAgenda },
     { key: 'agendar', label: 'Agendar pelo painel', body: 'Cliente pediu pelo WhatsApp ou no balcão? Você agenda em segundos, até pacote recorrente: toda quinta, por 8 semanas, pulando o que já está ocupado.', image: painelNovoAgendamento },
     { key: 'pedidos', label: 'Pedidos', body: 'Para quem vende sob encomenda: cada pedido com os itens, o total, a retirada ou a entrega e o endereço.', image: painelPedidos },
@@ -211,7 +213,7 @@ const demoPoints = [
 
 const mode = ref('servicos')
 const stepIndex = ref(0)
-const panelKey = ref('agenda')
+const panelKey = ref('ia')
 const wayKey = ref('arena')
 
 const current = computed(() => showcase[mode.value])

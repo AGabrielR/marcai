@@ -4,6 +4,7 @@ import { normalize, pick, rich, sectionText, visibleGroups } from '@/guides/rend
 import { guideImage, guideImageSize } from '@/guides/images'
 
 const props = defineProps({
+    embedded: { type: Boolean, default: false },
     guide: { type: Object, required: true },
     mode: { type: String, default: null },
 })
@@ -116,9 +117,9 @@ onBeforeUnmount(() => observer?.disconnect())
 </script>
 
 <template>
-    <div class="lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10" data-guide>
-        <nav aria-label="Neste guia" class="hidden lg:block print:hidden">
-            <div class="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto pr-2 space-y-5" data-guide-toc>
+    <div :class="embedded ? 'xl:grid xl:grid-cols-[210px_minmax(0,1fr)] xl:gap-8' : 'lg:grid lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10'" data-guide>
+        <nav aria-label="Neste guia" class="hidden print:hidden" :class="embedded ? 'xl:block' : 'lg:block'">
+            <div class="sticky overflow-y-auto pr-2 space-y-5" :class="embedded ? 'top-24 max-h-[calc(100vh-7rem)]' : 'top-6 max-h-[calc(100vh-3rem)]'" data-guide-toc>
                 <div v-for="group in groups" :key="group.id">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">{{ group.title }}</p>
                     <a
@@ -127,7 +128,7 @@ onBeforeUnmount(() => observer?.disconnect())
                         :href="`#${section.id}`"
                         @click.prevent="goTo(section.id)"
                         class="block rounded-lg px-2.5 py-1.5 text-sm transition-colors"
-                        :class="activeId === section.id ? 'bg-teal-50 text-teal-700 font-semibold' : 'text-zinc-600 hover:bg-zinc-100'"
+                        :class="activeId === section.id ? 'brand-soft font-semibold' : 'text-zinc-600 hover:bg-zinc-100'"
                         :aria-current="activeId === section.id ? 'location' : undefined"
                     >
                         {{ text(section.title) }}
@@ -159,10 +160,10 @@ onBeforeUnmount(() => observer?.disconnect())
 
             <p v-if="terms.length" class="text-sm text-zinc-500 mb-4 print:hidden" role="status" data-guide-results>
                 {{ shownCount === 0 ? 'Nenhuma parte do guia fala disso.' : shownCount === 1 ? '1 parte do guia fala disso.' : `${shownCount} partes do guia falam disso.` }}
-                <button v-if="shownCount === 0" type="button" @click="query = ''" class="ml-1 font-semibold text-teal-700 underline underline-offset-2">Ver o guia inteiro</button>
+                <button v-if="shownCount === 0" type="button" @click="query = ''" class="ml-1 px-2 py-0.5 rounded-full bg-white border border-zinc-300 font-semibold text-zinc-600 hover:bg-zinc-50">Ver o guia inteiro</button>
             </p>
 
-            <details v-if="!terms.length" class="lg:hidden surface mb-6 print:hidden" data-guide-mobile-toc>
+            <details v-if="!terms.length" class="surface mb-6 print:hidden" :class="embedded ? 'xl:hidden' : 'lg:hidden'" data-guide-mobile-toc>
                 <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-zinc-700">Neste guia</summary>
                 <div class="px-4 pb-4 space-y-4">
                     <div v-for="group in groups" :key="group.id">
@@ -182,7 +183,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
             <div class="space-y-10">
                 <div v-for="group in shownGroups" :key="group.id" class="space-y-4">
-                    <h2 :id="`grupo-${group.id}`" class="text-xs font-bold uppercase tracking-wider text-teal-700">{{ group.title }}</h2>
+                    <h2 :id="`grupo-${group.id}`" class="text-xs font-bold uppercase tracking-wider brand-text">{{ group.title }}</h2>
 
                     <section
                         v-for="section in group.sections"
@@ -212,14 +213,14 @@ onBeforeUnmount(() => observer?.disconnect())
 
                                 <ul v-else-if="block.list" class="space-y-2">
                                     <li v-for="(item, itemIndex) in text(block.list)" :key="itemIndex" class="flex gap-2.5">
-                                        <span class="mt-2 w-1.5 h-1.5 rounded-full bg-teal-500 shrink-0" aria-hidden="true" />
+                                        <span class="mt-2 w-1.5 h-1.5 rounded-full shrink-0" :style="{ backgroundColor: 'var(--brand)' }" aria-hidden="true" />
                                         <span class="min-w-0" v-html="html(item)" />
                                     </li>
                                 </ul>
 
                                 <ol v-else-if="block.steps" class="space-y-3">
                                     <li v-for="(step, stepIndex) in text(block.steps)" :key="stepIndex" class="flex gap-3">
-                                        <span class="w-7 h-7 rounded-full bg-teal-600 text-white text-sm font-bold flex items-center justify-center shrink-0" aria-hidden="true">{{ stepIndex + 1 }}</span>
+                                        <span class="w-7 h-7 rounded-full brand-solid text-sm font-bold flex items-center justify-center shrink-0" aria-hidden="true">{{ stepIndex + 1 }}</span>
                                         <span class="min-w-0">
                                             <span class="block font-semibold text-zinc-800">{{ text(step.title) }}</span>
                                             <span class="block" v-html="html(step.text)" />
@@ -228,12 +229,12 @@ onBeforeUnmount(() => observer?.disconnect())
                                 </ol>
 
                                 <div v-else-if="block.tip" class="surface-sunken rounded-xl px-4 py-3 text-sm">
-                                    <span class="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-0.5">Bom saber</span>
+                                    <span class="block text-[11px] font-bold uppercase tracking-wider brand-text mb-0.5">Bom saber</span>
                                     <span v-html="html(block.tip)" />
                                 </div>
 
-                                <blockquote v-else-if="block.quote" class="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800">
-                                    <span class="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-0.5">Na conversa</span>
+                                <blockquote v-else-if="block.quote" class="rounded-xl brand-soft px-4 py-3 text-sm">
+                                    <span class="block text-[11px] font-bold uppercase tracking-wider mb-0.5">Na conversa</span>
                                     “{{ text(block.quote) }}”
                                 </blockquote>
 
@@ -306,13 +307,17 @@ onBeforeUnmount(() => observer?.disconnect())
     overflow-wrap: anywhere;
 }
 
+:global(.dark) .guide-body :deep(a) {
+    color: var(--brand-ink-dark);
+}
+
 .guide-body :deep(strong) {
     font-weight: 600;
     color: var(--color-zinc-800);
 }
 
 .guide-body :deep(a) {
-    color: var(--color-teal-700);
+    color: var(--brand-ink);
     font-weight: 600;
     text-decoration: underline;
     text-underline-offset: 2px;

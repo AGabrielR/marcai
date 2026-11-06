@@ -285,6 +285,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
 
     Route::put('/configuracoes/senha', [PasswordController::class, 'update'])->name('settings.password');
 
+    Route::get('/ajuda', [\App\Http\Controllers\Panel\HelpController::class, 'show'])->name('help');
+
     Route::get('/minha-conta', [AccountController::class, 'edit'])->name('account');
     Route::put('/minha-conta/pix', [AccountController::class, 'updateDepositPix'])->name('account.deposit-pix');
     Route::put('/minha-conta/senha', [PasswordController::class, 'update'])->name('account.password');

@@ -19,6 +19,7 @@ export const HELP_SECTIONS = {
     '/painel/orcamentos': { s: 'orcamento', p: 'catalogo' },
     '/painel/configuracoes': 'configuracoes',
     '/painel/divulgar': 'primeiros-passos',
+    '/painel/assistente': 'marcai-ia',
 }
 
 export function pick(value, mode) {
