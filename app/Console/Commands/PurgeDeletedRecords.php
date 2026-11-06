@@ -80,6 +80,12 @@ class PurgeDeletedRecords extends Command
                 $this->line("  Pastas de anexos de comunicados apagados: {$folders}");
             }
 
+            $chats = app(\App\Services\Assistant\AssistantService::class)->purgeOld();
+
+            if ($chats > 0) {
+                $this->line("  Mensagens do assistente com mais de ".\App\Services\Assistant\AssistantService::RETENTION_DAYS." dias: {$chats}");
+            }
+
             $photos = app(\App\Services\ProfilePhotoService::class)->purgeOrphanFiles();
 
             if ($photos > 0) {

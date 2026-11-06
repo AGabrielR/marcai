@@ -1,27 +1,69 @@
 ---
 paths:
-  - "**/SetupAssistant*"
-  - "resources/js/Pages/Panel/SetupAssistant.vue"
+  - "app/Services/Assistant/**"
+  - "**/AssistantController.php"
+  - "app/Http/Requests/Assistant/**"
+  - "app/Models/AssistantMessage.php"
+  - "resources/js/Pages/Panel/Assistant.vue"
+  - "resources/js/Components/AssistantActionCard.vue"
   - "config/services.php"
 ---
 
-## Preencher com IA (primeira configuração)
+## Assistente com IA (módulo `assistant`)
 
-Desde 06/11/2026 o dono cadastra serviços (ou produtos) e horários escrevendo do jeito dele ou mandando a foto da tabela de preços:
-`/painel/configurar-com-ia` (grupo `tenant.owner`, `Panel\SetupAssistantController` → `SetupAssistantService`). É a **única integração
-com IA** do Marcaí e a única que manda dado para fora do Brasil (Anthropic, nos EUA); a política de privacidade (seção 4) diz isso.
+Desde 06/11/2026 o dono configura o negócio conversando: `/painel/assistente` (grupo `tenant.owner` + `module:assistant`,
+`Panel\AssistantController` → `App\Services\Assistant\AssistantService`, com as propostas em `AssistantActions`). É um **módulo**
+como os outros (`TenantModules`, nasce ligado, desliga em Configurações → Módulos) e a **única integração com IA** do Marcaí,
+também a única que manda dado para fora do Brasil (Anthropic, nos EUA). A política de privacidade (seções 1 e 4) diz isso.
 
-| Peça | Regra |
-|---|---|
-| chave | `ANTHROPIC_API_KEY` só no `.env` do servidor (`services.anthropic.key`), workspace "Marcaí" com limite de gasto no console da Anthropic. Sem chave, `enabled()` é falso: a tela manda para o formulário, os links somem e nada é chamado |
-| modelo | texto → `claude-haiku-5-5` (esforço `low`); foto → `claude-sonnet-5-5` (esforço `medium`). Trocáveis por `ANTHROPIC_TEXT_MODEL` / `ANTHROPIC_IMAGE_MODEL` |
-| chamada | SDK oficial `anthropic-ai/sdk`, saída em JSON Schema (`outputConfig.format`), 90 s de limite e 1 nova tentativa. Só vai o que o dono escreveu ou fotografou, mais o segmento e o modo do negócio; **nunca dado de quem agenda** |
-| resposta | `normalize()` desconfia de tudo: item sem nome sai, preço fora de 0–999.999,99 e duração fora de 5–600 min viram nulos, horário inválido ou fechando antes de abrir sai, no máximo 40 itens |
-| rascunho | fica na sessão (`setup_draft`) até cadastrar ou "Começar de novo"; **nada é gravado antes da confirmação** |
-| cadastrar | `apply()` cria pelo `ServiceService::create()` (slug, `normalizeSlots()`, `bumpVersion()`), com a duração arredondada para cima em blocos (1 a 20) e cores do `COLORS`; horários só com "Usar estes horários" marcado, pelo `BusinessHourService::sync()`, que **substitui** o expediente (dia ausente fica fechado) |
-| limite | `throttle:setup-assistant` por negócio: 3 por minuto e `DAILY_LIMIT` (10) por dia, com erro em `text` |
-| log | canal `ai` (`storage/logs/ai.log`, 90 dias): negócio, modelo, texto ou foto, tempo, tokens, `stop_reason` e quantos itens vieram; falha registra só a classe do erro. Nunca o texto, a foto nem a chave |
+### Regra de ouro: a IA só propõe
 
-O passo "Cadastre seus serviços" dos primeiros passos aponta para cá quando a IA está ligada, e Serviços ganha **Preencher com IA**
-no cabeçalho e no estado vazio. Falha da API (fora do ar, sem crédito, limite de gasto) vira "Não deu para ler agora..." e o
-cadastro manual segue normal. `SetupAssistantTest` cobre com o `request()` falso (partial mock): nenhum teste chama a API de verdade.
+A resposta da IA é JSON (`outputConfig.format`): `messages` (1 a 3 mensagens curtas), `actions` e `suggestions` (até 4 respostas
+prontas). Cada `action` vira um **cartão** (`AssistantActionCard.vue`) que o dono edita e **confirma ou descarta**; só o confirmar
+grava, pela mesma porta do painel. Nada é gravado direto da resposta da IA.
+
+| Proposta | Grava por | Observação |
+|---|---|---|
+| `services` | `ServiceService::create()` | duração arredondada para cima em blocos (1 a 20) |
+| `hours` | `BusinessHourService::sync()` | **substitui** o expediente; dia ausente fica fechado |
+| `contact` | `TenantService::update()` (`phone`, `address`) | campo vazio não apaga o que existe |
+| `rules` | `TenantService::update()` | intervalo, antecedência mínima e até quantos dias |
+| `team` | `ProfessionalService::create()` | respeita `PlanLimitService`, liga `professionals_enabled`, serviços pelo nome |
+| `colors` | `TenantService::updateAppearance()` | só hexadecimal |
+| `appointments` | `RecurrenceService::create()` (uma ocorrência) | importar a agenda: só de hoje em diante, telefone obrigatório (`BrazilianPhone`), serviço do próprio negócio; ocupado ou fora do expediente fica de fora e o resultado lista |
+
+Modo produtos só recebe `services`, `hours`, `contact` e `colors` (`AssistantActions::allowed()`). `normalize()` desconfia de tudo
+o que a IA devolve (tipo fora da lista, preço, duração, horário, data passada, cor) e `ApplyAssistantActionRequest` valida de novo o
+que o dono confirmou, pelo tipo guardado na mensagem. Proposta já resolvida não aplica de novo.
+
+### Guia, limite e custo
+
+- **Guia** (`guide()`): a lista do que dá para configurar, com o que já está pronto, aparece no topo; com a conversa vazia, a tela
+  abre com três mensagens fixas (sem chamar a IA) e sugere o próximo passo pendente. A cada mensagem vai junto o **estado atual** do
+  negócio, para a IA saber o que falta e guiar um passo por vez.
+- **Limite explícito**: `DAILY_LIMIT` (15) mensagens enviadas por negócio por dia, contadas no banco (dia no fuso do negócio,
+  convertido para o fuso do app), e "Restam X de 15 mensagens hoje" na tela. Confirmar e descartar não contam; falha da API apaga a
+  mensagem e não conta. `throttle:assistant`: 4 por minuto.
+- **Modelos**: sem anexo, `claude-haiku-5-5` (esforço `low`); com foto ou PDF, `claude-sonnet-5-5` (esforço `medium`). Trocáveis por
+  `ANTHROPIC_TEXT_MODEL` / `ANTHROPIC_IMAGE_MODEL`. Chave em `ANTHROPIC_API_KEY`, só no `.env` do servidor, num workspace com limite de
+  gasto no console da Anthropic. Sem chave, a tela diz que não está disponível e nada é chamado.
+- **Foto** acima de 1568px ou 3,5 MB é reduzida com GD antes de ir (`shrink()`); PDF vai como `document`. Arquivo até 10 MB, **não é
+  guardado**: só vai na mensagem em que foi enviado.
+
+### Histórico sem bloco de raciocínio
+
+O histórico vai como **texto puro** (últimas 30 mensagens, começando por uma do dono): a mensagem do dono com "[anexou uma foto]", e
+a resposta da IA com o resumo das propostas e do que o dono fez com elas. **Nunca reenvie blocos de `thinking`**: nos modelos 5.5 eles
+ficam presos à conversa e ao modelo, e editar o histórico (tirar a foto, trocar Haiku por Sonnet) faria a API recusar a chamada.
+
+### Dados
+
+`assistant_messages` (sem `SoftDeletes`, fora da auditoria) pode ter nome e telefone de clientes da agenda importada: "Apagar
+conversa" apaga de verdade e `marcai:purgar` apaga o que passou de `RETENTION_DAYS` (30). O log `ai` (`storage/logs/ai.log`, 90 dias)
+guarda negócio, modelo, anexo, tempo, tokens, `stop_reason` e os tipos de proposta; falha guarda só a classe do erro. **Nunca** o
+texto, a foto, o PDF, a chave ou o conteúdo das propostas.
+
+**Menu:** "Assistente com IA" com o selo **Novo** até a primeira visita (lembrado no `localStorage`, `marcai_seen_badges`; item com
+`badge` no `navigation` do `PanelLayout`). Serviços tem "Configurar com IA" no cabeçalho e no estado vazio, e o passo "Cadastre
+seus serviços" dos primeiros passos aponta para o assistente quando ele está disponível. `AssistantTest` cobre com o `request()`
+falso: nenhum teste chama a API de verdade.

@@ -21,6 +21,7 @@ const screens = [
     ['/painel/divulgar', 'Divulgar'],
     ['/painel/equipe', 'Equipe'],
     ['/painel/historico', 'Histórico'],
+    ['/painel/assistente', 'Assistente com IA'],
 ]
 
 const ownerOnly = [
@@ -55,7 +56,7 @@ test.describe('painel do cliente', () => {
         await expect(
             links,
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
-        ).toHaveCount(19)
+        ).toHaveCount(20)
 
         await expect(page.locator('[data-help-link]')).toHaveAttribute('href', /\/guia\/servicos#agenda-do-dia$/)
 

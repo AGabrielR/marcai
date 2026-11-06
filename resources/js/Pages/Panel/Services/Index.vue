@@ -53,11 +53,11 @@ function destroy(service) {
         <template #actions>
             <Link
                 v-if="assistant"
-                href="/painel/configurar-com-ia"
+                href="/painel/assistente"
                 class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50"
                 data-setup-assistant-link
             >
-                Preencher com IA
+                Configurar com IA
             </Link>
             <Link
                 href="/painel/servicos/novo"
@@ -152,10 +152,10 @@ function destroy(service) {
                 <div class="flex flex-wrap justify-center gap-3">
                     <Link
                         v-if="assistant"
-                        href="/painel/configurar-com-ia"
+                        href="/painel/assistente"
                         class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
                     >
-                        Preencher com IA
+                        Configurar com IA
                     </Link>
                     <Link
                         href="/painel/servicos/novo"

@@ -17,6 +17,7 @@ class AuditRules
         Models\PushSubscription::class,
         Models\CustomerDevice::class,
         Models\AnnouncementRecipient::class,
+        Models\AssistantMessage::class,
     ];
 
     public const IGNORED = [

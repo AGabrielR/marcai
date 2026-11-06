@@ -27,7 +27,7 @@ class ServiceController extends Controller
         return Inertia::render('Panel/Services/Index', [
             'services' => $this->services->getAll()->map(fn (Service $service) => $this->format($service)),
             'slotInterval' => $tenant->slot_interval_minutes,
-            'assistant' => app(\App\Services\SetupAssistantService::class)->enabled(),
+            'assistant' => app(\App\Services\Assistant\AssistantService::class)->enabled() && $tenant->usesModule('assistant'),
         ]);
     }
 

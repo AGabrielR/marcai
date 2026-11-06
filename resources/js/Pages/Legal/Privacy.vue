@@ -156,7 +156,7 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
             <ul>
                 <li>
                     <strong>Infraestrutura:</strong> os dados ficam num servidor no Brasil, na Magalu Cloud
-                    (região de São Paulo). A única transferência internacional é a do "Preencher com IA", descrita abaixo, que não leva dado de quem agenda.
+                    (região de São Paulo). A única transferência internacional é a do Assistente com IA, descrita abaixo, e só quando o dono do negócio o usa.
                 </li>
                 <li>
                     <strong>WhatsApp:</strong> o sistema monta um link com a mensagem pronta, e quem envia é o
@@ -175,10 +175,13 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     vai direto para o negócio; o Marcaí não fica com parte nenhuma e não guarda dado de banco ou cartão.
                 </li>
                 <li>
-                    <strong>Preencher com IA:</strong> quando o dono do negócio usa essa opção no painel, o texto que ele
-                    escreve ou a foto da tabela de preços que ele envia vão para a Anthropic (Claude), nos Estados Unidos,
-                    só para serem organizados em serviços, preços e horários. Não vai nenhum dado de quem agenda. O
-                    resultado volta para o dono conferir, e nada é cadastrado sem a confirmação dele.
+                    <strong>Assistente com IA:</strong> quando o dono do negócio conversa com o assistente do painel, o que ele
+                    escreve e as fotos ou PDFs que envia vão para a Anthropic (Claude), nos Estados Unidos, só para serem
+                    organizados em serviços, horários, equipe e outras configurações. Se ele mandar a agenda que já tinha
+                    para importar, vão também os nomes, telefones e horários de quem estava nela. A Anthropic trata esses
+                    dados em nome do Marcaí, sem usá-los para treinar modelos. Nada é cadastrado sem a confirmação do dono, os
+                    arquivos não ficam guardados e a conversa é apagada em definitivo depois de 30 dias, ou antes, quando o
+                    dono apaga.
                 </li>
             </ul>
             <p>Fora isso, nenhum dado é enviado a terceiros.</p>

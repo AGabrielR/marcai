@@ -209,7 +209,7 @@ aparece uma vez por item, avisando que quem já é do clube pode seguir.
 
 ## Módulos do negócio (ligar e desligar)
 
-Configurações → Módulos (só o dono): Clube, Promoções, Comunicados para a equipe, A receber e Avaliações.
+Configurações → Módulos (só o dono): Clube, Promoções, Comunicados para a equipe, A receber, Avaliações e Assistente com IA (ver `ia.md`).
 `App\Support\TenantModules` é a lista; `Tenant::usesModule($chave)` responde, lendo `tenants.disabled_modules`
 (JSON com as chaves **desligadas**, nulo = tudo ligado) — exceto `reviews`, que continua sendo
 `tenants.reviews_enabled` (saiu da aba Agendamento para cá, para não haver duas chaves da mesma coisa).

@@ -30,6 +30,7 @@ class ModulesTest extends TenantTestCase
             'announcements' => true,
             'payments' => true,
             'reviews' => true,
+            'assistant' => true,
         ], $overrides)];
     }
 
@@ -46,7 +47,7 @@ class ModulesTest extends TenantTestCase
 
         $this->actingAs($this->makeOwner($tenant))->get($this->tenantUrl($tenant, '/painel/configuracoes?aba=modules'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->has('modules', 5)
+                ->has('modules', 6)
                 ->where('modules.0.key', 'club')
                 ->where('modules.0.enabled', true)
                 ->where('tenant.modules.promotions', true));

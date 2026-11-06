@@ -50,6 +50,13 @@ const navigation = computed(() => [
         icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a2 2 0 0 1 1.4.6l4.4 4.4a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2Z',
     },
     {
+        label: 'Assistente com IA',
+        href: '/painel/assistente',
+        module: 'assistant',
+        badge: 'Novo',
+        icon: 'M9.8 4.6 11 8l3.4 1.2L11 10.4 9.8 13.8 8.6 10.4 5.2 9.2 8.6 8l1.2-3.4ZM17 13l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2ZM5 17h6M5 20h10',
+    },
+    {
         label: 'Clientes',
         href: '/painel/clientes',
         icon: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0ZM4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1',
@@ -157,6 +164,31 @@ const brandStyle = computed(() => ({
     '--brand-ink-dark': readableInkDark(tenant.value?.primary_color || '#0D9488'),
 }))
 
+const seenBadges = ref(readSeenBadges())
+
+function readSeenBadges() {
+    try {
+        return JSON.parse(localStorage.getItem('marcai_seen_badges') || '[]')
+    } catch {
+        return []
+    }
+}
+
+watch(currentPath, (path) => {
+    const badged = navigation.value.find((item) => item.badge && (path === item.href || path.startsWith(item.href + '/')))
+
+    if (!badged || seenBadges.value.includes(badged.href)) {
+        return
+    }
+
+    seenBadges.value = [...seenBadges.value, badged.href]
+
+    try {
+        localStorage.setItem('marcai_seen_badges', JSON.stringify(seenBadges.value))
+    } catch {
+    }
+}, { immediate: true })
+
 function isActive(href) {
     return currentPath.value === href || currentPath.value.startsWith(href + '/')
 }
@@ -232,6 +264,12 @@ watch(currentPath, () => {
                         <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />
                     </svg>
                     {{ item.label }}
+                    <span
+                        v-if="item.badge && !isActive(item.href) && !seenBadges.includes(item.href)"
+                        class="ml-auto px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide"
+                        :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
+                        data-nav-badge
+                    >{{ item.badge }}</span>
                 </Link>
 
                 <a

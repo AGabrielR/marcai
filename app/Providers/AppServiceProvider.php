@@ -13,7 +13,6 @@ use App\Listeners\SendPaymentAlertPush;
 use App\Listeners\SendQuoteAlertPush;
 use App\Services\AuditService;
 use App\Support\Phone;
-use App\Services\SetupAssistantService;
 use App\Support\TenantContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandFinished;
@@ -90,15 +89,9 @@ class AppServiceProvider extends ServiceProvider
                 'name' => 'Muitos pedidos seguidos daqui. Tente de novo amanhã ou fale com a gente no WhatsApp.',
             ])),
         ]);
-        RateLimiter::for('setup-assistant', function (Request $request) {
-            $tenantId = app(TenantContext::class)->current()?->id ?? 0;
-            $refuse = fn () => back()->withErrors(['text' => 'Você já usou o preenchimento automático várias vezes hoje. Tente amanhã ou cadastre pelo formulário.']);
-
-            return [
-                Limit::perMinute(3)->by('setup-assistant:minute:'.$tenantId)->response($refuse),
-                Limit::perDay(SetupAssistantService::DAILY_LIMIT)->by('setup-assistant:day:'.$tenantId)->response($refuse),
-            ];
-        });
+        RateLimiter::for('assistant', fn (Request $request) => Limit::perMinute(4)
+            ->by('assistant:'.(app(TenantContext::class)->current()?->id ?? 0))
+            ->response(fn () => back()->withErrors(['text' => 'Calma, uma mensagem de cada vez. Espere um minuto e mande de novo.'])));
         RateLimiter::for('presence', fn (Request $request) => Limit::perMinute(30)->by('presence:'.$request->session()->getId()));
 
         RateLimiter::for('quote-request', function (Request $request) {

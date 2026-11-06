@@ -37,7 +37,7 @@ arquivos é aberto ou editado. Antes de mexer num assunto pelo terminal (`grep`,
 | [`producao.md`](.claude/rules/producao.md) | Produção, deploy, Telegram, backup e Docker |
 | [`pwa.md`](.claude/rules/pwa.md) | Aplicativo instalável, manifest e ícones |
 | [`telefone.md`](.claude/rules/telefone.md) | PhoneInput, BrazilianPhone e Phone::normalize (nono dígito) |
-| [`ia.md`](.claude/rules/ia.md) | Preencher com IA (Claude): primeira configuração de serviços e horários |
+| [`ia.md`](.claude/rules/ia.md) | Assistente com IA (Claude): módulo de chat que monta a configuração e importa a agenda, sempre com confirmação |
 
 **Regra nova ou mudança de regra vai para o arquivo do assunto**, com o `paths:` cobrindo os arquivos que ela governa.
 Só entra aqui o que vale para o projeto inteiro. Assunto novo ganha arquivo novo em `.claude/rules/` e uma linha na tabela.
