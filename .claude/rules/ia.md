@@ -24,6 +24,7 @@ grava, pela mesma porta do painel. Nada é gravado direto da resposta da IA.
 
 | Proposta | Grava por | Observação |
 |---|---|---|
+| `examples` | `ServiceService::delete()` / `toggleActive()` | tirar exemplos da demonstração: some se nunca teve agendamento, senão fica desativado |
 | `services` | `ServiceService::create()` | duração arredondada para cima em blocos (1 a 20) |
 | `hours` | `BusinessHourService::sync()` | **substitui** o expediente; dia ausente fica fechado |
 | `contact` | `TenantService::update()` (`phone`, `address`) | campo vazio não apaga o que existe |
@@ -36,9 +37,19 @@ Modo produtos só recebe `services`, `hours`, `contact` e `colors` (`AssistantAc
 o que a IA devolve (tipo fora da lista, preço, duração, horário, data passada, cor) e `ApplyAssistantActionRequest` valida de novo o
 que o dono confirmou, pelo tipo guardado na mensagem. Proposta já resolvida não aplica de novo.
 
+### Negócio que veio da prospecção
+
+A página de demonstração nasce com os itens e o horário do modelo do segmento (`ProspectService::applyTemplate()`), e o "Tornar
+cliente" mantém tudo. Para o guia não dar isso como pronto: `exampleServices()` (negócio com `Prospect` apontando para ele, item
+ativo com nome igual a algum item de `DemoTemplates`) e `exampleHours()` (expediente idêntico ao modelo do `niche` do contato).
+Havendo exemplo, o guia abre com **Trocar os exemplos da página de demonstração pelos seus**, "Serviços" só conta os que não são
+exemplo e o horário aparece como "o atual veio da demonstração". No estado que vai para a IA, os dois levam a marca `[EXEMPLO da
+demonstração]`, e o prompt manda começar por eles. Locais (quadras da Arena) e regiões a domicílio de exemplo não entram: o
+assistente não mexe nesses cadastros.
+
 ### Guia, limite e custo
 
-- **Guia** (`guide()`): a lista do que dá para configurar, com o que já está pronto, aparece no topo; com a conversa vazia, a tela
+- **Guia** (`guide()`): a lista do que dá para configurar, com o que já está pronto e **Fazer agora** em todos os itens (preenche a caixa de texto com o pedido), aparece no topo; com a conversa vazia, a tela
   abre com três mensagens fixas (sem chamar a IA) e sugere o próximo passo pendente. A cada mensagem vai junto o **estado atual** do
   negócio, para a IA saber o que falta e guiar um passo por vez.
 - **Limite explícito**: `DAILY_LIMIT` (15) mensagens enviadas por negócio por dia, contadas no banco (dia no fuso do negócio,

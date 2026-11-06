@@ -18,7 +18,7 @@ use Illuminate\Validation\ValidationException;
 
 class AssistantActions
 {
-    public const TYPES = ['services', 'hours', 'contact', 'rules', 'team', 'colors', 'appointments'];
+    public const TYPES = ['examples', 'services', 'hours', 'contact', 'rules', 'team', 'colors', 'appointments'];
 
     public const COLORS = ['#0D9488', '#0EA5E9', '#6366F1', '#EC4899', '#F59E0B', '#22C55E', '#F43F5E', '#52525B'];
 
@@ -34,7 +34,7 @@ class AssistantActions
     public function allowed(Tenant $tenant): array
     {
         return $tenant->sellsProducts()
-            ? ['services', 'hours', 'contact', 'colors']
+            ? ['examples', 'services', 'hours', 'contact', 'colors']
             : self::TYPES;
     }
 
@@ -54,6 +54,7 @@ class AssistantActions
 
         return [
             'anyOf' => [
+                $action('examples', ['names' => ['type' => 'array', 'items' => ['type' => 'string']]]),
                 $action('services', ['items' => $list([
                     'name' => ['type' => 'string'],
                     'description' => $nullable('string'),
@@ -107,6 +108,7 @@ class AssistantActions
         $type = $action['type'];
 
         $payload = match ($type) {
+            'examples' => $this->normalizeExamples($action['names'] ?? []),
             'services' => $this->normalizeServices($action['items'] ?? []),
             'hours' => $this->normalizeHours($action['ranges'] ?? []),
             'contact' => array_filter([
@@ -124,6 +126,18 @@ class AssistantActions
         };
 
         return $payload === [] || $payload === null ? null : ['type' => $type, 'data' => $payload];
+    }
+
+    protected function normalizeExamples(array $names): array
+    {
+        $wanted = collect($names)->filter(fn ($name) => is_string($name))->map(fn ($name) => mb_strtolower(trim($name)))->filter();
+        $items = Service::query()->active()->ordered()->get(['id', 'name'])
+            ->filter(fn (Service $service) => $wanted->contains(mb_strtolower($service->name)))
+            ->map(fn (Service $service) => ['id' => $service->id, 'name' => $service->name])
+            ->values()
+            ->all();
+
+        return $items === [] ? [] : ['items' => $items];
     }
 
     protected function normalizeServices(array $items): array
@@ -240,6 +254,7 @@ class AssistantActions
     public function apply(Tenant $tenant, string $type, array $data): string
     {
         return match ($type) {
+            'examples' => $this->applyExamples($data['items']),
             'services' => $this->applyServices($tenant, $data['items']),
             'hours' => $this->applyHours($tenant, $data['days']),
             'contact' => $this->applyContact($tenant, $data),
@@ -248,6 +263,32 @@ class AssistantActions
             'colors' => $this->applyColors($tenant, $data),
             'appointments' => $this->applyAppointments($tenant, $data['items']),
         };
+    }
+
+    protected function applyExamples(array $items): string
+    {
+        $removed = 0;
+        $paused = 0;
+
+        foreach (Service::query()->whereIn('id', array_column($items, 'id'))->get() as $service) {
+            if ($service->appointments()->exists()) {
+                if ($service->active) {
+                    $this->services->toggleActive($service);
+                }
+
+                $paused++;
+
+                continue;
+            }
+
+            $this->services->delete($service);
+            $removed++;
+        }
+
+        $total = $removed + $paused;
+
+        return ($total === 1 ? '1 exemplo tirado.' : "{$total} exemplos tirados.")
+            .($paused > 0 ? " {$paused} ".($paused === 1 ? 'tinha agendamento e ficou desativado' : 'tinham agendamento e ficaram desativados').', sem sumir do histórico.' : '');
     }
 
     protected function applyServices(Tenant $tenant, array $items): string

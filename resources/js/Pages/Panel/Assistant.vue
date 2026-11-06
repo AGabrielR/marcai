@@ -32,6 +32,7 @@ const lastAssistant = computed(() => [...props.messages].reverse().find((message
 const blocked = computed(() => props.remaining <= 0)
 
 const hints = {
+    examples: 'A sua página veio da demonstração, com itens de exemplo. Me conte o que você realmente oferece, ou mande a foto da sua tabela, que eu troco os exemplos pelos seus.',
     services: 'Mande uma foto da sua tabela de preços, do cardápio ou de um cartaz, ou escreva cada item com o preço e quanto tempo leva.',
     hours: 'Me diga os dias e horários em que você atende, com o intervalo de almoço se tiver.',
     contact: 'Me passe o telefone e o endereço que vão aparecer na sua página.',
@@ -147,7 +148,6 @@ onMounted(() => {
                             <span v-if="step.optional" class="text-xs text-zinc-400">(opcional)</span>
                         </span>
                         <button
-                            v-if="!step.done"
                             type="button"
                             class="px-3 py-1 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
                             @click="useSuggestion(step.prompt)"

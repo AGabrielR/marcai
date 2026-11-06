@@ -31,6 +31,11 @@ class ApplyAssistantActionRequest extends FormRequest
         $hex = 'regex:/^#[0-9A-Fa-f]{6}$/';
 
         return match ($this->type()) {
+            'examples' => [
+                'data.items' => ['required', 'array', 'min:1', 'max:60'],
+                'data.items.*.id' => ['required', 'integer', Rule::exists('services', 'id')->where('tenant_id', $tenant->id)->whereNull('deleted_at')],
+                'data.items.*.name' => ['nullable', 'string', 'max:255'],
+            ],
             'services' => [
                 'data.items' => ['required', 'array', 'min:1', 'max:40'],
                 'data.items.*.name' => ['required', 'string', 'max:255'],

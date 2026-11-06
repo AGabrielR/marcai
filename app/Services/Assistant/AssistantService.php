@@ -63,19 +63,31 @@ class AssistantService
     public function guide(Tenant $tenant): array
     {
         $products = $tenant->sellsProducts();
-        $services = Service::query()->active()->exists();
-        $steps = [
+        $examples = $this->exampleServices($tenant);
+        $exampleHours = $this->exampleHours($tenant);
+        $steps = [];
+
+        if ($examples->isNotEmpty()) {
+            $steps[] = [
+                'key' => 'examples',
+                'label' => 'Trocar '.($examples->count() === 1 ? 'o exemplo' : "os {$examples->count()} exemplos").' da página de demonstração pelos seus',
+                'done' => false,
+                'prompt' => 'Os '.($products ? 'produtos' : 'serviços').' que estão aí são de exemplo. Quero trocar pelos meus',
+            ];
+        }
+
+        array_push($steps,
             [
                 'key' => 'services',
                 'label' => $products ? 'Produtos com preço' : 'Serviços com preço e duração',
-                'done' => $services,
+                'done' => Service::query()->active()->whereNotIn('id', $examples->pluck('id'))->exists(),
                 'prompt' => $products ? 'Vou mandar a foto do meu cardápio com os preços' : 'Vou mandar a foto da minha tabela de preços',
             ],
             [
                 'key' => 'hours',
-                'label' => $products ? 'Dias e horários de retirada ou entrega' : 'Dias e horários de atendimento',
-                'done' => BusinessHour::query()->exists(),
-                'prompt' => 'Quero dizer os dias e horários em que atendo',
+                'label' => ($products ? 'Dias e horários de retirada ou entrega' : 'Dias e horários de atendimento').($exampleHours ? ' (o atual veio da demonstração)' : ''),
+                'done' => ! $exampleHours && BusinessHour::query()->exists(),
+                'prompt' => $exampleHours ? 'O horário que está aí é de exemplo. Quero colocar o meu' : 'Quero dizer os dias e horários em que atendo',
             ],
             [
                 'key' => 'contact',
@@ -83,7 +95,7 @@ class AssistantService
                 'done' => filled($tenant->phone),
                 'prompt' => 'Quero cadastrar meu telefone e endereço',
             ],
-        ];
+        );
 
         if (! $products) {
             $steps[] = [
@@ -115,13 +127,45 @@ class AssistantService
             $steps[] = [
                 'key' => 'appointments',
                 'label' => 'Trazer a agenda que você já tem (foto ou PDF)',
-                'done' => Appointment::query()->exists(),
+                'done' => Appointment::query()->where('channel', \App\Enums\BookingChannel::Painel)->exists(),
                 'optional' => true,
                 'prompt' => 'Quero importar a agenda que já tenho',
             ];
         }
 
         return $steps;
+    }
+
+    public function exampleServices(Tenant $tenant): \Illuminate\Support\Collection
+    {
+        if (! $this->fromProspecting($tenant)) {
+            return collect();
+        }
+
+        $names = collect(\App\Support\DemoTemplates::all())->flatMap(fn (array $template) => array_column($template['items'], 0))->map(fn ($name) => mb_strtolower($name))->unique();
+
+        return Service::query()->active()->ordered()->get(['id', 'name'])->filter(fn (Service $service) => $names->contains(mb_strtolower($service->name)))->values();
+    }
+
+    public function exampleHours(Tenant $tenant): bool
+    {
+        $prospect = $this->fromProspecting($tenant);
+
+        if (! $prospect || ! in_array($prospect->niche, \App\Support\DemoTemplates::keys(), true)) {
+            return false;
+        }
+
+        $expected = collect(\App\Support\DemoTemplates::get($prospect->niche)['hours'])
+            ->flatMap(fn (array $range) => collect($range[0])->map(fn (int $weekday) => $weekday.' '.$range[1].'-'.$range[2]))
+            ->sort()->values()->all();
+        $current = BusinessHour::query()->get()->map(fn (BusinessHour $hour) => $hour->weekday->value.' '.substr($hour->opens_at, 0, 5).'-'.substr($hour->closes_at, 0, 5))->sort()->values()->all();
+
+        return $current !== [] && $current === $expected;
+    }
+
+    protected function fromProspecting(Tenant $tenant): ?\App\Models\Prospect
+    {
+        return once(fn () => \App\Models\Prospect::withTrashed()->where('demo_tenant_id', $tenant->id)->first());
     }
 
     public function send(Tenant $tenant, User $user, ?string $text, ?UploadedFile $file): AssistantMessage
@@ -283,12 +327,13 @@ class AssistantService
         $services = Service::query()->active()->ordered()->limit(40)->get();
         $hours = app(\App\Services\BusinessHourService::class)->groupedByWeekday($tenant);
         $team = Professional::query()->limit(20)->pluck('name');
+        $examples = $this->exampleServices($tenant);
 
         $lines = [
             'Estado atual do negócio (não mostre isto ao dono):',
             'Hoje: '.$now->isoFormat('dddd, YYYY-MM-DD HH:mm').'.',
-            'Itens cadastrados: '.($services->isEmpty() ? 'nenhum' : $services->map(fn (Service $service) => $service->name.($service->price !== null ? ' R$ '.$service->price : '').($tenant->sellsProducts() ? '' : ' '.($service->slots * $tenant->slot_interval_minutes).' min'))->implode('; ')).'.',
-            'Horário: '.(collect($hours)->filter(fn (array $day) => $day['active'])->map(fn (array $day) => $day['label'].' '.collect($day['ranges'])->map(fn ($range) => $range['opens_at'].'-'.$range['closes_at'])->implode(' e '))->implode('; ') ?: 'não cadastrado').'.',
+            'Itens cadastrados: '.($services->isEmpty() ? 'nenhum' : $services->map(fn (Service $service) => $service->name.($service->price !== null ? ' R$ '.$service->price : '').($tenant->sellsProducts() ? '' : ' '.($service->slots * $tenant->slot_interval_minutes).' min').($examples->contains('id', $service->id) ? ' [EXEMPLO da demonstração]' : ''))->implode('; ')).'.',
+            'Horário: '.(collect($hours)->filter(fn (array $day) => $day['active'])->map(fn (array $day) => $day['label'].' '.collect($day['ranges'])->map(fn ($range) => $range['opens_at'].'-'.$range['closes_at'])->implode(' e '))->implode('; ') ?: 'não cadastrado').($this->exampleHours($tenant) ? ' [EXEMPLO da demonstração, não confirmado pelo dono]' : '').'.',
             'Telefone: '.($tenant->phone ?: 'não cadastrado').'. Endereço: '.($tenant->address ?: 'não cadastrado').'.',
             'Cores: principal '.$tenant->primary_color.', secundária '.$tenant->secondary_color.'.',
         ];
@@ -314,6 +359,7 @@ class AssistantService
             'Seu trabalho é guiar a primeira configuração, um passo por vez, nesta ordem: '.$items.', horário de atendimento, telefone e endereço'
                 .($products ? ', cores da página.' : ', equipe (se ele não atende sozinho), regras de agendamento, cores da página e, por último, importar a agenda que ele já tem.'),
             'Use o estado atual que vem em cada mensagem para saber o que já está pronto e sugerir o próximo passo que falta. Pergunte uma coisa por vez.',
+            'Itens e horário marcados como EXEMPLO vieram da página de demonstração que o Marcaí montou na venda: não são do negócio. Comece por eles: pergunte o que ele realmente oferece, proponha cadastrar os itens dele e, numa proposta examples, os nomes dos exemplos para tirar. Para o horário de exemplo, pergunte o horário real e proponha hours.',
             'Você nunca grava nada. Quando tiver informação suficiente, coloque uma proposta em actions; o dono confere, edita e confirma na tela. Nunca diga que salvou ou cadastrou: diga que deixou para ele conferir e confirmar.',
             "Tipos de proposta permitidos: {$allowed}. Não proponha outro tipo.",
             'Use só o que o dono escreveu, mandou na foto ou no PDF. Não invente item, preço, duração, horário, telefone nem pessoa. Se algo estiver ilegível ou faltando, pergunte.',

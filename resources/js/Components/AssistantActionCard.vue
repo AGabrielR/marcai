@@ -27,6 +27,7 @@ const title = computed(() => {
     const count = (list) => (list || []).length
 
     return {
+        examples: `Tirar ${count(data.items)} ${count(data.items) === 1 ? 'exemplo' : 'exemplos'} da demonstração`,
         services: `Cadastrar ${count(data.items)} ${count(data.items) === 1 ? (props.isOrders ? 'produto' : 'serviço') : props.itemsLabel}`,
         hours: 'Horário de atendimento',
         contact: 'Telefone e endereço',
@@ -38,7 +39,7 @@ const title = computed(() => {
 })
 
 const errors = computed(() => [...new Set(Object.values(form.errors))].slice(0, 4))
-const empty = computed(() => ['services', 'appointments'].includes(props.action.type) ? !(form.fields.items || []).length : props.action.type === 'team' ? !(form.fields.people || []).length : false)
+const empty = computed(() => ['examples', 'services', 'appointments'].includes(props.action.type) ? !(form.fields.items || []).length : props.action.type === 'team' ? !(form.fields.people || []).length : false)
 
 function confirm() {
     form.transform((values) => ({ data: values.fields })).post(url.value, { preserveScroll: true })
@@ -67,7 +68,15 @@ function ranges(day) {
         </div>
 
         <fieldset :disabled="!pending" class="space-y-2.5 disabled:opacity-80">
-            <template v-if="action.type === 'services'">
+            <template v-if="action.type === 'examples'">
+                <p class="text-xs text-zinc-500">Saem da sua página. O que já tiver agendamento fica desativado, para não sumir do histórico.</p>
+                <div v-for="(item, position) in form.fields.items" :key="item.id" class="flex items-center justify-between gap-2">
+                    <p class="text-sm text-zinc-700 min-w-0 break-words">{{ item.name }}</p>
+                    <button v-if="pending" type="button" class="px-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 shrink-0" @click="remove('items', position)">Manter</button>
+                </div>
+            </template>
+
+            <template v-else-if="action.type === 'services'">
                 <div v-for="(item, position) in form.fields.items" :key="position" class="space-y-2 pb-2.5 border-b border-zinc-200 last:border-0 last:pb-0">
                     <div class="flex items-start gap-2">
                         <div class="flex-1 min-w-0"><TextInput v-model="item.name" placeholder="Nome" maxlength="255" /></div>

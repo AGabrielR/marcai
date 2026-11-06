@@ -337,4 +337,34 @@ class AssistantTest extends TenantTestCase
         $this->actingAs($this->owner)->post($this->url('/painel/assistente/mensagens'), ['text' => 'Oi'])->assertSessionHasErrors('text');
         $this->assertSame([], $this->calls);
     }
+
+    public function test_a_business_from_prospecting_is_told_its_samples_are_samples(): void
+    {
+        $admin = User::factory()->create(['role' => \App\Enums\UserRole::Admin, 'tenant_id' => null]);
+        \App\Models\Prospect::create(['user_id' => $admin->id, 'name' => 'Barbearia', 'niche' => 'barbearia', 'status' => \App\Enums\ProspectStatus::Fechou, 'demo_tenant_id' => $this->tenant->id]);
+        BusinessHour::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->forceDelete();
+        app(\App\Services\ProspectService::class)->applyTemplate($this->tenant, \App\Support\DemoTemplates::get('barbearia'));
+        $real = $this->makeService($this->tenant, 1, ['name' => 'Platinado']);
+
+        $this->actingAs($this->owner)->get($this->url('/painel/assistente'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('guide.0.key', 'examples')
+                ->where('guide.0.done', false)
+                ->where('guide.1.key', 'services')
+                ->where('guide.1.done', true)
+                ->where('guide.2.key', 'hours')
+                ->where('guide.2.done', false));
+
+        $corte = Service::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->where('name', 'Corte masculino')->sole();
+        $barba = Service::query()->withoutGlobalScope('tenant')->where('tenant_id', $this->tenant->id)->where('name', 'Barba')->sole();
+        Appointment::factory()->create(['tenant_id' => $this->tenant->id, 'service_id' => $barba->id, 'scheduled_date' => $this->nextWeekday(), 'start_time' => '10:00:00', 'end_time' => '10:30:00']);
+
+        $message = $this->proposal(['type' => 'examples', 'data' => []]);
+        $this->applyAction($message, ['items' => [['id' => $corte->id, 'name' => 'Corte masculino'], ['id' => $barba->id, 'name' => 'Barba']]])->assertSessionHasNoErrors();
+
+        $this->assertSoftDeleted($corte);
+        $this->assertFalse($barba->fresh()->active);
+        $this->assertTrue($real->fresh()->active);
+        $this->assertStringContainsString('desativado', $message->fresh()->actions[0]['result']);
+    }
 }
