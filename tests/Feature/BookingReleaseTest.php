@@ -79,6 +79,36 @@ class BookingReleaseTest extends TenantTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page->where('bookingNotice', 'Agenda de dezembro abre dia 20/11 às 09:00'));
     }
 
+    public function test_the_release_follows_the_business_clock_and_the_notice_shows_the_visitor_clock(): void
+    {
+        $this->at('2026-11-20 09:59');
+        $tenant = $this->monthly(['timezone' => 'America/Manaus']);
+        $service = $this->makeService($tenant);
+
+        $url = $this->tenantUrl($tenant, "/disponibilidade?service={$service->id}&date=2026-11-25");
+        $closed = collect($this->getJson($url)->json('calendar'))->keyBy('date');
+        $this->assertTrue($closed['2026-12-07']['closed']);
+
+        $this->assertSame('Agenda de dezembro abre dia 20/11 às 09:00', $this->getJson($url)->json('notice'));
+        $this->assertSame('Agenda de dezembro abre dia 20/11 às 10:00', $this->withCredentials()->withUnencryptedCookie('marcai_tz', 'America/Sao_Paulo')->getJson($url)->json('notice'));
+
+        $this->at('2026-11-20 10:00');
+        $this->assertFalse(collect($this->getJson($url)->json('calendar'))->keyBy('date')['2026-12-07']['closed']);
+    }
+
+    public function test_settings_say_which_clock_the_opening_time_follows(): void
+    {
+        $tenant = $this->monthly(['timezone' => 'America/Manaus']);
+
+        $this->actingAs($this->makeOwner($tenant))->get($this->tenantUrl($tenant, '/painel/configuracoes'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->where('bookingRelease.timezone_label', 'horário de Manaus')
+                ->where('bookingRelease.other_clock', false));
+
+        $this->withUnencryptedCookie('marcai_tz', 'America/Sao_Paulo')->get($this->tenantUrl($tenant, '/painel/configuracoes'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('bookingRelease.other_clock', true));
+    }
+
     public function test_a_closed_month_cannot_be_booked_even_by_posting_directly(): void
     {
         $this->at('2026-11-10 10:00');

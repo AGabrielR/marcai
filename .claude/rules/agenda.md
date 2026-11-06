@@ -219,6 +219,11 @@ de `/disponibilidade` (dia fechado volta com todos indisponíveis e o motivo) e 
 `StoreOrderRequest` (erro em `scheduled_date` com o `notice`). Isso também fechou um buraco antigo: o "agendar com até X dias" só valia
 no calendário, e um POST direto passava. O painel agenda qualquer data.
 
+**Fuso:** o dia e a hora da abertura valem no **fuso do negócio** (`tenants.timezone`), e quem decide é o servidor: o relógio de
+quem acessa não abre nada antes da hora. O aviso público sai **no fuso de quem vê** (`DisplayTimezone::current()`, regra 3 do
+fuso): negócio de Manaus que abre às 09:00 mostra "às 10:00" para quem está em Brasília. Em Configurações, o dono só vê "Vale no
+horário de Manaus…" quando o fuso do aparelho dele é outro (`bookingRelease.other_clock`).
+
 `marcai:abrir-agenda` (a cada 15 minutos) manda um push ao dono no dia e hora da abertura, quando ela depende da confirmação dele,
 uma vez por mês (`release_notified_month`). `BookingReleaseTest` cobre.
 

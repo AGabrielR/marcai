@@ -507,6 +507,8 @@ function submitAppearance() {
                                 type="time"
                                 class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                             />
+                            <p v-if="bookingRelease.other_clock" class="text-xs text-amber-700 mt-1.5" data-release-timezone>Vale no {{ bookingRelease.timezone_label }}, o fuso do negócio, que é diferente do fuso deste aparelho. Confira o campo Fuso horário, logo abaixo.</p>
+                            <p v-else class="text-xs text-zinc-500 mt-1.5">Na hora do seu relógio. O cliente de outro fuso vê a hora convertida para a dele.</p>
                             <InputError :message="settingsForm.errors.release_time" />
                         </div>
 

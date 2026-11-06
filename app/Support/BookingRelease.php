@@ -42,6 +42,7 @@ final class BookingRelease
         $closed = $opened ? $next->addMonthNoOverflow() : $next;
         $closedReleaseAt = $opened ? self::releaseAt($tenant, $next) : $releaseAt;
         $name = self::MONTHS[$closed->month];
+        $shown = $closedReleaseAt->setTimezone(DisplayTimezone::current());
 
         return new self(
             $today->toDateString(),
@@ -49,7 +50,7 @@ final class BookingRelease
             $closed->endOfMonth()->toDateString(),
             $confirmation
                 ? "Agenda de {$name} ainda fechada"
-                : "Agenda de {$name} abre dia {$closedReleaseAt->format('d/m')} às {$closedReleaseAt->format('H:i')}",
+                : "Agenda de {$name} abre dia {$shown->format('d/m')} às {$shown->format('H:i')}",
             $closed,
             $confirmation && ! $opened && $now->greaterThanOrEqualTo($releaseAt),
         );

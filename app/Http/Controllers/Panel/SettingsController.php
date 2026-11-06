@@ -148,6 +148,8 @@ class SettingsController extends Controller
             'notice' => $release->notice,
             'month' => $release->closedMonthName(),
             'open_until' => \App\Support\BrazilianDate::date(\Carbon\CarbonImmutable::parse($release->lastOpen)),
+            'timezone_label' => \App\Support\DisplayTimezone::label($tenant->timezone ?: config('app.timezone')),
+            'other_clock' => \App\Support\DisplayTimezone::current() !== ($tenant->timezone ?: config('app.timezone')),
         ];
     }
 }
