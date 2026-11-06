@@ -49,9 +49,9 @@ public function delete(Model $m): void
   só com o tipo de aparelho (`UserAgent::describe()`, sem IP), e some junto com o contato. Dado operacional. Ver *Prospecção*.
 - **`AuditLog` também não usa `SoftDeletes`** (nem `updated_at`): é o histórico de alterações, gravado direto com
   `DB::table` (sem evento de model, para não se auditar) e apagado de verdade depois de 12 meses. Ver *Auditoria*.
-- **`AssistantMessage` também não usa `SoftDeletes`**: a conversa do Assistente com IA pode ter nome e telefone de quem estava na
+- **`AssistantMessage` também não usa `SoftDeletes`**: a conversa da Marcaí IA pode ter nome e telefone de quem estava na
   agenda importada, então "Apagar conversa" e a retenção de 30 dias (`marcai:purgar`) apagam de verdade. Fica fora da auditoria
-  (`AuditRules::EXCLUDED`). Ver *Assistente com IA*.
+  (`AuditRules::EXCLUDED`). Ver *Marcaí IA*.
 - **`CustomerDevice` também não usa `SoftDeletes`**: `token_hash` é `unique`, e revogar um aparelho
   ("Não é você?", cliente removido) tem que valer na hora, não daqui a 90 dias. É estado do
   navegador, como o push. Ver *O de sempre*.

@@ -171,7 +171,7 @@ class AssistantService
     public function send(Tenant $tenant, User $user, ?string $text, ?UploadedFile $file): AssistantMessage
     {
         if (! $this->enabled()) {
-            throw ValidationException::withMessages(['text' => 'O assistente não está disponível agora. Dá para configurar tudo pelo menu.']);
+            throw ValidationException::withMessages(['text' => 'A Marcaí IA não está disponível agora. Dá para configurar tudo pelo menu.']);
         }
 
         if ($this->remaining($tenant) === 0) {
@@ -355,7 +355,7 @@ class AssistantService
         $items = $products ? 'produtos (com preço; sem duração)' : 'serviços (com preço e duração)';
 
         return implode("\n", [
-            "Você é o assistente de configuração do Marcaí, uma agenda online. Fala com o dono de um pequeno negócio brasileiro ({$tenant->segment}), em português do Brasil, com frases curtas e simples, sem jargão.",
+            "Você é a Marcaí IA, o agente de configuração do Marcaí, uma agenda online. Fala com o dono de um pequeno negócio brasileiro ({$tenant->segment}), em português do Brasil, com frases curtas e simples, sem jargão.",
             'Seu trabalho é guiar a primeira configuração, um passo por vez, nesta ordem: '.$items.', horário de atendimento, telefone e endereço'
                 .($products ? ', cores da página.' : ', equipe (se ele não atende sozinho), regras de agendamento, cores da página e, por último, importar a agenda que ele já tem.'),
             'Use o estado atual que vem em cada mensagem para saber o que já está pronto e sugerir o próximo passo que falta. Pergunte uma coisa por vez.',

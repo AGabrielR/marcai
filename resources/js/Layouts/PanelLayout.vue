@@ -50,10 +50,11 @@ const navigation = computed(() => [
         icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5.6a2 2 0 0 1 1.4.6l4.4 4.4a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2Z',
     },
     {
-        label: 'Assistente com IA',
+        label: 'Marcaí IA',
         href: '/painel/assistente',
         module: 'assistant',
         badge: 'Novo',
+        highlight: true,
         icon: 'M9.8 4.6 11 8l3.4 1.2L11 10.4 9.8 13.8 8.6 10.4 5.2 9.2 8.6 8l1.2-3.4ZM17 13l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7.7-2ZM5 17h6M5 20h10',
     },
     {
@@ -258,7 +259,10 @@ watch(currentPath, () => {
                     :data-active="isActive(item.href)"
                     :style="isActive(item.href)
                         ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }
-                        : {}"
+                        : item.highlight
+                            ? { boxShadow: 'inset 0 0 0 1.5px var(--brand)' }
+                            : {}"
+                    :data-highlight="item.highlight || null"
                 >
                     <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />

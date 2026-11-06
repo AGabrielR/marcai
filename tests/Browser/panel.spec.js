@@ -21,7 +21,7 @@ const screens = [
     ['/painel/divulgar', 'Divulgar'],
     ['/painel/equipe', 'Equipe'],
     ['/painel/historico', 'Histórico'],
-    ['/painel/assistente', 'Assistente com IA'],
+    ['/painel/assistente', 'Marcaí IA'],
 ]
 
 const ownerOnly = [

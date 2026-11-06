@@ -22,7 +22,7 @@ class OnboardingService
                 'key' => 'catalog',
                 'label' => $products ? 'Cadastre seus produtos' : 'Cadastre seus serviços',
                 'hint' => $assistant
-                    ? 'Mande a foto da sua tabela de preços no Assistente com IA, ou cadastre um por um.'
+                    ? 'Mande a foto da sua tabela de preços na Marcaí IA, ou cadastre um por um.'
                     : ($products ? 'Com foto e preço: é o cardápio que o cliente vê.' : 'Com preço e duração: é o que o cliente escolhe.'),
                 'done' => Service::query()->where('tenant_id', $tenant->id)->active()->exists(),
                 'href' => $assistant ? '/painel/assistente' : '/painel/servicos',

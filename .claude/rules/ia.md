@@ -9,7 +9,7 @@ paths:
   - "config/services.php"
 ---
 
-## Assistente com IA (módulo `assistant`)
+## Marcaí IA (módulo `assistant`)
 
 Desde 06/11/2026 o dono configura o negócio conversando: `/painel/assistente` (grupo `tenant.owner` + `module:assistant`,
 `Panel\AssistantController` → `App\Services\Assistant\AssistantService`, com as propostas em `AssistantActions`). É um **módulo**
@@ -74,7 +74,12 @@ conversa" apaga de verdade e `marcai:purgar` apaga o que passou de `RETENTION_DA
 guarda negócio, modelo, anexo, tempo, tokens, `stop_reason` e os tipos de proposta; falha guarda só a classe do erro. **Nunca** o
 texto, a foto, o PDF, a chave ou o conteúdo das propostas.
 
-**Menu:** "Assistente com IA" com o selo **Novo** até a primeira visita (lembrado no `localStorage`, `marcai_seen_badges`; item com
-`badge` no `navigation` do `PanelLayout`). Serviços tem "Configurar com IA" no cabeçalho e no estado vazio, e o passo "Cadastre
+**Nome:** na tela é **Marcaí IA** ("o agente de configuração"), nunca "Assistente com IA" (pedido do dono do projeto em 06/11/2026).
+**Menu:** fica **sempre em destaque** (`highlight`: só contorno na cor da marca, sem fundo) e leva o selo **Novo** até a primeira visita
+(lembrado no `localStorage`, `marcai_seen_badges`; `badge` no `navigation` do `PanelLayout`).
+**Tela:** é um chat e nada mais. Uma linha com "Sua configuração: X de Y" (abre a lista; cada item é um **Fazer agora** que preenche a
+caixa de texto), uma mensagem de abertura sem chamar a IA, as sugestões logo acima da caixa de texto, e o limite numa linha discreta
+embaixo dela. O cartão de proposta mostra um **resumo** com Confirmar, Editar e Descartar; os campos só aparecem em Editar (a
+importação da agenda já abre editando quando falta telefone ou serviço). Não volte a empilhar blocos antes do chat. Serviços tem "Configurar com IA" no cabeçalho e no estado vazio, e o passo "Cadastre
 seus serviços" dos primeiros passos aponta para o assistente quando ele está disponível. `AssistantTest` cobre com o `request()`
 falso: nenhum teste chama a API de verdade.

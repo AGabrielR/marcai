@@ -28,8 +28,8 @@ class TenantModules
             'description' => 'O convite para avaliar depois do atendimento e a tela de avaliações.',
         ],
         'assistant' => [
-            'label' => 'Assistente com IA',
-            'description' => 'Um chat que monta a sua configuração a partir do que você escreve ou fotografa: serviços, horários, equipe, cores e até a agenda que você já tem. Tudo passa pela sua confirmação.',
+            'label' => 'Marcaí IA',
+            'description' => 'O agente que configura o sistema com você: monta serviços, horários, equipe, cores e até importa a agenda que você já tem, a partir do que você escreve ou fotografa. Tudo passa pela sua confirmação.',
         ],
     ];
 
