@@ -41,6 +41,7 @@ use App\Http\Controllers\Panel\ReportController as PanelReportController;
 use App\Http\Controllers\Panel\ReviewController as PanelReviewController;
 use App\Http\Controllers\Panel\ServiceController;
 use App\Http\Controllers\Panel\OnboardingController;
+use App\Http\Controllers\Panel\SetupAssistantController;
 use App\Http\Controllers\Panel\StandingOrderController;
 use App\Http\Controllers\Panel\SettingsController;
 use App\Http\Controllers\Panel\TeamController;
@@ -380,6 +381,10 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/divulgar', [OnboardingController::class, 'promote'])->name('promote');
         Route::post('/divulgar/compartilhado', [OnboardingController::class, 'shared'])->name('promote.shared');
         Route::post('/primeiros-passos/esconder', [OnboardingController::class, 'dismiss'])->name('onboarding.dismiss');
+        Route::get('/configurar-com-ia', [SetupAssistantController::class, 'show'])->name('setup-assistant');
+        Route::post('/configurar-com-ia/ler', [SetupAssistantController::class, 'read'])->name('setup-assistant.read')->middleware('throttle:setup-assistant');
+        Route::post('/configurar-com-ia/cadastrar', [SetupAssistantController::class, 'apply'])->name('setup-assistant.apply');
+        Route::delete('/configurar-com-ia', [SetupAssistantController::class, 'discard'])->name('setup-assistant.discard');
         Route::get('/clube/membros/{membership}/pedidos-fixos/novo', [StandingOrderController::class, 'create'])->name('club.standing.create')->middleware('module:club');
         Route::post('/clube/membros/{membership}/pedidos-fixos', [StandingOrderController::class, 'store'])->name('club.standing.store')->middleware('module:club');
         Route::get('/clube/pedidos-fixos/{standing}/editar', [StandingOrderController::class, 'edit'])->whereNumber('standing')->name('club.standing.edit')->middleware('module:club');

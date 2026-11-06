@@ -14,6 +14,7 @@ const isOrders = computed(() => page.props.tenant?.sells_products === true)
 const props = defineProps({
     services: { type: Array, default: () => [] },
     slotInterval: { type: Number, default: 30 },
+    assistant: { type: Boolean, default: false },
 })
 
 function durationLabel(slots) {
@@ -50,6 +51,14 @@ function destroy(service) {
         :subtitle="isOrders ? 'O que o cliente pode pedir' : `Cada horário da agenda tem ${slotInterval} minutos`"
     >
         <template #actions>
+            <Link
+                v-if="assistant"
+                href="/painel/configurar-com-ia"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-white border border-zinc-300 text-sm font-semibold text-zinc-600 hover:bg-zinc-50"
+                data-setup-assistant-link
+            >
+                Preencher com IA
+            </Link>
             <Link
                 href="/painel/servicos/novo"
                 class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
@@ -140,12 +149,22 @@ function destroy(service) {
             description="Cadastre os serviços que seus clientes poderão agendar."
         >
             <template #action>
-                <Link
-                    href="/painel/servicos/novo"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
-                >
-                    Criar Primeiro Serviço
-                </Link>
+                <div class="flex flex-wrap justify-center gap-3">
+                    <Link
+                        v-if="assistant"
+                        href="/painel/configurar-com-ia"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors"
+                    >
+                        Preencher com IA
+                    </Link>
+                    <Link
+                        href="/painel/servicos/novo"
+                        class="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-full transition-colors"
+                        :class="assistant ? 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50' : 'brand-solid'"
+                    >
+                        Criar Primeiro Serviço
+                    </Link>
+                </div>
             </template>
         </EmptyState>
     </PanelLayout>

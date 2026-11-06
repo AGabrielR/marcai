@@ -35,4 +35,10 @@ return [
         ],
     ],
 
+    'anthropic' => [
+        'key' => env('ANTHROPIC_API_KEY'),
+        'text_model' => env('ANTHROPIC_TEXT_MODEL', 'claude-haiku-5-5'),
+        'image_model' => env('ANTHROPIC_IMAGE_MODEL', 'claude-sonnet-5-5'),
+    ],
+
 ];

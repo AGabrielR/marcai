@@ -156,7 +156,7 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
             <ul>
                 <li>
                     <strong>Infraestrutura:</strong> os dados ficam num servidor no Brasil, na Magalu Cloud
-                    (região de São Paulo). Não há transferência internacional.
+                    (região de São Paulo). A única transferência internacional é a do "Preencher com IA", descrita abaixo, que não leva dado de quem agenda.
                 </li>
                 <li>
                     <strong>WhatsApp:</strong> o sistema monta um link com a mensagem pronta, e quem envia é o
@@ -173,6 +173,12 @@ defineProps({ legal: { type: Object, default: () => ({}) } })
                     agendamento, pedido ou mensalidade é gerado por essa conta. Vão para o Mercado Pago o valor, uma
                     descrição (serviço, nome do negócio e código) e o e-mail de quem agendou, se foi informado. O dinheiro
                     vai direto para o negócio; o Marcaí não fica com parte nenhuma e não guarda dado de banco ou cartão.
+                </li>
+                <li>
+                    <strong>Preencher com IA:</strong> quando o dono do negócio usa essa opção no painel, o texto que ele
+                    escreve ou a foto da tabela de preços que ele envia vão para a Anthropic (Claude), nos Estados Unidos,
+                    só para serem organizados em serviços, preços e horários. Não vai nenhum dado de quem agenda. O
+                    resultado volta para o dono conferir, e nada é cadastrado sem a confirmação dele.
                 </li>
             </ul>
             <p>Fora isso, nenhum dado é enviado a terceiros.</p>

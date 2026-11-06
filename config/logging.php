@@ -74,6 +74,14 @@ return [
             'replace_placeholders' => true,
         ],
 
+        'ai' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/ai.log'),
+            'level' => 'info',
+            'days' => 90,
+            'replace_placeholders' => true,
+        ],
+
         'deploy' => [
             'driver' => 'single',
             'path' => storage_path('logs/deploy-report.log'),

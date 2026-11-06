@@ -15,14 +15,17 @@ class OnboardingService
     public function steps(Tenant $tenant, User $user): array
     {
         $products = $tenant->sellsProducts();
+        $assistant = app(SetupAssistantService::class)->enabled();
 
         $steps = [
             [
                 'key' => 'catalog',
                 'label' => $products ? 'Cadastre seus produtos' : 'Cadastre seus serviços',
-                'hint' => $products ? 'Com foto e preço: é o cardápio que o cliente vê.' : 'Com preço e duração: é o que o cliente escolhe.',
+                'hint' => $assistant
+                    ? 'Escreva do seu jeito ou mande a foto da sua tabela de preços, e a gente preenche para você conferir.'
+                    : ($products ? 'Com foto e preço: é o cardápio que o cliente vê.' : 'Com preço e duração: é o que o cliente escolhe.'),
                 'done' => Service::query()->where('tenant_id', $tenant->id)->active()->exists(),
-                'href' => '/painel/servicos',
+                'href' => $assistant ? '/painel/configurar-com-ia' : '/painel/servicos',
             ],
             [
                 'key' => 'hours',
