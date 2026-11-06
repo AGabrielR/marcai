@@ -99,7 +99,7 @@ async function copyCode() {
 
             <div v-if="payUrl" class="rounded-xl bg-teal-50 px-4 py-3" data-charge-link>
                 <p class="text-xs font-semibold text-teal-800 mb-1">Link de pagamento (Pix com desconto até o vencimento, ou cartão)</p>
-                <p class="font-mono text-xs text-teal-900 break-all">{{ payUrl }}</p>
+                <p class="font-mono text-xs text-teal-800 break-all">{{ payUrl }}</p>
             </div>
 
             <p v-if="!payUrl && !pix?.code && !pix?.qr_url" class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">

@@ -58,6 +58,10 @@ Três regras:
    que não inverte, então o cabeçalho público ficava branco no escuro. Use `glass`, que lê
    `--glass-bg`.
 
+O `.dark` só redefine algumas cores de teal (50 vira fundo escuro, 700 e 800 viram texto claro). **`text-teal-900` sobre
+`bg-teal-50` some no escuro**: texto escuro sobre fundo que escureceu (já aconteceu nas "Frases" do guia do vendedor e no link do
+Cobrar). Texto sobre `bg-teal-50` é `text-teal-700` ou `text-teal-800`.
+
 O tema é aplicado por um script inline no `app.blade.php` **antes** do CSS, senão a tela pisca
 branca a cada navegação. `resources/js/theme.js` guarda a escolha no `localStorage` (com
 `try/catch`: aba anônima lança) e, sem escolha salva, segue o `prefers-color-scheme` do sistema.

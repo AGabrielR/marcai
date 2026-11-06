@@ -232,7 +232,7 @@ onBeforeUnmount(() => observer?.disconnect())
                                     <span v-html="html(block.tip)" />
                                 </div>
 
-                                <blockquote v-else-if="block.quote" class="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-900">
+                                <blockquote v-else-if="block.quote" class="rounded-xl bg-teal-50 px-4 py-3 text-sm text-teal-800">
                                     <span class="block text-[11px] font-bold uppercase tracking-wider text-teal-700 mb-0.5">Na conversa</span>
                                     “{{ text(block.quote) }}”
                                 </blockquote>
