@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AnyProfessionalRule;
 use App\Enums\TenantMode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -33,6 +34,8 @@ class Tenant extends Model
         'reminder_minutes_before',
         'locations_enabled',
         'professionals_enabled',
+        'any_professional_enabled',
+        'any_professional_rule',
         'reviews_enabled',
         'payment_alerts_enabled',
         'payment_alert_hours',
@@ -61,6 +64,8 @@ class Tenant extends Model
         'reminder_minutes_before' => 'integer',
         'locations_enabled' => 'boolean',
         'professionals_enabled' => 'boolean',
+        'any_professional_enabled' => 'boolean',
+        'any_professional_rule' => AnyProfessionalRule::class,
         'reviews_enabled' => 'boolean',
         'payment_alerts_enabled' => 'boolean',
         'payment_alert_hours' => 'integer',
@@ -186,9 +191,19 @@ class Tenant extends Model
         return (bool) $this->home_service_enabled && ! $this->sellsProducts();
     }
 
+    public function allowsAnyProfessional(): bool
+    {
+        return $this->usesProfessionals() && ($this->any_professional_enabled ?? true);
+    }
+
+    public function anyProfessionalRule(): AnyProfessionalRule
+    {
+        return $this->any_professional_rule ?? AnyProfessionalRule::MenosNoDia;
+    }
+
     public function usesProfessionals(): bool
     {
-        return $this->professionals_enabled;
+        return (bool) $this->professionals_enabled;
     }
 
     public function usesReviews(): bool

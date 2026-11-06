@@ -211,6 +211,7 @@ function setClub(covered) {
                             <span v-if="appointment.professional.role" class="text-zinc-400">
                                 · {{ appointment.professional.role }}
                             </span>
+                            <span v-if="appointment.auto_assigned" class="block text-xs text-zinc-500 mt-0.5" data-auto-assigned>Escolhido pela agenda: o cliente não tinha preferência</span>
                         </dd>
                     </div>
 

@@ -22,6 +22,7 @@ class StoreAppointmentRequest extends FormRequest
             'service_id' => ['required', 'integer', 'exists:services,id'],
             'location_id' => ['nullable', 'integer'],
             'professional_id' => ['nullable', 'integer'],
+            'any_professional' => ['nullable', 'boolean'],
             'scheduled_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now(app(TenantContext::class)->currentOrFail()->timezone)->toDateString()],
             'start_time' => ['required', 'date_format:H:i'],
             'customer_name' => ['required', 'string', 'max:255'],
@@ -81,7 +82,11 @@ class StoreAppointmentRequest extends FormRequest
                     ->atLocation((int) $this->input('location_id') ?: null)
                     ->pluck('id');
 
-                if ($professionals->isNotEmpty() && ! $professionals->contains((int) $this->input('professional_id'))) {
+                $anyone = $this->boolean('any_professional') && ! $this->filled('professional_id');
+
+                if ($anyone && ! $tenant->allowsAnyProfessional()) {
+                    $validator->errors()->add('professional_id', 'Escolha um profissional.');
+                } elseif (! $anyone && $professionals->isNotEmpty() && ! $professionals->contains((int) $this->input('professional_id'))) {
                     $validator->errors()->add('professional_id', 'Escolha um profissional.');
                 }
             }

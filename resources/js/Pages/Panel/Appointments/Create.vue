@@ -247,7 +247,7 @@ function submit() {
                                 v-model="form.professional_id"
                                 class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                             >
-                                <option :value="null">Sem profissional definido</option>
+                                <option :value="null">Qualquer profissional (quem estiver livre)</option>
                                 <option v-for="person in availableProfessionals" :key="person.id" :value="person.id">
                                     {{ person.name }}<span v-if="person.role"> · {{ person.role }}</span>
                                 </option>

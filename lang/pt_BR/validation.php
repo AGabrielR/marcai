@@ -84,6 +84,7 @@ return [
     'custom' => [],
 
     'attributes' => [
+        'any_professional_rule' => 'quem recebe o agendamento sem preferência',
         'subscription_trial_ends_on' => 'fim do mês grátis',
         'name' => 'nome',
         'email' => 'e-mail',

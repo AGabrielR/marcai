@@ -332,22 +332,75 @@ class AvailabilityService
         return $result;
     }
 
+    public function eligibleProfessionals(Tenant $tenant, ?Service $service = null, ?Location $location = null): Collection
+    {
+        if (! $tenant->usesProfessionals()) {
+            return new Collection;
+        }
+
+        return Professional::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->active()
+            ->atLocation($location?->id)
+            ->forService($service?->id)
+            ->ordered()
+            ->get();
+    }
+
+    public function slotsForAnyProfessional(
+        Tenant $tenant,
+        string $date,
+        ?Service $service = null,
+        ?Location $location = null,
+        int $travelSlots = 0,
+        array $ignore = [],
+        bool $enforceNotice = true,
+        ?Collection $team = null
+    ): array {
+        $team ??= $this->eligibleProfessionals($tenant, $service, $location);
+
+        if ($team->isEmpty()) {
+            return $this->slotsForService($tenant, $date, $service, $location, null, $travelSlots, $ignore, $enforceNotice);
+        }
+
+        $lists = $team->map(fn (Professional $professional) => $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots, $ignore, $enforceNotice))->all();
+
+        return array_map(function (array $first, int $index) use ($lists) {
+            $options = array_column($lists, $index);
+            $free = array_values(array_filter($options, fn (array $slot) => $slot['available']));
+            $merged = $free[0] ?? $first;
+
+            if (isset($first['capacity'])) {
+                $merged['capacity'] = array_sum(array_column($options, 'capacity'));
+                $merged['enrolled'] = array_sum(array_column($options, 'enrolled'));
+                $merged['remaining'] = array_sum(array_column($free, 'remaining'));
+            }
+
+            return $merged;
+        }, $lists[0], array_keys($lists[0]));
+    }
+
     public function calendar(
         Tenant $tenant,
         ?Service $service = null,
         ?Location $location = null,
         ?Professional $professional = null,
         ?int $days = null,
-        int $travelSlots = 0
+        int $travelSlots = 0,
+        bool $anyProfessional = false
     ): array {
         $days = $days ?? (int) $tenant->max_advance_days;
         $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
         $calendar = [];
+        $team = $anyProfessional ? $this->eligibleProfessionals($tenant, $service, $location) : null;
 
         for ($i = 0; $i < $days; $i++) {
             $day = $today->addDays($i);
             $date = $day->format('Y-m-d');
-            $slots = $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots);
+            $slots = $anyProfessional
+                ? $this->slotsForAnyProfessional($tenant, $date, $service, $location, $travelSlots, team: $team)
+                : $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots);
 
             $calendar[] = [
                 'date' => $date,
@@ -412,6 +465,20 @@ class AvailabilityService
         }
 
         return $result;
+    }
+
+    public function freeProfessionals(
+        Tenant $tenant,
+        Service $service,
+        string $date,
+        string $time,
+        ?Location $location = null,
+        int $travelSlots = 0,
+        array $ignore = []
+    ): Collection {
+        return $this->eligibleProfessionals($tenant, $service, $location)
+            ->filter(fn (Professional $professional) => $this->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travelSlots, $ignore))
+            ->values();
     }
 
     public function isSlotAvailable(

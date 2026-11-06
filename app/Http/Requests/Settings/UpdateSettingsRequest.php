@@ -20,6 +20,8 @@ class UpdateSettingsRequest extends FormRequest
             'reminder_minutes_before' => ['required', 'integer', 'min:1', 'max:240'],
             'locations_enabled' => ['boolean'],
             'professionals_enabled' => ['boolean'],
+            'any_professional_enabled' => ['boolean'],
+            'any_professional_rule' => ['nullable', 'integer', \Illuminate\Validation\Rule::in(\App\Enums\AnyProfessionalRule::values())],
             'payment_alerts_enabled' => ['boolean'],
             'payment_alert_hours' => ['nullable', 'integer', 'min:1', 'max:720'],
             'orders_per_window' => ['nullable', 'integer', 'min:0', 'max:999'],

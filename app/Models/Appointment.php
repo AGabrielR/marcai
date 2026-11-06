@@ -38,6 +38,7 @@ class Appointment extends Model
         'service_id',
         'location_id',
         'professional_id',
+        'auto_assigned',
         'series_id',
         'quote_request_id',
         'fulfillment',
@@ -79,6 +80,7 @@ class Appointment extends Model
         'deposit_paid' => 'decimal:2',
         'payment_due_at' => 'datetime',
         'travel_slots' => 'integer',
+        'auto_assigned' => 'boolean',
     ];
 
     public function promotion(): BelongsTo

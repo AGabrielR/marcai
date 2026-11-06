@@ -52,6 +52,28 @@ test.describe('telas publicas', () => {
         expect(errors).toEqual([])
     })
 
+    test('sem preferencia de profissional junta os horarios da equipe', async ({ page }) => {
+        const errors = watchForErrors(page)
+
+        await page.setViewportSize({ width: 375, height: 812 })
+        await page.goto(tenant('barbearia', '/'), { waitUntil: 'networkidle' })
+
+        const locations = page.getByRole('button', { name: /Unidade Centro/ })
+
+        if (await locations.count()) {
+            await locations.first().click()
+        }
+
+        await page.locator('[data-any-professional]').click()
+        await page.locator('main button:not([disabled])').first().click()
+        await expect(page.locator('main')).not.toContainText('Carregando', { timeout: 10000 })
+        await page.locator('main .grid-cols-7 button:not([disabled])').first().click()
+        await expect(page.locator('main')).toContainText(/\b\d{2}:\d{2}\b/, { timeout: 10000 })
+        await expectNoSideScroll(page)
+
+        expect(errors).toEqual([])
+    })
+
     test('quem volta no mesmo aparelho repete o da ultima vez', async ({ page, browser }) => {
         const errors = watchForErrors(page)
         const name = `Fumaca ${Math.random().toString(36).slice(2, 7)}`

@@ -18,6 +18,7 @@ const props = defineProps({
     professionals: { type: Array, default: () => [] },
     professionalsEnabled: { type: Boolean, default: false },
     calendar: { type: Array, default: () => [] },
+    anyProfessional: { type: Boolean, default: false },
     slots: { type: Array, default: () => [] },
     selectedService: { type: Number, default: null },
     selectedDate: { type: String, default: '' },
@@ -84,6 +85,7 @@ const form = useForm({
     service_id: null,
     location_id: props.locationsEnabled && props.locations.length === 1 ? props.locations[0].id : null,
     professional_id: props.professionalsEnabled && props.professionals.length === 1 ? props.professionals[0].id : null,
+    any_professional: false,
     scheduled_date: '',
     start_time: '',
     customer_name: '',
@@ -133,7 +135,21 @@ const team = computed(() => {
     )
 })
 
+const ANYONE = 'any'
+const anyoneChosen = computed(() => professionalId.value === ANYONE)
+const offersAnyone = computed(() => props.anyProfessional && team.value.length > 1)
+
 const visibleServices = computed(() => {
+    if (anyoneChosen.value) {
+        if (team.value.some((person) => !person.service_ids?.length)) {
+            return props.services
+        }
+
+        const offered = new Set(team.value.flatMap((person) => person.service_ids))
+
+        return props.services.filter((item) => offered.has(item.id))
+    }
+
     const chosen = props.professionals.find((item) => item.id === professionalId.value)
 
     if (!chosen || !chosen.service_ids?.length) {
@@ -296,7 +312,7 @@ async function refresh() {
 
 async function chooseService(item) {
     if (item.requires_quote) {
-        router.visit(`/orcamento?servico=${item.id}${professionalId.value ? `&profissional=${professionalId.value}` : ''}`)
+        router.visit(`/orcamento?servico=${item.id}${professionalId.value && !anyoneChosen.value ? `&profissional=${professionalId.value}` : ''}`)
 
         return
     }
@@ -377,9 +393,10 @@ async function chooseLocation(item) {
     if (available.length === 1) {
         professionalId.value = available[0].id
         form.professional_id = available[0].id
-    } else if (!available.some((person) => person.id === professionalId.value)) {
+    } else if (!(anyoneChosen.value && offersAnyone.value) && !available.some((person) => person.id === professionalId.value)) {
         professionalId.value = null
         form.professional_id = null
+        form.any_professional = false
     }
 
     resetSelection()
@@ -390,6 +407,16 @@ async function chooseLocation(item) {
 function chooseProfessional(item) {
     professionalId.value = item.id
     form.professional_id = item.id
+    form.any_professional = false
+    resetSelection()
+
+    step.value += 1
+}
+
+function chooseAnyone() {
+    professionalId.value = ANYONE
+    form.professional_id = null
+    form.any_professional = true
     resetSelection()
 
     step.value += 1
@@ -438,6 +465,8 @@ async function applyShortcut(shortcut) {
         locationId.value = shortcut.location.id
         form.location_id = shortcut.location.id
     }
+
+    form.any_professional = false
 
     if (shortcut.professional) {
         professionalId.value = shortcut.professional.id
@@ -533,6 +562,31 @@ function submit() {
                 <p class="text-sm text-zinc-400 pb-1">Com quem você quer ser atendido?</p>
 
                 <button
+                    v-if="offersAnyone"
+                    type="button"
+                    @click="chooseAnyone"
+                    class="w-full flex items-center gap-4 rounded-3xl px-5 py-4 text-left active:scale-[0.98] transition-transform"
+                    :class="anyoneChosen ? '' : 'bg-zinc-50'"
+                    :style="anyoneChosen ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
+                    data-any-professional
+                >
+                    <span class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" :class="anyoneChosen ? 'bg-black/10' : 'brand-soft'">
+                        <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 0 0-5.36-1.86M17 20H7m10 0v-2c0-.66-.13-1.28-.36-1.86M7 20H2v-2a3 3 0 0 1 5.36-1.86M7 20v-2c0-.66.13-1.28.36-1.86m0 0a5 5 0 0 1 9.28 0M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm6 3a2 2 0 1 1-4 0 2 2 0 0 1 4 0ZM7 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z" />
+                        </svg>
+                    </span>
+
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold text-[15px] break-words" :class="anyoneChosen ? '' : 'text-zinc-900'">Sem preferência</span>
+                        <span class="block text-xs break-words" :class="anyoneChosen ? 'opacity-70' : 'text-zinc-400'">Mais horários livres: atende quem estiver livre</span>
+                    </span>
+
+                    <svg class="w-5 h-5 shrink-0" :class="anyoneChosen ? 'opacity-60' : 'text-zinc-300'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m9 5 7 7-7 7" />
+                    </svg>
+                </button>
+
+                <button
                     v-for="person in team"
                     :key="person.id"
                     type="button"
@@ -560,7 +614,7 @@ function submit() {
 
             <section v-if="stepKey === 'service'" class="pt-5 space-y-2.5">
                 <p v-if="!visibleServices.length" class="pt-12 text-center text-sm text-zinc-400">
-                    {{ professional?.name }} não tem serviços disponíveis no momento.
+                    {{ professional ? `${professional.name} não tem` : 'Não há' }} serviços disponíveis no momento.
                 </p>
 
                 <button
@@ -772,6 +826,7 @@ function submit() {
                         {{ longDate(date) }} · {{ form.start_time }} · {{ durationLabel(service?.duration || 0) }}
                     </p>
                     <p v-if="professional" class="opacity-60 text-xs mt-1">Com {{ professional.name }}</p>
+                    <p v-else-if="anyoneChosen" class="opacity-60 text-xs mt-1" data-any-summary>Com quem estiver livre nesse horário. O nome aparece na confirmação.</p>
                     <p v-if="atHome && area" class="opacity-60 text-xs mt-1">Na sua casa · {{ area.name }}<span v-if="travelFee > 0"> · deslocamento {{ formatMoney(travelFee) }}</span></p>
                     <p v-if="location && !atHome" class="opacity-60 text-xs mt-1 flex items-start gap-1.5">
                         <svg class="w-3.5 h-3.5 shrink-0 mt-px" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

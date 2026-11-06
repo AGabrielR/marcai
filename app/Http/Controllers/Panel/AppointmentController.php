@@ -168,14 +168,16 @@ class AppointmentController extends Controller
             : null;
 
         return response()->json([
-            'slots' => $this->availability->slotsForService(
-                $tenant,
-                $request->string('date')->toString(),
-                $service,
-                $location,
-                $professional,
-                $travel
-            ),
+            'slots' => $professional === null && $tenant->usesProfessionals()
+                ? $this->availability->slotsForAnyProfessional($tenant, $request->string('date')->toString(), $service, $location, $travel)
+                : $this->availability->slotsForService(
+                    $tenant,
+                    $request->string('date')->toString(),
+                    $service,
+                    $location,
+                    $professional,
+                    $travel
+                ),
         ]);
     }
 

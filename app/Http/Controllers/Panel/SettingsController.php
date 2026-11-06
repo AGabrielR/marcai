@@ -36,6 +36,8 @@ class SettingsController extends Controller
                 'reminder_minutes_before' => $tenant->reminder_minutes_before,
                 'locations_enabled' => $tenant->locations_enabled,
                 'professionals_enabled' => $tenant->professionals_enabled,
+                'any_professional_enabled' => $tenant->any_professional_enabled ?? true,
+                'any_professional_rule' => $tenant->anyProfessionalRule()->value,
                 'payment_alerts_enabled' => $tenant->payment_alerts_enabled,
                 'payment_alert_hours' => $tenant->payment_alert_hours,
                 'orders_per_window' => $tenant->orders_per_window,
@@ -48,6 +50,7 @@ class SettingsController extends Controller
                 'address' => $tenant->address,
             ],
             'modules' => TenantModules::options($tenant),
+            'anyProfessionalRules' => \App\Enums\AnyProfessionalRule::options(),
             'appearance' => [
                 'primary_color' => $tenant->primary_color,
                 'secondary_color' => $tenant->secondary_color,

@@ -28,6 +28,7 @@ const props = defineProps({
     locationsCount: { type: Number, default: 0 },
     professionalsCount: { type: Number, default: 0 },
     modules: { type: Array, default: () => [] },
+    anyProfessionalRules: { type: Array, default: () => [] },
     homeService: { type: Object, default: null },
     onlinePayment: { type: Object, default: null },
 })
@@ -137,6 +138,8 @@ const settingsForm = useForm({
     delivery_enabled: props.settings.delivery_enabled,
     delivery_fee: props.settings.delivery_fee,
     professionals_enabled: props.settings.professionals_enabled,
+    any_professional_enabled: props.settings.any_professional_enabled ?? true,
+    any_professional_rule: props.settings.any_professional_rule ?? 1,
     payment_alerts_enabled: props.settings.payment_alerts_enabled,
     payment_alert_hours: props.settings.payment_alert_hours,
     whatsapp_template: props.settings.whatsapp_template,
@@ -587,6 +590,52 @@ function submitAppearance() {
                             </span>
                         </p>
                         <InputError :message="settingsForm.errors.professionals_enabled" />
+                    </div>
+
+                    <div v-if="settingsForm.professionals_enabled" class="sm:col-span-2" data-any-professional-settings>
+                        <InputLabel value="Agendar sem escolher profissional" />
+                        <button
+                            type="button"
+                            @click="settingsForm.any_professional_enabled = !settingsForm.any_professional_enabled"
+                            :aria-pressed="settingsForm.any_professional_enabled"
+                            class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                            :class="settingsForm.any_professional_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                        >
+                            <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.any_professional_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                                <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.any_professional_enabled ? 'left-5' : 'left-1'" />
+                            </div>
+                            <span class="text-sm font-medium text-left">
+                                {{ settingsForm.any_professional_enabled ? 'O cliente pode escolher "Sem preferência"' : 'O cliente sempre escolhe o profissional' }}
+                            </span>
+                        </button>
+                        <p class="text-xs text-zinc-500 mt-2">
+                            Com "Sem preferência", a página mostra os horários livres de toda a equipe e o sistema escolhe quem atende. Aparece quando há dois ou mais profissionais.
+                        </p>
+                        <InputError :message="settingsForm.errors.any_professional_enabled" />
+                    </div>
+
+                    <div v-if="settingsForm.professionals_enabled && settingsForm.any_professional_enabled" class="sm:col-span-2">
+                        <p class="block text-sm font-semibold text-zinc-700 mb-1.5" id="any-professional-rule">Quem recebe o agendamento sem preferência</p>
+                        <div class="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="any-professional-rule">
+                            <button
+                                v-for="rule in anyProfessionalRules"
+                                :key="rule.value"
+                                type="button"
+                                role="radio"
+                                :aria-checked="settingsForm.any_professional_rule === rule.value"
+                                @click="settingsForm.any_professional_rule = rule.value"
+                                class="px-4 py-3 rounded-xl border text-left transition-all"
+                                :class="settingsForm.any_professional_rule === rule.value
+                                    ? 'brand-solid'
+                                    : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                                data-any-professional-rule
+                            >
+                                <span class="block text-sm font-semibold break-words">{{ rule.label }}</span>
+                                <span class="block text-xs mt-0.5 break-words" :class="settingsForm.any_professional_rule === rule.value ? 'opacity-80' : 'text-zinc-500'">{{ rule.description }}</span>
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-1.5">Empate segue a ordem de exibição dos profissionais. No painel, "Qualquer profissional" usa a mesma regra.</p>
+                        <InputError :message="settingsForm.errors.any_professional_rule" />
                     </div>
 
                     <div class="sm:col-span-2">

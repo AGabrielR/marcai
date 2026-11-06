@@ -23,6 +23,7 @@ class RecurrenceService
         protected CustomerService $customers,
         protected ClubService $clubs,
         protected AppointmentService $appointments,
+        protected ProfessionalAssigner $assigner,
     ) {}
 
     public function dates(RecurrenceFrequency $frequency, string $startsOn, int $occurrences): array
@@ -60,8 +61,12 @@ class RecurrenceService
 
         $travel = $area ? $area->travelSlots((int) $tenant->slot_interval_minutes) : 0;
 
-        return array_map(function (string $date) use ($tenant, $service, $location, $professional, $time, $travel) {
-            $available = $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travel);
+        $anyone = $this->picksProfessional($tenant, $service, $location, $professional);
+
+        return array_map(function (string $date) use ($tenant, $service, $location, $professional, $time, $travel, $anyone) {
+            $available = $anyone
+                ? $this->availability->freeProfessionals($tenant, $service, $date, $time, $location, $travel)->isNotEmpty()
+                : $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travel);
 
             return [
                 'date' => $date,
@@ -91,7 +96,9 @@ class RecurrenceService
         $fee = $area && $area->feeAmount() > 0 ? $area->feeAmount() : null;
         $address = $area ? $this->appointments->homeAddress($data) : null;
 
-        DB::transaction(function () use ($tenant, $data, $service, $location, $professional, $frequency, $occurrences, $time, $dates, $area, $travel, $fee, $address, &$created, &$skipped) {
+        $anyone = $this->picksProfessional($tenant, $service, $location, $professional);
+
+        DB::transaction(function () use ($tenant, $data, $service, $location, $professional, $anyone, $frequency, $occurrences, $time, $dates, $area, $travel, $fee, $address, &$created, &$skipped) {
             $series = null;
             $who = $this->customers->resolveDetailed(
                 $tenant,
@@ -120,10 +127,17 @@ class RecurrenceService
                 ]);
             }
 
+            $kept = null;
+
             foreach ($dates as $date) {
                 $this->availability->forgetDate($tenant, $date);
 
-                if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travel)) {
+                if ($anyone) {
+                    $professional = $this->assigner->pick($tenant, $service, $date, $time, $location, $travel, $kept?->id);
+                    $kept ??= $professional;
+                }
+
+                if (($anyone && $professional === null) || ! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travel)) {
                     $skipped[] = $date;
 
                     continue;
@@ -136,6 +150,7 @@ class RecurrenceService
                     'service_id' => $service->id,
                     'location_id' => $location?->id,
                     'professional_id' => $professional?->id,
+                    'auto_assigned' => $anyone,
                     'series_id' => $series?->id,
                     'code' => $this->generateCode(),
                     'customer_name' => $data['customer_name'],
@@ -213,6 +228,11 @@ class RecurrenceService
             ->where('tenant_id', $tenant->id)
             ->active()
             ->findOrFail($id);
+    }
+
+    protected function picksProfessional(Tenant $tenant, Service $service, ?Location $location, ?Professional $professional): bool
+    {
+        return $professional === null && $this->availability->eligibleProfessionals($tenant, $service, $location)->isNotEmpty();
     }
 
     protected function resolveProfessional(Tenant $tenant, ?int $id): ?Professional

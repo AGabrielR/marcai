@@ -135,6 +135,7 @@ class BookingController extends Controller
                 'service_ids' => $item->services->pluck('id')->all(),
             ])->values(),
             'professionalsEnabled' => $tenant->usesProfessionals() && $team->isNotEmpty(),
+            'anyProfessional' => $tenant->allowsAnyProfessional() && $team->count() > 1,
             'calendar' => $this->availability->calendar($tenant, $selected, $location, $professional),
             'selectedService' => $selected?->id,
             'selectedDate' => $date,
@@ -183,7 +184,7 @@ class BookingController extends Controller
             'service' => ['required', 'integer'],
             'date' => ['required', 'date_format:Y-m-d'],
             'location' => ['nullable', 'integer'],
-            'professional' => ['nullable', 'integer'],
+            'professional' => ['nullable', 'regex:/^(\d+|any)$/'],
             'area' => ['nullable', 'integer'],
         ]);
 
@@ -192,6 +193,8 @@ class BookingController extends Controller
         if (! $service) {
             return response()->json(['slots' => [], 'calendar' => []]);
         }
+
+        $anyone = $request->input('professional') === 'any' && $tenant->allowsAnyProfessional();
 
         $location = null;
         $professional = null;
@@ -212,8 +215,10 @@ class BookingController extends Controller
 
         return response()->json([
             'date' => $request->string('date')->toString(),
-            'slots' => $this->availability->slotsForService($tenant, $request->string('date')->toString(), $service, $location, $professional, $travel),
-            'calendar' => $this->availability->calendar($tenant, $service, $location, $professional, null, $travel),
+            'slots' => $anyone
+                ? $this->availability->slotsForAnyProfessional($tenant, $request->string('date')->toString(), $service, $location, $travel)
+                : $this->availability->slotsForService($tenant, $request->string('date')->toString(), $service, $location, $professional, $travel),
+            'calendar' => $this->availability->calendar($tenant, $service, $location, $professional, null, $travel, $anyone),
         ]);
     }
 

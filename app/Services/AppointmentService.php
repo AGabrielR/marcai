@@ -121,7 +121,16 @@ class AppointmentService
         try {
             $this->availability->forgetDate($tenant, $date);
 
-            if (! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travelSlots)) {
+            $autoAssigned = $professional === null
+                && ! empty($data['any_professional'])
+                && $tenant->allowsAnyProfessional()
+                && $this->availability->eligibleProfessionals($tenant, $service, $location)->isNotEmpty();
+
+            if ($autoAssigned) {
+                $professional = app(ProfessionalAssigner::class)->pick($tenant, $service, $date, $time, $location, $travelSlots);
+            }
+
+            if (($autoAssigned && $professional === null) || ! $this->availability->isSlotAvailable($tenant, $service, $date, $time, $location, $professional, $travelSlots)) {
                 throw ValidationException::withMessages([
                     'start_time' => $service->isClass()
                         ? 'Esta turma não tem mais vaga nesse horário. Escolha outro.'
@@ -149,6 +158,7 @@ class AppointmentService
                 'service_id' => $service->id,
                 'location_id' => $location?->id,
                 'professional_id' => $professional?->id,
+                'auto_assigned' => $autoAssigned,
                 'code' => $this->generateCode(),
                 'customer_name' => $data['customer_name'],
                 'customer_phone' => $data['customer_phone'],
@@ -730,6 +740,7 @@ class AppointmentService
         $items = $appointment->relationLoaded('items') ? $appointment->items : $appointment->items()->get();
 
         return $this->format($appointment) + [
+            'auto_assigned' => (bool) $appointment->auto_assigned,
             'in_class' => (bool) $appointment->service?->isClass(),
             'amount_due' => $appointment->amountDue(),
             'deposit_paid' => $appointment->deposit_paid !== null ? (float) $appointment->deposit_paid : null,

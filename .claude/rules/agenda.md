@@ -153,6 +153,27 @@ Profissional → Serviço.
 `service_ids` sai de `$data` antes do `create()`/`update()` (`pullServiceIds()`), e no `update()`
 o `sync()` só roda quando a chave veio na request — mesma regra das unidades.
 
+### Sem preferência (qualquer profissional)
+
+Desde 05/11/2026 quem agenda pode escolher **Sem preferência** no passo Profissional (`data-any-professional`). Aparece quando
+`Tenant::allowsAnyProfessional()` (`professionals_enabled` + `any_professional_enabled`, que nasce ligado e o dono desliga em
+Configurações → Agendamento) e há 2+ profissionais na unidade (`anyProfessional` na página pública).
+
+| Peça | Regra |
+|---|---|
+| vagas | `AvailabilityService::slotsForAnyProfessional()`: horário livre se **algum** profissional elegível (`eligibleProfessionals()`: ativo, na unidade, faz o serviço) está livre; turma soma vagas e inscritos. `/disponibilidade?professional=any` e `calendar(..., anyProfessional: true)` |
+| quem atende | decidido **dentro do lock** do `book()` por `ProfessionalAssigner::pick()`, entre os livres naquela hora (`freeProfessionals()`); ninguém livre recusa como horário ocupado |
+| regra | `tenants.any_professional_rule` (`AnyProfessionalRule`): **Quem tem menos no dia** (padrão, conta não cancelados do dia), **Ordem de exibição** (`sort_order`) ou **Revezamento** (o próximo depois do último `auto_assigned` do negócio). Empate segue a ordem de exibição |
+| marca | `appointments.auto_assigned`; o detalhe no painel mostra "Escolhido pela agenda" |
+| validação | `any_professional` no `StoreAppointmentRequest`; com a opção desligada, erro em `professional_id` |
+| tela | a lista de serviços vira a soma do que a equipe faz; o passo Seus dados diz "Com quem estiver livre nesse horário" e o nome sai na confirmação |
+
+**No painel**, "Sem profissional definido" virou **"Qualquer profissional"** e vale sempre (a opção do dono é só do site): a
+disponibilidade sem profissional junta a equipe, e o `RecurrenceService` escolhe por data pela mesma regra, **mantendo a pessoa da
+primeira data** enquanto ela estiver livre. Antes, agendamento sem profissional não ocupava a agenda de ninguém e permitia duas
+pessoas no mesmo horário. Remarcar, trocar horário, "o de sempre" e o horário fixo já partem de um atendimento com profissional
+(o horário fixo sem profissional também passa a ganhar um). `AnyProfessionalTest` cobre.
+
 ### Armadilhas
 
 `location_ids` sai de `$data` **antes** do `create()`/`update()` (`pullLocationIds()`), senão o
