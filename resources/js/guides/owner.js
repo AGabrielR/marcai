@@ -128,6 +128,7 @@ export const ownerGuide = {
                         { image: 'painel-profissionais', caption: 'Profissionais, com a agenda e os serviços de cada um.' },
                         { h: 'Sem preferência' },
                         { p: 'Quem não liga para quem vai atender escolhe **Sem preferência** e vê os horários livres da equipe toda. O sistema escolhe quem está livre na hora de confirmar, e o nome aparece na confirmação.' },
+                        { image: 'servico-profissional', phone: true, caption: 'Sem preferência, antes da lista dos profissionais.' },
                         {
                             list: [
                                 'Em **Configurações → Agendamento** você liga ou desliga a opção e escolhe quem recebe: quem tem menos atendimentos no dia, a ordem de exibição dos profissionais ou revezamento.',
@@ -243,6 +244,7 @@ export const ownerGuide = {
                                 '**Um mês de cada vez**: o mês seguinte abre num dia e hora fixos, como dia 20 às 9h. Bom para quem monta a escala do mês.',
                             ],
                         },
+                        { image: 'painel-abertura-agenda', caption: 'Um mês de cada vez: o dia, a hora e se abre sozinho.' },
                         { p: 'No modo por mês, a abertura pode ser sozinha ou esperar você confirmar. Esperando, você recebe um aviso no celular no dia e o mês só abre quando você toca em **Abrir agora**. O botão também serve para abrir antes.' },
                         { tip: 'Na página, o mês fechado aparece apagado, com o aviso "Agenda de dezembro abre dia 20/11 às 09:00". A hora segue o fuso do seu negócio e aparece para o cliente já no fuso dele. Pelo painel, você agenda qualquer data.' },
                     ],

@@ -128,5 +128,5 @@ sempre foi real; a barra literal aparece quando o texto vem colado de outro luga
 produção). Não passam pelo git nem pela imagem: quem publica é `scripts/publicar-materiais.sh`, rodado na
 máquina que gerou os arquivos em `docs/`. Os **guias** entram no topo como links (`link` no `CATALOG`, sem arquivo; ver
 `guias.md`): os dois Guias do Marcaí são públicos e o Guia do vendedor exige login. As antigas cartilhas "Conheça" saíram;
-`/materiais/conheca-*` responde 301 para o guia. Planos (com preço) e apresentações exigem login. Material novo entra no `CATALOG` e na lista do script. O script sobrescreve os mesmos nomes (o disco não
+`/materiais/conheca-*` responde 301 para o guia. As apresentações exigem login. A apresentação de planos saiu em 06/11/2026: o preço está na landing, aberto para todos. Material novo entra no `CATALOG` e na lista do script. O script sobrescreve os mesmos nomes (o disco não
 cresce a cada publicação), e o backup diário **não** copia `materiais/` — os arquivos se regeram a partir de `docs/`.

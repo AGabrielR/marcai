@@ -83,8 +83,9 @@ class SellerAreaTest extends TenantTestCase
     public function test_sellers_and_the_admin_download_materials_and_open_the_guides(): void
     {
         Storage::fake('local');
+        Storage::disk('local')->put('materiais/Marcai-Agendamentos.pdf', '%PDF-1.4 apresentacao');
+        Storage::disk('local')->put('materiais/Marcai-Agendamentos.pptx', 'pptx');
         Storage::disk('local')->put('materiais/Marcai-Planos.pdf', '%PDF-1.4 planos');
-        Storage::disk('local')->put('materiais/Marcai-Planos.pptx', 'pptx');
         $seller = $this->seller();
 
         $this->actingAs($seller)->get('http://localhost/admin/materiais')
@@ -99,15 +100,16 @@ class SellerAreaTest extends TenantTestCase
                 ->where('materials.2.key', 'guia-vendedor')
                 ->where('materials.2.link', 'http://localhost/admin/guia-do-vendedor')
                 ->where('materials.2.public_url', null)
-                ->where('materials.3.key', 'planos')
+                ->where('materials.3.key', 'apresentacao-agendamentos')
                 ->where('materials.3.public_url', null)
                 ->has('materials.3.files', 2));
 
-        $this->actingAs($seller)->get('http://localhost/admin/materiais/planos/pptx')->assertOk()->assertDownload('Marcai-Planos.pptx');
-        $this->actingAs($this->admin())->get('http://localhost/admin/materiais/planos/pdf')->assertOk();
+        $this->actingAs($seller)->get('http://localhost/admin/materiais/apresentacao-agendamentos/pptx')->assertOk()->assertDownload('Marcai-Agendamentos.pptx');
+        $this->actingAs($this->admin())->get('http://localhost/admin/materiais/apresentacao-agendamentos/pdf')->assertOk();
+        $this->actingAs($seller)->get('http://localhost/admin/materiais/planos/pdf')->assertNotFound();
 
         auth()->logout();
-        $this->get('http://localhost/admin/materiais/planos/pdf')->assertRedirect();
+        $this->get('http://localhost/admin/materiais/apresentacao-agendamentos/pdf')->assertRedirect();
         $this->get('http://localhost/materiais/planos')->assertNotFound();
         $this->get('http://localhost/materiais/cartilha-vendedor')->assertNotFound();
     }

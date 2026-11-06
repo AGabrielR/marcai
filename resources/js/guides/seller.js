@@ -112,7 +112,7 @@ export const sellerGuide = {
                         {
                             list: [
                                 '**Guia do Marcaí**, para agendamentos e para pedidos: mande o link para o cliente em vez de um PDF. Ele abre no celular e cada parte tem o próprio link, como "Assinaturas" ou "Tatuagem".',
-                                'As apresentações (PDF e PowerPoint) e a de planos, para baixar na hora de usar.',
+                                'As apresentações (PDF e PowerPoint), para baixar na hora de usar. Os planos e os preços estão no site, em [marcaionline.com.br/#planos](/#planos).',
                                 'Este guia é só para você.',
                             ],
                         },

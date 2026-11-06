@@ -70,12 +70,6 @@ class MaterialService
             'files' => ['pdf' => 'Marcai-Pedidos.pdf', 'pptx' => 'Marcai-Pedidos.pptx'],
             'public' => false,
         ],
-        'planos' => [
-            'title' => 'Planos e preços',
-            'description' => 'Para a conversa de valor. Não publique: preço é conversa no WhatsApp.',
-            'files' => ['pdf' => 'Marcai-Planos.pdf', 'pptx' => 'Marcai-Planos.pptx'],
-            'public' => false,
-        ],
     ];
 
     public function all(): array
