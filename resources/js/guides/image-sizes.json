@@ -1,0 +1,326 @@
+{
+ "guia/comunicado-mobile": [
+  600,
+  1298
+ ],
+ "guia/funcionario-mobile": [
+  600,
+  1298
+ ],
+ "guia/painel-assinantes": [
+  1400,
+  875
+ ],
+ "guia/painel-bloqueios": [
+  1400,
+  875
+ ],
+ "guia/painel-configuracoes": [
+  1400,
+  875
+ ],
+ "guia/painel-modulos": [
+  1400,
+  662
+ ],
+ "guia/painel-primeiros-passos": [
+  1400,
+  728
+ ],
+ "guia/painel-profissionais": [
+  1400,
+  875
+ ],
+ "guia/painel-promocao": [
+  1400,
+  875
+ ],
+ "guia/painel-sua-semana": [
+  1400,
+  247
+ ],
+ "guia/painel-whatsapp": [
+  1400,
+  875
+ ],
+ "guia/pedidos-agenda": [
+  1400,
+  875
+ ],
+ "guia/pedidos-assinantes": [
+  1400,
+  417
+ ],
+ "guia/pedidos-cartaz": [
+  600,
+  849
+ ],
+ "guia/pedidos-clientes": [
+  1400,
+  875
+ ],
+ "guia/pedidos-cobrancas": [
+  1400,
+  875
+ ],
+ "guia/pedidos-configuracoes": [
+  1400,
+  875
+ ],
+ "guia/pedidos-equipe": [
+  1400,
+  875
+ ],
+ "guia/pedidos-mobile": [
+  600,
+  1298
+ ],
+ "guia/pedidos-novo-pedido": [
+  1400,
+  875
+ ],
+ "guia/pedidos-pedido-fixo": [
+  1400,
+  1772
+ ],
+ "guia/pedidos-primeiros-passos": [
+  1400,
+  728
+ ],
+ "guia/pedidos-promocao": [
+  1400,
+  875
+ ],
+ "guia/pedidos-relatorios": [
+  1400,
+  875
+ ],
+ "guia/pedidos-sua-semana": [
+  1400,
+  247
+ ],
+ "guia/pedidos-whatsapp": [
+  1400,
+  875
+ ],
+ "guia/produto-assinatura": [
+  600,
+  1298
+ ],
+ "guia/produto-carrinho": [
+  600,
+  1298
+ ],
+ "guia/produto-catalogo": [
+  600,
+  1298
+ ],
+ "guia/produto-confirmacao": [
+  600,
+  1298
+ ],
+ "guia/produto-entrega": [
+  600,
+  1298
+ ],
+ "guia/produto-janelas": [
+  600,
+  1298
+ ],
+ "guia/produto-promocao": [
+  600,
+  1298
+ ],
+ "guia/produto-resumo": [
+  600,
+  1298
+ ],
+ "guia/servico-assinatura": [
+  600,
+  1298
+ ],
+ "guia/servico-avaliacao": [
+  600,
+  1298
+ ],
+ "guia/servico-calendario": [
+  600,
+  1298
+ ],
+ "guia/servico-cartaz": [
+  600,
+  849
+ ],
+ "guia/servico-catalogo": [
+  600,
+  1298
+ ],
+ "guia/servico-confirmacao": [
+  600,
+  1298
+ ],
+ "guia/servico-cupom": [
+  600,
+  1298
+ ],
+ "guia/servico-dados": [
+  600,
+  1298
+ ],
+ "guia/servico-horarios": [
+  600,
+  1298
+ ],
+ "guia/servico-profissional": [
+  600,
+  1298
+ ],
+ "guia/servico-unidade": [
+  600,
+  1298
+ ],
+ "guia/vendedor-acesso": [
+  1400,
+  759
+ ],
+ "guia/vendedor-cadastro": [
+  1400,
+  875
+ ],
+ "guia/vendedor-clientes": [
+  1400,
+  875
+ ],
+ "guia/vendedor-demonstracao": [
+  600,
+  1298
+ ],
+ "guia/vendedor-materiais": [
+  1400,
+  875
+ ],
+ "guia/vendedor-mes-gratis": [
+  1400,
+  1311
+ ],
+ "guia/vendedor-pix": [
+  1056,
+  608
+ ],
+ "guia/vendedor-prospeccao": [
+  1400,
+  875
+ ],
+ "guia/vendedor-repasses": [
+  1056,
+  320
+ ],
+ "guia/vendedor-testou": [
+  1400,
+  530
+ ],
+ "guia/vendedor-vendas": [
+  1400,
+  875
+ ],
+ "vitrine/agendamento-poster": [
+  720,
+  1558
+ ],
+ "vitrine/arena-confirmado": [
+  780,
+  1688
+ ],
+ "vitrine/arena-horario": [
+  780,
+  1688
+ ],
+ "vitrine/arena-quadra": [
+  780,
+  1688
+ ],
+ "vitrine/domicilio-confirmado-escuro": [
+  780,
+  1688
+ ],
+ "vitrine/domicilio-dados-escuro": [
+  780,
+  1688
+ ],
+ "vitrine/domicilio-onde-escuro": [
+  780,
+  1688
+ ],
+ "vitrine/painel-agenda": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-arena-escuro": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-clientes-escuro": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-clube-escuro": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-cobrancas-escuro": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-domicilio": [
+  1800,
+  900
+ ],
+ "vitrine/painel-equipe": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-mobile": [
+  780,
+  1688
+ ],
+ "vitrine/painel-novo-agendamento-escuro": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-orcamentos": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-pedidos": [
+  1800,
+  1125
+ ],
+ "vitrine/painel-relatorios": [
+  1800,
+  1125
+ ],
+ "vitrine/pedido-poster": [
+  720,
+  1558
+ ],
+ "vitrine/produto-de-sempre": [
+  780,
+  1688
+ ],
+ "vitrine/servico-de-sempre": [
+  780,
+  1688
+ ],
+ "vitrine/tatuagem-pedido": [
+  780,
+  1688
+ ],
+ "vitrine/tatuagem-rascunho": [
+  780,
+  1688
+ ],
+ "vitrine/tatuagem-sinal": [
+  780,
+  1688
+ ]
+}

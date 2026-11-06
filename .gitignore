@@ -35,3 +35,4 @@ yarn-error.log
 /scripts/apresentacoes/node_modules
 /scripts/apresentacoes/package.json
 /scripts/apresentacoes/package-lock.json
+docs/guias-revisao/

@@ -80,10 +80,9 @@ class SellerAreaTest extends TenantTestCase
         $this->actingAs($seller)->post("http://localhost/admin/avisos/{$id}/lido")->assertNotFound();
     }
 
-    public function test_sellers_and_the_admin_download_materials_and_only_the_customer_brochures_are_public(): void
+    public function test_sellers_and_the_admin_download_materials_and_open_the_guides(): void
     {
         Storage::fake('local');
-        Storage::disk('local')->put('materiais/Marcai-Conheca-Agendamentos.pdf', '%PDF-1.4 conheca');
         Storage::disk('local')->put('materiais/Marcai-Planos.pdf', '%PDF-1.4 planos');
         Storage::disk('local')->put('materiais/Marcai-Planos.pptx', 'pptx');
         $seller = $this->seller();
@@ -92,22 +91,25 @@ class SellerAreaTest extends TenantTestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Materials')
-                ->has('materials', 2)
-                ->where('materials.0.key', 'conheca-agendamentos')
-                ->where('materials.0.public_url', 'http://localhost/materiais/conheca-agendamentos')
-                ->where('materials.1.key', 'planos')
-                ->where('materials.1.public_url', null)
-                ->has('materials.1.files', 2));
+                ->has('materials', 4)
+                ->where('materials.0.key', 'guia-servicos')
+                ->where('materials.0.link', 'http://localhost/guia/servicos')
+                ->where('materials.0.public_url', 'http://localhost/guia/servicos')
+                ->where('materials.1.key', 'guia-pedidos')
+                ->where('materials.2.key', 'guia-vendedor')
+                ->where('materials.2.link', 'http://localhost/admin/guia-do-vendedor')
+                ->where('materials.2.public_url', null)
+                ->where('materials.3.key', 'planos')
+                ->where('materials.3.public_url', null)
+                ->has('materials.3.files', 2));
 
         $this->actingAs($seller)->get('http://localhost/admin/materiais/planos/pptx')->assertOk()->assertDownload('Marcai-Planos.pptx');
         $this->actingAs($this->admin())->get('http://localhost/admin/materiais/planos/pdf')->assertOk();
 
         auth()->logout();
         $this->get('http://localhost/admin/materiais/planos/pdf')->assertRedirect();
-        $this->get('http://localhost/materiais/conheca-agendamentos')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->get('http://localhost/materiais/planos')->assertNotFound();
         $this->get('http://localhost/materiais/cartilha-vendedor')->assertNotFound();
-        $this->get('http://localhost/materiais/conheca-pedidos')->assertNotFound();
     }
 
     public function test_business_owners_never_reach_the_materials(): void

@@ -10,18 +10,29 @@ class MaterialService
 {
     public const DIRECTORY = 'materiais';
 
+    public const MOVED = [
+        'conheca-agendamentos' => '/guia/servicos',
+        'conheca-pedidos' => '/guia/pedidos',
+    ];
+
     public const CATALOG = [
-        'conheca-agendamentos' => [
-            'title' => 'Conheça o Marcaí · agendamentos',
-            'description' => 'Cartilha para quem vai comprar, sem preço. Pode mandar para o cliente.',
-            'files' => ['pdf' => 'Marcai-Conheca-Agendamentos.pdf'],
+        'guia-servicos' => [
+            'title' => 'Guia do Marcaí · agendamentos',
+            'description' => 'Como o sistema funciona, sem preço. Mande o link para o cliente: abre no celular, sempre atualizado, e dá para mandar o link de uma parte só.',
+            'link' => '/guia/servicos',
             'public' => true,
         ],
-        'conheca-pedidos' => [
-            'title' => 'Conheça o Marcaí · pedidos e encomendas',
-            'description' => 'A mesma cartilha para confeitaria, padaria e quem vende sob encomenda.',
-            'files' => ['pdf' => 'Marcai-Conheca-Pedidos.pdf'],
+        'guia-pedidos' => [
+            'title' => 'Guia do Marcaí · pedidos e encomendas',
+            'description' => 'O mesmo guia para confeitaria, padaria e quem vende sob encomenda.',
+            'link' => '/guia/pedidos',
             'public' => true,
+        ],
+        'guia-vendedor' => [
+            'title' => 'Guia do vendedor',
+            'description' => 'Carteira, comissão, prospecção e cadastro de negócio. Só para quem vende: não encaminhe.',
+            'link' => '/admin/guia-do-vendedor',
+            'public' => false,
         ],
         'apresentacao-dia' => [
             'title' => 'Apresentação · um dia com o Marcaí',
@@ -65,12 +76,6 @@ class MaterialService
             'files' => ['pdf' => 'Marcai-Planos.pdf', 'pptx' => 'Marcai-Planos.pptx'],
             'public' => false,
         ],
-        'cartilha-vendedor' => [
-            'title' => 'Cartilha do vendedor',
-            'description' => 'Como o Marcaí funciona por dentro, objeções e comissão. Só para quem vende.',
-            'files' => ['pdf' => 'Marcai-Cartilha-do-Vendedor.pdf'],
-            'public' => false,
-        ],
     ];
 
     public function all(): array
@@ -79,6 +84,17 @@ class MaterialService
 
         return collect(self::CATALOG)
             ->map(function (array $material, string $key) use ($disk) {
+                if (isset($material['link'])) {
+                    return [
+                        'key' => $key,
+                        'title' => $material['title'],
+                        'description' => $material['description'],
+                        'link' => url($material['link']),
+                        'files' => [],
+                        'public_url' => $material['public'] ? url($material['link']) : null,
+                    ];
+                }
+
                 $files = collect($material['files'])
                     ->filter(fn (string $name) => $disk->exists(self::DIRECTORY.'/'.$name))
                     ->map(fn (string $name, string $type) => [
@@ -94,11 +110,12 @@ class MaterialService
                     'key' => $key,
                     'title' => $material['title'],
                     'description' => $material['description'],
+                    'link' => null,
                     'files' => $files->all(),
                     'public_url' => $material['public'] && $files->isNotEmpty() ? url("/materiais/{$key}") : null,
                 ];
             })
-            ->filter(fn (array $material) => $material['files'] !== [])
+            ->filter(fn (array $material) => isset($material['link']) || $material['files'] !== [])
             ->values()
             ->all();
     }

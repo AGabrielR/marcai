@@ -155,6 +155,35 @@ test.describe('telas publicas', () => {
         })
     }
 
+    for (const mode of ['servicos', 'pedidos']) {
+        for (const width of [375, 320]) {
+            test(`o guia de ${mode} abre inteiro e nao corta nem rola em ${width}px`, async ({ page }) => {
+                const errors = watchForErrors(page)
+
+                await page.setViewportSize({ width, height: 812 })
+                await page.goto(central(`/guia/${mode}`), { waitUntil: 'networkidle' })
+                await expectRendered(page)
+
+                expect(await page.locator('[data-guide-section]').count()).toBeGreaterThan(12)
+                await expectNoSideScroll(page)
+                await expectNothingTruncated(page)
+
+                await page.locator('[data-guide-search]').fill('ferias')
+                await expect(page.locator('[data-guide-results]')).toContainText('1 parte do guia')
+                await expect(page.locator('[data-guide-section]')).toHaveCount(1)
+
+                expect(errors).toEqual([])
+            })
+        }
+    }
+
+    test('o link de uma parte do guia abre direto nela', async ({ page }) => {
+        await page.setViewportSize({ width: 375, height: 812 })
+        await page.goto(central('/guia/servicos#assinaturas'), { waitUntil: 'networkidle' })
+
+        await expect.poll(async () => Math.round((await page.locator('#assinaturas').boundingBox()).y), { timeout: 5000 }).toBeLessThan(120)
+    })
+
     test('as paginas legais abrem nos dois contextos', async ({ page }) => {
         for (const url of [central('/termos'), central('/privacidade'), tenant('barbearia', '/privacidade')]) {
             const response = await page.goto(url, { waitUntil: 'networkidle' })

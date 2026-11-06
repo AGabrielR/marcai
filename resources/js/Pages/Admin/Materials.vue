@@ -26,10 +26,10 @@ async function copy(material) {
 <template>
     <Head title="Materiais" />
 
-    <AdminLayout title="Materiais" subtitle="Cartilhas e apresentações sempre na última versão">
+    <AdminLayout title="Materiais" subtitle="Guias e apresentações sempre na última versão">
         <p class="text-sm text-zinc-500 mb-6 max-w-2xl">
-            Baixe daqui na hora de usar: quando um material muda, a versão nova aparece aqui sozinha. Para o cliente,
-            mande o link das cartilhas "Conheça", que abre sempre a versão mais nova.
+            Os guias abrem direto no navegador e estão sempre atualizados: para o cliente, mande o link do Guia do Marcaí
+            (cada parte dele tem o próprio link). As apresentações são para baixar na hora de usar.
         </p>
 
         <div v-if="materials.length" class="grid gap-3 lg:grid-cols-2">
@@ -37,9 +37,20 @@ async function copy(material) {
                 <div class="min-w-0">
                     <p class="font-semibold text-zinc-800 break-words">{{ material.title }}</p>
                     <p class="text-sm text-zinc-500 mt-0.5 break-words">{{ material.description }}</p>
-                    <p class="text-xs text-zinc-400 mt-1">Atualizado em {{ material.files[0].updated }}</p>
+                    <p v-if="material.files.length" class="text-xs text-zinc-400 mt-1">Atualizado em {{ material.files[0].updated }}</p>
+                    <p v-else class="text-xs text-zinc-400 mt-1">Página na web, sempre atualizada</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-100">
+                    <a
+                        v-if="material.link"
+                        :href="material.link"
+                        target="_blank"
+                        rel="noopener"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors"
+                        data-material-open
+                    >
+                        Abrir
+                    </a>
                     <a
                         v-for="file in material.files"
                         :key="file.type"

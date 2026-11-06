@@ -19,6 +19,7 @@ use App\Http\Controllers\PresenceController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\PasswordController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\GuideController;
 use App\Http\Controllers\LegalController;
 use App\Http\Controllers\Panel\AccountController;
 use App\Http\Controllers\Panel\AuditController;
@@ -54,6 +55,8 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 
 Route::get('/termos', [LegalController::class, 'terms'])->name('legal.terms');
 Route::get('/privacidade', [LegalController::class, 'privacy'])->name('legal.privacy');
+Route::get('/guia', [GuideController::class, 'index'])->middleware('central')->name('guide.index');
+Route::get('/guia/{mode}', [GuideController::class, 'show'])->middleware('central')->whereIn('mode', array_keys(GuideController::MODES))->name('guide.show');
 
 Route::get('/tls-check', function (\Illuminate\Http\Request $request) {
     $domain = strtolower((string) $request->query('domain'));
@@ -188,6 +191,7 @@ Route::middleware(['central', 'auth', 'admin', 'team.device'])->prefix('admin')-
 Route::middleware(['central', 'auth', 'sales', 'team.device'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/minhas-vendas', [SalesController::class, 'index'])->name('sales');
     Route::get('/materiais', [MaterialController::class, 'index'])->name('materials');
+    Route::get('/guia-do-vendedor', [MaterialController::class, 'guide'])->name('seller-guide');
     Route::get('/materiais/{key}/{type}', [MaterialController::class, 'download'])->whereIn('type', ['pdf', 'pptx'])->name('materials.download');
     Route::get('/avisos/{announcement}', [SellerInboxController::class, 'open'])->whereNumber('announcement')->name('seller.announcements.open');
     Route::post('/avisos/{announcement}/lido', [SellerInboxController::class, 'read'])->whereNumber('announcement')->name('seller.announcements.read');

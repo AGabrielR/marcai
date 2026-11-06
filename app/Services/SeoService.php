@@ -109,6 +109,8 @@ class SeoService
         $urls = collect([
             ['loc' => $this->base().'/', 'priority' => '1.0'],
             ['loc' => $this->base().'/pagina-gratis', 'priority' => '0.8'],
+            ['loc' => $this->base().'/guia/servicos', 'priority' => '0.7'],
+            ['loc' => $this->base().'/guia/pedidos', 'priority' => '0.7'],
             ['loc' => $this->base().'/termos', 'priority' => '0.2'],
             ['loc' => $this->base().'/privacidade', 'priority' => '0.2'],
         ])->concat(

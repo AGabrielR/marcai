@@ -55,7 +55,9 @@ test.describe('painel do cliente', () => {
         await expect(
             links,
             'o menu lateral perdeu itens — foi assim que o painel de todos os clientes quebrou'
-        ).toHaveCount(18)
+        ).toHaveCount(19)
+
+        await expect(page.locator('[data-help-link]')).toHaveAttribute('href', /\/guia\/servicos#agenda-do-dia$/)
 
         for (const label of ['Agenda do dia', 'Configurações', 'Relatórios', 'Equipe', 'Clientes', 'Assinaturas', 'Comunicados']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()
@@ -139,8 +141,8 @@ test.describe('painel do cliente', () => {
 
         await expect(
             page.locator('aside nav a'),
-            'o menu do funcionario mudou: agenda, agendamentos, minha conta e pagina publica'
-        ).toHaveCount(4)
+            'o menu do funcionario mudou: agenda, agendamentos, minha conta, pagina publica e ajuda'
+        ).toHaveCount(5)
 
         for (const label of ['Agenda do dia', 'Agendamentos', 'Minha conta']) {
             await expect(page.locator('aside nav').getByText(label, { exact: true })).toBeVisible()

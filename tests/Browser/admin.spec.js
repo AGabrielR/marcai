@@ -19,6 +19,7 @@ const adminScreens = [
 ]
 
 const sellerScreens = [
+    '/admin/guia-do-vendedor',
     '/admin/tenants',
     '/admin/materiais',
     '/admin/prospeccao',

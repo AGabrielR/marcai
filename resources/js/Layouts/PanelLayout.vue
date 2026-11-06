@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useSidebarScroll } from '@/sidebarScroll'
 import { Link, router, usePage } from '@inertiajs/vue3'
+import { helpSectionFor } from '@/guides/render'
 import axios from 'axios'
 import FlashMessage from '@/Components/FlashMessage.vue'
 import NotificationCenter from '@/Components/NotificationCenter.vue'
@@ -26,6 +27,11 @@ const { remember: rememberMenu } = useSidebarScroll('panel', menu)
 const accountUrl = computed(() => (user.value?.is_staff ? '/painel/minha-conta' : '/painel/configuracoes?aba=password'))
 const tenant = computed(() => page.props.tenant)
 const currentPath = computed(() => page.props.currentPath || '')
+const helpUrl = computed(() => {
+    const mode = tenant.value?.sells_products ? 'p' : 's'
+
+    return `${page.props.centralUrl || ''}/guia/${mode === 'p' ? 'pedidos' : 'servicos'}#${helpSectionFor(currentPath.value, mode)}`
+})
 const impersonating = computed(() => page.props.impersonating)
 
 const labels = computed(() => tenant.value?.labels || {})
@@ -237,6 +243,19 @@ watch(currentPath, () => {
                         <path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6m0 0v6m0-6L10 14M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
                     </svg>
                     Página pública
+                </a>
+
+                <a
+                    :href="helpUrl"
+                    target="_blank"
+                    rel="noopener"
+                    class="dock-item flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors"
+                    data-help-link
+                >
+                    <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3m.1 4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    Ajuda
                 </a>
             </nav>
 

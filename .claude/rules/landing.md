@@ -29,12 +29,12 @@ Configurações → Horários, sem deploy.
 Até 19/10/2026 **toda página saía com `noindex, nofollow`** (fixo no `app.blade.php` desde o primeiro commit), e o Marcaí não
 aparecia em busca nenhuma. Hoje o padrão continua `noindex` e **só libera quem passa `indexable`** pelo `withViewData()` do
 `SeoService`: a landing (`landing()`, com título, descrição, canonical e JSON-LD `SoftwareApplication` + `Organization`, preço
-vindo dos planos), `/termos`, `/privacidade` e `/pagina-gratis` no domínio central, e a página inicial de **negócio ativo que não
+vindo dos planos), `/termos`, `/privacidade`, `/pagina-gratis` e os guias (`/guia/{modo}`) no domínio central, e a página inicial de **negócio ativo que não
 é demonstração** (`tenant()`, JSON-LD `LocalBusiness`). Painel, login, admin, links com token e página de demonstração ficam fora.
 
 - `GET /robots.txt` é rota (`SeoController`), não arquivo: no central e em negócio real bloqueia `/painel` e `/admin` e aponta o
   `Sitemap:`; em demonstração responde `Disallow: /`. Não recrie `public/robots.txt`; o `prod.conf` manda `/robots.txt` direto para o `index.php`, porque o volume `public/` de produção guarda o arquivo antigo (o entrypoint copia, não apaga).
-- `GET /sitemap.xml` só no central: as 4 páginas centrais e a página de cada negócio real (cross-host vale porque o robots.txt de
+- `GET /sitemap.xml` só no central: as páginas centrais (landing, página grátis, termos, privacidade e os dois guias, `/guia/servicos` e `/guia/pedidos`) e a página de cada negócio real (cross-host vale porque o robots.txt de
   cada subdomínio aponta para ele).
 - O `<title>` do servidor vem de `pageTitle` (sem SSR, é o que WhatsApp e robô sem JavaScript leem); o do navegador continua no
   `<Head>` de cada página, com " · Marcaí" no fim.

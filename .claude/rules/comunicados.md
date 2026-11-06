@@ -126,7 +126,7 @@ sempre foi real; a barra literal aparece quando o texto vem colado de outro luga
 **Materiais.** `/admin/materiais` (grupo `sales`: administrador e vendedor) lista as cartilhas e apresentações de
 `MaterialService::CATALOG`, guardadas em `storage/app/private/materiais` (disco `local`, volume `storage_data` em
 produção). Não passam pelo git nem pela imagem: quem publica é `scripts/publicar-materiais.sh`, rodado na
-máquina que gerou os arquivos em `docs/`. Só as cartilhas "Conheça" (sem preço) têm link público,
-`/materiais/{chave}` no domínio central; Planos (com preço), apresentações e a Cartilha do vendedor (comissão)
-exigem login. Material novo entra no `CATALOG` e na lista do script. O script sobrescreve os mesmos nomes (o disco não
+máquina que gerou os arquivos em `docs/`. Os **guias** entram no topo como links (`link` no `CATALOG`, sem arquivo; ver
+`guias.md`): os dois Guias do Marcaí são públicos e o Guia do vendedor exige login. As antigas cartilhas "Conheça" saíram;
+`/materiais/conheca-*` responde 301 para o guia. Planos (com preço) e apresentações exigem login. Material novo entra no `CATALOG` e na lista do script. O script sobrescreve os mesmos nomes (o disco não
 cresce a cada publicação), e o backup diário **não** copia `materiais/` — os arquivos se regeram a partir de `docs/`.
