@@ -69,6 +69,12 @@ class StoreAppointmentRequest extends FormRequest
                 return;
             }
 
+            $release = \App\Support\BookingRelease::for($tenant);
+
+            if (is_string($this->input('scheduled_date')) && ! $release->allows($this->input('scheduled_date'))) {
+                $validator->errors()->add('scheduled_date', $release->notice ?? 'Essa data ainda não está aberta para agendamento.');
+            }
+
             if ($tenant->usesLocations()) {
                 $locations = Location::active()->pluck('id');
 

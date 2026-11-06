@@ -33,6 +33,10 @@ class SettingsController extends Controller
                 'slot_interval_minutes' => $tenant->slot_interval_minutes,
                 'min_notice_minutes' => $tenant->min_notice_minutes,
                 'max_advance_days' => $tenant->max_advance_days,
+                'booking_window' => ($tenant->booking_window ?? \App\Enums\BookingWindow::Movel)->value,
+                'release_day' => $tenant->release_day ?? 20,
+                'release_time' => substr((string) ($tenant->release_time ?: '09:00'), 0, 5),
+                'release_confirmation' => (bool) $tenant->release_confirmation,
                 'reminder_minutes_before' => $tenant->reminder_minutes_before,
                 'locations_enabled' => $tenant->locations_enabled,
                 'professionals_enabled' => $tenant->professionals_enabled,
@@ -51,6 +55,8 @@ class SettingsController extends Controller
             ],
             'modules' => TenantModules::options($tenant),
             'anyProfessionalRules' => \App\Enums\AnyProfessionalRule::options(),
+            'bookingWindows' => \App\Enums\BookingWindow::options(),
+            'bookingRelease' => $this->releaseStatus($tenant),
             'appearance' => [
                 'primary_color' => $tenant->primary_color,
                 'secondary_color' => $tenant->secondary_color,
@@ -94,6 +100,13 @@ class SettingsController extends Controller
         return back()->with('success', 'Configurações atualizadas com sucesso.');
     }
 
+    public function openAgenda(): RedirectResponse
+    {
+        $month = $this->tenants->openNextMonth($this->context->currentOrFail());
+
+        return back()->with('success', $month ? "Agenda de {$month} aberta para os clientes." : 'A agenda já está aberta.');
+    }
+
     public function updateModules(UpdateModulesRequest $request): RedirectResponse
     {
         $this->tenants->updateModules($this->context->currentOrFail(), $request->validated('modules'));
@@ -125,5 +138,16 @@ class SettingsController extends Controller
         );
 
         return back()->with('success', 'Aparência atualizada com sucesso.');
+    }
+
+    protected function releaseStatus($tenant): array
+    {
+        $release = \App\Support\BookingRelease::for($tenant);
+
+        return [
+            'notice' => $release->notice,
+            'month' => $release->closedMonthName(),
+            'open_until' => \App\Support\BrazilianDate::date(\Carbon\CarbonImmutable::parse($release->lastOpen)),
+        ];
     }
 }

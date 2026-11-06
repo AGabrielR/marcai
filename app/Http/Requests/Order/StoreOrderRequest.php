@@ -4,7 +4,9 @@ namespace App\Http\Requests\Order;
 
 use App\Enums\FulfillmentType;
 use App\Rules\BrazilianPhone;
+use App\Support\BookingRelease;
 use App\Support\TenantContext;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -53,5 +55,22 @@ class StoreOrderRequest extends FormRequest
             'notes.max' => 'A observação deve ter no máximo 500 caracteres.',
             'website.prohibited' => 'Não foi possível concluir. Recarregue a página e tente de novo.',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            $tenant = app(TenantContext::class)->current();
+
+            if (! $tenant || ! is_string($this->input('scheduled_date'))) {
+                return;
+            }
+
+            $release = BookingRelease::for($tenant);
+
+            if (! $release->allows($this->input('scheduled_date'))) {
+                $validator->errors()->add('scheduled_date', $release->notice ?? 'Essa data ainda não está aberta para pedidos.');
+            }
+        });
     }
 }

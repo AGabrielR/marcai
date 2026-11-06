@@ -18,6 +18,7 @@ const props = defineProps({
     fulfillments: { type: Array, default: () => [] },
     deliveryFee: { type: Number, default: null },
     calendar: { type: Array, default: () => [] },
+    bookingNotice: { type: String, default: null },
     slots: { type: Array, default: () => [] },
     selectedDate: { type: String, default: '' },
     schedule: { type: Object, default: () => ({}) },
@@ -71,6 +72,7 @@ const cart = ref({})
 const locationId = ref(props.locationsEnabled && props.locations.length === 1 ? props.locations[0].id : null)
 const date = ref('')
 const calendar = ref(props.calendar)
+const releaseNotice = ref(props.bookingNotice)
 const slots = ref(props.slots)
 const loading = ref(false)
 
@@ -235,6 +237,7 @@ async function refresh() {
 
         slots.value = data.slots || []
         calendar.value = data.calendar || calendar.value
+        releaseNotice.value = data.notice ?? releaseNotice.value
     } finally {
         loading.value = false
     }
@@ -513,6 +516,8 @@ function submit() {
                 <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando dias...</p>
 
                 <div v-else class="space-y-7">
+                    <p v-if="releaseNotice" class="text-sm font-semibold rounded-2xl brand-soft px-4 py-3" data-calendar-release>{{ releaseNotice }}. Os dias desse mês aparecem apagados até lá.</p>
+
                     <div v-for="month in months" :key="month.key">
                         <p class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">{{ month.label }}</p>
 

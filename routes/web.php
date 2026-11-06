@@ -341,6 +341,7 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
         Route::put('/configuracoes/modulos', [SettingsController::class, 'updateModules'])->name('settings.modules');
+        Route::post('/configuracoes/abrir-agenda', [SettingsController::class, 'openAgenda'])->name('settings.open-agenda');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');
         Route::post('/configuracoes/pagamento-online/conta', [\App\Http\Controllers\Panel\OnlinePaymentController::class, 'connect'])->name('settings.payments.connect');
         Route::post('/configuracoes/pagamento-online/teste', [\App\Http\Controllers\Panel\OnlinePaymentController::class, 'test'])->middleware('throttle:payment-start')->name('settings.payments.test');

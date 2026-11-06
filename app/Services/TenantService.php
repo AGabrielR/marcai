@@ -114,6 +114,20 @@ class TenantService
         return $tenant->refresh();
     }
 
+    public function openNextMonth(Tenant $tenant): ?string
+    {
+        $release = \App\Support\BookingRelease::for($tenant);
+
+        if ($release->closedMonth === null) {
+            return null;
+        }
+
+        $tenant->update(['released_month' => $release->closedMonth->toDateString()]);
+        $this->availability->bumpVersion($tenant);
+
+        return $release->closedMonthName();
+    }
+
     public function updateModules(Tenant $tenant, array $modules): Tenant
     {
         $disabled = collect(\App\Support\TenantModules::keys())

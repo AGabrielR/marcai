@@ -66,6 +66,7 @@ class BookingController extends Controller
 
         if ($tenant->sellsProducts()) {
             return Inertia::render('PublicSite/Order', [
+                'bookingNotice' => \App\Support\BookingRelease::for($tenant)->notice,
                 'products' => $services->map(fn (Service $service) => [
                     'id' => $service->id,
                     'name' => $service->name,
@@ -105,6 +106,7 @@ class BookingController extends Controller
         $homeService = $this->homeService($tenant, $available);
 
         return Inertia::render('PublicSite/Booking', [
+            'bookingNotice' => \App\Support\BookingRelease::for($tenant)->notice,
             'services' => $services->map(fn (Service $service) => [
                 'id' => $service->id,
                 'name' => $service->name,
@@ -213,11 +215,16 @@ class BookingController extends Controller
             $travel = ServiceArea::active()->find($request->integer('area'))?->travelSlots((int) $tenant->slot_interval_minutes) ?? 0;
         }
 
+        $release = \App\Support\BookingRelease::for($tenant);
+        $date = $request->string('date')->toString();
+        $closedSlot = fn (array $slot) => ['available' => false, 'reason' => $release->notice] + $slot;
+
         return response()->json([
-            'date' => $request->string('date')->toString(),
-            'slots' => $anyone
+            'date' => $date,
+            'notice' => $release->notice,
+            'slots' => ! $release->allows($date) ? array_map($closedSlot, $this->availability->slotsForService($tenant, $date, $service, $location, null, $travel)) : ($anyone
                 ? $this->availability->slotsForAnyProfessional($tenant, $request->string('date')->toString(), $service, $location, $travel)
-                : $this->availability->slotsForService($tenant, $request->string('date')->toString(), $service, $location, $professional, $travel),
+                : $this->availability->slotsForService($tenant, $request->string('date')->toString(), $service, $location, $professional, $travel)),
             'calendar' => $this->availability->calendar($tenant, $service, $location, $professional, null, $travel, $anyone),
         ]);
     }

@@ -29,6 +29,8 @@ const props = defineProps({
     professionalsCount: { type: Number, default: 0 },
     modules: { type: Array, default: () => [] },
     anyProfessionalRules: { type: Array, default: () => [] },
+    bookingWindows: { type: Array, default: () => [] },
+    bookingRelease: { type: Object, default: () => ({}) },
     homeService: { type: Object, default: null },
     onlinePayment: { type: Object, default: null },
 })
@@ -128,10 +130,22 @@ const hoursForm = useForm({
     })),
 })
 
+function openAgendaNow() {
+    if (!confirm(`Abrir a agenda de ${props.bookingRelease.month} para os clientes agora?`)) {
+        return
+    }
+
+    router.post('/painel/configuracoes/abrir-agenda', {}, { preserveScroll: true })
+}
+
 const settingsForm = useForm({
     slot_interval_minutes: props.settings.slot_interval_minutes,
     min_notice_minutes: props.settings.min_notice_minutes,
     max_advance_days: props.settings.max_advance_days,
+    booking_window: props.settings.booking_window ?? 1,
+    release_day: props.settings.release_day ?? 20,
+    release_time: props.settings.release_time ?? '09:00',
+    release_confirmation: props.settings.release_confirmation ?? false,
     reminder_minutes_before: props.settings.reminder_minutes_before,
     locations_enabled: props.settings.locations_enabled,
     orders_per_window: props.settings.orders_per_window,
@@ -450,11 +464,87 @@ function submitAppearance() {
                         <InputError :message="settingsForm.errors.min_notice_minutes" />
                     </div>
 
-                    <div>
+                    <div class="sm:col-span-2" data-booking-window>
+                        <p class="block text-sm font-semibold text-zinc-700 mb-1.5" id="booking-window">Como a agenda abre para os clientes</p>
+                        <div class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-labelledby="booking-window">
+                            <button
+                                v-for="window in bookingWindows"
+                                :key="window.value"
+                                type="button"
+                                role="radio"
+                                :aria-checked="settingsForm.booking_window === window.value"
+                                @click="settingsForm.booking_window = window.value"
+                                class="px-4 py-3 rounded-xl border text-left transition-all"
+                                :class="settingsForm.booking_window === window.value
+                                    ? 'brand-solid'
+                                    : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                            >
+                                <span class="block text-sm font-semibold break-words">{{ window.label }}</span>
+                                <span class="block text-xs mt-0.5 break-words" :class="settingsForm.booking_window === window.value ? 'opacity-80' : 'text-zinc-500'">{{ window.description }}</span>
+                            </button>
+                        </div>
+                        <p class="text-xs text-zinc-500 mt-1.5">Vale só para a página pública. Pelo painel você agenda qualquer data.</p>
+                    </div>
+
+                    <div v-if="settingsForm.booking_window === 1">
                         <InputLabel value="Agendar com até (dias)" required />
                         <NumberInput v-model="settingsForm.max_advance_days" placeholder="60" suffix="dias" />
                         <InputError :message="settingsForm.errors.max_advance_days" />
                     </div>
+
+                    <template v-else>
+                        <div>
+                            <InputLabel value="O mês seguinte abre no dia" required />
+                            <NumberInput v-model="settingsForm.release_day" placeholder="20" :max-digits="2" />
+                            <p class="text-xs text-zinc-500 mt-1.5">De 1 a 28. Com 20, dezembro abre em 20 de novembro.</p>
+                            <InputError :message="settingsForm.errors.release_day" />
+                        </div>
+
+                        <div>
+                            <InputLabel value="Às" required />
+                            <input
+                                v-model="settingsForm.release_time"
+                                type="time"
+                                class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
+                            />
+                            <InputError :message="settingsForm.errors.release_time" />
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <InputLabel value="Abrir sozinho ou esperar você confirmar" />
+                            <button
+                                type="button"
+                                @click="settingsForm.release_confirmation = !settingsForm.release_confirmation"
+                                :aria-pressed="settingsForm.release_confirmation"
+                                class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                                :class="settingsForm.release_confirmation ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                            >
+                                <div class="w-10 h-6 rounded-full transition-colors relative" :class="settingsForm.release_confirmation ? 'bg-green-500' : 'bg-zinc-300'">
+                                    <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="settingsForm.release_confirmation ? 'left-5' : 'left-1'" />
+                                </div>
+                                <span class="text-sm font-medium text-left">
+                                    {{ settingsForm.release_confirmation ? 'Espera você confirmar' : 'Abre sozinho no dia e hora' }}
+                                </span>
+                            </button>
+                            <p class="text-xs text-zinc-500 mt-2">
+                                Esperando a confirmação, você recebe um aviso no celular no dia e o mês só abre quando tocar em Abrir agora. Bom para quem ainda monta a escala.
+                            </p>
+                        </div>
+
+                        <div v-if="settings.booking_window === 2 && bookingRelease.month" class="sm:col-span-2 surface-sunken rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3" data-release-status>
+                            <p class="text-sm text-zinc-700 min-w-0 break-words">
+                                Hoje os clientes agendam até <span class="font-semibold">{{ bookingRelease.open_until }}</span>. {{ bookingRelease.notice }}.
+                            </p>
+                            <button
+                                type="button"
+                                @click="openAgendaNow"
+                                class="px-4 py-2 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
+                                data-open-agenda
+                            >
+                                Abrir {{ bookingRelease.month }} agora
+                            </button>
+                        </div>
+                    </template>
 
                     <div class="sm:col-span-2">
                         <InputLabel value="Avisar quantos minutos antes do atendimento" required />

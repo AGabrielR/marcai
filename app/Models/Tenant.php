@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AnyProfessionalRule;
+use App\Enums\BookingWindow;
 use App\Enums\TenantMode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -31,6 +32,12 @@ class Tenant extends Model
         'slot_interval_minutes',
         'min_notice_minutes',
         'max_advance_days',
+        'booking_window',
+        'release_day',
+        'release_time',
+        'release_confirmation',
+        'released_month',
+        'release_notified_month',
         'reminder_minutes_before',
         'locations_enabled',
         'professionals_enabled',
@@ -61,6 +68,11 @@ class Tenant extends Model
         'slot_interval_minutes' => 'integer',
         'min_notice_minutes' => 'integer',
         'max_advance_days' => 'integer',
+        'booking_window' => BookingWindow::class,
+        'release_day' => 'integer',
+        'release_confirmation' => 'boolean',
+        'released_month' => 'date',
+        'release_notified_month' => 'date',
         'reminder_minutes_before' => 'integer',
         'locations_enabled' => 'boolean',
         'professionals_enabled' => 'boolean',

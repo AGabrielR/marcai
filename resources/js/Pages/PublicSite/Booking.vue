@@ -18,6 +18,7 @@ const props = defineProps({
     professionals: { type: Array, default: () => [] },
     professionalsEnabled: { type: Boolean, default: false },
     calendar: { type: Array, default: () => [] },
+    bookingNotice: { type: String, default: null },
     anyProfessional: { type: Boolean, default: false },
     slots: { type: Array, default: () => [] },
     selectedService: { type: Number, default: null },
@@ -75,6 +76,7 @@ const locationId = ref(props.locationsEnabled && props.locations.length === 1 ? 
 const professionalId = ref(props.professionalsEnabled && props.professionals.length === 1 ? props.professionals[0].id : null)
 const date = ref('')
 const calendar = ref(props.calendar)
+const releaseNotice = ref(props.bookingNotice)
 const slots = ref(props.slots)
 const loading = ref(false)
 const atHome = ref(false)
@@ -285,6 +287,7 @@ async function loadCalendar(id) {
         const data = await response.json()
 
         calendar.value = data.calendar || calendar.value
+        releaseNotice.value = data.notice ?? releaseNotice.value
     } finally {
         loading.value = false
     }
@@ -305,6 +308,7 @@ async function refresh() {
 
         slots.value = data.slots || []
         calendar.value = data.calendar || calendar.value
+        releaseNotice.value = data.notice ?? releaseNotice.value
     } finally {
         loading.value = false
     }
@@ -744,6 +748,7 @@ function submit() {
                 <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando dias...</p>
 
                 <div v-else class="space-y-7">
+                    <p v-if="releaseNotice" class="text-sm font-semibold rounded-2xl brand-soft px-4 py-3" data-calendar-release>{{ releaseNotice }}. Os dias desse mês aparecem apagados até lá.</p>
                     <p v-if="noFreeDay" class="text-sm text-zinc-500 rounded-2xl bg-zinc-50 px-4 py-3" data-calendar-empty>
                         Nenhum horário livre nos próximos dias para essa escolha. Volte e tente outro serviço{{ professionals.length > 1 ? ' ou profissional' : '' }}.
                     </p>
@@ -767,7 +772,7 @@ function submit() {
                                 type="button"
                                 @click="chooseDate(day)"
                                 :disabled="day.available_count === 0"
-                                :aria-label="`${day.day}${day.date === todayKey ? ', hoje' : ''}${day.available_count === 0 ? ', sem horário livre' : ''}`"
+                                :aria-label="`${day.day}${day.date === todayKey ? ', hoje' : ''}${day.closed ? ', agenda ainda fechada' : (day.available_count === 0 ? ', sem horário livre' : '')}`"
                                 class="mx-auto w-10 h-10 rounded-full text-sm font-semibold transition-colors disabled:text-zinc-300"
                                 :class="[day.date === date ? '' : 'text-zinc-700 enabled:active:bg-zinc-100', day.date === todayKey ? 'underline underline-offset-4' : '']"
                                 :style="day.date === date ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"

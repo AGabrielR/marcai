@@ -202,6 +202,26 @@ continuam passando pelo `isSlotAvailable()`.
   "Turma X 9/12" e os alunos ficam recolhidos em "Ver 9 pessoas", sem esconder atendimento individual do mesmo horário.
 - Página pública: "Turma de até N pessoas" no catálogo e "N vagas"/"Lotada" em cada horário. `ClassCapacityTest` cobre as regras.
 
+## Até quando a agenda abre (janela móvel ou um mês de cada vez)
+
+`tenants.booking_window` (`BookingWindow`, desde 05/11/2026), em Configurações → Agendamento → "Como a agenda abre para os clientes":
+
+| Modo | Regra |
+|---|---|
+| `Movel` (padrão) | "Agendar com até X dias" (`max_advance_days`): de hoje até hoje + X − 1 |
+| `Mensal` | o mês seguinte abre no `release_day` (1 a 28) às `release_time`. Antes disso só o mês corrente; depois, até o fim do mês seguinte |
+| `release_confirmation` | o mês só abre quando o dono toca **Abrir {mês} agora** (`POST /painel/configuracoes/abrir-agenda`, grava `released_month`). O botão também serve para abrir antes do dia |
+
+Quem calcula é `App\Support\BookingRelease::for($tenant)` (fuso do negócio): `lastOpen` (último dia aberto), `showUntil` (o calendário
+mostra também o mês fechado, apagado, com `closed: true`), `notice` ("Agenda de dezembro abre dia 20/11 às 09:00" ou, com confirmação,
+"Agenda de dezembro ainda fechada") e `waitingOwner`. Vale **só para a página pública**, em três pontos: o `calendar()`, os horários
+de `/disponibilidade` (dia fechado volta com todos indisponíveis e o motivo) e a validação do `StoreAppointmentRequest` e do
+`StoreOrderRequest` (erro em `scheduled_date` com o `notice`). Isso também fechou um buraco antigo: o "agendar com até X dias" só valia
+no calendário, e um POST direto passava. O painel agenda qualquer data.
+
+`marcai:abrir-agenda` (a cada 15 minutos) manda um push ao dono no dia e hora da abertura, quando ela depende da confirmação dele,
+uma vez por mês (`release_notified_month`). `BookingReleaseTest` cobre.
+
 ## Recorrência
 
 O painel agenda manualmente e, opcionalmente, repete: semanal, quinzenal, mensal ou diária.

@@ -9,6 +9,7 @@ use App\Models\Professional;
 use App\Models\ScheduleBlock;
 use App\Models\Service;
 use App\Models\Tenant;
+use App\Support\BookingRelease;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -390,17 +391,21 @@ class AvailabilityService
         int $travelSlots = 0,
         bool $anyProfessional = false
     ): array {
-        $days = $days ?? (int) $tenant->max_advance_days;
         $today = CarbonImmutable::now($tenant->timezone)->startOfDay();
+        $release = BookingRelease::for($tenant);
+        $days = $days ?? (int) $today->diffInDays(CarbonImmutable::parse($release->showUntil, $tenant->timezone)) + 1;
         $calendar = [];
         $team = $anyProfessional ? $this->eligibleProfessionals($tenant, $service, $location) : null;
 
         for ($i = 0; $i < $days; $i++) {
             $day = $today->addDays($i);
             $date = $day->format('Y-m-d');
-            $slots = $anyProfessional
-                ? $this->slotsForAnyProfessional($tenant, $date, $service, $location, $travelSlots, team: $team)
-                : $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots);
+            $closed = ! $release->allows($date);
+            $slots = match (true) {
+                $closed => [],
+                $anyProfessional => $this->slotsForAnyProfessional($tenant, $date, $service, $location, $travelSlots, team: $team),
+                default => $this->slotsForService($tenant, $date, $service, $location, $professional, $travelSlots),
+            };
 
             $calendar[] = [
                 'date' => $date,
@@ -408,6 +413,7 @@ class AvailabilityService
                 'day' => $day->format('d'),
                 'month_label' => $this->monthLabel((int) $day->format('n')),
                 'available_count' => count(array_filter($slots, fn ($slot) => $slot['available'])),
+                'closed' => $closed,
             ];
         }
 
