@@ -257,6 +257,22 @@ export const ownerGuide = {
                     ],
                 },
                 {
+                    id: 'sinal',
+                    title: 'Sinal por Pix para reservar',
+                    blocks: [
+                        { p: { s: 'Para quem só marca com sinal: em **Configurações → Agendamento → Sinal por Pix para reservar**, ligue o sinal, escolha uma porcentagem do valor ou um valor fixo, o prazo para mandar o comprovante e a sua chave Pix.', p: 'Para quem só aceita encomenda com sinal: em **Configurações → Agendamento → Sinal por Pix para reservar**, ligue o sinal, escolha uma porcentagem do valor ou um valor fixo, o prazo para mandar o comprovante e a sua chave Pix.' } },
+                        {
+                            steps: [
+                                { title: { s: 'A cliente agenda pelo link', p: 'A cliente faz o pedido pelo link' }, text: { s: 'O horário fica reservado como Pendente, e a tela mostra a sua chave Pix, o valor do sinal e até quando pagar.', p: 'O pedido fica reservado como Pendente, e a tela mostra a sua chave Pix, o valor do sinal e até quando pagar.' } },
+                                { title: 'Ela manda o comprovante', text: 'Foto ou PDF, na mesma tela. Você recebe um aviso no celular.' },
+                                { title: 'Você confere e confirma', text: 'No detalhe do atendimento, toque em **Ver comprovante**, confira no banco e toque em **Confirmar sinal**. Se não caiu, **Não recebi**: ela vê o aviso e pode mandar de novo.' },
+                            ],
+                        },
+                        { tip: { s: 'Sem comprovante no prazo, o horário volta a ficar livre sozinho. Com comprovante enviado, ele espera a sua conferência. O sinal sai do valor a receber no fim do atendimento.', p: 'Sem comprovante no prazo, o pedido é cancelado sozinho. Com comprovante enviado, ele espera a sua conferência. O sinal sai do valor a receber na entrega.' } },
+                        { p: 'O sinal vale para o que chega pelo link; o que você lança no painel não pede sinal. Se a sua conta do Mercado Pago estiver conectada no Pix pelo site, o Pix automático vale no lugar deste.' },
+                    ],
+                },
+                {
                     id: 'abertura-da-agenda',
                     title: 'Até quando a agenda abre',
                     blocks: [

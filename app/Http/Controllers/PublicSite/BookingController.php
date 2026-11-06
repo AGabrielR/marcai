@@ -235,7 +235,9 @@ class BookingController extends Controller
 
         abort_if($tenant->sellsProducts(), 404);
 
-        $appointment = app(\App\Services\OnlinePaymentService::class)->holdIfRequired($this->appointments->book($tenant, $request->validated()));
+        $appointment = app(\App\Services\DepositService::class)->holdIfRequired(
+            app(\App\Services\OnlinePaymentService::class)->holdIfRequired($this->appointments->book($tenant, $request->validated()))
+        );
 
         $this->funnel->countDemoBooking($request, $tenant);
 
@@ -246,7 +248,9 @@ class BookingController extends Controller
     {
         $tenant = $this->context->currentOrFail();
 
-        $order = app(\App\Services\OnlinePaymentService::class)->holdIfRequired($this->orders->place($tenant, $request->validated()));
+        $order = app(\App\Services\DepositService::class)->holdIfRequired(
+            app(\App\Services\OnlinePaymentService::class)->holdIfRequired($this->orders->place($tenant, $request->validated()))
+        );
 
         return $this->confirmed($request, $tenant, $order, 'Pedido recebido!');
     }
@@ -262,6 +266,7 @@ class BookingController extends Controller
         return Inertia::render('PublicSite/Confirmation', [
             'appointment' => $this->appointments->format($appointment),
             'payment' => app(\App\Services\OnlinePaymentService::class)->publicState($appointment),
+            'deposit' => app(\App\Services\DepositService::class)->publicState($appointment),
             'canReview' => $this->context->currentOrFail()->usesReviews() && ! $appointment->review()->exists(),
             'remembered' => $this->devices->remembers(
                 $this->context->currentOrFail(),

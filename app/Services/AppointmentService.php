@@ -766,6 +766,7 @@ class AppointmentService
             'customer_id' => $appointment->customer_id,
             'customer_unsure' => (bool) $appointment->customer_unsure,
             'online_payment' => config('payments.online') ? app(OnlinePaymentService::class)->forPanel($appointment) : null,
+            'deposit' => app(DepositService::class)->panelState($appointment),
             'payment_due' => $appointment->payment_due_at && ! $appointment->paid_at
                 ? $appointment->payment_due_at->setTimezone($appointment->tenant?->timezone ?? config('app.timezone'))->format('H:i')
                 : null,

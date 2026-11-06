@@ -37,6 +37,7 @@ class AppServiceProvider extends ServiceProvider
         'review-submit' => 10,
         'deploy-request' => 6,
         'payment-start' => 10,
+        'deposit-receipt' => 5,
         'payment-webhook' => 120,
     ];
 

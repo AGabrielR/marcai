@@ -63,6 +63,22 @@ function assign(payload) {
     })
 }
 
+function confirmDeposit() {
+    router.patch(`/painel/agendamentos/${props.appointment.id}/sinal/confirmar`, {}, {
+        preserveScroll: true,
+        onSuccess: () => emit('close'),
+    })
+}
+
+function refuseDeposit() {
+    if (confirm('Marcar que o sinal não chegou? A pessoa vê o aviso e pode mandar outro comprovante.')) {
+        router.patch(`/painel/agendamentos/${props.appointment.id}/sinal/recusar`, {}, {
+            preserveScroll: true,
+            onSuccess: () => emit('close'),
+        })
+    }
+}
+
 function setClub(covered) {
     router.patch(`/painel/agendamentos/${props.appointment.id}/clube`, { covered }, {
         preserveScroll: true,
@@ -300,6 +316,38 @@ function setClub(covered) {
                             <template v-if="appointment.online_payment.fee !== null"> · taxa {{ formatMoney(appointment.online_payment.fee) }} · você recebe {{ formatMoney(appointment.online_payment.net ?? appointment.online_payment.amount - appointment.online_payment.fee) }}</template>
                             <template v-if="appointment.online_payment.after_cancel"> · chegou depois do cancelamento: devolva pelo app do {{ appointment.online_payment.gateway }}</template>
                         </p>
+                        <div v-if="appointment.deposit" class="mt-3 rounded-xl surface-sunken px-3 py-3 space-y-2" data-deposit-panel>
+                            <p class="text-xs font-semibold text-zinc-700">
+                                Sinal de {{ formatMoney(appointment.deposit.amount) }}:
+                                <template v-if="appointment.deposit.state === 'confirmed'">recebido</template>
+                                <template v-else-if="appointment.deposit.state === 'sent'">comprovante enviado em {{ appointment.deposit.sent_label }}</template>
+                                <template v-else-if="appointment.deposit.state === 'expired'">não chegou no prazo, horário liberado</template>
+                                <template v-else-if="appointment.deposit.state === 'refused'">marcado como não recebido, esperando outro comprovante até {{ appointment.deposit.due_label }}</template>
+                                <template v-else>esperando o comprovante até {{ appointment.deposit.due_label }}</template>
+                            </p>
+                            <div v-if="isOwner && ['waiting', 'refused', 'sent'].includes(appointment.deposit.state)" class="flex flex-wrap gap-2">
+                                <a
+                                    v-if="appointment.deposit.has_proof"
+                                    :href="`/painel/agendamentos/${appointment.id}/sinal/comprovante`"
+                                    target="_blank"
+                                    rel="noopener"
+                                    class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 text-xs font-semibold"
+                                >
+                                    Ver comprovante
+                                </a>
+                                <button type="button" class="px-3 py-1.5 rounded-lg brand-solid text-xs font-semibold" data-deposit-confirm @click="confirmDeposit">
+                                    Confirmar sinal
+                                </button>
+                                <button
+                                    v-if="appointment.deposit.state === 'sent'"
+                                    type="button"
+                                    class="px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 text-xs font-semibold"
+                                    @click="refuseDeposit"
+                                >
+                                    Não recebi
+                                </button>
+                            </div>
+                        </div>
                         <button
                             v-if="canToggleClub"
                             type="button"

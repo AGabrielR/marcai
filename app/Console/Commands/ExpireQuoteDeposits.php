@@ -11,9 +11,9 @@ class ExpireQuoteDeposits extends Command
 
     protected $description = 'Libera o horário dos orçamentos cujo sinal não chegou no prazo';
 
-    public function handle(QuoteService $quotes): int
+    public function handle(QuoteService $quotes, \App\Services\DepositService $deposits): int
     {
-        $count = $quotes->expireDeposits();
+        $count = $quotes->expireDeposits() + $deposits->expire();
 
         $this->line($count === 1 ? '1 horário liberado por falta de sinal.' : "{$count} horários liberados por falta de sinal.");
 

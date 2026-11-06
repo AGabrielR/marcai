@@ -231,6 +231,7 @@ Route::middleware('tenant')->group(function () {
     Route::post('/agendar', [BookingController::class, 'store'])->middleware('throttle:public-booking')->name('booking.store');
     Route::post('/pedido', [BookingController::class, 'storeOrder'])->middleware('throttle:public-booking')->name('order.store');
     Route::get('/agendamento/{code}', [BookingController::class, 'confirmation'])->middleware('throttle:public-page')->name('booking.confirmation');
+    Route::post('/agendamento/{code}/comprovante', [\App\Http\Controllers\PublicSite\DepositController::class, 'receipt'])->middleware('throttle:deposit-receipt')->name('booking.deposit-receipt');
     Route::get('/orcamento', [PublicQuoteController::class, 'create'])->name('quote.create');
     Route::post('/orcamento', [PublicQuoteController::class, 'store'])->middleware('throttle:quote-request')->name('quote.store');
     Route::get('/orcamento/{code}', [PublicQuoteController::class, 'show'])->middleware('throttle:public-page')->name('quote.show');
@@ -347,6 +348,10 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::get('/configuracoes', [SettingsController::class, 'edit'])->name('settings.edit');
         Route::put('/configuracoes', [SettingsController::class, 'updateSettings'])->name('settings.update');
         Route::put('/configuracoes/horarios', [SettingsController::class, 'updateHours'])->name('settings.hours');
+        Route::put('/configuracoes/sinal', [\App\Http\Controllers\Panel\DepositController::class, 'settings'])->name('settings.deposit');
+        Route::patch('/agendamentos/{appointment}/sinal/confirmar', [\App\Http\Controllers\Panel\DepositController::class, 'confirm'])->name('appointments.deposit.confirm');
+        Route::patch('/agendamentos/{appointment}/sinal/recusar', [\App\Http\Controllers\Panel\DepositController::class, 'refuse'])->name('appointments.deposit.refuse');
+        Route::get('/agendamentos/{appointment}/sinal/comprovante', [\App\Http\Controllers\Panel\DepositController::class, 'proof'])->name('appointments.deposit.proof');
         Route::put('/configuracoes/modulos', [SettingsController::class, 'updateModules'])->name('settings.modules');
         Route::post('/configuracoes/abrir-agenda', [SettingsController::class, 'openAgenda'])->name('settings.open-agenda');
         Route::post('/configuracoes/aparencia', [SettingsController::class, 'updateAppearance'])->name('settings.appearance');

@@ -28,6 +28,7 @@ const props = defineProps({
     locationsCount: { type: Number, default: 0 },
     professionalsCount: { type: Number, default: 0 },
     modules: { type: Array, default: () => [] },
+    deposit: { type: Object, default: null },
     anyProfessionalRules: { type: Array, default: () => [] },
     bookingWindows: { type: Array, default: () => [] },
     bookingRelease: { type: Object, default: () => ({}) },
@@ -162,6 +163,20 @@ const settingsForm = useForm({
     phone: props.settings.phone || '',
     address: props.settings.address || '',
 })
+
+const depositForm = useForm({
+    manual_deposit_enabled: props.deposit?.manual_deposit_enabled ?? false,
+    manual_deposit_type: props.deposit?.manual_deposit_type ?? 'percent',
+    manual_deposit_percent: props.deposit?.manual_deposit_percent ?? 30,
+    manual_deposit_fixed: props.deposit?.manual_deposit_fixed ?? null,
+    manual_deposit_hours: props.deposit?.manual_deposit_hours ?? 2,
+    pix_key: props.deposit?.pix_key || '',
+    pix_name: props.deposit?.pix_name || '',
+})
+
+function submitDeposit() {
+    depositForm.put('/painel/configuracoes/sinal', { preserveScroll: true })
+}
 
 const appearanceForm = useForm({
     primary_color: props.appearance.primary_color,
@@ -790,6 +805,86 @@ function submitAppearance() {
                 class="mt-6 px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
             >
                 {{ settingsForm.processing ? 'Salvando...' : 'Salvar configurações' }}
+            </button>
+        </form>
+
+        <form v-if="deposit" v-show="activeTab === 'schedule'" @submit.prevent="submitDeposit" class="surface p-5 sm:p-6 mt-6 space-y-5" data-deposit-settings>
+            <div>
+                <h2 class="text-sm font-bold text-zinc-800">Sinal por Pix para reservar</h2>
+                <p class="text-xs text-zinc-500 mt-1">
+                    Quem {{ settings.sells_products ? 'faz o pedido' : 'agenda' }} pelo seu link vê a sua chave Pix e o valor do sinal, e manda o comprovante.
+                    O horário fica reservado até o prazo; você confere no banco e confirma. Sem comprovante no prazo, ele volta a ficar livre.
+                </p>
+                <p v-if="deposit.online_active" class="text-xs text-amber-700 mt-2">
+                    O Pix pelo site (Mercado Pago) está ligado e vale no lugar deste sinal. Para usar o sinal com comprovante, deixe o pagamento online em "Não pedir".
+                </p>
+            </div>
+
+            <button
+                type="button"
+                @click="depositForm.manual_deposit_enabled = !depositForm.manual_deposit_enabled"
+                class="flex items-center gap-3 px-4 py-2.5 rounded-xl border transition-all w-full"
+                :class="depositForm.manual_deposit_enabled ? 'border-green-300 bg-green-50 text-green-700' : 'border-zinc-300 bg-zinc-50 text-zinc-600'"
+                data-deposit-toggle
+            >
+                <div class="w-10 h-6 rounded-full transition-colors relative shrink-0" :class="depositForm.manual_deposit_enabled ? 'bg-green-500' : 'bg-zinc-300'">
+                    <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="depositForm.manual_deposit_enabled ? 'left-5' : 'left-1'" />
+                </div>
+                <span class="text-sm font-medium text-left">{{ depositForm.manual_deposit_enabled ? 'Pedir sinal para reservar' : 'Sem sinal: reserva na hora' }}</span>
+            </button>
+
+            <div v-if="depositForm.manual_deposit_enabled" class="grid gap-5 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                    <InputLabel value="Valor do sinal" />
+                    <div class="flex flex-wrap gap-2 mb-2">
+                        <button
+                            v-for="option in [{ value: 'percent', label: 'Porcentagem do valor' }, { value: 'fixed', label: 'Valor fixo' }]"
+                            :key="option.value"
+                            type="button"
+                            @click="depositForm.manual_deposit_type = option.value"
+                            class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all"
+                            :class="depositForm.manual_deposit_type === option.value ? 'brand-solid' : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                        >
+                            {{ option.label }}
+                        </button>
+                    </div>
+                    <NumberInput v-if="depositForm.manual_deposit_type === 'percent'" v-model="depositForm.manual_deposit_percent" placeholder="30" suffix="% do valor" :max-digits="3" />
+                    <MoneyInput v-else v-model="depositForm.manual_deposit_fixed" placeholder="30,00" />
+                    <p class="text-xs text-zinc-500 mt-1.5">Nunca passa do valor do {{ settings.sells_products ? 'pedido' : 'atendimento' }}. O que a assinatura cobre não entra na conta.</p>
+                    <InputError :message="depositForm.errors.manual_deposit_percent || depositForm.errors.manual_deposit_fixed" />
+                </div>
+
+                <div class="sm:col-span-2">
+                    <InputLabel value="Prazo para mandar o comprovante" />
+                    <div class="flex flex-wrap gap-2">
+                        <button
+                            v-for="hours in deposit.hours_options"
+                            :key="hours"
+                            type="button"
+                            @click="depositForm.manual_deposit_hours = hours"
+                            class="px-4 py-2.5 rounded-xl text-sm font-semibold border transition-all"
+                            :class="depositForm.manual_deposit_hours === hours ? 'brand-solid' : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
+                        >
+                            {{ hours }}h
+                        </button>
+                    </div>
+                    <p class="text-xs text-zinc-500 mt-1.5">Se o horário for antes disso, o prazo acaba no início dele.</p>
+                </div>
+
+                <div>
+                    <InputLabel value="Chave Pix" />
+                    <TextInput v-model="depositForm.pix_key" placeholder="E-mail, celular, CPF/CNPJ ou chave aleatória" maxlength="140" />
+                    <InputError :message="depositForm.errors.pix_key" />
+                </div>
+                <div>
+                    <InputLabel value="Nome que aparece no Pix" />
+                    <TextInput v-model="depositForm.pix_name" placeholder="Como aparece no app do banco" maxlength="120" />
+                    <InputError :message="depositForm.errors.pix_name" />
+                </div>
+            </div>
+
+            <button type="submit" :disabled="depositForm.processing" class="px-5 py-2.5 brand-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60" data-deposit-save>
+                {{ depositForm.processing ? 'Salvando...' : 'Salvar sinal' }}
             </button>
         </form>
 

@@ -286,6 +286,12 @@ class CustomerService
 
         $appointmentIds = DB::table('appointments')->whereIn('customer_id', $customerIds)->pluck('id');
 
+        foreach ($appointmentIds->chunk(500) as $ids) {
+            $proofs = DB::table('appointments')->whereIn('id', $ids)->whereNotNull('deposit_proof_path');
+            Storage::disk(DepositService::DISK)->delete((clone $proofs)->pluck('deposit_proof_path')->all());
+            $proofs->update(['deposit_proof_path' => null, 'deposit_proof_mime' => null]);
+        }
+
         $changed = DB::table('appointments')->whereIn('customer_id', $customerIds)->update([
             'customer_name' => Customer::REMOVED_NAME,
             'customer_phone' => Customer::REMOVED_PHONE,

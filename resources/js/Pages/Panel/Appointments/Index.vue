@@ -20,6 +20,15 @@ const labels = computed(() => page.props.tenant?.labels || {})
 
 const details = ref(null)
 
+try {
+    const wanted = Number(new URLSearchParams(window.location.search).get('abrir'))
+
+    if (wanted) {
+        details.value = props.appointments.find((appointment) => appointment.id === wanted) || null
+    }
+} catch {
+}
+
 const search = ref(props.filters.search || '')
 const status = ref(props.filters.status || '')
 const from = ref(props.filters.from || '')

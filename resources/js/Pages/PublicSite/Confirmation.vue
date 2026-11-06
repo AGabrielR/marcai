@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { Head, Link, router, usePage } from '@inertiajs/vue3'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import { clearContact } from '@/remembered'
 import PublicLayout from '@/Layouts/PublicLayout.vue'
 import { formatMoney, formatPrice } from '@/format'
@@ -11,9 +11,42 @@ const props = defineProps({
     canReview: { type: Boolean, default: false },
     remembered: { type: Boolean, default: false },
     payment: { type: Object, default: null },
+    deposit: { type: Object, default: null },
 })
 
 const awaitingPix = computed(() => props.payment?.state === 'open' && props.payment?.mode === 'required')
+const awaitingDeposit = computed(() => ['waiting', 'refused'].includes(props.deposit?.state))
+const receiptForm = useForm({ receipt: null })
+const receiptInput = ref(null)
+const copied = ref(false)
+
+function pickReceipt(event) {
+    receiptForm.receipt = event.target.files?.[0] || null
+
+    if (receiptForm.receipt) {
+        receiptForm.post(`/agendamento/${props.appointment.code}/comprovante`, {
+            forceFormData: true,
+            preserveScroll: true,
+            onFinish: () => {
+                receiptForm.receipt = null
+
+                if (receiptInput.value) {
+                    receiptInput.value.value = ''
+                }
+            },
+        })
+    }
+}
+
+async function copyKey() {
+    try {
+        await navigator.clipboard.writeText(props.deposit.pix_key)
+        copied.value = true
+        setTimeout(() => (copied.value = false), 2000)
+    } catch {
+        copied.value = false
+    }
+}
 
 function refreshPayment() {
     router.reload({ only: ['appointment', 'payment'] })
@@ -67,9 +100,12 @@ const longDate = computed(() => {
                 </svg>
             </div>
 
-            <h1 class="text-2xl font-bold text-zinc-900">{{ awaitingPix ? 'Quase lá!' : 'Tudo certo!' }}</h1>
+            <h1 class="text-2xl font-bold text-zinc-900">{{ awaitingPix || awaitingDeposit ? 'Quase lá!' : 'Tudo certo!' }}</h1>
             <p v-if="awaitingPix" class="text-sm text-zinc-400 mt-1.5 px-6" data-awaiting-pix>
                 Pague o Pix até as {{ payment.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o pagamento, ele é liberado.
+            </p>
+            <p v-else-if="awaitingDeposit" class="text-sm text-zinc-400 mt-1.5 px-6" data-awaiting-deposit>
+                Faça o Pix do sinal e mande o comprovante até {{ deposit.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o comprovante, ele é liberado.
             </p>
             <p v-else class="text-sm text-zinc-400 mt-1.5 px-6">
                 {{ isOrder ? 'Seu pedido foi registrado.' : 'Seu horário está reservado.' }}
@@ -164,6 +200,52 @@ const longDate = computed(() => {
             </dl>
         </div>
 
+        <div v-if="deposit" class="rounded-3xl bg-zinc-50 px-6 py-5 mt-4 space-y-3" data-deposit>
+            <div class="flex items-baseline justify-between gap-4">
+                <p class="text-sm font-semibold text-zinc-900">Sinal</p>
+                <p class="text-sm font-bold text-zinc-900">{{ formatMoney(deposit.amount) }}</p>
+            </div>
+
+            <template v-if="awaitingDeposit || deposit.state === 'sent'">
+                <div class="rounded-2xl bg-white px-4 py-3">
+                    <p class="text-xs text-zinc-400">Chave Pix</p>
+                    <p class="text-sm font-semibold text-zinc-900 break-all" data-deposit-key>{{ deposit.pix_key }}</p>
+                    <p class="text-xs text-zinc-400 mt-1 break-words">{{ deposit.pix_name }}</p>
+                    <button type="button" class="mt-2 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 active:opacity-70" @click="copyKey">
+                        {{ copied ? 'Chave copiada' : 'Copiar chave' }}
+                    </button>
+                </div>
+            </template>
+
+            <p v-if="deposit.state === 'refused'" class="text-sm text-red-600" data-deposit-refused>
+                O pagamento ainda não apareceu na conta. Confira o Pix e mande o comprovante de novo até {{ deposit.due_label }}.
+            </p>
+            <p v-else-if="deposit.state === 'sent'" class="text-sm text-zinc-600" data-deposit-sent>
+                Comprovante enviado. Assim que o pagamento for conferido, {{ isOrder ? 'o pedido' : 'o horário' }} fica confirmado. Mandou o arquivo errado? Envie outro.
+            </p>
+            <p v-else-if="deposit.state === 'confirmed'" class="text-sm font-semibold brand-text" data-deposit-confirmed>
+                Sinal recebido. {{ isOrder ? 'Seu pedido está garantido.' : 'Seu horário está garantido.' }}
+            </p>
+            <p v-else-if="deposit.state === 'expired'" class="text-sm text-zinc-600">
+                O prazo do sinal passou e {{ isOrder ? 'o pedido foi cancelado' : 'o horário foi liberado' }}.
+            </p>
+
+            <template v-if="awaitingDeposit || deposit.state === 'sent'">
+                <input ref="receiptInput" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="hidden" @change="pickReceipt" />
+                <button
+                    type="button"
+                    :disabled="receiptForm.processing"
+                    class="w-full px-5 py-3.5 rounded-2xl text-sm font-semibold active:opacity-80 disabled:opacity-60"
+                    :class="deposit.state === 'sent' ? 'bg-zinc-100 text-zinc-700' : 'brand-solid'"
+                    data-deposit-upload
+                    @click="receiptInput?.click()"
+                >
+                    {{ receiptForm.processing ? 'Enviando...' : deposit.state === 'sent' ? 'Enviar outro comprovante' : 'Enviar o comprovante' }}
+                </button>
+                <p v-if="receiptForm.errors.receipt" class="text-sm text-red-600">{{ receiptForm.errors.receipt }}</p>
+            </template>
+        </div>
+
         <PixPayment
             v-if="payment"
             class="mt-4"
@@ -196,7 +278,7 @@ const longDate = computed(() => {
         </p>
 
         <Link
-            v-if="canReview"
+            v-if="canReview && !awaitingDeposit && deposit?.state !== 'sent'"
             :href="`/avaliacao/${appointment.code}`"
             class="block w-full text-center mt-6 py-4 rounded-2xl text-[15px] font-bold active:opacity-80 transition-opacity"
             :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"

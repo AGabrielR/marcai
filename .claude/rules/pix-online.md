@@ -9,6 +9,8 @@ paths:
   - "**/PixPayment.vue"
   - "**/ClubCharge.vue"
   - "**/*Quote*"
+  - "**/*Deposit*"
+  - "resources/js/Pages/PublicSite/Confirmation.vue"
 ---
 
 ## Pix pelo site (pagamento online)
@@ -69,3 +71,23 @@ Pix uma última vez e cancela, liberando o horário.
 - **O dono é avisado de cada Pix** (`PixReceived`, `.pix.received` no canal do tenant, só para quem não é funcionário, e push
   `sendToOwners` pelo `SendPixReceivedPush`), com quem pagou, o valor e o líquido. Sai **depois** da transação do `markPaid()` e só
   na primeira vez que o pagamento vira Pago, então consultas repetidas não repetem o aviso; falhar aqui nunca desfaz o pagamento.
+
+## Sinal por Pix manual (sem Mercado Pago)
+
+Desde 06/11/2026, para quem só agenda com sinal e não usa o Mercado Pago: `DepositService`, Configurações → Agendamento → **Sinal por Pix
+para reservar** (`PUT /painel/configuracoes/sinal`, `UpdateDepositSettingsRequest`). É o fluxo do sinal do orçamento levado ao agendamento
+comum: a cliente vê a chave e manda o comprovante, e **quem confirma é o dono**. O Marcaí nunca confirma pagamento sozinho.
+
+| Peça | Regra |
+|---|---|
+| liga quando | `tenants.manual_deposit_enabled`, `pix_key` preenchida (a mesma do orçamento), porcentagem (`manual_deposit_percent`) ou valor fixo (`manual_deposit_fixed`), e o Pix pelo site em **Não pedir**: com o Mercado Pago ligado, o Pix automático vale no lugar (`active()`) |
+| pede | `holdIfRequired()` no `BookingController::store()`/`storeOrder()`, depois do Pix automático: só canal Site, sem orçamento, Pendente e sem `payment_due_at`. Grava `appointments.deposit_requested` (sobre `amountToCharge()`, então o clube não entra; fixo nunca passa do valor) e `deposit_due_at` = agora + `manual_deposit_hours` (`HOURS`: 1, 2, 6, 12, 24) ou o início, se vier antes |
+| comprovante | `POST /agendamento/{code}/comprovante` (`throttle:deposit-receipt`, foto ou PDF até 6 MB), disco **`local`** em `deposits/{tenant}/{agendamento}/`, o novo apaga o anterior; `QuoteAlert` avisa o dono (socket + push) com link `/painel/agendamentos?search={código}&abrir={id}`, que abre o detalhe |
+| conferir | no detalhe (`AppointmentDetails.vue`, só o dono): **Ver comprovante** (`GET …/sinal/comprovante`, `nosniff`, `private`), **Confirmar sinal** (Confirmado + `deposit_paid`) e **Não recebi** (`deposit_refused_at`, pelo menos `REFUSED_GRACE_HOURS` de prazo) |
+| prazo | `marcai:orcamentos-sinal` (a cada 5 min) também chama `expire()`: cancela quem passou do `deposit_due_at` **sem comprovante** e avisa o dono; com comprovante, espera a conferência |
+
+**Coluna própria, não `payment_due_at`**: o `expireHolds()` do Pix automático cancela todo agendamento com `payment_due_at` vencido, e
+cancelaria quem já mandou o comprovante. Estados (`state()`): `waiting`, `sent`, `refused`, `confirmed`, `expired`; a confirmação pública
+(`deposit`) e o detalhe do painel (`deposit`) usam o mesmo. LGPD: `CustomerService::anonymizeHistory()` apaga o comprovante. `ManualDepositTest`
+cobre.
+

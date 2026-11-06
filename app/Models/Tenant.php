@@ -54,6 +54,10 @@ class Tenant extends Model
         'pix_key',
         'pix_name',
         'quote_deposit_hours',
+        'manual_deposit_enabled',
+        'manual_deposit_percent',
+        'manual_deposit_fixed',
+        'manual_deposit_hours',
         'home_service_enabled',
     ];
 
@@ -85,6 +89,10 @@ class Tenant extends Model
         'delivery_fee' => 'decimal:2',
         'orders_per_window' => 'integer',
         'quote_deposit_hours' => 'integer',
+        'manual_deposit_enabled' => 'boolean',
+        'manual_deposit_percent' => 'integer',
+        'manual_deposit_fixed' => 'decimal:2',
+        'manual_deposit_hours' => 'integer',
         'home_service_enabled' => 'boolean',
         'mode' => TenantMode::class,
         'payment_gateway' => \App\Enums\PaymentGateway::class,
