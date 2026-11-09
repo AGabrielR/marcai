@@ -347,7 +347,7 @@ class AnnouncementTest extends TenantTestCase
         $this->assertNull($platform->fresh()->deleted_at);
     }
 
-    public function test_owner_sees_who_read_and_admin_sees_only_the_count(): void
+    public function test_owner_and_admin_see_who_read(): void
     {
         $tenant = $this->makeTenant();
         $owner = $this->makeOwner($tenant);
@@ -375,7 +375,9 @@ class AnnouncementTest extends TenantTestCase
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Admin/Announcements/Show')
                 ->where('announcement.recipients', 2)
-                ->missing('readers'));
+                ->has('readers', 2)
+                ->where('readers.0.read_at', null)
+                ->whereNot('readers.0.business', null));
     }
 
     public function test_publishing_broadcasts_on_each_recipient_channel(): void

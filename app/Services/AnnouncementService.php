@@ -241,7 +241,7 @@ class AnnouncementService
     public function readers(Announcement $announcement): Collection
     {
         return $announcement->recipients()
-            ->with('user')
+            ->with('user.tenant')
             ->orderByRaw('read_at is null')
             ->orderBy('read_at')
             ->get();

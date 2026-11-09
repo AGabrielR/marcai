@@ -7,6 +7,7 @@ use App\Enums\TenantMode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Announcement\StorePlatformAnnouncementRequest;
 use App\Models\Announcement;
+use App\Models\AnnouncementRecipient;
 use App\Services\AnnouncementService;
 use App\Support\BrazilianDate;
 use Illuminate\Http\RedirectResponse;
@@ -59,6 +60,12 @@ class AnnouncementController extends Controller
                 'link_label' => $announcement->link_label,
                 'attachments' => $this->announcements->formatAttachments($announcement, '/admin/comunicados'),
             ],
+            'readers' => $this->announcements->readers($announcement)->map(fn (AnnouncementRecipient $recipient) => [
+                'id' => $recipient->id,
+                'name' => $recipient->user?->name ?? 'Acesso removido',
+                'business' => $recipient->user ? ($recipient->user->tenant?->name ?? 'Vendedor') : null,
+                'read_at' => BrazilianDate::dateTime($recipient->read_at),
+            ])->values(),
         ]);
     }
 

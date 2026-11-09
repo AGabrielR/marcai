@@ -47,8 +47,9 @@ e o `recipientsFor()` filtra de novo pelo tenant do `TenantContext`.
 o texto original; editar faria o sino mostrar uma coisa e o celular de cada um ter recebido outra.
 Remover some do sino de quem recebeu, porque `received()` respeita o soft delete do comunicado.
 
-O remetente vê "lido por X de Y". O dono vê **quem** leu; o administrador vê só a contagem — o nome
-de quem trabalha num negócio é dado desse negócio.
+O remetente vê "lido por X de Y" e **quem** leu. O dono vê o nome de cada pessoa da equipe; o administrador, desde
+09/11/2026 (a pedido do dono do projeto), vê o nome e o negócio de cada destinatário (ou "Vendedor"), para saber quem
+abriu o comunicado da plataforma. Antes ele só via a contagem.
 
 ### Canal por usuário, não por tenant
 
