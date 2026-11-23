@@ -184,6 +184,28 @@ test.describe('painel do cliente', () => {
         }
     })
 
+    test('cancelar pelo seletor da lista pede confirmacao e recusar nao muda nada', async ({ page }) => {
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/agendamentos?periodo=anteriores'), { waitUntil: 'networkidle' })
+
+        const row = page.locator('.surface-row').filter({ has: page.locator('[data-status-change] option', { hasText: 'Cancelado' }) }).first()
+        const before = await row.innerText()
+        const messages = []
+
+        page.on('dialog', async (dialog) => {
+            messages.push(dialog.message())
+            await dialog.dismiss()
+        })
+
+        await row.locator('[data-status-change]').selectOption({ label: 'Cancelado' })
+        await page.waitForTimeout(800)
+
+        expect(messages.length, 'o cancelamento nao pediu confirmacao').toBe(1)
+        expect(messages[0]).toContain('Cancelar')
+        expect(await row.locator('[data-status-change]').inputValue(), 'o seletor nao voltou ao texto de acao').toBe('')
+        expect(await row.innerText(), 'a situacao mudou mesmo recusando').toBe(before)
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 

@@ -86,9 +86,15 @@ function changeStatus(appointment, event) {
 
     event.target.value = ''
 
-    if (value) {
-        updateStatus(appointment, value)
+    if (!value) {
+        return
     }
+
+    if (value === 4 && !confirm(`Cancelar o ${noun.value} de ${appointment.customer_name}?`)) {
+        return
+    }
+
+    updateStatus(appointment, value)
 }
 
 function destroySeries(appointment) {
