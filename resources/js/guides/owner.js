@@ -428,6 +428,14 @@ export const ownerGuide = {
                         { image: { s: 'vitrine/painel-cobrancas-escuro', p: 'pedidos-cobrancas' }, caption: 'A receber.' },
                         { p: { s: '**Relatórios**: hoje, a semana e o mês, com agendamentos, cancelamentos, faturamento e o previsto, e um gráfico dos últimos 14 dias.', p: '**Relatórios**: hoje, a semana e o mês, com pedidos, cancelamentos, faturamento e o previsto, e um gráfico dos últimos 14 dias.' } },
                         { image: { s: 'vitrine/painel-relatorios', p: 'pedidos-relatorios' }, caption: 'Relatórios.' },
+                        { h: 'Para a contabilidade' },
+                        {
+                            list: [
+                                { s: '**Baixar planilha**: escolha o mês ou o ano e baixe o que entrou, um atendimento concluído ou uma mensalidade paga por linha, com valor, forma de pagamento e data do pagamento. Abre no Excel e vai sem nome nem telefone de cliente.', p: '**Baixar planilha**: escolha o mês ou o ano e baixe o que entrou, um pedido entregue ou uma mensalidade paga por linha, com valor, forma de pagamento e data do pagamento. Abre no Excel e vai sem nome nem telefone de cliente.' },
+                                '**Relatório mensal (MEI)**: o relatório mensal das receitas brutas no modelo que o MEI preenche e guarda todo mês, já com o total do mês. Toque em **Salvar em PDF** e mande para o seu contador.',
+                            ],
+                        },
+                        { tip: 'Conta o que foi marcado como concluído e as mensalidades marcadas como pagas. O Marcaí não emite nota fiscal: as linhas "com" e "sem documento fiscal" do relatório ficam para você preencher.' },
                     ],
                 },
             ],

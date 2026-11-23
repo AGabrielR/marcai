@@ -340,6 +340,8 @@ Route::middleware(['tenant', 'auth', 'tenant.user'])->prefix('painel')->name('pa
         Route::delete('/profissionais/{professional}', [ProfessionalController::class, 'destroy'])->name('professionals.destroy');
 
         Route::get('/relatorios', [PanelReportController::class, 'index'])->name('reports');
+        Route::get('/relatorios/planilha', [PanelReportController::class, 'export'])->name('reports.export');
+        Route::get('/relatorios/receitas-do-mes', [PanelReportController::class, 'monthly'])->name('reports.monthly');
 
         Route::get('/avaliacoes', [PanelReviewController::class, 'index'])->name('reviews.index')->middleware('module:reviews');
         Route::post('/avaliacoes', [PanelReviewController::class, 'store'])->name('reviews.store')->middleware('module:reviews');

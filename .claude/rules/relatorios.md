@@ -25,6 +25,24 @@ de 14 dias para o gráfico.
 três janelas por cliente. Toda consulta usa `withoutGlobalScope('tenant')` com `where('tenant_id')`
 explícito — o relatório do admin cruza clientes de propósito, então não pode depender do scope.
 
+## Exportação para a contabilidade
+
+Desde 22/11/2026, o bloco **Para a contabilidade** em Relatórios (só o dono) escolhe um período de `AccountingExportService::periods()`
+(os últimos 12 meses, o anterior selecionado, e o ano atual e o anterior) e oferece:
+
+| Saída | Rota | O que é |
+|---|---|---|
+| Planilha | `GET /painel/relatorios/planilha?periodo=AAAA-MM` ou `AAAA` | CSV com `;`, vírgula decimal e BOM UTF-8 (abre certo no Excel em português): data, tipo, descrição, valor, forma, pago em, código e a linha de total |
+| Relatório mensal (MEI) | `GET /painel/relatorios/receitas-do-mes?mes=AAAA-MM` | `Panel/Reports/Monthly.vue`, no modelo do Relatório Mensal das Receitas Brutas do MEI (I revenda, II industrializados, III serviços, IV total), impresso pelo navegador (`@media print` só do `#monthly-report`) |
+
+- **Mesma conta do faturamento**: atendimento **concluído** com `scheduled_date` no período, pelo `amountDue()` (o que a assinatura cobre
+  não entra), mais mensalidade de assinatura **paga** no período (`paid_at` no fuso do negócio). Assim a assinatura não conta duas vezes.
+- **Sem dado de cliente**: nem nome nem telefone, porque o contador não precisa (minimização da LGPD). Descrição que começa com `= + - @`
+  ganha um `'` na frente (`safeCell()`), para o Excel não executar fórmula escrita no nome de um serviço.
+- Serviços caem na seção III. Em modo produtos o total vai para a II ("Feitos por você", padrão) ou para a I ("Comprados para revender"),
+  escolha só da tela. As linhas "com/sem documento fiscal" ficam em branco: o Marcaí não emite nota.
+- O período vem só da lista (`Rule::in`), então não dá para pedir um intervalo arbitrário. `AccountingExportTest` cobre.
+
 ## Avaliações (eNPS)
 
 Duas fontes, mesma tabela, separadas por `reviews.author`:
