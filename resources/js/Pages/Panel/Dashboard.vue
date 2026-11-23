@@ -46,6 +46,48 @@ function classCount(row) {
     return row.appointments.filter((appointment) => appointment.in_class).length
 }
 
+const FREE_RUN_MIN = 3
+const openRuns = ref(new Set())
+
+function toggleRun(key) {
+    const next = new Set(openRuns.value)
+    next.has(key) ? next.delete(key) : next.add(key)
+    openRuns.value = next
+}
+
+const entries = computed(() => {
+    const out = []
+    let run = []
+
+    const flush = () => {
+        if (run.length >= FREE_RUN_MIN) {
+            out.push({ type: 'run', key: `run-${run[0].time}`, rows: run, start: run[0].time, end: run[run.length - 1].time })
+        } else {
+            run.forEach((row) => out.push({ type: 'row', key: row.time, row }))
+        }
+        run = []
+    }
+
+    for (const row of props.agenda.rows || []) {
+        if (!props.agenda.is_orders && !row.travel && !row.appointments.length) {
+            run.push(row)
+        } else {
+            flush()
+            out.push({ type: 'row', key: row.time, row })
+        }
+    }
+
+    flush()
+
+    return out
+})
+
+const shortCards = computed(() => [
+    { label: 'Hoje', value: props.metrics.today ?? 0 },
+    { label: 'A confirmar', value: props.metrics.pending ?? 0 },
+    { label: 'Próximos', value: props.metrics.upcoming ?? 0 },
+])
+
 const cards = computed(() => [
     { label: isOrders.value ? 'Pedidos hoje' : 'Agendamentos hoje', value: props.metrics.today ?? 0 },
     { label: 'Aguardando confirmação', value: props.metrics.pending ?? 0 },
@@ -106,7 +148,7 @@ function newAppointmentUrl(row) {
 
     <PanelLayout :title="labels.agenda || 'Agenda do dia'" :subtitle="formattedDate">
         <template #actions>
-            <div class="flex items-center gap-1.5">
+            <div class="hidden sm:flex items-center gap-1.5">
                 <RefreshButton :only="['agenda', 'metrics']" />
             </div>
             <div class="hidden sm:flex items-center gap-1.5">
@@ -142,7 +184,15 @@ function newAppointmentUrl(row) {
 
         <OnboardingSteps v-if="onboarding" :onboarding="onboarding" />
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
+        <div class="sm:hidden flex items-stretch gap-2 mb-4" data-kpi-strip>
+            <div v-for="card in shortCards" :key="card.label" class="surface-row flex-1 min-w-0 px-3 py-2.5">
+                <p class="text-lg font-bold text-zinc-800 leading-tight">{{ card.value }}</p>
+                <p class="text-xs text-zinc-600 break-words">{{ card.label }}</p>
+            </div>
+            <RefreshButton :only="['agenda', 'metrics']" class="self-center" />
+        </div>
+
+        <div class="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <div v-for="card in cards" :key="card.label" class="surface-row px-4 sm:px-5 py-4">
                 <p class="text-xl sm:text-2xl font-bold text-zinc-800">{{ card.value }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">{{ card.label }}</p>
@@ -259,8 +309,33 @@ function newAppointmentUrl(row) {
         </div>
 
         <div v-else class="space-y-2">
+            <template v-for="entry in entries" :key="entry.key">
+            <div v-if="entry.type === 'run'" class="surface-row px-4 sm:px-5 py-3" data-free-run>
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <div class="w-14 sm:w-16 shrink-0">
+                        <p class="text-sm font-bold text-zinc-700">{{ entry.start }}</p>
+                    </div>
+                    <button
+                        type="button"
+                        @click="toggleRun(entry.key)"
+                        :aria-expanded="openRuns.has(entry.key)"
+                        class="min-w-0 flex-1 flex items-center gap-2 text-left text-sm text-zinc-600 py-1.5"
+                    >
+                        <span class="break-words min-w-0">{{ entry.rows.length }} livres até {{ entry.end }}</span>
+                        <svg class="w-4 h-4 shrink-0 transition-transform" :class="openRuns.has(entry.key) ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                        </svg>
+                    </button>
+                    <Link
+                        :href="newAppointmentUrl(entry.rows[0])"
+                        class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors shrink-0"
+                    >
+                        Agendar
+                    </Link>
+                </div>
+            </div>
             <div
-                v-for="row in agenda.rows"
+                v-for="row in (entry.type === 'run' ? (openRuns.has(entry.key) ? entry.rows : []) : [entry.row])"
                 :key="row.time"
                 class="surface-row px-4 sm:px-5 py-4"
                 :class="[row.appointments.length ? 'border-zinc-200 hover:shadow-sm' : 'border-dashed border-zinc-200', row.travel ? 'travel-row' : '']"
@@ -439,6 +514,7 @@ function newAppointmentUrl(row) {
                     </div>
                 </div>
             </div>
+            </template>
         </div>
 
         <WeekSummary v-if="weekSummary" :summary="weekSummary" class="mt-6" />
