@@ -81,6 +81,16 @@ function updateStatus(appointment, newStatus) {
     router.patch(`/painel/agendamentos/${appointment.id}`, { status: newStatus, notes: appointment.notes }, { preserveScroll: true })
 }
 
+function changeStatus(appointment, event) {
+    const value = Number(event.target.value)
+
+    event.target.value = ''
+
+    if (value) {
+        updateStatus(appointment, value)
+    }
+}
+
 function destroySeries(appointment) {
     if (!confirm('Cancelar toda a recorrência? Os agendamentos futuros dessa série serão removidos.')) {
         return
@@ -260,12 +270,14 @@ function destroy(appointment) {
                             </svg>
                         </a>
                         <select
-                            :value="appointment.status.value"
-                            :aria-label="`Situação de ${appointment.customer_name}`"
-                            @change="updateStatus(appointment, Number($event.target.value))"
-                            class="flex-1 sm:flex-none rounded-lg border border-zinc-300 px-3 py-1.5 text-xs font-semibold text-zinc-600 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                            value=""
+                            :aria-label="`Alterar situação de ${appointment.customer_name}`"
+                            @change="changeStatus(appointment, $event)"
+                            class="flex-1 sm:flex-none rounded-lg border border-zinc-300 px-3 py-2.5 sm:py-1.5 text-xs font-semibold text-zinc-600 focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
+                            data-status-change
                         >
-                            <option v-for="option in statuses" :key="option.value" :value="option.value">{{ option.label }}</option>
+                            <option value="" disabled hidden>Alterar situação</option>
+                            <option v-for="option in statuses.filter((item) => item.value !== appointment.status.value)" :key="option.value" :value="option.value">{{ option.label }}</option>
                         </select>
                         <button
                             v-if="appointment.series_id"

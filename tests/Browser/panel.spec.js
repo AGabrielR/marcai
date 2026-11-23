@@ -168,6 +168,22 @@ test.describe('painel do cliente', () => {
         await expect(page.locator('[data-kpi-strip]'), 'a faixa do celular apareceu no computador').toBeHidden()
     })
 
+    test('a lista de agendamentos nao repete a situacao: o seletor so oferece as outras', async ({ page }) => {
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/agendamentos?periodo=anteriores'), { waitUntil: 'networkidle' })
+
+        const selects = page.locator('[data-status-change]')
+
+        expect(await selects.count(), 'a lista de anteriores veio vazia').toBeGreaterThan(0)
+
+        for (const index of [0, 1, 2]) {
+            const options = await selects.nth(index).locator('option').allTextContents()
+
+            expect(options[0]).toBe('Alterar situação')
+            expect(options.length, 'o seletor repete a situacao atual').toBe(4)
+        }
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 
