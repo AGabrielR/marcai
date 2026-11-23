@@ -348,6 +348,15 @@ function newAppointmentUrl(row) {
                                 >
                                     Confira para quem é
                                 </button>
+                                <button
+                                    v-if="appointment.customer_notes"
+                                    type="button"
+                                    @click="details = appointment"
+                                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft hover:opacity-80"
+                                    data-notes-badge
+                                >
+                                    Tem observação
+                                </button>
                                 <span v-if="appointment.fulfillment" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
                                     {{ appointment.fulfillment.label }}
                                 </span>

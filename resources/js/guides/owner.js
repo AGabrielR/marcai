@@ -368,8 +368,8 @@ export const ownerGuide = {
                         { image: { s: 'vitrine/painel-clientes-escuro', p: 'pedidos-clientes' }, caption: 'Clientes.' },
                         {
                             list: [
-                                '**Quem sumiu, você chama**: um filtro mostra quem não aparece há 30, 60 ou 90 dias, e o botão abre o WhatsApp com uma mensagem de volta pronta.',
-                                'A ficha guarda o histórico e as suas observações.',
+                                { s: '**Quem sumiu, você chama**: um filtro mostra quem não aparece há 15, 30, 60 ou 90 dias, ou no prazo que você escolher em "Outro prazo" (20 dias para quem faz manutenção, por exemplo), e o botão abre o WhatsApp com uma mensagem de volta pronta.', p: '**Quem sumiu, você chama**: um filtro mostra quem não pede há 15, 30, 60 ou 90 dias, ou no prazo que você escolher em "Outro prazo", e o botão abre o WhatsApp com uma mensagem de volta pronta.' },
+                                { s: 'A ficha guarda o histórico e as suas observações. As observações aparecem no topo do detalhe de cada atendimento e a agenda do dia marca "Tem observação", só para você, para lembrar de uma alergia ou preferência na hora de atender.', p: 'A ficha guarda o histórico e as suas observações. As observações aparecem no topo do detalhe de cada pedido, só para você.' },
                                 'Família no mesmo telefone: quem marca para o filho com o próprio número tem cada um com a sua ficha.',
                                 'O mesmo telefone digitado de jeitos diferentes continua sendo o mesmo cliente.',
                             ],

@@ -4,6 +4,7 @@ import { ref, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
+import NumberInput from '@/Components/NumberInput.vue'
 
 const props = defineProps({
     customers: { type: Array, default: () => [] },
@@ -13,6 +14,8 @@ const props = defineProps({
 
 const search = ref(props.filters.search || '')
 const inactive = ref(props.filters.inactive || null)
+const custom = ref(inactive.value && !props.inactiveOptions.includes(inactive.value) ? inactive.value : null)
+const editingCustom = ref(custom.value !== null)
 
 let timer = null
 
@@ -34,6 +37,17 @@ watch(search, () => {
 
 function chooseInactive(days) {
     inactive.value = days
+    editingCustom.value = false
+    custom.value = null
+    reload()
+}
+
+function applyCustom() {
+    if (!custom.value || custom.value < 5 || custom.value > 365 || custom.value === inactive.value) {
+        return
+    }
+
+    inactive.value = custom.value
     reload()
 }
 </script>
@@ -71,7 +85,25 @@ function chooseInactive(days) {
                 >
                     Sem vir há {{ days }} dias
                 </button>
+                <button
+                    type="button"
+                    :data-active="editingCustom"
+                    @click="editingCustom = true"
+                    class="shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold rounded-full transition-all"
+                    :class="editingCustom ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
+                    data-inactive-custom
+                >
+                    Outro prazo
+                </button>
             </HorizontalScroll>
+
+            <form v-if="editingCustom" class="flex items-center gap-2" @submit.prevent="applyCustom">
+                <label class="flex items-center gap-2 text-sm text-zinc-600 whitespace-nowrap">
+                    Sem vir há
+                    <NumberInput v-model="custom" suffix="dias" placeholder="20" :max-digits="3" class="w-32" />
+                </label>
+                <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold brand-solid disabled:opacity-60" :disabled="!custom || custom < 5 || custom > 365">Ver</button>
+            </form>
         </div>
 
         <p v-if="inactive" class="text-sm text-zinc-500 mb-4">

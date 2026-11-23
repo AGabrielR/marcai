@@ -115,6 +115,11 @@ function setClub(covered) {
                 </div>
 
                 <dl class="space-y-4">
+                    <div v-if="appointment.customer_notes" class="surface-sunken border-0 px-4 py-3" data-customer-notes>
+                        <dt class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Observações do cadastro</dt>
+                        <dd class="text-sm text-zinc-800 whitespace-pre-line break-words mt-1">{{ appointment.customer_notes }}</dd>
+                    </div>
+
                     <div class="surface-quiet px-4 py-3">
                         <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider">Quando</dt>
                         <dd class="text-sm font-semibold text-zinc-800 mt-1">
@@ -257,7 +262,7 @@ function setClub(covered) {
                     </div>
 
                     <div v-if="appointment.notes">
-                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Observações</dt>
+                        <dt class="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider mb-1">Observações deste agendamento</dt>
                         <dd class="text-sm text-zinc-700 whitespace-pre-line">{{ appointment.notes }}</dd>
                     </div>
 

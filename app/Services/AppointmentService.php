@@ -35,7 +35,7 @@ class AppointmentService
     public function getAll(array $filters = []): Collection
     {
         return Appointment::query()
-            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan', 'serviceArea'])
+            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan', 'serviceArea', 'customer'])
             ->when(isset($filters['professional_id']), fn ($query) => $query->where('professional_id', $filters['professional_id']))
             ->when($filters['date'] ?? null, fn ($query, $date) => $query->onDate($date))
             ->when($filters['from'] ?? null, fn ($query, $from) => $query->whereDate('scheduled_date', '>=', $from))
@@ -546,7 +546,7 @@ class AppointmentService
                 });
             })
             ->when($professional, fn ($query) => $query->where('professional_id', $professional->id))
-            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan'])
+            ->with(['service', 'location', 'professional', 'items', 'clubMembership.plan', 'customer'])
             ->orderBy('start_time')
             ->get()
             ->groupBy(fn (Appointment $appointment) => substr($appointment->start_time, 0, 5));
@@ -764,6 +764,7 @@ class AppointmentService
                 'awaiting_payment' => $appointment->status === AppointmentStatus::Pendente,
             ] : null,
             'customer_id' => $appointment->customer_id,
+            'customer_notes' => auth()->user()?->isCliente() && $appointment->customer_id ? $appointment->customer?->notes : null,
             'customer_unsure' => (bool) $appointment->customer_unsure,
             'online_payment' => config('payments.online') ? app(OnlinePaymentService::class)->forPanel($appointment) : null,
             'deposit' => app(DepositService::class)->panelState($appointment),

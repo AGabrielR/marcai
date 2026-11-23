@@ -58,6 +58,7 @@ function submit() {
                             placeholder="Ex: prefere horário cedo, alergia a esmalte X"
                             class="w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                         />
+                        <p class="text-xs text-zinc-500 mt-1">Aparece no detalhe de cada atendimento, só para você.</p>
                         <InputError :message="form.errors.notes" />
                     </div>
                 </div>

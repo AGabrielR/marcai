@@ -15,7 +15,6 @@ use App\Support\WhatsAppMessage;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -32,7 +31,7 @@ class CustomerController extends Controller
     {
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'inactive' => ['nullable', 'integer', Rule::in(CustomerService::INACTIVE_DAYS)],
+            'inactive' => ['nullable', 'integer', 'min:'.CustomerService::INACTIVE_MIN, 'max:'.CustomerService::INACTIVE_MAX],
         ]);
 
         $tenant = $this->context->currentOrFail();

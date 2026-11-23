@@ -369,13 +369,41 @@ class CustomerTest extends TenantTestCase
                 ->where('customers.0.whatsapp_url', fn ($url) => str_starts_with($url, 'https://wa.me/5567999990001?text=')));
     }
 
-    public function test_only_the_allowed_inactive_periods_are_accepted(): void
+    public function test_the_owner_sees_the_customer_notes_at_the_appointment_and_staff_does_not(): void
     {
         $tenant = $this->makeTenant();
+        $customer = Customer::factory()->create(['tenant_id' => $tenant->id, 'notes' => 'Alergia a cola']);
+        $this->visit($tenant, $customer, 0, AppointmentStatus::Confirmado);
+        $staff = User::factory()->staffOf($tenant)->create();
 
         $this->actingAs($this->makeOwner($tenant))
-            ->get($this->tenantUrl($tenant, '/painel/clientes?inactive=7'))
-            ->assertSessionHasErrors('inactive');
+            ->get($this->tenantUrl($tenant, '/painel/agendamentos'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('appointments.0.customer_notes', 'Alergia a cola'));
+
+        $this->actingAs($staff)
+            ->get($this->tenantUrl($tenant, '/painel/agendamentos'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->where('appointments.0.customer_notes', null));
+    }
+
+    public function test_the_inactive_period_is_chosen_by_the_owner_within_limits(): void
+    {
+        $tenant = $this->makeTenant();
+        $owner = $this->makeOwner($tenant);
+        $customer = Customer::factory()->create(['tenant_id' => $tenant->id, 'name' => 'Manutenção Atrasada']);
+        $this->visit($tenant, $customer, 22);
+
+        $this->actingAs($owner)
+            ->get($this->tenantUrl($tenant, '/painel/clientes?inactive=20'))
+            ->assertInertia(fn (AssertableInertia $page) => $page
+                ->has('customers', 1)
+                ->where('filters.inactive', 20));
+
+        $this->actingAs($owner)
+            ->get($this->tenantUrl($tenant, '/painel/clientes?inactive=25'))
+            ->assertInertia(fn (AssertableInertia $page) => $page->has('customers', 0));
+
+        $this->actingAs($owner)->get($this->tenantUrl($tenant, '/painel/clientes?inactive=3'))->assertSessionHasErrors('inactive');
+        $this->actingAs($owner)->get($this->tenantUrl($tenant, '/painel/clientes?inactive=400'))->assertSessionHasErrors('inactive');
     }
 
     public function test_detail_shows_history_and_the_money_that_came_in(): void

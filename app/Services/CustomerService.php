@@ -19,7 +19,11 @@ use Illuminate\Support\Facades\Storage;
 
 class CustomerService
 {
-    public const INACTIVE_DAYS = [30, 60, 90];
+    public const INACTIVE_DAYS = [15, 30, 60, 90];
+
+    public const INACTIVE_MIN = 5;
+
+    public const INACTIVE_MAX = 365;
 
     public function __construct(protected TenantContext $context) {}
 

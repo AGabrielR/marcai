@@ -98,7 +98,12 @@ do negócio, e o funcionário já vê nome e telefone de quem atende no próprio
 | visita | agendamento **não cancelado** com data **até hoje** (fuso do cliente) |
 | última / primeira visita | máximo / mínimo das visitas |
 | total gasto | soma do preço dos **concluídos** — mesma regra de `revenue` no `ReportService` |
-| sem vir há N dias (30/60/90) | tem visita, e **nenhum** agendamento não cancelado a partir de hoje − N — quem já está marcado para a semana que vem não "sumiu" |
+| sem vir há N dias | tem visita, e **nenhum** agendamento não cancelado a partir de hoje − N — quem já está marcado para a semana que vem não "sumiu". Atalhos 15/30/60/90 (`INACTIVE_DAYS`) e **Outro prazo**, de `INACTIVE_MIN` (5) a `INACTIVE_MAX` (365) dias, desde 22/11/2026 |
+
+**Observações do cadastro no atendimento** (desde 22/11/2026): `formatForPanel()` leva `customer_notes` (as `customers.notes`) **só
+para o dono** (`isCliente()`); funcionário recebe nulo, porque a ficha é da tela de Clientes, que ele não vê. O detalhe do atendimento
+mostra no topo ("Observações do cadastro", separado de "Observações deste agendamento") e a Agenda do dia ganha o selo **Tem
+observação**. As listas carregam `customer` junto (`with`), sem consulta por linha.
 
 A busca procura no nome e, quando o termo parece telefone, no telefone pelos dígitos **e** pelo
 `normalize()` do termo — digitar o número antigo sem o 9 acha o cliente. O link de "chamar de volta"
