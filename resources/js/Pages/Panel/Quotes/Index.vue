@@ -222,7 +222,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     >
                         <span class="flex flex-wrap items-center justify-between gap-2">
                             <span class="font-semibold text-zinc-800 break-words min-w-0">{{ quote.customer_name }}</span>
-                            <span class="text-xs text-zinc-400">{{ quote.created_at }}</span>
+                            <span class="text-xs text-zinc-600">{{ quote.created_at }}</span>
                         </span>
                         <span class="block text-sm text-zinc-600 mt-1 break-words">{{ quote.excerpt }}</span>
                         <span v-if="quote.summary" class="block text-xs text-zinc-500 mt-1 break-words">{{ quote.summary }}</span>
@@ -236,7 +236,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <div class="min-w-0">
                             <p class="text-lg font-bold text-zinc-800 break-words">{{ selected.customer_name }}</p>
                             <p class="text-sm text-zinc-500 break-words">{{ selected.customer_phone }} · {{ selected.service }}<span v-if="selected.professional"> · {{ selected.professional }}</span></p>
-                            <p class="text-xs text-zinc-400 mt-0.5">Pedido em {{ selected.created_at }}</p>
+                            <p class="text-xs text-zinc-600 mt-0.5">Pedido em {{ selected.created_at }}</p>
                         </div>
                         <StatusBadge :label="selected.status_label" :color="selected.status_color" />
                     </div>
@@ -270,7 +270,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                 <InputError :message="form.errors.duration_minutes" />
                             </div>
                             <div>
-                                <label class="block text-sm font-semibold text-zinc-700 mb-1">Sinal <span class="font-normal text-zinc-400">(opcional)</span></label>
+                                <label class="block text-sm font-semibold text-zinc-700 mb-1">Sinal <span class="font-normal text-zinc-500">(opcional)</span></label>
                                 <MoneyInput v-model="form.deposit" placeholder="Sem sinal" />
                                 <InputError :message="form.errors.deposit" />
                                 <p v-if="!settings.pix_key && !settings.online_connected" class="text-xs text-zinc-500 mt-1">
@@ -292,7 +292,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             </div>
                         </div>
                         <div>
-                            <label class="block text-sm font-semibold text-zinc-700 mb-1">Recado para a pessoa <span class="font-normal text-zinc-400">(opcional)</span></label>
+                            <label class="block text-sm font-semibold text-zinc-700 mb-1">Recado para a pessoa <span class="font-normal text-zinc-500">(opcional)</span></label>
                             <textarea v-model="form.reply" rows="3" maxlength="1000" :placeholder="isOrder ? 'Ex.: o valor já inclui o topo de bolo com o nome; a entrega é à parte' : 'Ex.: dá para fazer em uma sessão; te mostro o desenho antes'" :class="inputClass" />
                             <InputError :message="form.errors.reply" />
                         </div>
@@ -365,7 +365,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <form @submit.prevent="sendDraft" class="space-y-3">
                             <AttachmentPicker v-model="draftForm.attachments" :errors="draftForm.errors" :max="4" :max-mb="6" />
                             <div>
-                                <label class="block text-sm font-semibold text-zinc-700 mb-1">Recado para a pessoa <span class="font-normal text-zinc-400">(opcional)</span></label>
+                                <label class="block text-sm font-semibold text-zinc-700 mb-1">Recado para a pessoa <span class="font-normal text-zinc-500">(opcional)</span></label>
                                 <textarea v-model="draftForm.draft_note" rows="3" maxlength="1000" placeholder="Ex.: puxei as folhas para o lado do pulso; se quiser mudar algo, me diz" :class="inputClass" />
                                 <InputError :message="draftForm.errors.draft_note" />
                             </div>
@@ -407,7 +407,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             </button>
                         </div>
                         <div v-if="selected.appointments.length" class="space-y-1.5">
-                            <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ isOrder ? 'Encomenda marcada' : `Sessões marcadas (${selected.booked} de ${selected.sessions})` }}</p>
+                            <p class="text-xs font-bold uppercase tracking-wider text-zinc-600">{{ isOrder ? 'Encomenda marcada' : `Sessões marcadas (${selected.booked} de ${selected.sessions})` }}</p>
                             <p v-for="item in selected.appointments" :key="item.id" class="text-sm text-zinc-700 break-words">
                                 {{ item.when }} · {{ item.status }}<template v-if="item.fulfillment"> · {{ item.fulfillment }}<template v-if="item.delivery_address"> em {{ item.delivery_address }}</template></template>
                             </p>

@@ -353,7 +353,7 @@ function submitAppearance() {
                             <span class="text-sm font-semibold text-zinc-800 w-28 text-left">{{ day.label }}</span>
                         </button>
 
-                        <span v-if="!day.active" class="text-sm text-zinc-400">Fechado</span>
+                        <span v-if="!day.active" class="text-sm text-zinc-500">Fechado</span>
 
                         <div v-else class="flex flex-wrap items-center gap-2 flex-1 min-w-0 basis-full sm:basis-auto">
                             <div
@@ -366,7 +366,7 @@ function submitAppearance() {
                                     type="time"
                                     class="min-w-0 flex-1 sm:flex-none rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                                 />
-                                <span class="text-xs text-zinc-400">até</span>
+                                <span class="text-xs text-zinc-600">até</span>
                                 <input
                                     v-model="range.closes_at"
                                     type="time"
@@ -375,7 +375,7 @@ function submitAppearance() {
                                 <button
                                     type="button"
                                     @click="removeRange(day, rangeIndex)"
-                                    class="p-1 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                    class="p-1 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />

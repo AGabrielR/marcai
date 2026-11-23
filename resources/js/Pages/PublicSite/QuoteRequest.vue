@@ -290,7 +290,7 @@ const field = 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-9
                 >
                     {{ form.processing ? 'Enviando…' : 'Enviar pedido' }}
                 </button>
-                <p class="text-center text-[11px] text-zinc-400 mt-2">
+                <p class="text-center text-[11px] text-zinc-600 mt-2">
                     Seus dados vão só para {{ $page.props.tenant?.name }}. <a href="/privacidade" class="underline">Como tratamos seus dados</a>
                 </p>
             </div>

@@ -109,7 +109,7 @@ onMounted(loadSlots)
                     </div>
                     <button
                         type="button"
-                        class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
+                        class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
                         @click="emit('close')"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -144,7 +144,7 @@ onMounted(loadSlots)
 
                 <p class="text-xs font-semibold text-zinc-500 mb-2">Horários livres</p>
 
-                <p v-if="loading" class="text-sm text-zinc-400 py-6 text-center">Carregando horários...</p>
+                <p v-if="loading" class="text-sm text-zinc-500 py-6 text-center">Carregando horários...</p>
 
                 <p v-else-if="!slots.length" class="text-sm text-zinc-500 py-6 text-center">
                     Nenhum horário nesse dia. Tente outra data.

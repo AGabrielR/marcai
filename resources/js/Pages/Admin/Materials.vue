@@ -37,8 +37,8 @@ async function copy(material) {
                 <div class="min-w-0">
                     <p class="font-semibold text-zinc-800 break-words">{{ material.title }}</p>
                     <p class="text-sm text-zinc-500 mt-0.5 break-words">{{ material.description }}</p>
-                    <p v-if="material.files.length" class="text-xs text-zinc-400 mt-1">Atualizado em {{ material.files[0].updated }}</p>
-                    <p v-else class="text-xs text-zinc-400 mt-1">Página na web, sempre atualizada</p>
+                    <p v-if="material.files.length" class="text-xs text-zinc-600 mt-1">Atualizado em {{ material.files[0].updated }}</p>
+                    <p v-else class="text-xs text-zinc-600 mt-1">Página na web, sempre atualizada</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 pt-3 border-t border-zinc-100">
                     <a

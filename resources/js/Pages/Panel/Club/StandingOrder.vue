@@ -192,7 +192,7 @@ function submit() {
                         </template>
                         <template v-else>Nenhum produto ainda</template>
                     </p>
-                    <p class="text-xs text-zinc-400 mt-2">Avulso, sairia {{ formatMoney(total) }} por semana.</p>
+                    <p class="text-xs text-zinc-600 mt-2">Avulso, sairia {{ formatMoney(total) }} por semana.</p>
                 </section>
 
                 <div class="flex flex-wrap items-center gap-3">

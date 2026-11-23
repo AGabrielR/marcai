@@ -73,13 +73,13 @@ defineProps({
                         <p class="font-semibold text-zinc-800 break-words">{{ client.name }}</p>
                         <StatusBadge :label="client.status.label" :color="client.status.color" />
                     </div>
-                    <p class="text-xs text-zinc-400 mt-0.5">
+                    <p class="text-xs text-zinc-600 mt-0.5">
                         {{ client.plan }} · desde {{ client.started_on }}
                     </p>
                 </div>
                 <div class="text-right shrink-0">
                     <p class="text-sm font-bold text-green-600">{{ money(client.commission) }}</p>
-                    <p class="text-[11px] text-zinc-400">de {{ money(client.price) }}</p>
+                    <p class="text-[11px] text-zinc-600">de {{ money(client.price) }}</p>
                 </div>
             </div>
         </div>

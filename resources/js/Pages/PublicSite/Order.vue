@@ -346,7 +346,7 @@ function submit() {
             <div class="mt-4">
                 <div class="flex items-center justify-between mb-2">
                     <p class="text-lg font-bold text-zinc-900">{{ stepLabel }}</p>
-                    <p class="text-xs font-semibold text-zinc-400">{{ step }} de {{ flow.length }}</p>
+                    <p class="text-xs font-semibold text-zinc-600">{{ step }} de {{ flow.length }}</p>
                 </div>
                 <div class="h-1 rounded-full bg-zinc-100 overflow-hidden">
                     <div
@@ -359,7 +359,7 @@ function submit() {
 
         <div v-if="!products.length" class="pt-20 text-center">
             <p class="text-base font-semibold text-zinc-700">Nenhum produto disponível</p>
-            <p class="text-sm text-zinc-400 mt-1">Este negócio ainda não publicou produtos.</p>
+            <p class="text-sm text-zinc-500 mt-1">Este negócio ainda não publicou produtos.</p>
         </div>
 
         <template v-else>
@@ -408,7 +408,7 @@ function submit() {
 
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-zinc-900 text-[15px] break-words">{{ product.name }}</p>
-                            <p v-if="product.description" class="text-xs text-zinc-400 break-words mt-0.5">{{ product.description }}</p>
+                            <p v-if="product.description" class="text-xs text-zinc-600 break-words mt-0.5">{{ product.description }}</p>
                         </div>
                     </div>
 
@@ -426,7 +426,7 @@ function submit() {
                     <div v-else class="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
                         <div class="min-w-0">
                             <p v-if="promotionPrice(promotionFor(promotions, product.id), product.price) !== null" class="text-sm font-semibold text-zinc-700" data-promotion-catalog-price>
-                                <s class="font-normal text-zinc-400">{{ money(product.price) }}</s> <span class="brand-text">{{ money(promotionPrice(promotionFor(promotions, product.id), product.price)) }}</span>
+                                <s class="font-normal text-zinc-500">{{ money(product.price) }}</s> <span class="brand-text">{{ money(promotionPrice(promotionFor(promotions, product.id), product.price)) }}</span>
                             </p>
                             <p v-else class="text-sm font-semibold text-zinc-700">{{ money(product.price) }}</p>
                             <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
@@ -475,7 +475,7 @@ function submit() {
                         <span class="block font-semibold text-[15px]" :class="form.fulfillment === option.value ? '' : 'text-zinc-900'">
                             {{ option.label }}
                         </span>
-                        <span class="block text-xs" :class="form.fulfillment === option.value ? 'opacity-70' : 'text-zinc-400'">
+                        <span class="block text-xs" :class="form.fulfillment === option.value ? 'opacity-70' : 'text-zinc-600'">
                             {{ option.description }}
                             <template v-if="option.value === 2 && deliveryFee"> · {{ money(deliveryFee) }}</template>
                         </span>
@@ -513,13 +513,13 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'date'" class="pt-5">
-                <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando dias...</p>
+                <p v-if="loading" class="text-sm text-zinc-500 text-center py-10">Carregando dias...</p>
 
                 <div v-else class="space-y-7">
                     <p v-if="releaseNotice" class="text-sm font-semibold rounded-2xl brand-soft px-4 py-3" data-calendar-release>{{ releaseNotice }}. Os dias desse mês aparecem apagados até lá.</p>
 
                     <div v-for="month in months" :key="month.key">
-                        <p class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">{{ month.label }}</p>
+                        <p class="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-3">{{ month.label }}</p>
 
                         <div class="grid grid-cols-7 gap-y-2 text-center">
                             <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-300 pb-1">
@@ -546,10 +546,10 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'time'" class="pt-5">
-                <p class="text-sm text-zinc-400 mb-1">{{ longDate(date) }}</p>
-                <p class="text-xs text-zinc-400 mb-4">Escolha o período em que prefere receber.</p>
+                <p class="text-sm text-zinc-500 mb-1">{{ longDate(date) }}</p>
+                <p class="text-xs text-zinc-600 mb-4">Escolha o período em que prefere receber.</p>
 
-                <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando janelas...</p>
+                <p v-if="loading" class="text-sm text-zinc-500 text-center py-10">Carregando janelas...</p>
 
                 <div v-else-if="availableSlots.length" class="grid grid-cols-3 gap-2.5">
                     <button
@@ -575,7 +575,7 @@ function submit() {
 
                 <div v-else class="pt-16 text-center">
                     <p class="text-base font-semibold text-zinc-700">Sem janelas livres</p>
-                    <p class="text-sm text-zinc-400 mt-1">Toque em voltar e escolha outro dia.</p>
+                    <p class="text-sm text-zinc-500 mt-1">Toque em voltar e escolha outro dia.</p>
                 </div>
 
                 <p v-if="form.errors.start_time" class="text-sm text-red-600 mt-4">{{ form.errors.start_time }}</p>
@@ -626,7 +626,7 @@ function submit() {
                     </div>
 
                     <div>
-                        <label for="order-email" class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="font-normal text-zinc-400">(opcional)</span></label>
+                        <label for="order-email" class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="font-normal text-zinc-600">(opcional)</span></label>
                         <input
                             id="order-email"
                             v-model="form.customer_email"
@@ -639,7 +639,7 @@ function submit() {
                     </div>
 
                     <div>
-                        <label for="order-notes" class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="font-normal text-zinc-400">(opcional)</span></label>
+                        <label for="order-notes" class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="font-normal text-zinc-600">(opcional)</span></label>
                         <textarea
                             id="order-notes"
                             v-model="form.notes"
@@ -687,7 +687,7 @@ function submit() {
                 class="sticky bottom-0 glass px-5 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]"
             >
                 <div v-if="stepKey === 'cart' && itemCount" class="flex items-baseline justify-between mb-2">
-                    <span class="text-xs text-zinc-400">{{ itemCount }} {{ itemCount === 1 ? 'item' : 'itens' }}</span>
+                    <span class="text-xs text-zinc-600">{{ itemCount }} {{ itemCount === 1 ? 'item' : 'itens' }}</span>
                     <span class="text-sm font-bold text-zinc-800">{{ money(subtotal) }}</span>
                 </div>
 
@@ -713,7 +713,7 @@ function submit() {
                     {{ form.processing ? 'Enviando...' : `Confirmar pedido · ${money(total)}` }}
                 </button>
 
-                <p class="text-[11px] text-zinc-400 text-center mt-3 leading-relaxed">
+                <p class="text-[11px] text-zinc-600 text-center mt-3 leading-relaxed">
                     Seus dados são usados para este pedido, e este aparelho passa a lembrar de você.
                     <a href="/privacidade" target="_blank" rel="noopener" class="underline hover:text-zinc-600">Como tratamos seus dados</a>.
                 </p>

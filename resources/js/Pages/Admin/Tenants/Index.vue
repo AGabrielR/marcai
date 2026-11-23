@@ -145,14 +145,14 @@ function destroy(tenant) {
                     <a :href="tenant.url" target="_blank" class="text-xs text-zinc-500 hover:text-teal-600 transition-colors">
                         {{ tenant.url }}
                     </a>
-                    <p v-if="!isSeller" class="text-xs text-zinc-400 mt-0.5 break-words" data-last-seen>
+                    <p v-if="!isSeller" class="text-xs text-zinc-600 mt-0.5 break-words" data-last-seen>
                         {{ tenant.last_seen ? `Último acesso da equipe: ${tenant.last_seen}` : 'Ninguém da equipe entrou ainda' }}
                     </p>
                 </div>
 
                 <div class="hidden lg:flex flex-col items-end shrink-0 mr-2">
                     <p class="text-sm font-bold text-zinc-700">{{ tenant.appointments_count }}</p>
-                    <p class="text-xs text-zinc-400">agendamentos</p>
+                    <p class="text-xs text-zinc-600">agendamentos</p>
                 </div>
 
                 <div class="flex items-center gap-1 shrink-0">
@@ -162,7 +162,7 @@ function destroy(tenant) {
                         :title="isSeller
                             ? (tenant.active ? 'Pedir inativação do cliente' : 'Pedir ativação do cliente')
                             : (tenant.active ? 'Inativar cliente' : 'Ativar cliente')"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-teal-600 hover:bg-teal-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
@@ -173,7 +173,7 @@ function destroy(tenant) {
                         type="button"
                         @click="enterPanel(tenant)"
                         title="Entrar no painel deste cliente"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-teal-600 hover:bg-teal-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3" />
@@ -182,7 +182,7 @@ function destroy(tenant) {
                     <Link
                         :href="`/admin/tenants/${tenant.id}/edit`"
                         title="Editar cliente"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-teal-600 hover:bg-teal-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />
@@ -192,7 +192,7 @@ function destroy(tenant) {
                         type="button"
                         @click="destroy(tenant)"
                         :title="isSeller ? 'Pedir exclusão do cliente' : 'Remover cliente'"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />

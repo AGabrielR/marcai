@@ -134,10 +134,10 @@ function applyCustom() {
                         <p class="text-xs text-zinc-500 break-words">
                             <template v-if="customer.guardian">de {{ customer.guardian.name }} · </template>{{ customer.phone }}
                         </p>
-                        <p class="sm:hidden text-xs text-zinc-400 mt-0.5">
+                        <p class="sm:hidden text-xs text-zinc-600 mt-0.5">
                             {{ customer.visits }} {{ customer.visits === 1 ? 'atendimento' : 'atendimentos' }}
                         </p>
-                        <p class="sm:hidden text-xs text-zinc-400">
+                        <p class="sm:hidden text-xs text-zinc-600">
                             {{ customer.last_visit ? `Última visita ${customer.last_visit}` : 'Ainda não veio' }}
                         </p>
                     </div>
@@ -146,7 +146,7 @@ function applyCustom() {
                         <p class="text-sm font-bold text-zinc-700">
                             {{ customer.visits }} {{ customer.visits === 1 ? 'atendimento' : 'atendimentos' }}
                         </p>
-                        <p class="text-xs text-zinc-400">
+                        <p class="text-xs text-zinc-600">
                             {{ customer.last_visit ? `Última visita ${customer.last_visit}` : 'Ainda não veio' }}
                         </p>
                     </div>

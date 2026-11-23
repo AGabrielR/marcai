@@ -188,7 +188,7 @@ function skip() {
                 class="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                 aria-label="Mensagem"
             />
-            <p class="text-xs text-zinc-400 mt-1">Dá para mexer no texto antes de enviar. Uma frase pessoal ("vi o trabalho de vocês no Instagram") ajuda muito.</p>
+            <p class="text-xs text-zinc-600 mt-1">Dá para mexer no texto antes de enviar. Uma frase pessoal ("vi o trabalho de vocês no Instagram") ajuda muito.</p>
 
             <p v-if="error" class="text-sm text-red-600 mt-2">{{ error }}</p>
             <p v-if="copied" class="text-sm text-green-700 mt-2">Mensagem copiada. Cole na conversa do Instagram que abriu.</p>

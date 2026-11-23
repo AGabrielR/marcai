@@ -220,21 +220,21 @@ function charged(charge) {
 
                     <div class="flex flex-col sm:items-end shrink-0 sm:mr-2">
                         <p class="text-sm font-bold text-zinc-700">{{ plan.members_count }}</p>
-                        <p class="text-xs text-zinc-400">{{ plan.members_count === 1 ? 'assinante' : 'assinantes' }}</p>
+                        <p class="text-xs text-zinc-600">{{ plan.members_count === 1 ? 'assinante' : 'assinantes' }}</p>
                     </div>
 
                     <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
-                        <button type="button" @click="toggle(plan)" :title="plan.active ? 'Desativar plano' : 'Ativar plano'" class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors">
+                        <button type="button" @click="toggle(plan)" :title="plan.active ? 'Desativar plano' : 'Ativar plano'" class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
                             </svg>
                         </button>
-                        <Link :href="`/painel/clube/${plan.id}/editar`" title="Editar clube" class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors">
+                        <Link :href="`/painel/clube/${plan.id}/editar`" title="Editar clube" class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />
                             </svg>
                         </Link>
-                        <button type="button" @click="destroy(plan)" title="Remover plano" class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                        <button type="button" @click="destroy(plan)" title="Remover plano" class="p-2 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />
                             </svg>
@@ -285,9 +285,9 @@ function charged(charge) {
                                     class="w-full flex items-center justify-between gap-3 text-left px-4 py-2.5 rounded-xl bg-white ring-1 ring-zinc-200 hover:ring-zinc-300 transition"
                                 >
                                     <span class="text-sm font-semibold text-zinc-700 break-words min-w-0">{{ customer.name }}</span>
-                                    <span class="text-xs text-zinc-400 shrink-0">{{ customer.phone }}</span>
+                                    <span class="text-xs text-zinc-600 shrink-0">{{ customer.phone }}</span>
                                 </button>
-                                <p v-if="customerSearch.trim() && !matchingCustomers.length" class="text-sm text-zinc-400 py-2">
+                                <p v-if="customerSearch.trim() && !matchingCustomers.length" class="text-sm text-zinc-500 py-2">
                                     Ninguém com esse nome. O cliente aparece aqui depois do primeiro agendamento.
                                 </p>
                             </div>
@@ -351,7 +351,7 @@ function charged(charge) {
                         </div>
                         <p class="text-sm text-zinc-600 mt-0.5 break-words">{{ member.plan?.name }} · {{ formatMoney(member.price) }} por mês</p>
                         <p class="text-xs text-zinc-500 mt-0.5">{{ usage(member) }}<template v-if="member.period"> · mês de {{ member.period }}</template><template v-if="member.package_since"> · pacote desde {{ member.package_since }}</template></p>
-                        <p class="text-xs text-zinc-400">Desde {{ member.started_on }}<template v-if="member.customer"> · {{ member.customer.phone }}</template></p>
+                        <p class="text-xs text-zinc-600">Desde {{ member.started_on }}<template v-if="member.customer"> · {{ member.customer.phone }}</template></p>
                         <p v-if="member.status.value === 3" class="text-xs font-semibold text-red-600 mt-1" data-club-cancelled>
                             Encerrada em {{ member.cancelled_at }}<template v-if="member.cancellation_reason">: {{ member.cancellation_reason }}</template>
                         </p>
@@ -362,7 +362,7 @@ function charged(charge) {
                             data-standing-orders
                         >
                             <div v-for="order in member.standing_orders || []" :key="order.id" class="text-sm" data-standing-order>
-                                <p class="font-semibold break-words" :class="order.active ? 'text-zinc-700' : 'text-zinc-400 line-through'">{{ order.label }}</p>
+                                <p class="font-semibold break-words" :class="order.active ? 'text-zinc-700' : 'text-zinc-500 line-through'">{{ order.label }}</p>
                                 <p class="text-zinc-500 break-words">{{ order.detail }}</p>
                                 <div class="flex flex-wrap items-center gap-3 mt-1">
                                     <span v-if="!order.active" class="text-xs font-semibold text-amber-600">Pausado</span>
@@ -479,7 +479,7 @@ function charged(charge) {
                             <p v-if="charge.membership_status === 3" class="text-xs font-semibold text-red-600">Assinatura encerrada</p>
                             <p class="font-semibold text-zinc-800 break-words mt-0.5">{{ charge.customer?.name || 'Cliente removido' }}</p>
                             <p class="text-xs text-zinc-500 mt-0.5 break-words">{{ charge.plan }} · {{ charge.period }}</p>
-                            <p v-if="charge.charged_at" class="text-xs text-zinc-400">Cobrança enviada em {{ charge.charged_at }}</p>
+                            <p v-if="charge.charged_at" class="text-xs text-zinc-600">Cobrança enviada em {{ charge.charged_at }}</p>
                         </div>
 
                         <div class="flex flex-wrap items-center gap-2 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-100">

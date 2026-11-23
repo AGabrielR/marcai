@@ -145,7 +145,7 @@ onBeforeUnmount(() => {
                 <MetricCard label="Visitantes nas páginas" :value="online.totals.visitors" />
             </div>
 
-            <p class="text-xs mb-6 flex items-center gap-2" :class="live ? 'text-green-600' : 'text-zinc-400'" data-live>
+            <p class="text-xs mb-6 flex items-center gap-2" :class="live ? 'text-green-600' : 'text-zinc-600'" data-live>
                 <span class="w-2 h-2 rounded-full shrink-0" :class="live ? 'bg-green-500 animate-pulse' : 'bg-zinc-300'" />
                 {{ live ? 'Ao vivo: a lista muda sozinha quando alguém entra ou sai.' : 'Sem conexão ao vivo. Use Atualizar para ver a lista mais recente.' }}
             </p>
@@ -163,7 +163,7 @@ onBeforeUnmount(() => {
                         </div>
                         <p v-if="person.tenant" class="text-sm font-medium text-zinc-700 mt-1 break-words">{{ person.tenant }}</p>
                         <p class="text-sm text-zinc-600 break-words" :class="person.tenant ? '' : 'mt-1'">{{ person.area }} · {{ person.screen }}</p>
-                        <p class="text-xs text-zinc-400 mt-0.5 break-words">
+                        <p class="text-xs text-zinc-600 mt-0.5 break-words">
                             {{ person.device }} · online {{ since(person.since) }}
                             <template v-if="person.tabs > 1"> · {{ person.tabs }} abas</template>
                             <template v-if="!person.visible"> · em segundo plano</template>
@@ -233,13 +233,13 @@ onBeforeUnmount(() => {
                             {{ log.user?.name || log.login || 'Login desconhecido' }}
                         </p>
                         <span v-if="log.user" class="text-xs text-zinc-500">{{ log.user.role }}</span>
-                        <span class="sm:ml-auto text-xs text-zinc-400 w-full sm:w-auto">{{ log.at }}</span>
+                        <span class="sm:ml-auto text-xs text-zinc-600 w-full sm:w-auto">{{ log.at }}</span>
                     </div>
                     <p v-if="log.tenant || log.actor" class="text-sm text-zinc-600 mt-1 break-words">
                         <template v-if="log.tenant">{{ log.tenant }}</template>
                         <template v-if="log.actor"> · por {{ log.actor }}</template>
                     </p>
-                    <p class="text-xs text-zinc-400 mt-0.5 break-words">
+                    <p class="text-xs text-zinc-600 mt-0.5 break-words">
                         {{ log.device }} · IP {{ log.ip || 'desconhecido' }}
                         <template v-if="log.user && log.login"> · digitou {{ log.login }}</template>
                     </p>

@@ -274,13 +274,13 @@ function newAppointmentUrl(row) {
                     <p v-if="row.travel" class="text-sm text-zinc-600 break-words min-w-0">
                         <span class="font-semibold">Deslocamento</span>
                         <span v-if="row.travel.area"> até {{ row.travel.area }}</span>
-                        <span class="text-zinc-400"> · {{ row.travel.customer_name }} às {{ row.travel.starts_at }}</span>
+                        <span class="text-zinc-500"> · {{ row.travel.customer_name }} às {{ row.travel.starts_at }}</span>
                     </p>
 
-                    <p v-else-if="!row.appointments.length && agenda.is_orders" class="text-sm text-zinc-400">Janela livre</p>
+                    <p v-else-if="!row.appointments.length && agenda.is_orders" class="text-sm text-zinc-500">Janela livre</p>
 
                     <div v-else-if="!row.appointments.length" class="min-w-0 flex-1 flex flex-wrap items-center justify-between gap-2">
-                        <p class="text-sm text-zinc-400">Livre</p>
+                        <p class="text-sm text-zinc-500">Livre</p>
                         <Link
                             :href="newAppointmentUrl(row)"
                             class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
@@ -378,7 +378,7 @@ function newAppointmentUrl(row) {
                             <p class="text-xs text-zinc-500 mt-0.5">{{ appointment.customer_phone }}</p>
                             <p
                                 v-if="appointment.professional || appointment.delivery_address || appointment.location"
-                                class="text-xs text-zinc-400 mt-0.5 break-words"
+                                class="text-xs text-zinc-600 mt-0.5 break-words"
                             >
                                 <span v-if="appointment.professional">{{ appointment.professional.name }}</span>
                                 <span v-if="appointment.professional && (appointment.delivery_address || appointment.location)"> · </span>

@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
             >
                 {{ copied ? 'Código copiado' : 'Copiar código Pix' }}
             </button>
-            <p class="text-[11px] text-zinc-400 text-center mt-3">Assim que o banco confirmar, esta tela muda sozinha.</p>
+            <p class="text-[11px] text-zinc-600 text-center mt-3">Assim que o banco confirmar, esta tela muda sozinha.</p>
         </template>
 
         <template v-else-if="state?.state === 'open'">

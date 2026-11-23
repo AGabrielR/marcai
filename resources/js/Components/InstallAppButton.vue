@@ -33,9 +33,9 @@ async function click() {
         aria-label="Instalar como aplicativo"
         class="inline-flex items-center gap-2 rounded-xl transition-colors shrink-0"
         :class="{
-            'p-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100': variant === 'public',
+            'p-2 sm:px-3 sm:py-1.5 text-xs font-semibold text-zinc-600 hover:text-zinc-700 hover:bg-zinc-100': variant === 'public',
             'px-2 py-2 text-xs font-semibold opacity-70 hover:opacity-100 dock-item': variant === 'dock',
-            'p-2 text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100': variant === 'panel',
+            'p-2 text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100': variant === 'panel',
         }"
         @click="click"
     >

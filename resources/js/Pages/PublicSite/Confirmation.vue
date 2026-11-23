@@ -101,13 +101,13 @@ const longDate = computed(() => {
             </div>
 
             <h1 class="text-2xl font-bold text-zinc-900">{{ awaitingPix || awaitingDeposit ? 'Quase lá!' : 'Tudo certo!' }}</h1>
-            <p v-if="awaitingPix" class="text-sm text-zinc-400 mt-1.5 px-6" data-awaiting-pix>
+            <p v-if="awaitingPix" class="text-sm text-zinc-500 mt-1.5 px-6" data-awaiting-pix>
                 Pague o Pix até as {{ payment.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o pagamento, ele é liberado.
             </p>
-            <p v-else-if="awaitingDeposit" class="text-sm text-zinc-400 mt-1.5 px-6" data-awaiting-deposit>
+            <p v-else-if="awaitingDeposit" class="text-sm text-zinc-500 mt-1.5 px-6" data-awaiting-deposit>
                 Faça o Pix do sinal e mande o comprovante até {{ deposit.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o comprovante, ele não será confirmado.
             </p>
-            <p v-else class="text-sm text-zinc-400 mt-1.5 px-6">
+            <p v-else class="text-sm text-zinc-500 mt-1.5 px-6">
                 {{ isOrder ? 'Seu pedido foi registrado.' : 'Seu horário está reservado.' }}
                 Guarde o código abaixo para acompanhar.
             </p>
@@ -124,7 +124,7 @@ const longDate = computed(() => {
 
             <dl class="px-6 py-5 space-y-4">
                 <div v-if="isOrder && items.length" class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Itens</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Itens</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">
                         <span v-for="item in items" :key="item.id" class="block">
                             {{ item.quantity }}x {{ item.name }}
@@ -132,37 +132,37 @@ const longDate = computed(() => {
                     </dd>
                 </div>
                 <div v-else class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Serviço</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Serviço</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">{{ appointment.service?.name }}</dd>
                 </div>
 
                 <div v-if="appointment.fulfillment" class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Como receber</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Como receber</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">
                         {{ appointment.fulfillment.label }}
-                        <span v-if="appointment.delivery_address" class="block text-xs font-normal text-zinc-400">
+                        <span v-if="appointment.delivery_address" class="block text-xs font-normal text-zinc-600">
                             {{ appointment.delivery_address }}
                         </span>
                     </dd>
                 </div>
                 <div v-if="appointment.at_home" class="flex items-baseline justify-between gap-4" data-home-visit>
-                    <dt class="text-sm text-zinc-400 shrink-0">Onde</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Onde</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right break-words min-w-0">
                         Na sua casa
-                        <span class="block text-xs font-normal text-zinc-400">{{ appointment.delivery_address }}</span>
-                        <span v-if="appointment.delivery_fee > 0" class="block text-xs font-normal text-zinc-400">Deslocamento incluído no valor</span>
+                        <span class="block text-xs font-normal text-zinc-600">{{ appointment.delivery_address }}</span>
+                        <span v-if="appointment.delivery_fee > 0" class="block text-xs font-normal text-zinc-600">Deslocamento incluído no valor</span>
                     </dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Quando</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Quando</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">{{ longDate }}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">{{ isOrder ? 'Janela' : 'Horário' }}</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">{{ isOrder ? 'Janela' : 'Horário' }}</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">{{ appointment.start_time }} às {{ appointment.end_time }}</dd>
                 </div>
                 <div v-if="appointment.professional" class="flex items-center justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Com</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Com</dt>
                     <dd class="flex items-center justify-end gap-2 min-w-0 text-sm font-semibold text-zinc-900 text-right">
                         <img
                             v-if="appointment.professional.photo_url"
@@ -174,27 +174,27 @@ const longDate = computed(() => {
                     </dd>
                 </div>
                 <div v-if="appointment.location && !appointment.delivery_address" class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Onde</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Onde</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">
                         {{ appointment.location.name }}
-                        <span v-if="appointment.location.address" class="block text-xs font-normal text-zinc-400">
+                        <span v-if="appointment.location.address" class="block text-xs font-normal text-zinc-600">
                             {{ appointment.location.address }}
                         </span>
-                        <span v-if="appointment.location.reference" class="block text-xs font-normal text-zinc-400">
+                        <span v-if="appointment.location.reference" class="block text-xs font-normal text-zinc-600">
                             {{ appointment.location.reference }}
                         </span>
                     </dd>
                 </div>
                 <div v-if="appointment.promotion" class="flex items-baseline justify-between gap-4" data-promotion-line>
-                    <dt class="text-sm text-zinc-400 shrink-0">Promoção</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Promoção</dt>
                     <dd class="text-sm font-semibold brand-text text-right break-words min-w-0">{{ appointment.promotion }} · -{{ formatMoney(appointment.discount) }}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Valor</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Valor</dt>
                     <dd class="text-sm font-semibold text-zinc-900 text-right">{{ formatPrice(appointment.price) }}</dd>
                 </div>
                 <div class="flex items-baseline justify-between gap-4">
-                    <dt class="text-sm text-zinc-400 shrink-0">Situação</dt>
+                    <dt class="text-sm text-zinc-500 shrink-0">Situação</dt>
                     <dd class="text-sm font-semibold brand-text text-right">{{ appointment.status.label }}</dd>
                 </div>
             </dl>
@@ -208,9 +208,9 @@ const longDate = computed(() => {
 
             <template v-if="awaitingDeposit || deposit.state === 'sent'">
                 <div class="rounded-2xl bg-white px-4 py-3">
-                    <p class="text-xs text-zinc-400">Chave Pix</p>
+                    <p class="text-xs text-zinc-600">Chave Pix</p>
                     <p class="text-sm font-semibold text-zinc-900 break-all" data-deposit-key>{{ deposit.pix_key }}</p>
-                    <p class="text-xs text-zinc-400 mt-1 break-words">{{ deposit.pix_name }}</p>
+                    <p class="text-xs text-zinc-600 mt-1 break-words">{{ deposit.pix_name }}</p>
                     <button type="button" class="mt-2 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-700 active:opacity-70" @click="copyKey">
                         {{ copied ? 'Chave copiada' : 'Copiar chave' }}
                     </button>

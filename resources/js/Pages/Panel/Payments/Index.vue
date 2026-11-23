@@ -79,7 +79,7 @@ function markCharged(appointment) {
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                     <div class="w-24 shrink-0">
                         <p class="text-sm font-bold text-amber-600">{{ money(appointment.amount_due) }}</p>
-                        <p class="text-xs text-zinc-400">{{ formatDate(appointment.scheduled_date) }}</p>
+                        <p class="text-xs text-zinc-600">{{ formatDate(appointment.scheduled_date) }}</p>
                     </div>
 
                     <div class="min-w-0 flex-1">
@@ -99,7 +99,7 @@ function markCharged(appointment) {
                             <template v-else>{{ appointment.service?.name }}</template>
                         </p>
                         <p class="text-xs text-zinc-500 mt-0.5">{{ appointment.customer_phone }}</p>
-                        <p v-if="appointment.fulfillment || appointment.professional" class="text-xs text-zinc-400 break-words">
+                        <p v-if="appointment.fulfillment || appointment.professional" class="text-xs text-zinc-600 break-words">
                             <span v-if="appointment.fulfillment">{{ appointment.fulfillment.label }}</span>
                             <span v-if="appointment.fulfillment && appointment.professional"> · </span>
                             <span v-if="appointment.professional">{{ appointment.professional.name }}</span>

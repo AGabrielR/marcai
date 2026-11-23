@@ -453,7 +453,7 @@ const features = [
                 Marca aí que a gente cuida do resto.
             </h1>
 
-            <p class="text-zinc-400 mt-6 max-w-2xl text-lg leading-relaxed">
+            <p class="text-zinc-500 mt-6 max-w-2xl text-lg leading-relaxed">
                 Seu cliente abre o link, escolhe e confirma pelo celular. Você vê tudo num painel só —
                 com aviso na hora, confirmação no WhatsApp e os números do mês sem planilha nenhuma.
             </p>
@@ -537,7 +537,7 @@ const features = [
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
                     <div class="flex-1 min-w-0">
                         <h2 class="text-2xl sm:text-3xl font-bold text-white">Veja o que o seu cliente vê</h2>
-                        <p class="text-zinc-400 mt-2">
+                        <p class="text-zinc-500 mt-2">
                             Do link até a confirmação, pelo celular, sem instalar nada e sem criar conta.
                         </p>
                     </div>
@@ -547,7 +547,7 @@ const features = [
                             type="button"
                             @click="pickMode('servicos')"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                            :class="mode === 'servicos' ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                            :class="mode === 'servicos' ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
                         >
                             Por horário
                         </button>
@@ -555,7 +555,7 @@ const features = [
                             type="button"
                             @click="pickMode('produtos')"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                            :class="mode === 'produtos' ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                            :class="mode === 'produtos' ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
                         >
                             Sob encomenda
                         </button>
@@ -616,13 +616,13 @@ const features = [
                         >
                             <span
                                 class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
-                                :class="currentStep.label === item.label ? 'bg-teal-600 text-white' : 'bg-white/10 text-zinc-400'"
+                                :class="currentStep.label === item.label ? 'bg-teal-600 text-white' : 'bg-white/10 text-zinc-500'"
                             >
                                 {{ index + 1 }}
                             </span>
                             <span class="min-w-0">
                                 <span class="block font-bold text-white">{{ item.label }}</span>
-                                <span class="block text-sm text-zinc-400 mt-0.5">{{ item.hint }}</span>
+                                <span class="block text-sm text-zinc-500 mt-0.5">{{ item.hint }}</span>
                             </span>
                         </button>
 
@@ -638,7 +638,7 @@ const features = [
             <div class="text-center max-w-2xl mx-auto mb-8">
                 <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">Do seu lado</p>
                 <h2 class="text-2xl sm:text-3xl font-bold text-white mt-2">Um painel só para o dia a dia</h2>
-                <p class="text-zinc-400 mt-3 leading-relaxed">
+                <p class="text-zinc-500 mt-3 leading-relaxed">
                     Agenda, pedidos, cobrança e clientes no mesmo lugar. Seu cliente ainda marca pelo WhatsApp?
                     Você anota em segundos e o Marcaí organiza o resto.
                 </p>
@@ -654,12 +654,12 @@ const features = [
                             :data-active="panelKey === item.key"
                             @click="panelKey = item.key"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
-                            :class="panelKey === item.key ? 'bg-teal-600 text-white' : 'bg-white/5 text-zinc-400 hover:text-white'"
+                            :class="panelKey === item.key ? 'bg-teal-600 text-white' : 'bg-white/5 text-zinc-500 hover:text-white'"
                         >
                             {{ item.label }}
                         </button>
                     </HorizontalScroll>
-                    <p class="lg:hidden text-sm text-zinc-400 mt-4 leading-relaxed">{{ currentPanel.body }}</p>
+                    <p class="lg:hidden text-sm text-zinc-500 mt-4 leading-relaxed">{{ currentPanel.body }}</p>
 
                     <div class="hidden lg:block space-y-1.5">
                         <button
@@ -673,8 +673,8 @@ const features = [
                                 ? 'border-teal-500/60 bg-teal-500/10'
                                 : 'border-transparent bg-transparent hover:bg-white/5'"
                         >
-                            <span class="block text-sm font-bold" :class="panelKey === item.key ? 'text-white' : 'text-zinc-400'">{{ item.label }}</span>
-                            <span v-if="panelKey === item.key" class="block text-sm text-zinc-400 mt-1.5 leading-relaxed">{{ item.body }}</span>
+                            <span class="block text-sm font-bold" :class="panelKey === item.key ? 'text-white' : 'text-zinc-500'">{{ item.label }}</span>
+                            <span v-if="panelKey === item.key" class="block text-sm text-zinc-500 mt-1.5 leading-relaxed">{{ item.body }}</span>
                         </button>
                     </div>
                 </div>
@@ -712,7 +712,7 @@ const features = [
                 <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
                     <div class="flex-1 min-w-0">
                         <h2 class="text-2xl sm:text-3xl font-bold text-white">Feito para o seu jeito de trabalhar</h2>
-                        <p class="text-zinc-400 mt-2">Quadra por hora, orçamento antes de marcar, visita na casa da cliente ou o cliente de sempre: cada um tem o próprio caminho.</p>
+                        <p class="text-zinc-500 mt-2">Quadra por hora, orçamento antes de marcar, visita na casa da cliente ou o cliente de sempre: cada um tem o próprio caminho.</p>
                     </div>
 
                     <HorizontalScroll class="w-fit max-w-full shrink-0" inner-class="flex gap-1 bg-black/30 p-1 rounded-2xl">
@@ -724,7 +724,7 @@ const features = [
                             :data-way="item.key"
                             @click="wayKey = item.key"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
-                            :class="wayKey === item.key ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                            :class="wayKey === item.key ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
                         >
                             {{ item.label }}
                         </button>
@@ -735,7 +735,7 @@ const features = [
                     <div class="min-w-0">
                         <p class="text-xs font-semibold uppercase tracking-wider text-teal-400">{{ currentWay.tag }}</p>
                         <h3 class="text-xl sm:text-2xl font-bold text-white mt-2">{{ currentWay.title }}</h3>
-                        <p class="text-zinc-400 mt-3 leading-relaxed">{{ currentWay.body }}</p>
+                        <p class="text-zinc-500 mt-3 leading-relaxed">{{ currentWay.body }}</p>
                         <ul class="mt-6 space-y-3">
                             <li v-for="item in currentWay.items" :key="item" class="flex items-start gap-3">
                                 <svg class="w-5 h-5 text-teal-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -801,7 +801,7 @@ const features = [
                     </div>
                     <div class="min-w-0">
                         <p class="font-bold text-white">{{ feature.title }}</p>
-                        <p class="text-sm text-zinc-400 mt-1.5 sm:mt-2 leading-relaxed">{{ feature.body }}</p>
+                        <p class="text-sm text-zinc-500 mt-1.5 sm:mt-2 leading-relaxed">{{ feature.body }}</p>
                     </div>
                 </div>
             </div>
@@ -838,7 +838,7 @@ const features = [
             <div class="flex flex-col sm:flex-row sm:items-end gap-4 mb-8">
                 <div class="flex-1 min-w-0">
                     <h2 class="text-2xl sm:text-3xl font-bold text-white">Planos</h2>
-                    <p class="text-zinc-400 mt-2">O primeiro mês é grátis, em qualquer plano. Escolha pelo tamanho do seu negócio e troque quando crescer.</p>
+                    <p class="text-zinc-500 mt-2">O primeiro mês é grátis, em qualquer plano. Escolha pelo tamanho do seu negócio e troque quando crescer.</p>
                 </div>
 
                 <div class="flex gap-1 bg-black/30 p-1 rounded-2xl w-fit shrink-0">
@@ -846,7 +846,7 @@ const features = [
                         type="button"
                         @click="annual = false"
                         class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                        :class="!annual ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                        :class="!annual ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
                     >
                         Mensal
                     </button>
@@ -854,7 +854,7 @@ const features = [
                         type="button"
                         @click="annual = true"
                         class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                        :class="annual ? 'bg-teal-600 text-white' : 'text-zinc-400 hover:text-white'"
+                        :class="annual ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
                         data-plans-annual
                     >
                         Anual · 2 meses grátis
@@ -872,9 +872,9 @@ const features = [
                     <p class="text-sm font-semibold uppercase tracking-wider text-teal-400">{{ plan.name }}</p>
                     <p class="mt-3 text-white">
                         <span class="text-3xl sm:text-4xl font-bold">{{ formatMoney(annual ? plan.annual_monthly : plan.price) }}</span>
-                        <span class="text-sm text-zinc-400">/mês</span>
+                        <span class="text-sm text-zinc-500">/mês</span>
                     </p>
-                    <p class="text-sm text-zinc-400 mt-1 min-h-[1.25rem]">
+                    <p class="text-sm text-zinc-500 mt-1 min-h-[1.25rem]">
                         <template v-if="annual">{{ formatMoney(plan.annual_total) }} por ano, em vez de {{ formatMoney(plan.price * 12) }}</template>
                         <template v-else>Primeiro mês grátis, depois mês a mês</template>
                     </p>

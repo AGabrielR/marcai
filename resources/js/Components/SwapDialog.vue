@@ -106,7 +106,7 @@ onMounted(loadCandidates)
                     </div>
                     <button
                         type="button"
-                        class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
+                        class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
                         aria-label="Fechar"
                         @click="finish"
                     >
@@ -134,7 +134,7 @@ onMounted(loadCandidates)
                             >
                                 Avisar no WhatsApp
                             </a>
-                            <span v-else class="text-xs text-zinc-400">Sem telefone</span>
+                            <span v-else class="text-xs text-zinc-600">Sem telefone</span>
                         </div>
                     </div>
 
@@ -153,7 +153,7 @@ onMounted(loadCandidates)
                         />
                     </div>
 
-                    <p v-if="loading" class="text-sm text-zinc-400 py-6 text-center">Carregando atendimentos...</p>
+                    <p v-if="loading" class="text-sm text-zinc-500 py-6 text-center">Carregando atendimentos...</p>
 
                     <p v-else-if="!candidates.length" class="text-sm text-zinc-500 py-6 text-center" data-swap-empty>
                         Nenhum atendimento para trocar nesse dia. Tente outra data.

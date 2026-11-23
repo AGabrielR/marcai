@@ -55,7 +55,7 @@ const details = [
 
         <div class="space-y-4">
             <section class="surface p-5 sm:p-6">
-                <p class="text-xs font-semibold text-zinc-400 uppercase tracking-wider mb-2 break-all">{{ report.exception_class }}</p>
+                <p class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2 break-all">{{ report.exception_class }}</p>
                 <p class="text-sm text-zinc-700 break-words whitespace-pre-line" data-error-message>{{ report.message }}</p>
             </section>
 
@@ -63,7 +63,7 @@ const details = [
                 <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
                     <template v-for="[label, key] in details" :key="key">
                         <div v-if="report[key] !== null && report[key] !== undefined && report[key] !== ''">
-                            <dt class="text-xs font-semibold text-zinc-400">{{ label }}</dt>
+                            <dt class="text-xs font-semibold text-zinc-600">{{ label }}</dt>
                             <dd class="text-sm text-zinc-700 break-all">{{ report[key] }}</dd>
                         </div>
                     </template>

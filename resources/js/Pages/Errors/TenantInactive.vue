@@ -18,7 +18,7 @@ defineProps({
                 </svg>
             </div>
             <h1 class="text-2xl font-bold text-white">{{ tenant?.name }} está indisponível</h1>
-            <p class="text-zinc-400 mt-2">Esta agenda foi inativada e não está aceitando novos agendamentos.</p>
+            <p class="text-zinc-500 mt-2">Esta agenda foi inativada e não está aceitando novos agendamentos.</p>
             <a
                 :href="centralUrl"
                 class="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl transition-colors"

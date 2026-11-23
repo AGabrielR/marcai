@@ -98,7 +98,7 @@ onBeforeUnmount(() => {
                     <button
                         type="button"
                         @click="closeAnnouncement"
-                        class="p-2 -mr-2 -mt-1 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
+                        class="p-2 -mr-2 -mt-1 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 transition-colors shrink-0"
                         aria-label="Fechar"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">

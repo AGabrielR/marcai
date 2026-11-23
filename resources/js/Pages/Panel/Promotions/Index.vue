@@ -63,21 +63,21 @@ function destroy(promotion) {
 
                 <div class="flex sm:flex-col gap-4 sm:gap-0 sm:items-end shrink-0 sm:mr-2">
                     <p class="text-sm font-bold text-zinc-700">{{ promotion.uses }} {{ promotion.uses === 1 ? 'uso' : 'usos' }}</p>
-                    <p class="text-xs text-zinc-400">{{ formatMoney(promotion.revenue) }} com {{ formatMoney(promotion.discount_given) }} de desconto</p>
+                    <p class="text-xs text-zinc-600">{{ formatMoney(promotion.revenue) }} com {{ formatMoney(promotion.discount_given) }} de desconto</p>
                 </div>
 
                 <div class="flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
-                    <button type="button" @click="toggle(promotion)" :title="promotion.active ? 'Desativar promoção' : 'Ativar promoção'" class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors">
+                    <button type="button" @click="toggle(promotion)" :title="promotion.active ? 'Desativar promoção' : 'Ativar promoção'" class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
                         </svg>
                     </button>
-                    <Link :href="`/painel/promocoes/${promotion.id}/editar`" title="Editar promoção" class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors">
+                    <Link :href="`/painel/promocoes/${promotion.id}/editar`" title="Editar promoção" class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />
                         </svg>
                     </Link>
-                    <button type="button" @click="destroy(promotion)" title="Remover promoção" class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors">
+                    <button type="button" @click="destroy(promotion)" title="Remover promoção" class="p-2 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />
                         </svg>

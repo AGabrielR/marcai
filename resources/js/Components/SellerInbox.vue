@@ -19,7 +19,7 @@ function pick(item) {
         <button
             type="button"
             @click="open = !open"
-            class="relative p-2 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+            class="relative p-2 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
             :aria-label="unread ? `Avisos: ${unread} sem ler` : 'Avisos'"
             title="Avisos"
         >
@@ -37,7 +37,7 @@ function pick(item) {
             v-if="open"
             class="absolute right-0 mt-2 w-[min(20rem,calc(100vw-2rem))] surface p-2 z-40"
         >
-            <p class="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-zinc-400">Avisos do Marcaí</p>
+            <p class="px-3 pt-2 pb-1 text-xs font-bold uppercase tracking-wider text-zinc-600">Avisos do Marcaí</p>
             <button
                 v-for="item in items"
                 :key="item.id"
@@ -48,7 +48,7 @@ function pick(item) {
                 <span class="w-2 h-2 rounded-full mt-1.5 shrink-0" :class="item.read ? 'bg-transparent' : 'bg-teal-500'" />
                 <span class="min-w-0">
                     <span class="block text-sm font-semibold text-zinc-800 break-words">{{ item.title }}</span>
-                    <span class="block text-xs text-zinc-400">{{ item.published_label }}</span>
+                    <span class="block text-xs text-zinc-600">{{ item.published_label }}</span>
                 </span>
             </button>
             <p v-if="!items.length" class="px-3 py-4 text-sm text-zinc-500">Nenhum aviso por enquanto.</p>

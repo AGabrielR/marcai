@@ -70,7 +70,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         <strong>{{ entry.actor }}</strong> {{ entry.event }} {{ entry.type.toLowerCase() }}
                         <strong v-if="entry.record">{{ entry.record }}</strong>
                     </p>
-                    <span class="sm:ml-auto text-xs text-zinc-400 w-full sm:w-auto">{{ entry.when }}</span>
+                    <span class="sm:ml-auto text-xs text-zinc-600 w-full sm:w-auto">{{ entry.when }}</span>
                 </div>
                 <p class="text-xs text-zinc-500 mt-1 break-words">
                     <template v-if="entry.tenant">{{ entry.tenant }} · </template>
@@ -90,7 +90,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <ul v-if="open === entry.id" class="mt-2 space-y-1.5" data-audit-changes>
                         <li v-for="change in entry.changes" :key="change.field" class="rounded-lg bg-zinc-50 px-3 py-2 text-xs text-zinc-700 break-words">
                             <span class="font-semibold mr-1">{{ change.field }}:</span>
-                            <template v-if="change.masked"> alterado <span class="text-zinc-400">{{ change.new }}</span></template>
+                            <template v-if="change.masked"> alterado <span class="text-zinc-500">{{ change.new }}</span></template>
                             <template v-else-if="entry.event === 'criou'"> {{ change.new }}</template>
                             <template v-else> {{ change.old ?? '—' }} → {{ change.new ?? '—' }}</template>
                         </li>

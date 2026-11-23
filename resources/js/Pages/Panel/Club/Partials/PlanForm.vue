@@ -280,7 +280,7 @@ function toggleService(id) {
                     <template v-if="chosen.length"> · {{ chosen.map((item) => item.name).join(', ') }}</template>
                 </p>
                 <p v-if="schedule" class="text-xs font-semibold brand-text mt-1 break-words">Vale: {{ schedule }}</p>
-                <p v-if="fullPrice" class="text-xs text-zinc-400 mt-2">
+                <p v-if="fullPrice" class="text-xs text-zinc-600 mt-2">
                     Avulso, sairia a partir de {{ formatMoney(fullPrice) }} {{ form.per_package && !sellsProducts ? 'por pacote' : 'por mês' }}.
                 </p>
             </section>

@@ -39,7 +39,7 @@ const periods = [
             <section v-for="item in report.periods" :key="item.key">
                 <div class="flex items-baseline justify-between gap-3 mb-3">
                     <h2 class="text-sm font-bold text-zinc-700">{{ item.label }}</h2>
-                    <p class="text-xs text-zinc-400">{{ item.from_label }} → {{ item.to_label }}</p>
+                    <p class="text-xs text-zinc-600">{{ item.from_label }} → {{ item.to_label }}</p>
                 </div>
 
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -108,21 +108,21 @@ const periods = [
 
                             <div class="min-w-0 flex-1">
                                 <p class="font-semibold text-zinc-800 text-sm break-words">{{ tenant.name }}</p>
-                                <p class="text-xs text-zinc-400">{{ tenant.active ? 'Ativo' : 'Inativo' }}</p>
+                                <p class="text-xs text-zinc-600">{{ tenant.active ? 'Ativo' : 'Inativo' }}</p>
                             </div>
 
                             <div class="hidden sm:grid grid-cols-3 gap-6 text-right shrink-0">
                                 <div>
                                     <p class="text-sm font-bold text-zinc-700">{{ tenant[period].appointments }}</p>
-                                    <p class="text-[11px] text-zinc-400">atendimentos</p>
+                                    <p class="text-[11px] text-zinc-600">atendimentos</p>
                                 </div>
                                 <div>
                                     <p class="text-sm font-bold text-red-500">{{ tenant[period].cancellations }}</p>
-                                    <p class="text-[11px] text-zinc-400">cancelados</p>
+                                    <p class="text-[11px] text-zinc-600">cancelados</p>
                                 </div>
                                 <div>
                                     <p class="text-sm font-bold text-green-600">{{ money(tenant[period].revenue) }}</p>
-                                    <p class="text-[11px] text-zinc-400">faturamento</p>
+                                    <p class="text-[11px] text-zinc-600">faturamento</p>
                                 </div>
                             </div>
                         </div>
@@ -130,15 +130,15 @@ const periods = [
                         <div class="sm:hidden grid grid-cols-2 min-[360px]:grid-cols-3 gap-2 mt-3 pt-3 border-t border-zinc-100 text-center">
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant[period].appointments }}</p>
-                                <p class="text-[11px] text-zinc-400">atend.</p>
+                                <p class="text-[11px] text-zinc-600">atend.</p>
                             </div>
                             <div>
                                 <p class="text-sm font-bold text-red-500">{{ tenant[period].cancellations }}</p>
-                                <p class="text-[11px] text-zinc-400">cancel.</p>
+                                <p class="text-[11px] text-zinc-600">cancel.</p>
                             </div>
                             <div class="col-span-2 min-[360px]:col-span-1">
                                 <p class="text-sm font-bold text-green-600">{{ money(tenant[period].revenue) }}</p>
-                                <p class="text-[11px] text-zinc-400">fatur.</p>
+                                <p class="text-[11px] text-zinc-600">fatur.</p>
                             </div>
                         </div>
                     </Link>
@@ -171,11 +171,11 @@ const periods = [
                         <div class="flex gap-6 text-right shrink-0">
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant.customers.enps ?? '—' }}</p>
-                                <p class="text-[11px] text-zinc-400">clientes finais</p>
+                                <p class="text-[11px] text-zinc-600">clientes finais</p>
                             </div>
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant.own.enps ?? '—' }}</p>
-                                <p class="text-[11px] text-zinc-400">o próprio cliente</p>
+                                <p class="text-[11px] text-zinc-600">o próprio cliente</p>
                             </div>
                         </div>
                     </div>

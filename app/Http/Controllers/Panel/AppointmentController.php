@@ -24,6 +24,7 @@ use App\Services\ServiceService;
 use App\Support\BrazilianDate;
 use App\Support\TenantContext;
 use App\Support\WhatsAppMessage;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -52,12 +53,23 @@ class AppointmentController extends Controller
         ];
 
         $scope = $request->user()->agendaProfessionalId();
+        $view = collect($filters)->filter()->isNotEmpty() || $request->filled('abrir')
+            ? 'filtrado'
+            : ($request->string('periodo')->toString() === 'anteriores' ? 'anteriores' : 'proximos');
+        $today = CarbonImmutable::now($this->context->currentOrFail()->timezone)->toDateString();
+        $query = match ($view) {
+            'proximos' => ['from' => $today],
+            'anteriores' => ['to' => CarbonImmutable::parse($today)->subDay()->toDateString()],
+            default => [],
+        };
+        $appointments = $this->appointments->getAll(
+            array_merge($filters, $query, $scope === null ? [] : ['professional_id' => $scope])
+        );
 
         return Inertia::render('Panel/Appointments/Index', [
-            'appointments' => $this->appointments->formatCollectionForPanel($this->appointments->getAll(
-                $scope === null ? $filters : array_merge($filters, ['professional_id' => $scope])
-            )),
+            'appointments' => $this->appointments->formatCollectionForPanel($view === 'anteriores' ? $appointments->reverse()->values() : $appointments),
             'filters' => $filters,
+            'view' => $view,
             'statuses' => AppointmentStatus::options(),
         ]);
     }

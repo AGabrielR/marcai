@@ -16,7 +16,7 @@ const { theme, toggleTheme } = useTheme()
         class="p-2 rounded-xl transition-colors shrink-0"
         :class="variant === 'dock'
             ? 'opacity-70 hover:opacity-100 dock-item'
-            : 'text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100'"
+            : 'text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100'"
         @click="toggleTheme"
     >
         <svg v-if="theme === 'dark'" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">

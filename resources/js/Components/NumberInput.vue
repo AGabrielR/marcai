@@ -45,7 +45,7 @@ function onInput(event) {
         />
         <span
             v-if="suffix"
-            class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-zinc-400 pointer-events-none"
+            class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-zinc-600 pointer-events-none"
         >
             {{ suffix }}
         </span>

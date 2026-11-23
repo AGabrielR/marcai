@@ -154,10 +154,10 @@ const toneClasses = {
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">
                                 {{ review.author.label }}
                             </span>
-                            <span class="text-xs text-zinc-400">{{ review.created_at }}</span>
+                            <span class="text-xs text-zinc-600">{{ review.created_at }}</span>
                         </div>
                         <p v-if="review.comment" class="text-sm text-zinc-600 mt-1.5">{{ review.comment }}</p>
-                        <p class="text-xs text-zinc-400 mt-1.5">
+                        <p class="text-xs text-zinc-600 mt-1.5">
                             Praticidade {{ review.ease_score ?? '—' }} ·
                             Sistema {{ review.system_score ?? '—' }} ·
                             Funcionalidades {{ review.features_score ?? '—' }}

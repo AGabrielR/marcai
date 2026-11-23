@@ -40,7 +40,7 @@ function submit() {
                     class="w-full rounded-xl border border-zinc-300 px-4 py-3 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
                     data-import-list
                 />
-                <p class="text-xs text-zinc-400 mt-1">
+                <p class="text-xs text-zinc-600 mt-1">
                     {{ lines }} {{ lines === 1 ? 'linha' : 'linhas' }}. Pode digitar, colar de uma planilha ou do Google Maps: selecione a lista de
                     resultados (ou o painel de cada lugar), copie e cole aqui, um depois do outro. O sistema acha o nome, o telefone e o
                     Instagram sozinho e ignora nota, endereço e horário. Quem pediu para não receber mensagens fica de fora.

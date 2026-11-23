@@ -29,7 +29,7 @@ const max = computed(() => Math.max(1, ...props.series.map((item) => Number(item
                     :title="`${item.label_full || item.label}: ${item[metric]}`"
                 />
             </div>
-            <span class="text-[9px] sm:text-[10px] text-zinc-400 w-full text-center leading-tight whitespace-nowrap" :class="{ invisible: !showLabel(index) }">
+            <span class="text-[9px] sm:text-[10px] text-zinc-600 w-full text-center leading-tight whitespace-nowrap" :class="{ invisible: !showLabel(index) }">
                 <span class="sm:hidden">{{ String(item.label).split('/')[0] }}</span>
                 <span class="hidden sm:inline">{{ item.label }}</span>
             </span>

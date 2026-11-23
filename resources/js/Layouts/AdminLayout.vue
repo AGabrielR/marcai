@@ -134,7 +134,7 @@ watch(currentPath, () => {
                 <img src="/brand/marcai-mark.svg" alt="Marcaí" class="w-9 h-9 rounded-xl shrink-0" />
                 <div>
                     <p class="text-sm font-bold text-white leading-tight">Marcaí</p>
-                    <p class="text-xs text-zinc-400">Administração</p>
+                    <p class="text-xs text-zinc-600">Administração</p>
                 </div>
             </div>
 
@@ -164,7 +164,7 @@ watch(currentPath, () => {
                     <Avatar :name="user?.name" :photo="user?.photo_url" color="#0D9488" size-class="w-10 h-10" rounded-class="rounded-xl" />
                     <span class="min-w-0">
                         <span class="block text-sm font-semibold text-white break-words">{{ user?.name }}</span>
-                        <span class="block text-xs text-zinc-400 break-all">{{ user?.email }}</span>
+                        <span class="block text-xs text-zinc-600 break-all">{{ user?.email }}</span>
                     </span>
                 </Link>
                 <button
@@ -179,7 +179,7 @@ watch(currentPath, () => {
 
         <div class="lg:pl-[272px]">
             <header class="sticky top-0 z-20 flex flex-wrap items-center gap-x-3 gap-y-2 sm:gap-4 min-h-[72px] py-3 sm:py-4 px-4 sm:px-6 lg:px-9 glass">
-                <button type="button" class="lg:hidden text-zinc-600 shrink-0 -ml-1 p-1" @click="sidebarOpen = !sidebarOpen">
+                <button type="button" class="lg:hidden text-zinc-600 shrink-0 -ml-1 p-2" aria-label="Abrir menu" :aria-expanded="sidebarOpen" @click="sidebarOpen = !sidebarOpen">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16" />
                     </svg>

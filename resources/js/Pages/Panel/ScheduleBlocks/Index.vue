@@ -95,7 +95,7 @@ function destroy(block) {
                             {{ period(block) }} · {{ window(block) }}
                             <span v-if="block.days > 1"> · {{ block.days }} dias</span>
                         </p>
-                        <p class="text-xs text-zinc-400 mt-0.5">{{ scope(block) }}</p>
+                        <p class="text-xs text-zinc-600 mt-0.5">{{ scope(block) }}</p>
                     </div>
 
                     <div class="flex items-center gap-2 shrink-0 pt-3 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
@@ -108,7 +108,7 @@ function destroy(block) {
                         <Link
                             :href="`/painel/bloqueios/${block.id}/editar`"
                             title="Editar período"
-                            class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors"
+                            class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
                         >
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M11 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5m-1.5-9.5a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4Z" />
@@ -118,7 +118,7 @@ function destroy(block) {
                             type="button"
                             @click="destroy(block)"
                             title="Reabrir período"
-                            class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            class="p-2 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                         >
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />

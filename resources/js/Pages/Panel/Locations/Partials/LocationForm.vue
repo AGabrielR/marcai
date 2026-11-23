@@ -68,7 +68,7 @@ defineProps({
                         <div class="min-w-0">
                             <p class="font-semibold text-zinc-800 text-sm">{{ form.name || 'Nome do local' }}</p>
                             <p class="text-xs text-zinc-500">{{ form.address || 'Sem endereço' }}</p>
-                            <p v-if="form.reference" class="text-xs text-zinc-400 mt-0.5">{{ form.reference }}</p>
+                            <p v-if="form.reference" class="text-xs text-zinc-600 mt-0.5">{{ form.reference }}</p>
                         </div>
                     </div>
                 </div>

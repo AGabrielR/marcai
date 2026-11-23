@@ -240,7 +240,7 @@ watch(
             <section class="surface p-5 sm:p-6">
                 <div class="flex items-center justify-between mb-1">
                     <h2 class="text-sm font-bold text-zinc-800">Quem será afetado</h2>
-                    <span v-if="checking" class="text-xs text-zinc-400">conferindo...</span>
+                    <span v-if="checking" class="text-xs text-zinc-600">conferindo...</span>
                 </div>
 
                 <p v-if="!preview.total" class="text-xs text-zinc-500 mt-2">
@@ -262,13 +262,13 @@ watch(
                             <p class="text-xs text-zinc-500">
                                 {{ appointment.scheduled_date }} às {{ appointment.start_time }} · {{ appointment.service }}
                             </p>
-                            <p v-if="appointment.professional || appointment.location" class="text-xs text-zinc-400">
+                            <p v-if="appointment.professional || appointment.location" class="text-xs text-zinc-600">
                                 {{ [appointment.professional, appointment.location].filter(Boolean).join(' · ') }}
                             </p>
                         </div>
                     </div>
 
-                    <p v-if="preview.total > preview.appointments.length" class="text-xs text-zinc-400 mt-3">
+                    <p v-if="preview.total > preview.appointments.length" class="text-xs text-zinc-600 mt-3">
                         e mais {{ preview.total - preview.appointments.length }}...
                     </p>
                 </template>

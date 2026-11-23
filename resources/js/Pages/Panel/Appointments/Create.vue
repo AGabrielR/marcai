@@ -306,7 +306,7 @@ function submit() {
 
                     <div class="mt-5">
                         <InputLabel value="Horário" required />
-                        <p v-if="loadingSlots" class="text-sm text-zinc-400 py-3">Carregando horários...</p>
+                        <p v-if="loadingSlots" class="text-sm text-zinc-500 py-3">Carregando horários...</p>
 
                         <div v-else-if="slots.length" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-6 gap-2">
                             <button
@@ -328,7 +328,7 @@ function submit() {
                             </button>
                         </div>
 
-                        <p v-else class="text-sm text-zinc-400 py-3">Fechado nesta data ou sem horários disponíveis.</p>
+                        <p v-else class="text-sm text-zinc-500 py-3">Fechado nesta data ou sem horários disponíveis.</p>
                         <InputError :message="form.errors.start_time" />
                     </div>
                 </section>
@@ -448,8 +448,8 @@ function submit() {
                     <div v-if="isRecurring" class="mt-5 pt-5 border-t border-zinc-100">
                         <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Datas geradas</p>
 
-                        <p v-if="!form.start_time" class="text-sm text-zinc-400">Escolha um horário para ver as datas.</p>
-                        <p v-else-if="loadingPreview" class="text-sm text-zinc-400">Calculando...</p>
+                        <p v-if="!form.start_time" class="text-sm text-zinc-500">Escolha um horário para ver as datas.</p>
+                        <p v-else-if="loadingPreview" class="text-sm text-zinc-500">Calculando...</p>
 
                         <div v-else class="space-y-1.5 max-h-56 overflow-y-auto">
                             <div

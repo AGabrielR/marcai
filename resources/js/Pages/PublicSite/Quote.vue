@@ -318,7 +318,7 @@ async function copyLink() {
             </div>
 
             <div v-if="quote.steps.length" class="space-y-3" data-quote-steps>
-                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">Andamento</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-zinc-600">Andamento</p>
                 <div v-for="step in quote.steps" :key="step.label" class="flex items-center gap-3">
                     <span
                         class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center"
@@ -336,7 +336,7 @@ async function copyLink() {
             </div>
 
             <div v-if="quote.appointments.length" class="space-y-2">
-                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">{{ isOrder ? (quote.status === 5 || quote.status === 6 ? 'Encomenda reservada' : 'Encomenda marcada') : (quote.status === 5 || quote.status === 6 ? 'Horário reservado' : 'Horários marcados') }}</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-zinc-600">{{ isOrder ? (quote.status === 5 || quote.status === 6 ? 'Encomenda reservada' : 'Encomenda marcada') : (quote.status === 5 || quote.status === 6 ? 'Horário reservado' : 'Horários marcados') }}</p>
                 <Link
                     v-for="item in quote.appointments"
                     :key="item.code"
@@ -359,7 +359,7 @@ async function copyLink() {
 
             <section v-if="picking && quote.bookable" class="space-y-6" data-quote-calendar>
                 <div v-for="month in months" :key="month.key">
-                    <p class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">{{ month.label }}</p>
+                    <p class="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-3">{{ month.label }}</p>
                     <div class="grid grid-cols-7 gap-y-2 text-center">
                         <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-300 pb-1">{{ initial }}</span>
                         <span v-for="blank in month.lead" :key="`blank-${blank}`" />
@@ -382,7 +382,7 @@ async function copyLink() {
 
                 <div v-if="date" class="space-y-2.5">
                     <p class="text-sm font-bold text-zinc-900">{{ longDate(date) }}</p>
-                    <p v-if="loading" class="text-sm text-zinc-400 py-4">Carregando horários...</p>
+                    <p v-if="loading" class="text-sm text-zinc-500 py-4">Carregando horários...</p>
                     <template v-else-if="availableSlots.length">
                         <button
                             v-for="slot in availableSlots"
@@ -439,7 +439,7 @@ async function copyLink() {
             </section>
 
             <div class="space-y-2">
-                <p class="text-xs font-bold uppercase tracking-wider text-zinc-400">O que você pediu</p>
+                <p class="text-xs font-bold uppercase tracking-wider text-zinc-600">O que você pediu</p>
                 <p class="text-sm text-zinc-700 whitespace-pre-line break-words">{{ quote.description }}</p>
                 <p v-if="quote.details.length" class="text-sm text-zinc-500 break-words">{{ quote.details.map((item) => item.value).join(' · ') }}</p>
                 <div v-if="quote.images.length" class="grid grid-cols-4 gap-2 pt-1">

@@ -87,7 +87,7 @@ function shortClass(name) {
                 </div>
             </div>
             <p v-else class="text-sm text-zinc-500">O servidor ainda não informou a situação. Ela aparece depois da próxima conferência, em até 2 minutos.</p>
-            <p v-if="deploy.checked_at" class="text-xs text-zinc-400">Conferido em {{ deploy.checked_at }}.</p>
+            <p v-if="deploy.checked_at" class="text-xs text-zinc-600">Conferido em {{ deploy.checked_at }}.</p>
         </section>
 
         <HorizontalScroll class="w-full sm:w-fit mb-6" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
@@ -132,7 +132,7 @@ function shortClass(name) {
 
                 <p class="mt-1.5 text-sm text-zinc-600 break-words line-clamp-2" :title="report.message" data-truncate-ok>{{ report.message }}</p>
 
-                <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-400">
+                <div class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
                     <span v-if="report.location" class="break-all">{{ report.location }}</span>
                     <span v-if="report.tenant_slug">{{ report.tenant_slug }}</span>
                     <span v-if="report.device">{{ report.device }}</span>
@@ -151,7 +151,7 @@ function shortClass(name) {
         <section class="mt-10">
             <div class="flex items-baseline justify-between gap-3 mb-3">
                 <h2 class="text-sm font-bold text-zinc-700">Jobs que falharam</h2>
-                <p class="text-xs text-zinc-400">{{ failedJobsCount }} no total</p>
+                <p class="text-xs text-zinc-600">{{ failedJobsCount }} no total</p>
             </div>
 
             <div v-if="failedJobs.length" class="space-y-2.5">
@@ -159,7 +159,7 @@ function shortClass(name) {
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="font-semibold text-zinc-800 text-sm break-all">{{ job.name }}</span>
                         <span class="px-2 py-0.5 rounded-md text-xs font-semibold bg-zinc-100 text-zinc-500">{{ job.queue }}</span>
-                        <span class="ml-auto text-xs text-zinc-400">{{ job.failed_at }}</span>
+                        <span class="ml-auto text-xs text-zinc-600">{{ job.failed_at }}</span>
                     </div>
                     <p class="mt-1.5 text-sm text-zinc-600 break-words">{{ job.error }}</p>
                 </div>

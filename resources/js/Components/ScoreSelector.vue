@@ -11,7 +11,7 @@ defineEmits(['update:modelValue'])
 <template>
     <div>
         <p v-if="label" class="text-sm font-semibold text-zinc-700 mb-1">{{ label }}</p>
-        <p v-if="hint" class="text-xs text-zinc-400 mb-2">{{ hint }}</p>
+        <p v-if="hint" class="text-xs text-zinc-600 mb-2">{{ hint }}</p>
 
         <div class="grid grid-cols-11 gap-1">
             <button
@@ -29,8 +29,8 @@ defineEmits(['update:modelValue'])
         </div>
 
         <div class="flex justify-between mt-1.5">
-            <span class="text-[10px] text-zinc-400">Nada provável</span>
-            <span class="text-[10px] text-zinc-400">Muito provável</span>
+            <span class="text-[10px] text-zinc-600">Nada provável</span>
+            <span class="text-[10px] text-zinc-600">Muito provável</span>
         </div>
     </div>
 </template>

@@ -25,7 +25,7 @@ function logout() {
 
             <h1 class="text-2xl font-bold text-white">Este painel não é o seu</h1>
 
-            <p class="text-sm text-zinc-400 mt-3 leading-relaxed">
+            <p class="text-sm text-zinc-500 mt-3 leading-relaxed">
                 Você está conectado como <span class="font-semibold text-zinc-200">{{ user.name }}</span>
                 ({{ user.role }}), e este é o painel de <span class="font-semibold text-zinc-200">{{ tenant.name }}</span>.
                 Cada agenda tem o próprio acesso.

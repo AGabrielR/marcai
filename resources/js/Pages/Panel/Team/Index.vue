@@ -69,7 +69,7 @@ function avatarColor(member) {
                     </div>
                     <p v-if="member.email" class="text-xs text-zinc-500 break-all mt-0.5">{{ member.email }}</p>
                     <p v-if="member.phone" class="text-xs text-zinc-500">{{ member.phone }}</p>
-                    <p class="text-xs text-zinc-400 break-words">
+                    <p class="text-xs text-zinc-600 break-words">
                         <template v-if="member.professional">
                             Vê só a agenda de {{ member.professional.name }}
                             <span v-if="member.professional.removed"> (profissional removido)</span>
@@ -83,7 +83,7 @@ function avatarColor(member) {
                         type="button"
                         @click="toggle(member)"
                         :title="member.active ? 'Desativar acesso' : 'Reativar acesso'"
-                        class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
@@ -92,7 +92,7 @@ function avatarColor(member) {
                     <Link
                         :href="`/painel/equipe/${member.id}/editar`"
                         title="Editar acesso"
-                        class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />

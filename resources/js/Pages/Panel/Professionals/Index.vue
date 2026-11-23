@@ -60,15 +60,15 @@ function destroy(professional) {
                             <StatusBadge :label="professional.active ? 'Ativo' : 'Inativo'" :color="professional.active ? 'green' : 'zinc'" />
                         </div>
                         <p class="text-xs text-zinc-500 break-words mt-0.5">{{ professional.role || 'Sem função' }}</p>
-                        <p class="text-xs text-zinc-400 break-words">
+                        <p class="text-xs text-zinc-600 break-words">
                             {{ professional.locations?.length ? professional.locations.join(', ') : 'Todas as unidades' }}
                         </p>
-                        <p class="text-xs text-zinc-400 mt-1 sm:hidden">{{ professional.appointments_count }} agendamentos</p>
+                        <p class="text-xs text-zinc-600 mt-1 sm:hidden">{{ professional.appointments_count }} agendamentos</p>
                     </div>
 
                     <div class="hidden sm:flex flex-col items-end shrink-0 mr-2">
                         <p class="text-sm font-bold text-zinc-700">{{ professional.appointments_count }}</p>
-                        <p class="text-xs text-zinc-400">agendamentos</p>
+                        <p class="text-xs text-zinc-600">agendamentos</p>
                     </div>
 
                     <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
@@ -76,7 +76,7 @@ function destroy(professional) {
                             type="button"
                             @click="toggle(professional)"
                             :title="professional.active ? 'Inativar' : 'Ativar'"
-                            class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors"
+                            class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
                         >
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
@@ -85,7 +85,7 @@ function destroy(professional) {
                         <Link
                             :href="`/painel/profissionais/${professional.id}/editar`"
                             title="Editar"
-                            class="p-2 rounded-lg text-zinc-400 brand-hover transition-colors"
+                            class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
                         >
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />
@@ -95,7 +95,7 @@ function destroy(professional) {
                             type="button"
                             @click="destroy(professional)"
                             title="Remover"
-                            class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                            class="p-2 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                         >
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />

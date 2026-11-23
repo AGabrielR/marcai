@@ -251,7 +251,7 @@ function destroy() {
                 >
                     <div class="w-24 shrink-0">
                         <p class="text-sm font-bold text-zinc-700">{{ formatDate(appointment.scheduled_date) }}</p>
-                        <p class="text-xs text-zinc-400">{{ appointment.start_time }}</p>
+                        <p class="text-xs text-zinc-600">{{ appointment.start_time }}</p>
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-zinc-800 break-words">{{ whatWasBooked(appointment) }}</p>
@@ -288,7 +288,7 @@ function destroy() {
                         </div>
                         <p class="text-xs text-zinc-500 mt-1">{{ clubUsage(membership) }}</p>
                         <p v-if="membership.plan?.schedule_label" class="text-xs text-zinc-500">Vale: {{ membership.plan.schedule_label }}</p>
-                        <p class="text-xs text-zinc-400">{{ formatMoney(membership.price) }} por mês · desde {{ membership.started_on }}</p>
+                        <p class="text-xs text-zinc-600">{{ formatMoney(membership.price) }} por mês · desde {{ membership.started_on }}</p>
                     </div>
 
                     <p v-if="!clubs.length" class="text-sm text-zinc-500 mb-3">Não tem nenhuma assinatura.</p>
@@ -338,7 +338,7 @@ function destroy() {
                         <p class="text-xs text-zinc-500">Observações</p>
                         <p class="text-sm text-zinc-700 whitespace-pre-line">{{ customer.notes || '—' }}</p>
                     </div>
-                    <p class="text-xs text-zinc-400">Cliente desde {{ customer.created_at }}</p>
+                    <p class="text-xs text-zinc-600">Cliente desde {{ customer.created_at }}</p>
 
                     <a
                         v-if="customer.whatsapp_url"

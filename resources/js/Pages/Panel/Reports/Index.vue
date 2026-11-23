@@ -82,7 +82,7 @@ const cards = computed(() => {
 const toneClass = {
     good: 'text-green-700',
     bad: 'text-red-600',
-    muted: 'text-zinc-400',
+    muted: 'text-zinc-500',
 }
 
 const metric = ref('revenue')

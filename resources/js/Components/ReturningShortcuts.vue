@@ -81,7 +81,7 @@ function forget() {
                     <span
                         v-for="warning in shortcut.warnings"
                         :key="warning"
-                        class="block text-[11px] text-zinc-400 mt-0.5"
+                        class="block text-[11px] text-zinc-600 mt-0.5"
                     >
                         {{ warning }}
                     </span>
@@ -94,7 +94,7 @@ function forget() {
         </div>
 
         <div class="flex items-center justify-between gap-3 mt-3">
-            <p class="text-xs text-zinc-400">Ou escolha abaixo.</p>
+            <p class="text-xs text-zinc-600">Ou escolha abaixo.</p>
             <button
                 type="button"
                 @click="forget"

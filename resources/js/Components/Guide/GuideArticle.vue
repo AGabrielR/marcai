@@ -121,7 +121,7 @@ onBeforeUnmount(() => observer?.disconnect())
         <nav aria-label="Neste guia" class="hidden print:hidden" :class="embedded ? 'xl:block' : 'lg:block'">
             <div class="sticky overflow-y-auto pr-2 space-y-5" :class="embedded ? 'top-24 max-h-[calc(100vh-7rem)]' : 'top-6 max-h-[calc(100vh-3rem)]'" data-guide-toc>
                 <div v-for="group in groups" :key="group.id">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">{{ group.title }}</p>
+                    <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-600 mb-1.5">{{ group.title }}</p>
                     <a
                         v-for="section in group.sections"
                         :key="section.id"
@@ -167,7 +167,7 @@ onBeforeUnmount(() => observer?.disconnect())
                 <summary class="cursor-pointer px-4 py-3 text-sm font-semibold text-zinc-700">Neste guia</summary>
                 <div class="px-4 pb-4 space-y-4">
                     <div v-for="group in groups" :key="group.id">
-                        <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1">{{ group.title }}</p>
+                        <p class="text-[11px] font-bold uppercase tracking-wider text-zinc-600 mb-1">{{ group.title }}</p>
                         <a
                             v-for="section in group.sections"
                             :key="section.id"
@@ -282,7 +282,7 @@ onBeforeUnmount(() => observer?.disconnect())
                                 </div>
 
                                 <div v-else-if="block.compare" class="space-y-2">
-                                    <div class="hidden sm:grid grid-cols-[1fr_1.2fr_1.2fr] gap-3 px-4 text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                                    <div class="hidden sm:grid grid-cols-[1fr_1.2fr_1.2fr] gap-3 px-4 text-[11px] font-bold uppercase tracking-wider text-zinc-600">
                                         <span />
                                         <span v-for="header in block.compare.headers" :key="header">{{ header }}</span>
                                     </div>

@@ -18,7 +18,7 @@ defineProps({
                 </svg>
             </div>
             <h1 class="text-2xl font-bold text-white">Agenda não encontrada</h1>
-            <p class="text-zinc-400 mt-2">
+            <p class="text-zinc-500 mt-2">
                 Nenhum cliente está cadastrado com o endereço <span class="font-semibold text-zinc-200">{{ slug }}</span>.
             </p>
             <a

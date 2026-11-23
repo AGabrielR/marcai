@@ -45,12 +45,12 @@ function payWithCard(path = 'cartao') {
 
                 <dl class="mt-5 space-y-3">
                     <div class="flex items-baseline justify-between gap-4">
-                        <dt class="text-sm text-zinc-400 shrink-0">Vencimento</dt>
+                        <dt class="text-sm text-zinc-500 shrink-0">Vencimento</dt>
                         <dd class="text-sm font-semibold text-zinc-900">{{ charge.due_on }}</dd>
                     </div>
                     <div class="flex items-baseline justify-between gap-4">
-                        <dt class="text-sm text-zinc-400 shrink-0">Valor</dt>
-                        <dd class="text-sm font-semibold text-right" :class="charge.discount_percent ? 'text-zinc-400 line-through' : 'text-zinc-900'">{{ formatMoney(charge.amount) }}</dd>
+                        <dt class="text-sm text-zinc-500 shrink-0">Valor</dt>
+                        <dd class="text-sm font-semibold text-right" :class="charge.discount_percent ? 'text-zinc-500 line-through' : 'text-zinc-900'">{{ formatMoney(charge.amount) }}</dd>
                     </div>
                     <div v-if="charge.discount_percent" class="flex items-baseline justify-between gap-4" data-early-discount>
                         <dt class="text-sm font-semibold text-teal-700 shrink-0">Pagando até o vencimento</dt>

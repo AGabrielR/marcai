@@ -52,7 +52,7 @@ function onInput(event) {
 
 <template>
     <div class="relative">
-        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-zinc-400 pointer-events-none">R$</span>
+        <span class="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-zinc-500 pointer-events-none">R$</span>
         <input
             :value="display"
             type="text"

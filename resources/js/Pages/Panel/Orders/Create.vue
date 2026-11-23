@@ -244,7 +244,7 @@ function submit() {
 
                     <div class="mt-5">
                         <InputLabel :value="form.fulfillment === DELIVERY ? 'Janela de entrega' : 'Janela de retirada'" required />
-                        <p v-if="loadingWindows" class="text-sm text-zinc-400 py-3">Carregando janelas...</p>
+                        <p v-if="loadingWindows" class="text-sm text-zinc-500 py-3">Carregando janelas...</p>
 
                         <div v-else-if="windows.length" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 gap-2">
                             <button
@@ -264,7 +264,7 @@ function submit() {
                             </button>
                         </div>
 
-                        <p v-else class="text-sm text-zinc-400 py-3">Fechado nesta data ou sem janelas disponíveis.</p>
+                        <p v-else class="text-sm text-zinc-500 py-3">Fechado nesta data ou sem janelas disponíveis.</p>
                         <InputError :message="form.errors.start_time" />
                     </div>
                 </section>
@@ -309,7 +309,7 @@ function submit() {
                 <section class="surface p-5 sm:p-6 lg:sticky lg:top-28" data-order-summary>
                     <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-3">Resumo</p>
 
-                    <p v-if="!chosen.length" class="text-sm text-zinc-400">Nenhum item ainda.</p>
+                    <p v-if="!chosen.length" class="text-sm text-zinc-500">Nenhum item ainda.</p>
 
                     <div v-else class="space-y-2">
                         <div v-for="item in chosen" :key="item.id" class="flex items-start justify-between gap-3 text-sm">
@@ -329,7 +329,7 @@ function submit() {
                     <p v-if="form.start_time" class="text-xs text-zinc-500 mt-2">
                         {{ form.fulfillment === DELIVERY ? 'Entrega' : 'Retirada' }} às {{ form.start_time }}
                     </p>
-                    <p class="text-xs text-zinc-400 mt-3">O pedido entra já confirmado na sua lista.</p>
+                    <p class="text-xs text-zinc-600 mt-3">O pedido entra já confirmado na sua lista.</p>
                 </section>
 
                 <div class="flex flex-col gap-3">

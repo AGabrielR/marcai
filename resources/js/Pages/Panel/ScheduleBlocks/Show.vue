@@ -115,7 +115,7 @@ function cancelAll() {
                     <div class="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                         <div class="w-20 shrink-0">
                             <p class="text-sm font-bold text-zinc-700">{{ appointment.start_time }}</p>
-                            <p class="text-xs text-zinc-400">{{ formatDate(appointment.scheduled_date) }}</p>
+                            <p class="text-xs text-zinc-600">{{ formatDate(appointment.scheduled_date) }}</p>
                         </div>
 
                         <div
@@ -128,7 +128,7 @@ function cancelAll() {
                             <p class="text-xs text-zinc-500 mt-0.5">
                                 {{ appointment.service?.name }} · {{ appointment.start_time }} às {{ appointment.end_time }}
                             </p>
-                            <p class="text-xs text-zinc-400 mt-0.5">
+                            <p class="text-xs text-zinc-600 mt-0.5">
                                 {{ appointment.customer_phone }}
                                 <span v-if="appointment.professional"> · {{ appointment.professional.name }}</span>
                                 <span v-if="appointment.location"> · {{ appointment.location.name }}</span>

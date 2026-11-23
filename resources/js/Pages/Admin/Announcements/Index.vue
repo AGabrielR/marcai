@@ -46,7 +46,7 @@ function destroy(announcement) {
                         <StatusBadge v-if="announcement.highlight" label="Destaque" color="teal" />
                     </div>
                     <p class="text-sm text-zinc-500 truncate" :title="announcement.excerpt" data-truncate-ok>{{ announcement.excerpt }}</p>
-                    <p class="text-xs text-zinc-400 mt-0.5">
+                    <p class="text-xs text-zinc-600 mt-0.5">
                         {{ announcement.audience }}<span v-if="announcement.mode"> · só {{ announcement.mode.toLowerCase() }}</span>
                         · {{ announcement.published_at }}
                         <span v-if="announcement.attachments_count"> · {{ announcement.attachments_count === 1 ? '1 imagem' : `${announcement.attachments_count} imagens` }}</span>
@@ -61,7 +61,7 @@ function destroy(announcement) {
                         type="button"
                         @click="destroy(announcement)"
                         title="Remover comunicado"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M4 7h16M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2m2 0v12a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V7" />

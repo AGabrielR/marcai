@@ -27,7 +27,7 @@ function submit() {
     <PublicLayout>
         <div v-if="alreadySent" class="pt-16 text-center">
             <p class="text-lg font-bold text-zinc-800">Você já avaliou este agendamento</p>
-            <p class="text-sm text-zinc-400 mt-1">Obrigado pelo retorno!</p>
+            <p class="text-sm text-zinc-500 mt-1">Obrigado pelo retorno!</p>
             <Link
                 href="/"
                 class="inline-block mt-6 px-5 py-3 rounded-2xl bg-zinc-100 text-zinc-600 text-sm font-bold"
@@ -39,7 +39,7 @@ function submit() {
         <form v-else @submit.prevent="submit" class="pt-6 space-y-7 pb-8">
             <div>
                 <h1 class="text-xl font-bold text-zinc-900">Como foi agendar?</h1>
-                <p class="text-sm text-zinc-400 mt-1">
+                <p class="text-sm text-zinc-500 mt-1">
                     Leva menos de um minuto e é totalmente opcional.
                 </p>
             </div>

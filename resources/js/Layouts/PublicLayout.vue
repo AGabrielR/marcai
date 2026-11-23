@@ -80,7 +80,7 @@ const brandStyle = computed(() => ({
 
                     <div class="min-w-0 order-last basis-full min-[360px]:order-none min-[360px]:basis-auto min-[360px]:flex-1">
                         <p class="text-[15px] font-bold text-zinc-900 break-words leading-tight line-clamp-2" :title="tenant?.name" data-truncate-ok>{{ tenant?.name }}</p>
-                        <p v-if="tenant?.segment" class="text-xs text-zinc-400 break-words">{{ tenant.segment }}</p>
+                        <p v-if="tenant?.segment" class="text-xs text-zinc-600 break-words">{{ tenant.segment }}</p>
                     </div>
 
                     <InstallAppButton variant="public" />

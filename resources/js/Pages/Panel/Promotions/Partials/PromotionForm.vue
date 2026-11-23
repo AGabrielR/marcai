@@ -203,7 +203,7 @@ function toggleService(id) {
                 <p v-if="form.code" class="text-xs text-zinc-500 mt-1">Cupom <span class="font-mono font-semibold">{{ String(form.code).toUpperCase() }}</span></p>
                 <p v-if="sample" class="text-sm text-zinc-600 mt-2">
                     {{ sample.name }}:
-                    <span class="line-through text-zinc-400 mr-1">{{ formatMoney(sample.price) }}</span>
+                    <span class="line-through text-zinc-500 mr-1">{{ formatMoney(sample.price) }}</span>
                     <span class="font-bold text-zinc-900">{{ formatMoney(samplePrice) }}</span>
                 </p>
             </section>

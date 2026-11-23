@@ -82,7 +82,7 @@ const inputClass = 'w-full rounded-2xl bg-white/5 border border-white/10 px-4 py
                             <path stroke-linecap="round" stroke-linejoin="round" d="M14 5h5v5M19 5l-8 8M10 5H6a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-4" />
                         </svg>
                     </a>
-                    <p class="text-sm text-zinc-400 mt-5 leading-relaxed">
+                    <p class="text-sm text-zinc-500 mt-5 leading-relaxed">
                         Em instantes alguém do Marcaí te chama no WhatsApp para deixar a página com os seus {{ result.products ? 'produtos' : 'serviços' }} e preços de verdade.
                         Ela fica no ar por {{ demoDays }} dias, sem custo e sem cartão.
                     </p>
@@ -112,7 +112,7 @@ const inputClass = 'w-full rounded-2xl bg-white/5 border border-white/10 px-4 py
             <template v-else>
                 <p class="text-teal-400 text-sm font-semibold uppercase tracking-wider">Grátis, em 1 minuto</p>
                 <h1 class="text-3xl sm:text-5xl font-bold text-white mt-3 leading-tight">Monte a página do seu negócio</h1>
-                <p class="text-zinc-400 mt-4 text-lg leading-relaxed">
+                <p class="text-zinc-500 mt-4 text-lg leading-relaxed">
                     Seu negócio ganha uma página de agendamento (ou de pedidos) com o próprio nome. Teste à vontade, do jeito
                     que o seu cliente usaria: ela fica no ar por {{ demoDays }} dias, sem custo e sem cartão.
                 </p>

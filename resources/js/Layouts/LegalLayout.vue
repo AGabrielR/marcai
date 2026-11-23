@@ -19,7 +19,7 @@ defineProps({
 
         <main class="max-w-3xl mx-auto px-5 pb-16">
             <h1 class="text-3xl sm:text-4xl font-bold text-white leading-tight">{{ title }}</h1>
-            <p v-if="subtitle" class="text-zinc-400 mt-3 leading-relaxed">{{ subtitle }}</p>
+            <p v-if="subtitle" class="text-zinc-500 mt-3 leading-relaxed">{{ subtitle }}</p>
             <p class="text-sm text-zinc-500 mt-4">Última atualização: {{ legal.updated_at }}</p>
 
             <div class="legal-body mt-10 space-y-8">
@@ -28,11 +28,11 @@ defineProps({
 
             <div class="mt-12 rounded-2xl bg-white/5 border border-white/10 p-6">
                 <p class="font-bold text-white">Falar sobre este documento</p>
-                <p class="text-sm text-zinc-400 mt-2 leading-relaxed">
+                <p class="text-sm text-zinc-500 mt-2 leading-relaxed">
                     Responsável: <span class="text-zinc-200">{{ legal.entity }}</span>
                     <span v-if="legal.document"> · {{ legal.document }}</span>
                 </p>
-                <p class="text-sm text-zinc-400 mt-1">
+                <p class="text-sm text-zinc-500 mt-1">
                     WhatsApp: <span class="text-zinc-200">{{ legal.phone }}</span>
                     <span v-if="legal.email"> · E-mail: <span class="text-zinc-200">{{ legal.email }}</span></span>
                 </p>

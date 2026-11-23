@@ -277,14 +277,14 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div class="flex flex-col sm:flex-row sm:items-start gap-3">
                         <div class="min-w-0 flex-1">
                             <p class="font-semibold text-zinc-800 text-sm">{{ change.tenant.name }}</p>
-                            <p class="text-xs text-zinc-400 mt-0.5">
+                            <p class="text-xs text-zinc-600 mt-0.5">
                                 {{ change.requested_by }} · {{ change.created_at }}
                             </p>
 
                             <ul class="mt-3 space-y-1">
                                 <li v-for="(line, i) in change.lines" :key="i" class="text-xs text-zinc-600">
                                     <span class="font-semibold text-zinc-700">{{ line.label }}:</span>
-                                    <span class="text-zinc-400 line-through">{{ line.from }}</span>
+                                    <span class="text-zinc-500 line-through">{{ line.from }}</span>
                                     <span class="mx-1">→</span>
                                     <span class="font-semibold text-zinc-800">{{ line.to }}</span>
                                 </li>
@@ -346,11 +346,11 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </div>
                     <div class="flex items-center justify-between gap-4 pt-1">
                         <span class="text-sm font-bold text-zinc-800">Lucro líquido</span>
-                        <span class="text-lg font-bold text-green-600">{{ money(summary.profit) }} <span class="text-xs font-semibold text-zinc-400">({{ summary.margin }}%)</span></span>
+                        <span class="text-lg font-bold text-green-600">{{ money(summary.profit) }} <span class="text-xs font-semibold text-zinc-600">({{ summary.margin }}%)</span></span>
                     </div>
                 </div>
 
-                <p class="text-xs text-zinc-400 mt-4">
+                <p class="text-xs text-zinc-600 mt-4">
                     Custo de infraestrutura por cliente: {{ money(summary.cost_per_tenant) }}.
                     Impostos e gateway são estimativas — ajuste com seu contador.
                 </p>
@@ -391,7 +391,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <span v-else class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Sem assinatura</span>
                             <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">{{ tenant.mode }}</span>
                         </div>
-                        <p class="text-xs text-zinc-400 break-words">
+                        <p class="text-xs text-zinc-600 break-words">
                             {{ tenant.subscription?.plan || 'Nenhum plano' }}
                             <span v-if="tenant.subscription?.partner"> · vendido por {{ tenant.subscription.partner }}</span>
                             <span v-if="tenant.subscription?.started_on"> · desde {{ tenant.subscription.started_on }}</span>
@@ -429,15 +429,15 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div v-if="tenant.subscription" class="hidden sm:flex gap-5 text-right shrink-0">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ money(tenant.subscription.price) }}</p>
-                            <p class="text-[11px] text-zinc-400">{{ tenant.subscription.annual ? 'por mês (anual)' : 'cobrado' }}</p>
+                            <p class="text-[11px] text-zinc-600">{{ tenant.subscription.annual ? 'por mês (anual)' : 'cobrado' }}</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ money(tenant.subscription.commission) }}</p>
-                            <p class="text-[11px] text-zinc-400">comissão</p>
+                            <p class="text-[11px] text-zinc-600">comissão</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-green-600">{{ money(tenant.subscription.net) }}</p>
-                            <p class="text-[11px] text-zinc-400">líquido</p>
+                            <p class="text-[11px] text-zinc-600">líquido</p>
                         </div>
                     </div>
 
@@ -539,14 +539,14 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div class="flex items-start justify-between gap-3">
                         <div>
                             <p class="font-bold text-zinc-800">{{ plan.name }}</p>
-                            <p class="text-xs text-zinc-400 mt-0.5">{{ plan.subscribers }} assinante(s)</p>
+                            <p class="text-xs text-zinc-600 mt-0.5">{{ plan.subscribers }} assinante(s)</p>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                             <button
                                 type="button"
                                 title="Editar plano"
                                 @click="editPlan(plan)"
-                                class="p-1.5 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors"
+                                class="p-1.5 rounded-lg text-zinc-500 hover:text-teal-600 hover:bg-teal-50 transition-colors"
                             >
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2 2 0 0 1 2.8 2.8L7.5 18.6l-3.8 1 1-3.8L16.9 3.6Z" />
@@ -565,17 +565,17 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                         </div>
                     </div>
 
-                    <p class="text-2xl font-bold text-zinc-900 mt-3">{{ money(plan.price) }}<span class="text-xs font-semibold text-zinc-400">/mês</span></p>
+                    <p class="text-2xl font-bold text-zinc-900 mt-3">{{ money(plan.price) }}<span class="text-xs font-semibold text-zinc-600">/mês</span></p>
                     <p v-if="plan.description" class="text-xs text-zinc-500 mt-1">{{ plan.description }}</p>
 
                     <div class="mt-4 pt-4 border-t border-zinc-100 grid grid-cols-2 gap-3">
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ commissionRange }}</p>
-                            <p class="text-[11px] text-zinc-400">comissão, pela faixa do vendedor</p>
+                            <p class="text-[11px] text-zinc-600">comissão, pela faixa do vendedor</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-zinc-700">até {{ plan.referral_max_percent }}%</p>
-                            <p class="text-[11px] text-zinc-400">desconto por indicação</p>
+                            <p class="text-[11px] text-zinc-600">desconto por indicação</p>
                         </div>
                     </div>
 
@@ -700,24 +700,24 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-zinc-800 text-sm break-words">{{ partner.name }}</p>
-                        <p class="text-xs text-zinc-400 break-all">{{ partner.email || 'Sem e-mail' }}</p>
-                        <p class="text-xs text-zinc-400">{{ partner.phone || 'Sem telefone' }}</p>
+                        <p class="text-xs text-zinc-600 break-all">{{ partner.email || 'Sem e-mail' }}</p>
+                        <p class="text-xs text-zinc-600">{{ partner.phone || 'Sem telefone' }}</p>
                     </div>
                     <div class="flex gap-5 text-left sm:text-right shrink-0 max-sm:order-last max-sm:w-full max-sm:pt-2 max-sm:border-t max-sm:border-zinc-100">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ partner.clients }}</p>
-                            <p class="text-[11px] text-zinc-400">clientes</p>
+                            <p class="text-[11px] text-zinc-600">clientes</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ money(partner.commission) }}</p>
-                            <p class="text-[11px] text-zinc-400">comissão/mês</p>
+                            <p class="text-[11px] text-zinc-600">comissão/mês</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         title="Editar parceiro"
                         @click="editPartner(partner)"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors shrink-0"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-teal-600 hover:bg-teal-50 transition-colors shrink-0"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2 2 0 0 1 2.8 2.8L7.5 18.6l-3.8 1 1-3.8L16.9 3.6Z" />
@@ -780,23 +780,23 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 <div v-for="cost in costs" :key="cost.id" class="flex flex-wrap sm:flex-nowrap items-center gap-x-3 sm:gap-x-4 gap-y-2 surface-row px-4 sm:px-5 py-4">
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-zinc-800 text-sm break-words">{{ cost.name }}</p>
-                        <p class="text-xs text-zinc-400 break-words">{{ cost.category || 'Sem categoria' }} · {{ cost.recurrence.label }}</p>
+                        <p class="text-xs text-zinc-600 break-words">{{ cost.category || 'Sem categoria' }} · {{ cost.recurrence.label }}</p>
                     </div>
                     <div class="flex gap-5 text-left sm:text-right shrink-0 max-sm:order-last max-sm:w-full max-sm:pt-2 max-sm:border-t max-sm:border-zinc-100">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ money(cost.amount) }}</p>
-                            <p class="text-[11px] text-zinc-400">valor</p>
+                            <p class="text-[11px] text-zinc-600">valor</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-red-500">{{ money(cost.monthly) }}</p>
-                            <p class="text-[11px] text-zinc-400">por mês</p>
+                            <p class="text-[11px] text-zinc-600">por mês</p>
                         </div>
                     </div>
                     <button
                         type="button"
                         title="Editar custo"
                         @click="editCost(cost)"
-                        class="p-2 rounded-lg text-zinc-400 hover:text-teal-600 hover:bg-teal-50 transition-colors shrink-0"
+                        class="p-2 rounded-lg text-zinc-500 hover:text-teal-600 hover:bg-teal-50 transition-colors shrink-0"
                     >
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16.9 3.6a2 2 0 0 1 2.8 2.8L7.5 18.6l-3.8 1 1-3.8L16.9 3.6Z" />

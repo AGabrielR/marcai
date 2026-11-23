@@ -25,7 +25,7 @@ const modes = [
                 <Link href="/" class="flex items-center gap-2.5 min-w-0">
                     <img src="/brand/marcai-mark.svg" alt="" class="w-8 h-8 rounded-lg shrink-0" />
                     <span class="font-bold text-zinc-900">Marcaí</span>
-                    <span class="text-zinc-400 hidden min-[380px]:inline">·</span>
+                    <span class="text-zinc-500 hidden min-[380px]:inline">·</span>
                     <span class="text-sm font-semibold text-zinc-500 hidden min-[380px]:inline">Guia</span>
                 </Link>
                 <Link href="/#planos" class="ml-auto px-3 py-1.5 rounded-lg text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors">

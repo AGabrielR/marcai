@@ -402,7 +402,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                                 <template v-else>Nada enquanto a assinatura estiver {{ (selectedStatus?.label || '').toLowerCase() }}. Quando ficar ativa:</template>
                                 {{ money(commissionPreview.amount) }} por mês ({{ percentLabel(commissionPreview.percent) }}<template v-if="commissionPreview.tier">, faixa {{ commissionPreview.tier }}</template>).
                             </p>
-                            <p class="text-xs text-zinc-400 mt-1">
+                            <p class="text-xs text-zinc-600 mt-1">
                                 A faixa vale para {{ isSeller ? 'toda a sua carteira' : `toda a carteira de ${salesPartner.name}` }} e muda quando ela cresce ou diminui.
                             </p>
                         </template>

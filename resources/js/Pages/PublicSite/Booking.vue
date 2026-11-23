@@ -543,7 +543,7 @@ function submit() {
             <div class="mt-4">
                 <div class="flex items-center justify-between mb-2">
                     <p class="text-lg font-bold text-zinc-900">{{ stepLabel }}</p>
-                    <p class="text-xs font-semibold text-zinc-400">{{ step }} de {{ flow.length }}</p>
+                    <p class="text-xs font-semibold text-zinc-600">{{ step }} de {{ flow.length }}</p>
                 </div>
                 <div class="h-1 rounded-full bg-zinc-100 overflow-hidden">
                     <div
@@ -556,14 +556,14 @@ function submit() {
 
         <div v-if="!services.length" class="pt-20 text-center">
             <p class="text-base font-semibold text-zinc-700">Nenhum serviço disponível</p>
-            <p class="text-sm text-zinc-400 mt-1">Esta agenda ainda não publicou serviços.</p>
+            <p class="text-sm text-zinc-500 mt-1">Esta agenda ainda não publicou serviços.</p>
         </div>
 
         <template v-else>
             <ReturningShortcuts v-if="step === 1 && returning" :returning="returning" @apply="applyShortcut" />
 
             <section v-if="stepKey === 'professional'" class="pt-5 space-y-2.5">
-                <p class="text-sm text-zinc-400 pb-1">Com quem você quer ser atendido?</p>
+                <p class="text-sm text-zinc-500 pb-1">Com quem você quer ser atendido?</p>
 
                 <button
                     v-if="offersAnyone"
@@ -582,7 +582,7 @@ function submit() {
 
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold text-[15px] break-words" :class="anyoneChosen ? '' : 'text-zinc-900'">Sem preferência</span>
-                        <span class="block text-xs break-words" :class="anyoneChosen ? 'opacity-70' : 'text-zinc-400'">Mais horários livres: atende quem estiver livre</span>
+                        <span class="block text-xs break-words" :class="anyoneChosen ? 'opacity-70' : 'text-zinc-600'">Mais horários livres: atende quem estiver livre</span>
                     </span>
 
                     <svg class="w-5 h-5 shrink-0" :class="anyoneChosen ? 'opacity-60' : 'text-zinc-300'" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
@@ -605,7 +605,7 @@ function submit() {
                         <span class="block font-semibold text-[15px] break-words" :class="professionalId === person.id ? '' : 'text-zinc-900'">
                             {{ person.name }}
                         </span>
-                        <span v-if="person.role" class="block text-xs break-words" :class="professionalId === person.id ? 'opacity-70' : 'text-zinc-400'">
+                        <span v-if="person.role" class="block text-xs break-words" :class="professionalId === person.id ? 'opacity-70' : 'text-zinc-600'">
                             {{ person.role }}
                         </span>
                     </span>
@@ -617,7 +617,7 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'service'" class="pt-5 space-y-2.5">
-                <p v-if="!visibleServices.length" class="pt-12 text-center text-sm text-zinc-400">
+                <p v-if="!visibleServices.length" class="pt-12 text-center text-sm text-zinc-500">
                     {{ professional ? `${professional.name} não tem` : 'Não há' }} serviços disponíveis no momento.
                 </p>
 
@@ -646,10 +646,10 @@ function submit() {
                     <span class="min-w-0 flex-1">
                         <span class="block font-semibold text-zinc-900 text-[15px] break-words">{{ item.name }}</span>
                         <span v-if="item.requires_quote" class="block text-xs text-zinc-500 break-words">Valor por orçamento · conte a sua ideia e mande fotos</span>
-                        <span v-else-if="promotionPrice(promotionFor(promotions, item.id), item.price) !== null" class="block text-xs text-zinc-400 break-words" data-promotion-catalog-price>
+                        <span v-else-if="promotionPrice(promotionFor(promotions, item.id), item.price) !== null" class="block text-xs text-zinc-600 break-words" data-promotion-catalog-price>
                             {{ durationLabel(item.duration) }} · <s>{{ formatMoney(item.price) }}</s> <span class="font-semibold brand-text">{{ formatMoney(promotionPrice(promotionFor(promotions, item.id), item.price)) }}</span>
                         </span>
-                        <span v-else class="block text-xs text-zinc-400 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
+                        <span v-else class="block text-xs text-zinc-600 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
                         <span v-if="item.class_capacity" class="inline-block mt-1 mr-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-class-badge>Turma de até {{ item.class_capacity }} pessoas</span>
                         <span v-if="placeBadge(item)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-place-badge>{{ placeBadge(item) }}</span>
                         <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
@@ -664,7 +664,7 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'location'" class="pt-5 space-y-2.5">
-                <p class="text-sm text-zinc-400 pb-1">Escolha o local.</p>
+                <p class="text-sm text-zinc-500 pb-1">Escolha o local.</p>
 
                 <button
                     v-for="item in locations"
@@ -688,10 +688,10 @@ function submit() {
                         <span class="block font-semibold text-[15px]" :class="locationId === item.id ? '' : 'text-zinc-900'">
                             {{ item.name }}
                         </span>
-                        <span v-if="item.address" class="block text-xs" :class="locationId === item.id ? 'opacity-70' : 'text-zinc-400'">
+                        <span v-if="item.address" class="block text-xs" :class="locationId === item.id ? 'opacity-70' : 'text-zinc-600'">
                             {{ item.address }}
                         </span>
-                        <span v-if="item.reference" class="block text-xs mt-0.5" :class="locationId === item.id ? 'opacity-60' : 'text-zinc-400'">
+                        <span v-if="item.reference" class="block text-xs mt-0.5" :class="locationId === item.id ? 'opacity-60' : 'text-zinc-600'">
                             {{ item.reference }}
                         </span>
                     </span>
@@ -709,7 +709,7 @@ function submit() {
                         data-where-place
                     >
                         <span class="block font-semibold text-[15px] text-zinc-900">No local</span>
-                        <span class="block text-xs text-zinc-400 mt-0.5 break-words">{{ homeService.place_address || 'Você vai até lá' }}</span>
+                        <span class="block text-xs text-zinc-600 mt-0.5 break-words">{{ homeService.place_address || 'Você vai até lá' }}</span>
                     </button>
                     <button
                         type="button"
@@ -720,7 +720,7 @@ function submit() {
                         data-where-home
                     >
                         <span class="block font-semibold text-[15px]" :class="atHome ? '' : 'text-zinc-900'">Na minha casa</span>
-                        <span class="block text-xs mt-0.5" :class="atHome ? 'opacity-70' : 'text-zinc-400'">Vamos até você</span>
+                        <span class="block text-xs mt-0.5" :class="atHome ? 'opacity-70' : 'text-zinc-600'">Vamos até você</span>
                     </button>
                 </div>
 
@@ -739,13 +739,13 @@ function submit() {
                         <span class="font-semibold text-[15px] break-words min-w-0" :class="areaId === item.id ? '' : 'text-zinc-900'">{{ item.name }}</span>
                         <span class="text-xs font-semibold shrink-0" :class="areaId === item.id ? 'opacity-80' : 'text-zinc-500'">{{ item.fee > 0 ? `+ ${formatMoney(item.fee)}` : 'Sem taxa' }}</span>
                     </button>
-                    <p class="text-xs text-zinc-400 pt-1">Os horários já contam o tempo de chegar até você. Sua região não está na lista? Chame no WhatsApp para combinar.</p>
+                    <p class="text-xs text-zinc-600 pt-1">Os horários já contam o tempo de chegar até você. Sua região não está na lista? Chame no WhatsApp para combinar.</p>
                     <p v-if="form.errors.service_area_id" class="text-sm text-red-600">{{ form.errors.service_area_id }}</p>
                 </div>
             </section>
 
             <section v-if="stepKey === 'date'" class="pt-5">
-                <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando dias...</p>
+                <p v-if="loading" class="text-sm text-zinc-500 text-center py-10">Carregando dias...</p>
 
                 <div v-else class="space-y-7">
                     <p v-if="releaseNotice" class="text-sm font-semibold rounded-2xl brand-soft px-4 py-3" data-calendar-release>{{ releaseNotice }}. Os dias desse mês aparecem apagados até lá.</p>
@@ -757,10 +757,10 @@ function submit() {
                     </p>
 
                     <div v-for="month in months" :key="month.key">
-                        <p class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-3">{{ month.label }}</p>
+                        <p class="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-3">{{ month.label }}</p>
 
                         <div class="grid grid-cols-7 gap-y-2 text-center">
-                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-400 pb-1">
+                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-600 pb-1">
                                 {{ initial }}
                             </span>
 
@@ -785,9 +785,9 @@ function submit() {
             </section>
 
             <section v-if="stepKey === 'time'" class="pt-5">
-                <p class="text-sm text-zinc-400 mb-4">{{ longDate(date) }}</p>
+                <p class="text-sm text-zinc-500 mb-4">{{ longDate(date) }}</p>
 
-                <p v-if="loading" class="text-sm text-zinc-400 text-center py-10">Carregando horários...</p>
+                <p v-if="loading" class="text-sm text-zinc-500 text-center py-10">Carregando horários...</p>
 
                 <div v-else-if="availableSlots.length" class="grid grid-cols-3 gap-2.5">
                     <button
@@ -815,7 +815,7 @@ function submit() {
 
                 <div v-else class="pt-16 text-center">
                     <p class="text-base font-semibold text-zinc-700">Sem horários livres</p>
-                    <p class="text-sm text-zinc-400 mt-1">Toque em voltar e escolha outro dia.</p>
+                    <p class="text-sm text-zinc-500 mt-1">Toque em voltar e escolha outro dia.</p>
                 </div>
 
                 <p v-if="form.errors.start_time" class="text-sm text-red-600 mt-4">{{ form.errors.start_time }}</p>
@@ -869,7 +869,7 @@ function submit() {
                     </div>
 
                     <div>
-                        <label for="booking-email" class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="font-normal text-zinc-400">(opcional)</span></label>
+                        <label for="booking-email" class="block text-xs font-semibold text-zinc-500 mb-1.5">E-mail <span class="font-normal text-zinc-600">(opcional)</span></label>
                         <input
                             id="booking-email"
                             v-model="form.customer_email"
@@ -897,7 +897,7 @@ function submit() {
                             <p v-if="form.errors.address" class="text-sm text-red-600 mt-1.5">{{ form.errors.address }}</p>
                         </div>
                         <div>
-                            <label for="home-reference" class="block text-xs font-semibold text-zinc-500 mb-1.5">Ponto de referência <span class="font-normal text-zinc-400">(opcional)</span></label>
+                            <label for="home-reference" class="block text-xs font-semibold text-zinc-500 mb-1.5">Ponto de referência <span class="font-normal text-zinc-600">(opcional)</span></label>
                             <input
                                 id="home-reference"
                                 v-model="form.address_reference"
@@ -910,7 +910,7 @@ function submit() {
                     </template>
 
                     <div>
-                        <label for="booking-notes" class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="font-normal text-zinc-400">(opcional)</span></label>
+                        <label for="booking-notes" class="block text-xs font-semibold text-zinc-500 mb-1.5">Observações <span class="font-normal text-zinc-600">(opcional)</span></label>
                         <textarea
                             id="booking-notes"
                             v-model="form.notes"
@@ -980,7 +980,7 @@ function submit() {
                     {{ form.processing ? 'Confirmando...' : 'Confirmar agendamento' }}
                 </button>
 
-                <p class="text-[11px] text-zinc-400 text-center mt-3 leading-relaxed">
+                <p class="text-[11px] text-zinc-600 text-center mt-3 leading-relaxed">
                     Seus dados são usados para este atendimento, e este aparelho passa a lembrar de você.
                     <a href="/privacidade" target="_blank" rel="noopener" class="underline hover:text-zinc-600">Como tratamos seus dados</a>.
                 </p>

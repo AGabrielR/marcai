@@ -343,7 +343,7 @@ onBeforeUnmount(() => {
                             Ver {{ (labels.booking_singular || 'agendamento').toLowerCase() }}
                         </button>
 
-                        <span class="text-xs text-zinc-400">{{ alert.phone }}</span>
+                        <span class="text-xs text-zinc-600">{{ alert.phone }}</span>
                     </div>
                 </div>
             </div>

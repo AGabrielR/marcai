@@ -22,7 +22,7 @@ defineEmits(['close'])
                         <h2 class="text-lg font-bold text-zinc-800 break-words">{{ title }}</h2>
                         <p v-if="subtitle" class="text-sm text-zinc-500 mt-0.5 break-words">{{ subtitle }}</p>
                     </div>
-                    <button type="button" @click="$emit('close')" class="p-2 -mr-2 -mt-1 rounded-full text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100" aria-label="Fechar">
+                    <button type="button" @click="$emit('close')" class="p-2 -mr-2 -mt-1 rounded-full text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100" aria-label="Fechar">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
                         </svg>

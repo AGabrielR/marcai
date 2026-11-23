@@ -36,7 +36,7 @@ function isExternal(href) {
                     <a v-if="isExternal(next.href)" :href="next.href" target="_blank" rel="noopener" class="inline-flex mt-2 px-3 py-1.5 rounded-lg text-xs font-bold brand-soft">Abrir</a>
                     <Link v-else :href="next.href" class="inline-flex mt-2 px-3 py-1.5 rounded-lg text-xs font-bold brand-soft" data-onboarding-next>Fazer agora</Link>
                 </template>
-                <p v-else-if="next && !open" class="text-xs text-zinc-400 mt-1 break-words">{{ next.hint }}</p>
+                <p v-else-if="next && !open" class="text-xs text-zinc-600 mt-1 break-words">{{ next.hint }}</p>
             </div>
             <div class="flex items-center gap-2">
                 <button type="button" @click="open = !open" class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-100 text-zinc-700 hover:bg-zinc-200">
@@ -56,14 +56,14 @@ function isExternal(href) {
             <li v-for="step in onboarding.steps" :key="step.key" class="flex items-start gap-3 surface-quiet px-3 sm:px-4 py-3" :data-step="step.key" :data-done="step.done">
                 <span
                     class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 mt-0.5"
-                    :class="step.done ? 'brand-solid' : 'bg-zinc-100 text-zinc-400'"
+                    :class="step.done ? 'brand-solid' : 'bg-zinc-100 text-zinc-500'"
                 >
                     <svg v-if="step.done" class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m5 13 4 4L19 7" />
                     </svg>
                 </span>
                 <div class="min-w-0 flex-1">
-                    <p class="text-sm font-semibold break-words" :class="step.done ? 'text-zinc-400 line-through' : 'text-zinc-800'">{{ step.label }}</p>
+                    <p class="text-sm font-semibold break-words" :class="step.done ? 'text-zinc-500 line-through' : 'text-zinc-800'">{{ step.label }}</p>
                     <p v-if="!step.done" class="text-xs text-zinc-500 mt-0.5 break-words">{{ step.hint }}</p>
                 </div>
                 <template v-if="!step.done && step.href">

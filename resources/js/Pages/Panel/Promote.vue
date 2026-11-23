@@ -115,7 +115,7 @@ function downloadQr() {
                         Baixar só o QR code
                     </button>
                 </div>
-                <p class="text-xs text-zinc-400">No celular, a impressão abre o "Salvar como PDF" do próprio navegador.</p>
+                <p class="text-xs text-zinc-600">No celular, a impressão abre o "Salvar como PDF" do próprio navegador.</p>
             </div>
 
             <div class="poster-wrap">

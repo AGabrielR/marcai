@@ -173,7 +173,7 @@ function toggleSound() {
         <button
             type="button"
             @click="toggle"
-            class="p-2 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors relative"
+            class="p-2 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 transition-colors relative"
             :title="needsSetup ? 'Ativar notificações' : 'Notificações'"
         >
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -215,7 +215,7 @@ function toggleSound() {
                     <button
                         type="button"
                         @click="showSettings = !showSettings"
-                        class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
+                        class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 transition-colors"
                         :class="showSettings ? 'bg-zinc-100 text-zinc-700' : ''"
                         title="Preferências"
                     >
@@ -223,7 +223,7 @@ function toggleSound() {
                             <path stroke-linecap="round" stroke-linejoin="round" d="M10.3 4.3a1 1 0 0 1 1-.8h1.4a1 1 0 0 1 1 .8l.2 1.3a7 7 0 0 1 1.6.9l1.2-.5a1 1 0 0 1 1.2.4l.7 1.2a1 1 0 0 1-.2 1.3l-1 .8a7 7 0 0 1 0 1.8l1 .8a1 1 0 0 1 .2 1.3l-.7 1.2a1 1 0 0 1-1.2.4l-1.2-.5a7 7 0 0 1-1.6.9l-.2 1.3a1 1 0 0 1-1 .8h-1.4a1 1 0 0 1-1-.8l-.2-1.3a7 7 0 0 1-1.6-.9l-1.2.5a1 1 0 0 1-1.2-.4l-.7-1.2a1 1 0 0 1 .2-1.3l1-.8a7 7 0 0 1 0-1.8l-1-.8a1 1 0 0 1-.2-1.3l.7-1.2a1 1 0 0 1 1.2-.4l1.2.5a7 7 0 0 1 1.6-.9l.2-1.3ZM12 14.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
                         </svg>
                     </button>
-                    <button type="button" @click="close" class="p-1.5 rounded-lg text-zinc-400 hover:text-zinc-700 hover:bg-zinc-100 sm:hidden">
+                    <button type="button" @click="close" class="p-1.5 rounded-lg text-zinc-500 hover:text-zinc-700 hover:bg-zinc-100 sm:hidden">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
                         </svg>
@@ -316,7 +316,7 @@ function toggleSound() {
                         <div class="min-w-0 flex-1">
                             <div class="flex items-baseline gap-2">
                                 <p class="text-sm font-semibold text-zinc-800 break-words">{{ item.title }}</p>
-                                <span class="text-[11px] text-zinc-400 shrink-0 ml-auto">{{ relative(item.at) }}</span>
+                                <span class="text-[11px] text-zinc-600 shrink-0 ml-auto">{{ relative(item.at) }}</span>
                             </div>
                             <p class="text-sm text-zinc-600 break-words">{{ item.name }}</p>
                             <p v-if="item.detail" class="text-xs text-zinc-500 mt-0.5">{{ item.detail }}</p>
