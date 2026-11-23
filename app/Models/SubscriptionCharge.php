@@ -13,7 +13,7 @@ class SubscriptionCharge extends Model
     use HasFactory, SoftDeletes;
 
     protected $fillable = [
-        'subscription_id', 'tenant_id', 'period', 'cycle', 'amount', 'due_on', 'charged_at', 'paid_at', 'paid_by_id',
+        'subscription_id', 'tenant_id', 'period', 'cycle', 'amount', 'referral_tenant_id', 'due_on', 'charged_at', 'paid_at', 'paid_by_id',
         'pay_token', 'gateway_order_id', 'pix_code', 'pix_amount', 'pix_expires_at', 'paid_amount', 'paid_via', 'gateway_payment_id',
     ];
 

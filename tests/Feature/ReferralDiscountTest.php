@@ -10,6 +10,8 @@ use App\Models\Tenant;
 use App\Services\BillingService;
 use App\Services\CommissionService;
 use App\Services\ReferralService;
+use App\Services\SubscriptionChargeService;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TenantTestCase;
 
@@ -138,6 +140,39 @@ class ReferralDiscountTest extends TenantTestCase
 
         $this->assertSame(8.9, $commission);
         $this->assertGreaterThan($commission, $this->referrals->priceAfterDiscount($host->refresh()) - $commission);
+    }
+
+    public function test_a_founder_gets_a_free_month_per_paid_referral_instead_of_the_discount(): void
+    {
+        $host = $this->makeTenant(['slug' => 'fundadora']);
+        $this->subscribe($host)->update(['founder' => true, 'started_on' => '2026-09-01']);
+        $referred = $this->makeTenant(['slug' => 'indicada', 'referred_by_id' => $host->id]);
+        $this->subscribe($referred)->update(['started_on' => '2026-09-01']);
+        $charges = app(SubscriptionChargeService::class);
+
+        $this->assertSame(0.0, $this->referrals->discountFor($host->refresh()));
+
+        $october = $charges->generate(CarbonImmutable::parse('2026-10-01'))->keyBy(fn ($charge) => $charge->tenant->slug);
+        $this->assertSame('89.00', $october['fundadora']->amount);
+        $this->assertNull($october['fundadora']->referral_tenant_id);
+
+        $october['indicada']->update(['paid_at' => now()]);
+
+        $november = $charges->generate(CarbonImmutable::parse('2026-11-01'))->keyBy(fn ($charge) => $charge->tenant->slug);
+        $this->assertSame('0.00', $november['fundadora']->amount);
+        $this->assertSame($referred->id, $november['fundadora']->referral_tenant_id);
+        $this->assertNotNull($november['fundadora']->paid_at);
+        $this->assertSame('indicacao', $november['fundadora']->paid_via);
+
+        $december = $charges->generate(CarbonImmutable::parse('2026-12-01'))->keyBy(fn ($charge) => $charge->tenant->slug);
+        $this->assertSame('89.00', $december['fundadora']->amount);
+        $this->assertNull($december['fundadora']->referral_tenant_id);
+
+        $summary = $this->referrals->summaryFor($host->refresh());
+        $this->assertTrue($summary['founder']);
+        $this->assertSame(1, $summary['free_earned']);
+        $this->assertSame(1, $summary['free_used']);
+        $this->assertSame(0, $summary['free_left']);
     }
 
     public function test_without_referrals_nothing_changes(): void

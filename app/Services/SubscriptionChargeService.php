@@ -148,15 +148,30 @@ class SubscriptionChargeService
                     return $subscription->status === SubscriptionStatus::Cancelada ? $charge : null;
                 }
 
-                return SubscriptionCharge::query()->updateOrCreate(
+                $amount = $this->amountFor($subscription);
+                $referral = $charge?->referral_tenant_id ?? $this->referrals->nextFreeMonth($subscription);
+
+                if ($referral) {
+                    $amount = max(0.0, round($amount - (float) $subscription->price, 2));
+                }
+
+                $saved = SubscriptionCharge::query()->updateOrCreate(
                     ['subscription_id' => $subscription->id, 'period' => $period],
                     [
                         'tenant_id' => $subscription->tenant_id,
                         'cycle' => ($subscription->cycle ?? BillingCycle::Mensal)->value,
-                        'amount' => $this->amountFor($subscription),
+                        'amount' => $amount,
+                        'referral_tenant_id' => $referral,
                         'due_on' => $due->toDateString(),
+                        ...($referral && $amount <= 0 ? ['paid_at' => now(), 'paid_via' => 'indicacao'] : []),
                     ],
                 );
+
+                if ($saved->paid_at && $subscription->status === SubscriptionStatus::Teste) {
+                    $subscription->update(['status' => SubscriptionStatus::Ativa]);
+                }
+
+                return $saved;
             })
             ->filter()
             ->values();
@@ -236,6 +251,7 @@ class SubscriptionChargeService
             'due_today' => ! $charge->paid_at && $due->equalTo($today),
             'pay_url' => ! $charge->paid_at && app(PlatformPaymentService::class)->enabled() ? app(PlatformPaymentService::class)->linkFor($charge) : null,
             'paid_via' => $charge->paid_via,
+            'free_by_referral' => $charge->referral_tenant_id !== null,
             'overdue' => ! $charge->paid_at && $due->lessThan($today),
         ];
     }

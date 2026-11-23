@@ -49,6 +49,18 @@ function pixState(pix) {
 }
 
 function chargeStatus(charge) {
+    if (charge.free_by_referral && charge.paid && Number(charge.amount) === 0) {
+        return 'grátis por indicação'
+    }
+
+    if (charge.free_by_referral) {
+        return `${chargeStatusBase(charge)}, com um mês grátis por indicação`
+    }
+
+    return chargeStatusBase(charge)
+}
+
+function chargeStatusBase(charge) {
     if (charge.paid) {
         return `paga em ${charge.paid_at.slice(0, 10)}`
     }

@@ -14,7 +14,7 @@ class Subscription extends Model
 
     protected $fillable = [
         'tenant_id', 'plan_id', 'partner_id', 'price', 'commission',
-        'status', 'started_on', 'trial_ends_on', 'cancelled_on', 'notes', 'cycle', 'auto_renew_id', 'auto_renew_status',
+        'status', 'started_on', 'trial_ends_on', 'cancelled_on', 'notes', 'cycle', 'founder', 'auto_renew_id', 'auto_renew_status',
     ];
 
     protected $casts = [
@@ -25,6 +25,7 @@ class Subscription extends Model
         'started_on' => 'date',
         'trial_ends_on' => 'date',
         'cancelled_on' => 'date',
+        'founder' => 'boolean',
     ];
 
     public function tenant(): BelongsTo

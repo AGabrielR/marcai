@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Subscription;
+use App\Models\SubscriptionCharge;
 use App\Models\Tenant;
 
 class ReferralService
@@ -38,7 +39,7 @@ class ReferralService
     {
         $subscription = $tenant->subscription;
 
-        if (! $subscription || ! $subscription->status->billable()) {
+        if (! $subscription || ! $subscription->status->billable() || $subscription->founder) {
             return 0.0;
         }
 
@@ -56,8 +57,55 @@ class ReferralService
         return round((float) $subscription->price - $this->discountFor($tenant), 2);
     }
 
+    public function earnedFreeMonths(Tenant $tenant): array
+    {
+        return SubscriptionCharge::query()
+            ->whereNotNull('paid_at')
+            ->where('amount', '>', 0)
+            ->whereHas('tenant', fn ($query) => $query->counted()->where('referred_by_id', $tenant->id))
+            ->distinct()
+            ->orderBy('tenant_id')
+            ->pluck('tenant_id')
+            ->all();
+    }
+
+    public function usedFreeMonths(Subscription $subscription): array
+    {
+        return SubscriptionCharge::query()
+            ->where('subscription_id', $subscription->id)
+            ->whereNotNull('referral_tenant_id')
+            ->pluck('referral_tenant_id')
+            ->all();
+    }
+
+    public function nextFreeMonth(Subscription $subscription): ?int
+    {
+        if (! $subscription->founder || ! $subscription->tenant) {
+            return null;
+        }
+
+        $left = array_diff($this->earnedFreeMonths($subscription->tenant), $this->usedFreeMonths($subscription));
+
+        return $left === [] ? null : (int) reset($left);
+    }
+
     public function summaryFor(Tenant $tenant): array
     {
+        $subscription = $tenant->subscription;
+
+        if ($subscription?->founder) {
+            $earned = count($this->earnedFreeMonths($tenant));
+            $used = count($this->usedFreeMonths($subscription));
+
+            return [
+                'founder' => true,
+                'referrals' => $this->activeReferrals($tenant),
+                'free_earned' => $earned,
+                'free_used' => $used,
+                'free_left' => max(0, $earned - $used),
+            ];
+        }
+
         $referrals = $this->activeReferrals($tenant);
         $percent = $this->discountPercent($tenant);
         $max = $this->maxPercentFor($tenant);
@@ -66,6 +114,7 @@ class ReferralService
             : (int) ceil(($max - $percent) / self::PERCENT_EACH);
 
         return [
+            'founder' => false,
             'referrals' => $referrals,
             'percent' => $percent,
             'discount' => $this->discountFor($tenant),

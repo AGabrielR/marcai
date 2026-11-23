@@ -50,6 +50,7 @@ class UpdateTenantRequest extends FormRequest
             'subscription_commission' => ['nullable', 'numeric', 'min:0', 'max:99999.99'],
             'started_on' => ['nullable', 'date_format:Y-m-d'],
             'subscription_trial_ends_on' => ['nullable', 'date_format:Y-m-d'],
+            'subscription_founder' => ['nullable', 'boolean'],
 
             'owner_name' => ['nullable', 'string', 'max:255'],
             'owner_phone' => [

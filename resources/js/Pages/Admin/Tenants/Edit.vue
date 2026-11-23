@@ -45,6 +45,7 @@ const form = useForm({
     subscription_cycle: props.subscription?.cycle ?? 1,
     started_on: props.subscription?.started_on ?? new Date().toISOString().slice(0, 10),
     subscription_trial_ends_on: props.subscription?.trial_ends_on ?? '',
+    subscription_founder: props.subscription?.founder ?? false,
 })
 
 function submit() {

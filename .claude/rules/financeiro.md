@@ -169,6 +169,14 @@ Quatro regras:
 ativa, até o teto do plano de quem indicou** (`plans.referral_max_percent`: Essencial 20%, Profissional 30%, Negócio 50%,
 editável no cadastro do plano; sem plano, `MAX_PERCENT`). Indicação cancelada ou de demonstração não conta.
 
+**Cliente fundador** (`subscriptions.founder`, desde 23/11/2026, caixa no cadastro do cliente, só administrador e só com plano): no
+lugar dos 10%, **cada indicação que pagou a primeira mensalidade** (cobrança paga com valor acima de zero de um negócio `counted()`
+indicado por ele) vale **uma mensalidade grátis** na próxima cobrança gerada. Quem decide é `ReferralService::nextFreeMonth()`
+(indicações ganhas menos as já usadas, `subscription_charges.referral_tenant_id`), e o `SubscriptionChargeService::generate()` tira
+um mês (`price`) do valor: no mensal a cobrança fica R$ 0,00 e já nasce paga (`paid_via` = `indicacao`, passa Mês grátis para
+Ativa); no anual, um mês sai da anuidade. Cada indicação vale uma vez, mesmo que depois cancele. O Financeiro mostra "grátis por
+indicação", e o quadro "Indicações deste cliente" mostra ganhas e usadas. O MRR não desconta o mês grátis.
+
 O cadastro de plano **não tem mais comissão**: `plans.commission` fica na tabela com zero, como histórico, e o cartão do
 plano mostra a faixa de comissão dos vendedores (20% a 35%) e o teto de indicação.
 

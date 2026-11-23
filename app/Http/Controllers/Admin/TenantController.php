@@ -176,7 +176,7 @@ class TenantController extends Controller
         $this->tenants->update($tenant, collect($data)->except([
             'owner_name', 'owner_email', 'owner_phone', 'owner_password',
             'plan_id', 'partner_id', 'subscription_status', 'subscription_price', 'subscription_cycle', 'subscription_trial_ends_on',
-            'subscription_commission', 'started_on',
+            'subscription_founder', 'subscription_commission', 'started_on',
             ...($this->sellerPartnerId() !== null ? ['active', 'is_demo', 'referred_by_id'] : []),
         ])->all());
         $this->tenants->syncOwner($tenant, $data);
@@ -241,6 +241,7 @@ class TenantController extends Controller
             'commission' => (float) $subscription->commission,
             'started_on' => $subscription->started_on?->toDateString(),
             'trial_ends_on' => $subscription->trial_ends_on?->toDateString(),
+            'founder' => $subscription->founder,
             'counted_partner_id' => ! $tenant->is_demo && $subscription->status->billable() ? $subscription->partner_id : null,
         ];
     }
@@ -272,6 +273,7 @@ class TenantController extends Controller
             'price' => $data['subscription_price'] ?? null,
             'cycle' => $data['subscription_cycle'] ?? null,
             'trial_ends_on' => $data['subscription_trial_ends_on'] ?? null,
+            'founder' => $sellerPartnerId === null ? (bool) ($data['subscription_founder'] ?? false) : (bool) $existingBefore?->founder,
             'commission' => $data['subscription_commission'] ?? null,
             'started_on' => $data['started_on'] ?? now()->toDateString(),
         ];

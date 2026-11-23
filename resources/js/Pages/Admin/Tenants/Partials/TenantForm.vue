@@ -102,7 +102,7 @@ const commissionPreview = computed(() => {
     const outlook = partner.commission
     const alreadyCounted = props.countedPartnerId === partner.id
     const percent = alreadyCounted ? outlook.percent : outlook.next_percent
-    const discount = Number(props.referral?.percent || 0)
+    const discount = props.form.subscription_founder ? 0 : Number(props.referral?.percent || 0)
     const paid = Math.round(Number(props.form.subscription_price || 0) * (100 - discount)) / 100
 
     return {
@@ -492,6 +492,25 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                     <InputError :message="form.errors.is_demo" />
                 </div>
 
+                <div v-if="!isSeller && form.plan_id" class="mt-5 pt-5 border-t border-zinc-100" data-founder>
+                    <label class="flex items-start gap-3 cursor-pointer">
+                        <input
+                            type="checkbox"
+                            :checked="form.subscription_founder"
+                            @change="form.subscription_founder = $event.target.checked"
+                            class="mt-0.5 w-4 h-4 rounded border-zinc-300 text-teal-600 focus:ring-teal-500"
+                        />
+                        <span class="min-w-0">
+                            <span class="block text-sm font-semibold text-zinc-800">Cliente fundador</span>
+                            <span class="block text-xs text-zinc-500 mt-0.5">
+                                Cada indicação que pagar a primeira mensalidade vale a próxima mensalidade grátis, no lugar
+                                do desconto de {{ billing.referral_rules?.percent_each || 10 }}%. No anual, um mês sai do valor da anuidade.
+                            </span>
+                        </span>
+                    </label>
+                    <InputError :message="form.errors.subscription_founder" />
+                </div>
+
                 <div v-if="!isSeller || !isEdit" class="mt-5 pt-5 border-t border-zinc-100">
                     <InputLabel value="Indicado por" />
                     <select
@@ -507,11 +526,22 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                         Quem indicou ganha {{ billing.referral_rules?.percent_each || 10 }}% de desconto por
                         indicação ativa, até o teto do plano dele<template v-if="billing.referral_rules?.caps?.length">:
                         {{ billing.referral_rules.caps.map((cap) => `${cap.name} ${cap.max}%`).join(', ') }}</template>.
+                        Se for cliente fundador, ganha uma mensalidade grátis por indicação.
                     </p>
                     <InputError :message="form.errors.referred_by_id" />
                 </div>
 
-                <div v-if="isEdit && referral && referral.referrals > 0" class="mt-5 surface-sunken border-0 px-4 py-3">
+                <div v-if="isEdit && referral?.founder && (referral.referrals > 0 || referral.free_earned > 0)" class="mt-5 surface-sunken border-0 px-4 py-3" data-founder-referrals>
+                    <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Indicações deste cliente</p>
+                    <p class="text-sm font-bold text-zinc-800 mt-1">
+                        {{ referral.free_earned }} {{ referral.free_earned === 1 ? 'mensalidade grátis ganha' : 'mensalidades grátis ganhas' }}
+                    </p>
+                    <p class="text-xs text-zinc-500 mt-1">
+                        {{ referral.free_used }} já {{ referral.free_used === 1 ? 'usada' : 'usadas' }}.<template v-if="referral.free_left > 0"> A próxima mensalidade sai grátis.</template>
+                    </p>
+                </div>
+
+                <div v-else-if="isEdit && referral && !referral.founder && referral.referrals > 0" class="mt-5 surface-sunken border-0 px-4 py-3">
                     <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Indicações deste cliente</p>
                     <p class="text-sm font-bold text-zinc-800 mt-1">
                         {{ referral.referrals }} ativa(s) · {{ referral.percent }}% de desconto
