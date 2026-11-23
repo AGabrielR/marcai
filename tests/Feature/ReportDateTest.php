@@ -18,9 +18,9 @@ class ReportDateTest extends TenantTestCase
         $this->actingAs($owner)
             ->get($this->tenantUrl($tenant, '/painel/relatorios'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('report.periods.0.from_label', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}/\d{4}$#', $v))
-                ->where('report.periods.2.to_label', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}/\d{4}$#', $v))
-                ->where('report.periods.0.from', fn ($v) => (bool) preg_match('#^\d{4}-\d{2}-\d{2}$#', $v)));
+                ->where('report.from_label', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}/\d{4}$#', $v))
+                ->where('report.to_label', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}/\d{4}$#', $v))
+                ->where('report.from', fn ($v) => (bool) preg_match('#^\d{4}-\d{2}-\d{2}$#', $v)));
     }
 
     public function test_chart_days_carry_the_full_date_for_the_tooltip(): void
@@ -31,8 +31,8 @@ class ReportDateTest extends TenantTestCase
         $this->actingAs($owner)
             ->get($this->tenantUrl($tenant, '/painel/relatorios'))
             ->assertInertia(fn (AssertableInertia $page) => $page
-                ->where('report.daily_series.0.label_full', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}/\d{4}$#', $v))
-                ->where('report.daily_series.0.label', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}$#', $v)));
+                ->where('report.series.0.label_full', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}/\d{4}$#', $v))
+                ->where('report.series.0.label', fn ($v) => (bool) preg_match('#^\d{2}/\d{2}$#', $v)));
     }
 
     public function test_admin_report_periods_carry_a_brazilian_label(): void

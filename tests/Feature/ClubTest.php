@@ -187,7 +187,7 @@ class ClubTest extends TenantTestCase
         $charge = ClubCharge::where('club_membership_id', $membership->id)->firstOrFail();
         $this->clubs()->confirmCharge($charge);
 
-        $daily = collect(app(ReportService::class)->forTenant($tenant)['periods'])->firstWhere('key', 'daily');
+        $daily = app(ReportService::class)->forTenant($tenant, 'hoje')['summary'];
 
         $this->assertEquals(160.0, $daily['revenue']);
         $this->assertEquals(120.0, $daily['club_revenue']);

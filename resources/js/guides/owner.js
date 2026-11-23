@@ -426,7 +426,7 @@ export const ownerGuide = {
                     blocks: [
                         { p: { s: '**A receber** mostra o que já foi atendido e não foi pago. Cobre pelo WhatsApp com a mensagem pronta e marque como pago: Pix, dinheiro, cartão. No fim do dia, o sistema lembra do que ficou em aberto.', p: '**A receber** mostra o que já foi entregue e não foi pago. Cobre pelo WhatsApp com a mensagem pronta e marque como pago: Pix, dinheiro, cartão. No fim do dia, o sistema lembra do que ficou em aberto.' } },
                         { image: { s: 'vitrine/painel-cobrancas-escuro', p: 'pedidos-cobrancas' }, caption: 'A receber.' },
-                        { p: { s: '**Relatórios**: hoje, a semana e o mês, com agendamentos, cancelamentos, faturamento e o previsto, e um gráfico dos últimos 14 dias.', p: '**Relatórios**: hoje, a semana e o mês, com pedidos, cancelamentos, faturamento e o previsto, e um gráfico dos últimos 14 dias.' } },
+                        { p: { s: '**Relatórios**: escolha hoje, os últimos 7 dias, este mês ou o mês passado. Você vê o faturamento, os atendimentos, o ticket médio e os cancelamentos, cada um comparado com o período anterior, o gráfico dia a dia e de onde veio o dinheiro: por serviço, por profissional e por forma de pagamento.', p: '**Relatórios**: escolha hoje, os últimos 7 dias, este mês ou o mês passado. Você vê o faturamento, os pedidos, o ticket médio e os cancelamentos, cada um comparado com o período anterior, o gráfico dia a dia e de onde veio o dinheiro: por produto e por forma de pagamento.' } },
                         { image: { s: 'vitrine/painel-relatorios', p: 'pedidos-relatorios' }, caption: 'Relatórios.' },
                         { h: 'Para a contabilidade' },
                         {

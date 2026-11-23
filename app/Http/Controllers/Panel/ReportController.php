@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Panel;
 use App\Http\Controllers\Controller;
 use App\Services\AccountingExportService;
 use App\Services\ReportService;
-use App\Services\ReviewService;
 use App\Support\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,17 +17,18 @@ class ReportController extends Controller
     public function __construct(
         protected TenantContext $context,
         protected ReportService $reports,
-        protected ReviewService $reviews,
         protected AccountingExportService $exports,
     ) {}
 
-    public function index(): Response
+    public function index(Request $request): Response
     {
         $tenant = $this->context->currentOrFail();
+        $period = $request->validate([
+            'periodo' => ['nullable', 'string', Rule::in(array_keys(ReportService::PANEL_PERIODS))],
+        ])['periodo'] ?? 'mes';
 
         return Inertia::render('Panel/Reports/Index', [
-            'report' => $this->reports->forTenant($tenant),
-            'reviews' => $this->reviews->forTenant($tenant),
+            'report' => $this->reports->forTenant($tenant, $period),
             'exportPeriods' => $this->exports->periods($tenant),
         ]);
     }

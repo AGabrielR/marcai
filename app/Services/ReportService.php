@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Enums\BookingChannel;
 use App\Models\Appointment;
 use App\Models\AppointmentItem;
+use App\Models\ClubCharge;
 use App\Models\Customer;
 use App\Models\Tenant;
 use App\Support\BrazilianDate;
@@ -122,45 +123,160 @@ class ReportService
         ];
     }
 
-    public function forTenant(Tenant $tenant): array
-    {
-        $periods = [];
+    public const PANEL_PERIODS = [
+        'hoje' => 'Hoje',
+        '7-dias' => 'Últimos 7 dias',
+        'mes' => 'Este mês',
+        'mes-passado' => 'Mês passado',
+    ];
 
+    public function panelRange(string $timezone, string $key): array
+    {
+        $today = CarbonImmutable::now($timezone)->startOfDay();
+        $month = $today->startOfMonth();
+
+        [$from, $to, $previousFrom, $previousTo, $previous] = match ($key) {
+            'hoje' => [$today, $today, $today->subDay(), $today->subDay(), 'ontem'],
+            '7-dias' => [$today->subDays(6), $today, $today->subDays(13), $today->subDays(7), 'os 7 dias anteriores'],
+            'mes-passado' => [$month->subMonth(), $month->subDay(), $month->subMonths(2), $month->subMonth()->subDay(), 'o mês anterior'],
+            default => [$month, $today, $month->subMonth(), $month->subMonth()->addDays($today->day - 1)->min($month->subDay()), 'os mesmos dias do mês anterior'],
+        };
+
+        $until = $key === 'mes' ? $month->endOfMonth()->startOfDay() : $to;
+
+        return [
+            'from' => $from->toDateString(),
+            'to' => $to->toDateString(),
+            'previous_from' => $previousFrom->toDateString(),
+            'previous_to' => $previousTo->toDateString(),
+            'from_label' => BrazilianDate::date($from),
+            'to_label' => BrazilianDate::date($to),
+            'previous_label' => $previous,
+            'until' => $until->toDateString(),
+            'until_label' => BrazilianDate::date($until),
+        ];
+    }
+
+    public function forTenant(Tenant $tenant, string $key = 'mes'): array
+    {
+        $key = array_key_exists($key, self::PANEL_PERIODS) ? $key : 'mes';
+        $range = $this->panelRange($tenant->timezone, $key);
+        $base = fn () => Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id);
         $clubs = app(ClubService::class);
 
-        foreach ($this->periods($tenant->timezone) as $key => $period) {
-            $totals = $this->totals(
-                Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id),
-                $period['from'],
-                $period['to']
-            );
-            $clubPaid = $clubs->paidBetween($tenant, $period['from'], $period['to']);
-            $clubExpected = $clubs->expectedBetween($tenant, $period['from'], $period['to']);
+        $current = $this->totals($base(), $range['from'], $range['to']);
+        $previous = $this->totals($base(), $range['previous_from'], $range['previous_to']);
+        $clubPaid = $clubs->paidBetween($tenant, $range['from'], $range['to']);
+        $previousClubPaid = $clubs->paidBetween($tenant, $range['previous_from'], $range['previous_to']);
 
-            $periods[$key] = $period + array_merge($totals, [
-                'revenue' => round($totals['revenue'] + $clubPaid, 2),
-                'expected' => round($totals['expected'] + $clubExpected, 2),
-                'club_revenue' => $clubPaid,
-            ]);
-        }
-
-        $series = $this->dailySeries(
-            Appointment::query()->withoutGlobalScope('tenant')->where('tenant_id', $tenant->id),
-            $tenant->timezone
-        );
+        $series = $range['from'] === $range['until'] ? [] : $this->seriesBetween($base(), $range['from'], $range['until']);
 
         if ($series !== []) {
-            $paidByDay = $clubs->paidByDay($tenant, $series[0]['date'], end($series)['date']);
-
+            $paidByDay = $clubs->paidByDay($tenant, $range['from'], $range['until']);
             $series = array_map(fn (array $day) => array_merge($day, [
                 'revenue' => round($day['revenue'] + (float) ($paidByDay[$day['date']] ?? 0), 2),
             ]), $series);
         }
 
+        $rows = $base()
+            ->betweenDates($range['from'], $range['to'])
+            ->where('status', '!=', AppointmentStatus::Cancelado->value)
+            ->with(['service', 'professional', 'items'])
+            ->get();
+
+        $handled = $current['appointments'] + $current['cancellations'];
+
         return [
-            'periods' => array_values($periods),
-            'daily_series' => $series,
+            'period' => $key,
+            'options' => collect(self::PANEL_PERIODS)->map(fn (string $label, string $value) => ['value' => $value, 'label' => $label])->values()->all(),
+            'label' => self::PANEL_PERIODS[$key],
+        ] + $range + [
+            'summary' => [
+                'appointments' => $current['appointments'],
+                'concluded' => $current['concluded'],
+                'cancellations' => $current['cancellations'],
+                'cancel_rate' => $handled > 0 ? (int) round($current['cancellations'] / $handled * 100) : 0,
+                'revenue' => round($current['revenue'] + $clubPaid, 2),
+                'club_revenue' => $clubPaid,
+                'expected' => round($this->totals($base(), $range['from'], $range['until'])['expected'] + $clubs->expectedBetween($tenant, $range['from'], $range['until']), 2),
+                'average_ticket' => $current['concluded'] > 0 ? round($current['revenue'] / $current['concluded'], 2) : 0.0,
+            ],
+            'previous' => [
+                'appointments' => $previous['appointments'],
+                'cancellations' => $previous['cancellations'],
+                'revenue' => round($previous['revenue'] + $previousClubPaid, 2),
+                'average_ticket' => $previous['concluded'] > 0 ? round($previous['revenue'] / $previous['concluded'], 2) : 0.0,
+            ],
+            'series' => $series,
+            'by_item' => $tenant->sellsProducts() ? $this->byProduct($rows) : $this->groupRows($rows, fn (Appointment $row) => $row->service?->name ?? 'Sem serviço'),
+            'by_professional' => $tenant->professionals_enabled
+                ? $this->groupRows($rows, fn (Appointment $row) => $row->professional?->name ?? 'Qualquer profissional')
+                : [],
+            'by_method' => $this->byMethod($tenant, $rows, $range),
         ];
+    }
+
+    protected function groupRows(Collection $rows, callable $name): array
+    {
+        return $rows
+            ->groupBy($name)
+            ->map(fn (Collection $group, string $label) => [
+                'label' => $label,
+                'count' => $group->count(),
+                'revenue' => $this->due($group->where('status', AppointmentStatus::Concluido)),
+            ])
+            ->sortByDesc(fn (array $row) => [$row['revenue'], $row['count']])
+            ->values()
+            ->all();
+    }
+
+    protected function byProduct(Collection $rows): array
+    {
+        return $rows
+            ->flatMap(fn (Appointment $row) => $row->items->map(fn (AppointmentItem $item) => [
+                'label' => $item->name,
+                'count' => (int) $item->quantity,
+                'revenue' => $row->status === AppointmentStatus::Concluido ? (float) $item->total : 0.0,
+            ]))
+            ->groupBy('label')
+            ->map(fn (Collection $group, string $label) => [
+                'label' => $label,
+                'count' => (int) $group->sum('count'),
+                'revenue' => round((float) $group->sum('revenue'), 2),
+            ])
+            ->sortByDesc(fn (array $row) => [$row['revenue'], $row['count']])
+            ->values()
+            ->all();
+    }
+
+    protected function byMethod(Tenant $tenant, Collection $rows, array $range): array
+    {
+        $appointments = $rows
+            ->where('status', AppointmentStatus::Concluido)
+            ->filter(fn (Appointment $row) => $row->amountDue() > 0)
+            ->map(fn (Appointment $row) => ['label' => $row->payment_method?->label() ?? 'Não informado', 'amount' => $row->amountDue()]);
+
+        $start = CarbonImmutable::parse($range['from'], $tenant->timezone)->startOfDay()->setTimezone(config('app.timezone'));
+        $end = CarbonImmutable::parse($range['to'], $tenant->timezone)->endOfDay()->setTimezone(config('app.timezone'));
+
+        $charges = ClubCharge::query()
+            ->withoutGlobalScope('tenant')
+            ->where('tenant_id', $tenant->id)
+            ->whereNotNull('paid_at')
+            ->whereBetween('paid_at', [$start, $end])
+            ->get(['amount', 'payment_method'])
+            ->map(fn (ClubCharge $charge) => ['label' => $charge->payment_method?->label() ?? 'Não informado', 'amount' => (float) $charge->amount]);
+
+        return $appointments->concat($charges)
+            ->groupBy('label')
+            ->map(fn (Collection $group, string $label) => [
+                'label' => $label,
+                'count' => $group->count(),
+                'revenue' => round((float) $group->sum('amount'), 2),
+            ])
+            ->sortByDesc('revenue')
+            ->values()
+            ->all();
     }
 
     public function forPlatform(): array
@@ -248,10 +364,17 @@ class ReportService
     protected function dailySeries(Builder $query, string $timezone, int $days = 14): array
     {
         $today = CarbonImmutable::now($timezone)->startOfDay();
-        $from = $today->subDays($days - 1);
+
+        return $this->seriesBetween($query, $today->subDays($days - 1)->toDateString(), $today->toDateString());
+    }
+
+    protected function seriesBetween(Builder $query, string $fromDate, string $toDate): array
+    {
+        $from = CarbonImmutable::parse($fromDate);
+        $days = $from->diffInDays(CarbonImmutable::parse($toDate)) + 1;
 
         $rows = (clone $query)
-            ->betweenDates($from->toDateString(), $today->toDateString())
+            ->betweenDates($fromDate, $toDate)
             ->get(['scheduled_date', 'status', 'price', 'club_amount']);
 
         $grouped = $rows->groupBy(fn (Appointment $appointment) => $appointment->scheduled_date->toDateString());

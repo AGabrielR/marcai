@@ -36,8 +36,7 @@ class ReportTest extends TenantTestCase
         $this->appointment($tenant, $today, AppointmentStatus::Cancelado, 50);
         $this->appointment($tenant, $yesterday, AppointmentStatus::Concluido, 999);
 
-        $report = app(ReportService::class)->forTenant($tenant);
-        $daily = collect($report['periods'])->firstWhere('key', 'daily');
+        $daily = app(ReportService::class)->forTenant($tenant, 'hoje')['summary'];
 
         $this->assertSame(1, $daily['appointments']);
         $this->assertSame(1, $daily['cancellations']);
@@ -53,7 +52,7 @@ class ReportTest extends TenantTestCase
         $this->appointment($tenant, $today, AppointmentStatus::Confirmado, 40);
         $this->appointment($tenant, $today, AppointmentStatus::Cancelado, 500);
 
-        $daily = collect(app(ReportService::class)->forTenant($tenant)['periods'])->firstWhere('key', 'daily');
+        $daily = app(ReportService::class)->forTenant($tenant, 'hoje')['summary'];
 
         $this->assertSame(80.0, $daily['revenue']);
         $this->assertSame(120.0, $daily['expected']);
@@ -69,7 +68,7 @@ class ReportTest extends TenantTestCase
         $this->appointment($tenant, $inside, AppointmentStatus::Concluido, 30);
         $this->appointment($tenant, $outside, AppointmentStatus::Concluido, 70);
 
-        $weekly = collect(app(ReportService::class)->forTenant($tenant)['periods'])->firstWhere('key', 'weekly');
+        $weekly = app(ReportService::class)->forTenant($tenant, '7-dias')['summary'];
 
         $this->assertSame(1, $weekly['appointments']);
         $this->assertSame(30.0, $weekly['revenue']);
@@ -84,7 +83,7 @@ class ReportTest extends TenantTestCase
         $this->appointment($tenant, $today, AppointmentStatus::Concluido, 100);
         $this->appointment($other, $today, AppointmentStatus::Concluido, 900);
 
-        $daily = collect(app(ReportService::class)->forTenant($tenant)['periods'])->firstWhere('key', 'daily');
+        $daily = app(ReportService::class)->forTenant($tenant, 'hoje')['summary'];
 
         $this->assertSame(100.0, $daily['revenue']);
     }
@@ -118,8 +117,37 @@ class ReportTest extends TenantTestCase
             ->assertOk()
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->component('Panel/Reports/Index')
-                ->has('report.periods', 3)
-                ->has('report.daily_series', 14));
+                ->where('report.period', 'mes')
+                ->has('report.options', 4)
+                ->has('report.series', CarbonImmutable::now($tenant->timezone)->daysInMonth));
+    }
+
+    public function test_the_panel_report_compares_and_breaks_down_the_period(): void
+    {
+        $tenant = $this->makeTenant(['professionals_enabled' => true]);
+        $today = CarbonImmutable::now($tenant->timezone);
+
+        $this->appointment($tenant, $today->subDays(1)->toDateString(), AppointmentStatus::Concluido, 100);
+        $this->appointment($tenant, $today->subDays(2)->toDateString(), AppointmentStatus::Concluido, 60);
+        $this->appointment($tenant, $today->subDays(3)->toDateString(), AppointmentStatus::Cancelado, 40);
+        $this->appointment($tenant, $today->subDays(9)->toDateString(), AppointmentStatus::Concluido, 80);
+
+        $report = app(ReportService::class)->forTenant($tenant, '7-dias');
+
+        $this->assertSame(160.0, $report['summary']['revenue']);
+        $this->assertSame(80.0, $report['summary']['average_ticket']);
+        $this->assertSame(33, $report['summary']['cancel_rate']);
+        $this->assertSame(80.0, $report['previous']['revenue']);
+        $this->assertCount(7, $report['series']);
+        $this->assertSame(160.0, collect($report['by_item'])->sum('revenue'));
+        $this->assertSame(2, collect($report['by_item'])->sum('count'));
+        $this->assertSame('Não informado', $report['by_method'][0]['label']);
+        $this->assertNotEmpty($report['by_professional']);
+        $this->assertSame([], app(ReportService::class)->forTenant($tenant, 'hoje')['series']);
+
+        $this->actingAs($this->makeOwner($tenant))
+            ->get($this->tenantUrl($tenant, '/painel/relatorios?periodo=qualquer'))
+            ->assertSessionHasErrors('periodo');
     }
 
     public function test_admin_sees_the_platform_report(): void

@@ -232,9 +232,7 @@ class ClubOrderTest extends TenantTestCase
         $this->assertCount(1, $pending);
         $this->assertSame(20.0, app(PaymentService::class)->summary($tenant)['total']);
 
-        $report = app(ReportService::class)->forTenant($tenant);
-        $this->assertSame('daily', $report['periods'][0]['key']);
-        $this->assertSame(20.0, $report['periods'][0]['revenue']);
+        $this->assertSame(20.0, app(ReportService::class)->forTenant($tenant, 'hoje')['summary']['revenue']);
 
         $this->assertSame(20.0, app(CustomerService::class)->summary($customer)['spent']);
 

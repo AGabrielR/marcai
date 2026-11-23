@@ -11,8 +11,16 @@ paths:
 
 ## Relatórios
 
-`ReportService` responde a três janelas fixas — hoje, últimos 7 dias e mês atual — mais uma série
-de 14 dias para o gráfico.
+**No painel** (desde 22/11/2026) a tela mostra **um período por vez** (`?periodo=`, `ReportService::PANEL_PERIODS`: `hoje`, `7-dias`,
+`mes` (padrão) e `mes-passado`). `forTenant($tenant, $key)` devolve `summary` (marcados, concluídos, cancelados e a taxa, faturamento,
+mensalidades, ticket médio = faturamento dos concluídos ÷ concluídos, e o previsto), `previous` (a mesma conta no período anterior: ontem,
+os 7 dias anteriores, o mês anterior; **em "Este mês" vai só até hoje e compara com os mesmos dias do mês anterior**, senão um mês pela
+metade sempre perdia), `series` (dia a dia; em "Este mês" até o fim do mês, para mostrar o que já está marcado; vazio em "Hoje"),
+`by_item` (por serviço, ou por produto pelos itens), `by_professional` (só com profissionais ligados) e `by_method` (concluídos e
+mensalidades pela forma de pagamento, "Não informado" quando ninguém marcou). O previsto aparece só em "Este mês". As avaliações saíram
+desta tela: elas já estão em Avaliações.
+
+O admin continua com três janelas fixas (hoje, últimos 7 dias e mês atual, `periods()`) e uma série de 14 dias.
 
 | Métrica | O que conta |
 |---|---|
