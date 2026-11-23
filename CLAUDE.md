@@ -176,6 +176,15 @@ volume pedir (`payments`). Nunca token, chave, copia e cola ou dado pessoal. Int
 
 ---
 
+## Tela nova ou mudada: avaliação de UX/UI antes e depois
+
+Vale para toda mudança que alguém vê (painel, admin, página pública, landing, guias):
+
+1. **Antes de desenvolver**, avalie o pedido com a skill `ux-ui-expert` e diga se faz sentido do jeito pedido. Se a tela atual
+   precisar ser refatorada para a mudança caber bem, **proponha a refatoração e espere o ok do dono do projeto** antes de fazer.
+2. **Antes de publicar e antes de dizer que está pronto**, passe a tela pela `unslop-ui` (texto e enfeites com cara de IA) e de
+   novo pela `ux-ui-expert` (revisão do resultado), corrija o que elas apontarem e só então teste, faça o deploy e avise.
+
 ## Feature nova: o que acompanha o código
 
 Feature pronta não é só código no ar. Toda feature nova que muda o que o dono, a equipe, o cliente final ou o
