@@ -114,15 +114,15 @@ const periods = [
                             <div class="hidden sm:grid grid-cols-3 gap-6 text-right shrink-0">
                                 <div>
                                     <p class="text-sm font-bold text-zinc-700">{{ tenant[period].appointments }}</p>
-                                    <p class="text-[11px] text-zinc-600">atendimentos</p>
+                                    <p class="text-xs text-zinc-600">atendimentos</p>
                                 </div>
                                 <div>
                                     <p class="text-sm font-bold text-red-500">{{ tenant[period].cancellations }}</p>
-                                    <p class="text-[11px] text-zinc-600">cancelados</p>
+                                    <p class="text-xs text-zinc-600">cancelados</p>
                                 </div>
                                 <div>
                                     <p class="text-sm font-bold text-green-600">{{ money(tenant[period].revenue) }}</p>
-                                    <p class="text-[11px] text-zinc-600">faturamento</p>
+                                    <p class="text-xs text-zinc-600">faturamento</p>
                                 </div>
                             </div>
                         </div>
@@ -130,15 +130,15 @@ const periods = [
                         <div class="sm:hidden grid grid-cols-2 min-[360px]:grid-cols-3 gap-2 mt-3 pt-3 border-t border-zinc-100 text-center">
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant[period].appointments }}</p>
-                                <p class="text-[11px] text-zinc-600">atend.</p>
+                                <p class="text-xs text-zinc-600">atend.</p>
                             </div>
                             <div>
                                 <p class="text-sm font-bold text-red-500">{{ tenant[period].cancellations }}</p>
-                                <p class="text-[11px] text-zinc-600">cancel.</p>
+                                <p class="text-xs text-zinc-600">cancel.</p>
                             </div>
                             <div class="col-span-2 min-[360px]:col-span-1">
                                 <p class="text-sm font-bold text-green-600">{{ money(tenant[period].revenue) }}</p>
-                                <p class="text-[11px] text-zinc-600">fatur.</p>
+                                <p class="text-xs text-zinc-600">fatur.</p>
                             </div>
                         </div>
                     </Link>
@@ -171,11 +171,11 @@ const periods = [
                         <div class="flex gap-6 text-right shrink-0">
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant.customers.enps ?? '—' }}</p>
-                                <p class="text-[11px] text-zinc-600">clientes finais</p>
+                                <p class="text-xs text-zinc-600">clientes finais</p>
                             </div>
                             <div>
                                 <p class="text-sm font-bold text-zinc-700">{{ tenant.own.enps ?? '—' }}</p>
-                                <p class="text-[11px] text-zinc-600">o próprio cliente</p>
+                                <p class="text-xs text-zinc-600">o próprio cliente</p>
                             </div>
                         </div>
                     </div>

@@ -35,7 +35,7 @@ const details = [
 <template>
     <Head title="Erro" />
 
-    <AdminLayout :title="report.exception_class.split('\\').pop()" subtitle="Detalhe do grupo de erro">
+    <AdminLayout :title="report.exception_class.split('\\').pop()">
         <template #actions>
             <button
                 v-if="!report.resolved_at"

@@ -118,7 +118,7 @@ function destroy() {
 
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <div v-for="card in cards" :key="card.label" class="surface px-4 sm:px-5 py-4">
-                <p class="text-[11px] sm:text-xs font-semibold text-zinc-500 uppercase sm:tracking-wider break-words">{{ card.label }}</p>
+                <p class="text-xs sm:text-xs font-semibold text-zinc-500 uppercase sm:tracking-wider break-words">{{ card.label }}</p>
                 <p class="text-lg sm:text-xl font-bold text-zinc-900 mt-1 break-words">{{ card.value }}</p>
             </div>
         </div>
@@ -155,8 +155,8 @@ function destroy() {
                         <div class="min-w-0 flex-1">
                             <p class="text-sm font-semibold text-zinc-800 break-words">
                                 {{ member.name }}
-                                <span v-if="member.holder" class="ml-1 align-middle text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">Responsável</span>
-                                <span v-if="member.new" class="ml-1 align-middle text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">Novo na família</span>
+                                <span v-if="member.holder" class="ml-1 align-middle text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">Responsável</span>
+                                <span v-if="member.new" class="ml-1 align-middle text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-200 text-amber-900">Novo na família</span>
                             </p>
                             <p class="text-xs text-zinc-500">
                                 <template v-if="member.new">Entrou sozinho em {{ member.since }} · </template>

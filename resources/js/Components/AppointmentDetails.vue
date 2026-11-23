@@ -116,12 +116,12 @@ function setClub(covered) {
 
                 <dl class="space-y-4">
                     <div v-if="appointment.customer_notes" class="surface-sunken border-0 px-4 py-3" data-customer-notes>
-                        <dt class="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Observações do cadastro</dt>
+                        <dt class="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Observações do cadastro</dt>
                         <dd class="text-sm text-zinc-800 whitespace-pre-line break-words mt-1">{{ appointment.customer_notes }}</dd>
                     </div>
 
                     <div class="surface-quiet px-4 py-3">
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider">Quando</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider">Quando</dt>
                         <dd class="text-sm font-semibold text-zinc-800 mt-1">
                             {{ formatDate(appointment.scheduled_date) }} ·
                             {{ appointment.start_time }} às {{ appointment.end_time }}
@@ -148,7 +148,7 @@ function setClub(covered) {
                     </div>
 
                     <div v-if="showFamily" data-family-picker>
-                        <dt id="para-quem" class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-2">Para quem é</dt>
+                        <dt id="para-quem" class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">Para quem é</dt>
                         <dd>
                             <p v-if="family.unsure" class="text-xs font-semibold text-amber-700 bg-amber-50 rounded-lg px-3 py-2 mb-2" data-unsure-note>
                                 Confira para quem é: o nome digitado foi “{{ family.typed }}”.
@@ -181,7 +181,7 @@ function setClub(covered) {
                     </div>
 
                     <div>
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Contato</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Contato</dt>
                         <dd class="text-sm text-zinc-700">
                             <p>{{ appointment.customer_phone }}</p>
                             <p v-if="appointment.customer_email" class="text-zinc-500 text-xs mt-0.5">
@@ -203,7 +203,7 @@ function setClub(covered) {
                     </div>
 
                     <div v-if="sellsProducts && items.length">
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-2">Itens</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-2">Itens</dt>
                         <dd class="space-y-1.5">
                             <p
                                 v-for="item in items"
@@ -219,14 +219,14 @@ function setClub(covered) {
                     </div>
 
                     <div v-else-if="appointment.service">
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">
                             {{ labels.catalog_singular || 'Serviço' }}
                         </dt>
                         <dd class="text-sm text-zinc-700">{{ appointment.service.name }}</dd>
                     </div>
 
                     <div v-if="appointment.professional">
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Profissional</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Profissional</dt>
                         <dd class="text-sm text-zinc-700">
                             {{ appointment.professional.name }}
                             <span v-if="appointment.professional.role" class="text-zinc-500">
@@ -237,7 +237,7 @@ function setClub(covered) {
                     </div>
 
                     <div v-if="appointment.at_home" data-home-details>
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Onde</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Onde</dt>
                         <dd class="text-sm text-zinc-700 space-y-0.5">
                             <p class="font-semibold">Na casa do cliente<span v-if="appointment.service_area"> · {{ appointment.service_area }}</span></p>
                             <p class="break-words">{{ appointment.delivery_address }}</p>
@@ -248,7 +248,7 @@ function setClub(covered) {
                     </div>
 
                     <div v-else-if="appointment.fulfillment || appointment.location">
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Onde</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Onde</dt>
                         <dd class="text-sm text-zinc-700">
                             <p v-if="appointment.fulfillment" class="font-semibold">{{ appointment.fulfillment.label }}</p>
                             <p v-if="appointment.delivery_address" class="text-zinc-500 text-xs mt-0.5">
@@ -262,7 +262,7 @@ function setClub(covered) {
                     </div>
 
                     <div v-if="appointment.notes">
-                        <dt class="text-[11px] font-semibold text-zinc-600 uppercase tracking-wider mb-1">Observações deste agendamento</dt>
+                        <dt class="text-xs font-semibold text-zinc-600 uppercase tracking-wider mb-1">Observações deste agendamento</dt>
                         <dd class="text-sm text-zinc-700 whitespace-pre-line">{{ appointment.notes }}</dd>
                     </div>
 

@@ -88,3 +88,8 @@ Quatro regras para não perder o valor dele:
 O assistente público é percorrido **sem presumir a ordem dos passos**: ele clica na primeira
 opção disponível até aparecer um horário. Cliente com unidades começa em Local, não em Serviço —
 fixar a ordem quebraria o teste a cada cliente com configuração diferente.
+
+**Falha em "quem volta no mesmo aparelho repete o da ultima vez" que fica na tela "Seus dados" e redireciona para `/`**: quase sempre é o
+limite contra abuso (`public-booking`, 5 agendamentos por telefone na hora), porque o teste usa sempre o mesmo telefone e cada rodada agenda de
+verdade. Várias rodadas seguidas na mesma hora estouram o limite. Apague os agendamentos "Fumaca …" do banco local e limpe o cache
+(`php artisan cache:clear`), ou espere uma hora, antes de procurar defeito no código.

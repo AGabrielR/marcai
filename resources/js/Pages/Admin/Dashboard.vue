@@ -26,7 +26,7 @@ const cards = [
 <template>
     <Head title="Visão geral" />
 
-    <AdminLayout title="Visão geral" subtitle="Resumo de todos os clientes da plataforma">
+    <AdminLayout title="Visão geral">
         <template #actions>
             <Link
                 href="/admin/tenants/create"

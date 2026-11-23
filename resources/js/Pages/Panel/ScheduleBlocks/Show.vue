@@ -4,6 +4,7 @@ import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import RescheduleDialog from '@/Components/RescheduleDialog.vue'
 import { formatDate } from '@/format'
+import { confirmCancel } from '@/cancel'
 
 const props = defineProps({
     block: { type: Object, required: true },
@@ -33,7 +34,7 @@ const window = computed(() =>
 )
 
 function cancel(appointment) {
-    if (!confirm(`Cancelar o agendamento de ${appointment.customer_name}?`)) {
+    if (!confirmCancel(appointment.customer_name)) {
         return
     }
 

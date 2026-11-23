@@ -51,7 +51,7 @@ const activeTab = ref(['hours', 'schedule', 'home', 'payments', 'whatsapp', 'app
 
 const tabs = computed(() => [
     { key: 'hours', label: 'Horários', count: props.businessHours.filter((day) => day.active).length },
-    { key: 'schedule', label: 'Agendamento', count: props.settings.slot_interval_minutes },
+    { key: 'schedule', label: 'Agendamento', count: null },
     ...(props.homeService ? [{ key: 'home', label: 'A domicílio', count: props.homeService.enabled ? props.homeService.areas.length : null }] : []),
     ...(props.onlinePayment ? [{ key: 'payments', label: 'Pagamento online', count: null }] : []),
     { key: 'whatsapp', label: 'WhatsApp', count: null },
@@ -308,7 +308,7 @@ function submitAppearance() {
 <template>
     <Head title="Configurações" />
 
-    <PanelLayout title="Configurações" subtitle="Defina como sua agenda funciona e como ela aparece">
+    <PanelLayout title="Configurações">
         <HorizontalScroll class="mb-6 w-full sm:w-fit" inner-class="flex gap-1 surface-quiet p-1 rounded-full">
             <button
                 v-for="tab in tabs"

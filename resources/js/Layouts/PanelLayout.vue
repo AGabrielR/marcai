@@ -270,7 +270,7 @@ watch(currentPath, () => {
                     {{ item.label }}
                     <span
                         v-if="item.badge && !isActive(item.href) && !seenBadges.includes(item.href)"
-                        class="ml-auto px-1.5 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wide"
+                        class="ml-auto px-1.5 py-0.5 rounded-md text-xs font-bold uppercase tracking-wide"
                         :style="{ backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }"
                         data-nav-badge
                     >{{ item.badge }}</span>

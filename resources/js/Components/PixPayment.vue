@@ -190,7 +190,7 @@ onBeforeUnmount(() => {
 
             <div class="theme-static mx-auto mt-4 w-56 h-56 rounded-2xl bg-white p-2 [&_svg]:w-full [&_svg]:h-full" v-html="pix.qr" data-pix-qr />
 
-            <p class="mt-4 rounded-2xl bg-white px-4 py-3 text-[11px] font-mono text-zinc-600 break-all select-all" data-pix-code>{{ pix.code }}</p>
+            <p class="mt-4 rounded-2xl bg-white px-4 py-3 text-xs font-mono text-zinc-600 break-all select-all" data-pix-code>{{ pix.code }}</p>
 
             <button
                 type="button"
@@ -201,7 +201,7 @@ onBeforeUnmount(() => {
             >
                 {{ copied ? 'Código copiado' : 'Copiar código Pix' }}
             </button>
-            <p class="text-[11px] text-zinc-600 text-center mt-3">Assim que o banco confirmar, esta tela muda sozinha.</p>
+            <p class="text-xs text-zinc-600 text-center mt-3">Assim que o banco confirmar, esta tela muda sozinha.</p>
         </template>
 
         <template v-else-if="state?.state === 'open'">

@@ -33,7 +33,7 @@ function submit() {
 <template>
     <Head title="Nova promoção" />
 
-    <PanelLayout title="Nova promoção" subtitle="Desconto por período, automático ou com cupom">
+    <PanelLayout title="Nova promoção">
         <form @submit.prevent="submit">
             <PromotionForm :form="form" :services="services" :windows="windows" :discount-types="discountTypes" :occasions="occasions" />
 

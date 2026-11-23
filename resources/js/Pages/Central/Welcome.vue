@@ -760,7 +760,7 @@ const features = [
                             </div>
                             <figcaption class="mt-3">
                                 <span class="block text-xs sm:text-sm font-semibold text-white">{{ phone.label }}</span>
-                                <span class="block text-[11px] sm:text-xs text-zinc-500 mt-0.5">{{ phone.hint }}</span>
+                                <span class="block text-xs sm:text-xs text-zinc-500 mt-0.5">{{ phone.hint }}</span>
                             </figcaption>
                         </figure>
                     </div>

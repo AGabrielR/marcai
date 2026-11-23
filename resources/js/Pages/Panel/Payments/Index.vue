@@ -87,7 +87,7 @@ function markCharged(appointment) {
                             <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                             <span
                                 v-if="appointment.charged_at"
-                                class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 text-blue-700"
+                                class="px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700"
                             >
                                 Cobrado em {{ appointment.charged_at }}
                             </span>

@@ -29,7 +29,7 @@ function submit() {
 <template>
     <Head title="Editar período" />
 
-    <PanelLayout title="Editar período" subtitle="Ajuste as datas, o horário ou quem para de atender">
+    <PanelLayout title="Editar período">
         <form @submit.prevent="submit">
             <BlockForm :form="form" :locations="locations" :professionals="professionals" />
 

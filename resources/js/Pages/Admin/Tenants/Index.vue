@@ -78,7 +78,7 @@ function destroy(tenant) {
 <template>
     <Head title="Clientes" />
 
-    <AdminLayout title="Clientes" subtitle="Cadastre, edite e inative as agendas da plataforma">
+    <AdminLayout title="Clientes">
         <template #actions>
             <Link
                 href="/admin/tenants/create"

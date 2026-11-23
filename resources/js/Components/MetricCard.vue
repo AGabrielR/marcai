@@ -20,6 +20,6 @@ defineProps({
             {{ value }}
         </p>
         <p class="text-xs text-zinc-500 mt-0.5">{{ label }}</p>
-        <p v-if="hint" class="text-[11px] text-zinc-600 mt-1">{{ hint }}</p>
+        <p v-if="hint" class="text-xs text-zinc-600 mt-1">{{ hint }}</p>
     </div>
 </template>

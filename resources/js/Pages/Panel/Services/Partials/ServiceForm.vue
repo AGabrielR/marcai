@@ -257,7 +257,7 @@ const durationLabel = computed(() => {
                     <span class="text-xs font-semibold text-zinc-600">
                         {{ imagePreview ? 'Trocar foto' : 'Escolher uma foto' }}
                     </span>
-                    <span class="text-[11px] text-zinc-600">JPG, PNG ou WEBP, até 4 MB</span>
+                    <span class="text-xs text-zinc-600">JPG, PNG ou WEBP, até 4 MB</span>
                     <input type="file" accept="image/jpeg,image/png,image/webp" class="hidden" @change="pickImage" />
                 </label>
 

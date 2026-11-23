@@ -118,7 +118,7 @@ const longDate = computed(() => {
                 class="px-6 py-5 text-center"
                 :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-contrast)' }"
             >
-                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] opacity-50">Código</p>
+                <p class="text-xs font-semibold uppercase tracking-[0.2em] opacity-50">Código</p>
                 <p class="text-2xl font-bold font-mono tracking-[0.2em] mt-1">{{ appointment.code }}</p>
             </div>
 

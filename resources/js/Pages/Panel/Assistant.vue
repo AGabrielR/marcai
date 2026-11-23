@@ -143,7 +143,7 @@ onMounted(() => {
                         @click="fill(step.prompt)"
                     >
                         <span
-                            class="w-5 h-5 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                            class="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
                             :class="step.done ? 'brand-solid' : 'border-2 border-zinc-300'"
                             aria-hidden="true"
                         >{{ step.done ? '✓' : '' }}</span>
@@ -250,7 +250,7 @@ onMounted(() => {
                     </button>
                 </form>
 
-                <p class="mt-1.5 text-[11px] text-zinc-500 text-center break-words" :title="`Fotos e PDFs contam como uma mensagem. Confirmar e descartar não contam. A conversa é apagada em ${retentionDays} dias.`" data-assistant-limit>
+                <p class="mt-1.5 text-xs text-zinc-500 text-center break-words" :title="`Fotos e PDFs contam como uma mensagem. Confirmar e descartar não contam. A conversa é apagada em ${retentionDays} dias.`" data-assistant-limit>
                     <span v-if="form.errors.text || form.errors.file" class="text-red-600">{{ form.errors.text || form.errors.file }}</span>
                     <template v-else-if="blocked">Você usou as {{ dailyLimit }} mensagens de hoje. Amanhã tem mais.</template>
                     <template v-else>{{ remaining }} de {{ dailyLimit }} mensagens hoje · nada é salvo sem você confirmar</template>

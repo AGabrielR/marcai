@@ -198,7 +198,7 @@ function toggleService(id) {
                 <p class="text-xs font-semibold text-zinc-500 uppercase tracking-wider mb-2">Pré-visualização</p>
                 <div class="flex items-center gap-2 flex-wrap">
                     <p class="text-sm font-bold text-zinc-800 break-words">{{ form.name || 'Nome da promoção' }}</p>
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold brand-solid">{{ discountLabel }}</span>
+                    <span class="px-2 py-0.5 rounded-full text-xs font-bold brand-solid">{{ discountLabel }}</span>
                 </div>
                 <p v-if="form.code" class="text-xs text-zinc-500 mt-1">Cupom <span class="font-mono font-semibold">{{ String(form.code).toUpperCase() }}</span></p>
                 <p v-if="sample" class="text-sm text-zinc-600 mt-2">

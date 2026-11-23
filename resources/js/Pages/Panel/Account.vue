@@ -24,7 +24,7 @@ function savePix() {
 <template>
     <Head title="Minha conta" />
 
-    <PanelLayout title="Minha conta" subtitle="Sua foto e seus dados de acesso ao painel">
+    <PanelLayout title="Minha conta">
         <ProfilePhotoForm action="/painel/minha-conta/foto" />
 
         <section v-if="depositPix" class="surface p-5 sm:p-6 mb-6 max-w-lg" data-deposit-pix>

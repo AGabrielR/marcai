@@ -29,8 +29,8 @@ defineEmits(['update:modelValue'])
         </div>
 
         <div class="flex justify-between mt-1.5">
-            <span class="text-[10px] text-zinc-600">Nada provável</span>
-            <span class="text-[10px] text-zinc-600">Muito provável</span>
+            <span class="text-xs text-zinc-600">Nada provável</span>
+            <span class="text-xs text-zinc-600">Muito provável</span>
         </div>
     </div>
 </template>

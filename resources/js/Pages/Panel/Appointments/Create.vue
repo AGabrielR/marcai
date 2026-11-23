@@ -322,7 +322,7 @@ function submit() {
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 {{ slot.time }}
-                                <span v-if="slot.capacity" class="block text-[11px] font-medium opacity-75" data-class-seats>
+                                <span v-if="slot.capacity" class="block text-xs font-medium opacity-75" data-class-seats>
                                     {{ slot.remaining === 0 ? 'Lotada' : `${slot.enrolled}/${slot.capacity}` }}
                                 </span>
                             </button>

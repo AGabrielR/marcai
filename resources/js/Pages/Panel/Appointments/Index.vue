@@ -8,6 +8,7 @@ import RefreshButton from '@/Components/RefreshButton.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import AppointmentDetails from '@/Components/AppointmentDetails.vue'
 import { formatDate, formatMoney } from '@/format'
+import { confirmCancel } from '@/cancel'
 
 const props = defineProps({
     appointments: { type: Array, default: () => [] },
@@ -90,7 +91,7 @@ function changeStatus(appointment, event) {
         return
     }
 
-    if (value === 4 && !confirm(`Cancelar o ${noun.value} de ${appointment.customer_name}?`)) {
+    if (value === 4 && !confirmCancel(appointment.customer_name, noun.value)) {
         return
     }
 
@@ -119,7 +120,6 @@ function destroy(appointment) {
 
     <PanelLayout
         :title="labels.booking || 'Agendamentos'"
-        :subtitle="labels.booking === 'Pedidos' ? 'Pedidos recebidos' : 'Horários reservados pelos seus clientes'"
     >
         <template #actions>
             <RefreshButton :only="['appointments']" />
@@ -233,16 +233,16 @@ function destroy(appointment) {
                             <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
                                 <p class="font-semibold text-zinc-800 break-words min-w-0">{{ appointment.customer_name }}</p>
                                 <StatusBadge :label="appointment.status.label" :color="appointment.status.color" />
-                                <span v-if="appointment.customer_unsure" class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">
+                                <span v-if="appointment.customer_unsure" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">
                                     Confira para quem é
                                 </span>
-                                <span v-if="appointment.series_id" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
+                                <span v-if="appointment.series_id" class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft">
                                     Recorrente
                                 </span>
-                                <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.club.plan">
+                                <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft" :title="appointment.club.plan">
                                     Assinatura
                                 </span>
-                                <span v-if="appointment.promotion" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.promotion">
+                                <span v-if="appointment.promotion" class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft" :title="appointment.promotion">
                                     Promoção
                                 </span>
                                 <span class="hidden sm:inline text-xs text-zinc-600 font-mono">{{ appointment.code }}</span>

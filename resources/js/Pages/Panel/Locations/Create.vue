@@ -19,7 +19,7 @@ function submit() {
 <template>
     <Head title="Novo local" />
 
-    <PanelLayout title="Novo local" subtitle="Cadastre onde os atendimentos acontecem">
+    <PanelLayout title="Novo local">
         <form @submit.prevent="submit">
             <LocationForm :form="form" />
 

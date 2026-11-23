@@ -52,7 +52,7 @@ function destroy(promotion) {
                     <div class="flex items-center gap-x-2 gap-y-1 flex-wrap">
                         <p class="font-semibold text-zinc-800 break-words min-w-0">{{ promotion.name }}</p>
                         <StatusBadge :label="promotion.status.label" :color="promotion.status.color" />
-                        <span v-if="promotion.code" class="px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-zinc-100 text-zinc-600">{{ promotion.code }}</span>
+                        <span v-if="promotion.code" class="px-2 py-0.5 rounded-full text-xs font-mono font-semibold bg-zinc-100 text-zinc-600">{{ promotion.code }}</span>
                     </div>
                     <p class="text-sm text-zinc-600 mt-0.5 break-words">{{ promotion.applies_label }} · {{ promotion.period }}</p>
                     <p class="text-xs text-zinc-500 mt-0.5 break-words">

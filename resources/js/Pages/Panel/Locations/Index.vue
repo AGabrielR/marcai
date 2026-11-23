@@ -24,7 +24,7 @@ function destroy(location) {
 <template>
     <Head title="Locais" />
 
-    <PanelLayout title="Locais" subtitle="Onde os atendimentos acontecem">
+    <PanelLayout title="Locais">
         <template #actions>
             <Link
                 href="/painel/locais/novo"

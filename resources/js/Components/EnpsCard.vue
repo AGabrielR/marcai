@@ -72,7 +72,7 @@ const aspectLabels = {
             <div v-if="aspects" class="mt-4 pt-4 border-t border-zinc-100 grid grid-cols-1 min-[360px]:grid-cols-3 gap-1 min-[360px]:gap-3">
                 <div v-for="(label, key) in aspectLabels" :key="key" class="flex flex-row-reverse items-baseline justify-between min-[360px]:block min-[360px]:text-center">
                     <p class="text-lg font-bold text-zinc-700">{{ aspects[key] ?? '—' }}</p>
-                    <p class="text-[11px] text-zinc-600">{{ label }}</p>
+                    <p class="text-xs text-zinc-600">{{ label }}</p>
                 </div>
             </div>
         </template>

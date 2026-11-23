@@ -151,7 +151,7 @@ const toneClasses = {
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center gap-2 flex-wrap">
                             <p class="font-semibold text-zinc-800 text-sm break-words">{{ review.author_name || 'Anônimo' }}</p>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-500">
                                 {{ review.author.label }}
                             </span>
                             <span class="text-xs text-zinc-600">{{ review.created_at }}</span>

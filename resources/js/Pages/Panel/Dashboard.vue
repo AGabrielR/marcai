@@ -7,6 +7,7 @@ import StatusBadge from '@/Components/StatusBadge.vue'
 import AppointmentDetails from '@/Components/AppointmentDetails.vue'
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import { readableOn } from '@/contrast'
+import { confirmCancel } from '@/cancel'
 import OnboardingSteps from './Partials/OnboardingSteps.vue'
 import WeekSummary from './Partials/WeekSummary.vue'
 
@@ -125,6 +126,10 @@ function goToProfessional(professionalId) {
 }
 
 function updateStatus(appointment, status) {
+    if (status === 4 && !confirmCancel(appointment.customer_name, isOrders.value ? 'pedido' : 'agendamento')) {
+        return
+    }
+
     router.patch(`/painel/agendamentos/${appointment.id}`, { status, notes: appointment.notes }, { preserveScroll: true })
 }
 
@@ -418,7 +423,7 @@ function newAppointmentUrl(row) {
                                     v-if="appointment.customer_unsure"
                                     type="button"
                                     @click="details = appointment"
-                                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200"
+                                    class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800 hover:bg-amber-200"
                                     data-unsure-badge
                                 >
                                     Confira para quem é
@@ -427,18 +432,18 @@ function newAppointmentUrl(row) {
                                     v-if="appointment.customer_notes"
                                     type="button"
                                     @click="details = appointment"
-                                    class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft hover:opacity-80"
+                                    class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft hover:opacity-80"
                                     data-notes-badge
                                 >
                                     Tem observação
                                 </button>
-                                <span v-if="appointment.fulfillment" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
+                                <span v-if="appointment.fulfillment" class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft">
                                     {{ appointment.fulfillment.label }}
                                 </span>
-                                <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft" :title="appointment.club.plan">
+                                <span v-if="appointment.club" class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft" :title="appointment.club.plan">
                                     Assinatura
                                 </span>
-                                <span v-if="appointment.at_home" class="px-2 py-0.5 rounded-full text-[11px] font-semibold brand-soft">
+                                <span v-if="appointment.at_home" class="px-2 py-0.5 rounded-full text-xs font-semibold brand-soft">
                                     Na casa do cliente
                                 </span>
                             </div>

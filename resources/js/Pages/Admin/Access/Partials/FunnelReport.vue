@@ -154,7 +154,7 @@ function pickPeriod(days) {
                             />
                         </div>
                     </div>
-                    <span class="h-3 text-[10px] text-zinc-500 leading-none whitespace-nowrap">
+                    <span class="h-4 text-xs text-zinc-500 leading-none whitespace-nowrap">
                         {{ index % labelEvery === 0 || index === funnel.series.length - 1 ? item.label : '' }}
                     </span>
                 </div>

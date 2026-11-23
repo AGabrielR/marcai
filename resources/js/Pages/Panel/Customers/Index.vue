@@ -130,7 +130,7 @@ function applyCustom() {
                     <div class="min-w-0 flex-1">
                         <p class="font-semibold text-zinc-800 break-words">
                             {{ customer.name }}
-                            <span v-if="customer.guardian" class="ml-1 align-middle text-[11px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">Dependente</span>
+                            <span v-if="customer.guardian" class="ml-1 align-middle text-xs font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-zinc-600">Dependente</span>
                         </p>
                         <p class="text-xs text-zinc-500 break-words">
                             <template v-if="customer.guardian">de {{ customer.guardian.name }} · </template>{{ customer.phone }}

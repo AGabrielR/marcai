@@ -54,7 +54,7 @@ function submit() {
 <template>
     <Head title="Novo cliente" />
 
-    <AdminLayout title="Novo cliente" subtitle="Cadastre uma nova agenda na plataforma">
+    <AdminLayout title="Novo cliente">
         <form @submit.prevent="submit">
             <TenantForm :form="form" :central-domain="centralDomain" :tenant-port="tenantPort" :modes="modes" :billing="billing" />
 

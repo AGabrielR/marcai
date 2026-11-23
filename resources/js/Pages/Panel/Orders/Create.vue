@@ -260,7 +260,7 @@ function submit() {
                                     : 'bg-white text-zinc-600 border-zinc-300 hover:border-zinc-400'"
                             >
                                 <span class="block text-sm font-semibold">{{ option.time }}</span>
-                                <span class="block text-[11px] opacity-80">{{ windowNote(option) }}</span>
+                                <span class="block text-xs opacity-80">{{ windowNote(option) }}</span>
                             </button>
                         </div>
 

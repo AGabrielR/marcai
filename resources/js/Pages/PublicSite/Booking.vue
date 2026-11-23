@@ -650,9 +650,9 @@ function submit() {
                             {{ durationLabel(item.duration) }} · <s>{{ formatMoney(item.price) }}</s> <span class="font-semibold brand-text">{{ formatMoney(promotionPrice(promotionFor(promotions, item.id), item.price)) }}</span>
                         </span>
                         <span v-else class="block text-xs text-zinc-600 break-words">{{ durationLabel(item.duration) }} · {{ formatPrice(item.price) }}</span>
-                        <span v-if="item.class_capacity" class="inline-block mt-1 mr-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-class-badge>Turma de até {{ item.class_capacity }} pessoas</span>
-                        <span v-if="placeBadge(item)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-zinc-100 text-zinc-600" data-place-badge>{{ placeBadge(item) }}</span>
-                        <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
+                        <span v-if="item.class_capacity" class="inline-block mt-1 mr-1 px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600" data-class-badge>Turma de até {{ item.class_capacity }} pessoas</span>
+                        <span v-if="placeBadge(item)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold bg-zinc-100 text-zinc-600" data-place-badge>{{ placeBadge(item) }}</span>
+                        <span v-if="promotionFor(promotions, item.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold brand-soft" data-promotion-badge>
                             {{ promotionFor(promotions, item.id).label }} · {{ promotionFor(promotions, item.id).period }}
                         </span>
                     </span>
@@ -760,7 +760,7 @@ function submit() {
                         <p class="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-3">{{ month.label }}</p>
 
                         <div class="grid grid-cols-7 gap-y-2 text-center">
-                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-600 pb-1">
+                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-xs font-semibold text-zinc-600 pb-1">
                                 {{ initial }}
                             </span>
 
@@ -804,7 +804,7 @@ function submit() {
                         {{ slot.time }}
                         <span
                             v-if="slot.capacity && (slot.available || slot.remaining === 0)"
-                            class="block text-[11px] font-medium mt-0.5"
+                            class="block text-xs font-medium mt-0.5"
                             :class="form.start_time === slot.time ? 'opacity-80' : slot.available ? 'text-zinc-500' : 'text-zinc-300'"
                             data-class-seats
                         >
@@ -980,7 +980,7 @@ function submit() {
                     {{ form.processing ? 'Confirmando...' : 'Confirmar agendamento' }}
                 </button>
 
-                <p class="text-[11px] text-zinc-600 text-center mt-3 leading-relaxed">
+                <p class="text-xs text-zinc-600 text-center mt-3 leading-relaxed">
                     Seus dados são usados para este atendimento, e este aparelho passa a lembrar de você.
                     <a href="/privacidade" target="_blank" rel="noopener" class="underline hover:text-zinc-600">Como tratamos seus dados</a>.
                 </p>

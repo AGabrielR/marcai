@@ -361,7 +361,7 @@ async function copyLink() {
                 <div v-for="month in months" :key="month.key">
                     <p class="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-3">{{ month.label }}</p>
                     <div class="grid grid-cols-7 gap-y-2 text-center">
-                        <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-300 pb-1">{{ initial }}</span>
+                        <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-xs font-semibold text-zinc-300 pb-1">{{ initial }}</span>
                         <span v-for="blank in month.lead" :key="`blank-${blank}`" />
                         <button
                             v-for="day in month.days"

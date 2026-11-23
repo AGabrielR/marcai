@@ -25,7 +25,7 @@ const props = defineProps({
 
 const tabs = computed(() => [
     { key: 'clubes', label: 'Planos', count: props.plans.length },
-    { key: 'membros', label: 'Assinantes', count: props.members.length },
+    { key: 'membros', label: 'Assinantes', count: props.members.filter((member) => member.status.value !== 3).length },
     { key: 'mensalidades', label: 'Mensalidades', count: props.charges.unpaid.length },
 ])
 

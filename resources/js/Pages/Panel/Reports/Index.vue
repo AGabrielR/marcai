@@ -143,8 +143,8 @@ const selectedExport = computed(() => props.exportPeriods.find((option) => optio
                 <div v-for="card in cards" :key="card.key" class="surface-row px-4 sm:px-5 py-4 flex flex-col gap-1" :data-report-card="card.key">
                     <p class="text-xs font-semibold text-zinc-500">{{ card.label }}</p>
                     <p class="text-base min-[360px]:text-xl sm:text-2xl font-bold text-zinc-900 break-words tabular-nums">{{ card.value }}</p>
-                    <p class="text-[11px] text-zinc-500 break-words">{{ card.detail }}</p>
-                    <p v-if="card.change.text" class="text-[11px] font-semibold break-words" :class="toneClass[card.change.tone]">{{ card.change.text }}</p>
+                    <p class="text-xs text-zinc-500 break-words">{{ card.detail }}</p>
+                    <p v-if="card.change.text" class="text-xs font-semibold break-words" :class="toneClass[card.change.tone]">{{ card.change.text }}</p>
                 </div>
             </section>
 

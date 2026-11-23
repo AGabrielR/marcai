@@ -32,7 +32,7 @@ function submit() {
 <template>
     <Head title="Novo profissional" />
 
-    <PanelLayout title="Novo profissional" subtitle="Cadastre quem atende na sua agenda">
+    <PanelLayout title="Novo profissional">
         <form @submit.prevent="submit">
             <ProfessionalForm :form="form" :locations="locations" :services="services" />
 

@@ -429,7 +429,7 @@ function submit() {
                                 <s class="font-normal text-zinc-500">{{ money(product.price) }}</s> <span class="brand-text">{{ money(promotionPrice(promotionFor(promotions, product.id), product.price)) }}</span>
                             </p>
                             <p v-else class="text-sm font-semibold text-zinc-700">{{ money(product.price) }}</p>
-                            <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-[11px] font-bold brand-soft" data-promotion-badge>
+                            <span v-if="promotionFor(promotions, product.id)" class="inline-block mt-1 px-2 py-0.5 rounded-full text-xs font-bold brand-soft" data-promotion-badge>
                                 {{ promotionFor(promotions, product.id).label }} · {{ promotionFor(promotions, product.id).period }}
                             </span>
                         </div>
@@ -522,7 +522,7 @@ function submit() {
                         <p class="text-xs font-bold uppercase tracking-wider text-zinc-600 mb-3">{{ month.label }}</p>
 
                         <div class="grid grid-cols-7 gap-y-2 text-center">
-                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-[11px] font-semibold text-zinc-300 pb-1">
+                            <span v-for="(initial, index) in weekdayInitials" :key="index" class="text-xs font-semibold text-zinc-300 pb-1">
                                 {{ initial }}
                             </span>
 
@@ -566,7 +566,7 @@ function submit() {
                         <span>{{ slot.time }}</span>
                         <span
                             v-if="slot.remaining !== null && slot.remaining !== undefined && slot.available"
-                            class="text-[10px] font-normal opacity-60"
+                            class="text-xs font-normal opacity-60"
                         >
                             {{ slot.remaining }} {{ slot.remaining === 1 ? 'vaga' : 'vagas' }}
                         </span>
@@ -713,7 +713,7 @@ function submit() {
                     {{ form.processing ? 'Enviando...' : `Confirmar pedido · ${money(total)}` }}
                 </button>
 
-                <p class="text-[11px] text-zinc-600 text-center mt-3 leading-relaxed">
+                <p class="text-xs text-zinc-600 text-center mt-3 leading-relaxed">
                     Seus dados são usados para este pedido, e este aparelho passa a lembrar de você.
                     <a href="/privacidade" target="_blank" rel="noopener" class="underline hover:text-zinc-600">Como tratamos seus dados</a>.
                 </p>

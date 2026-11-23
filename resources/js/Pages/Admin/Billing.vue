@@ -388,8 +388,8 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                                 :label="tenant.subscription.status.label"
                                 :color="tenant.subscription.status.color"
                             />
-                            <span v-else class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700">Sem assinatura</span>
-                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-zinc-100 text-zinc-500">{{ tenant.mode }}</span>
+                            <span v-else class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">Sem assinatura</span>
+                            <span class="px-2 py-0.5 rounded-full text-xs font-semibold bg-zinc-100 text-zinc-500">{{ tenant.mode }}</span>
                         </div>
                         <p class="text-xs text-zinc-600 break-words">
                             {{ tenant.subscription?.plan || 'Nenhum plano' }}
@@ -429,15 +429,15 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div v-if="tenant.subscription" class="hidden sm:flex gap-5 text-right shrink-0">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ money(tenant.subscription.price) }}</p>
-                            <p class="text-[11px] text-zinc-600">{{ tenant.subscription.annual ? 'por mês (anual)' : 'cobrado' }}</p>
+                            <p class="text-xs text-zinc-600">{{ tenant.subscription.annual ? 'por mês (anual)' : 'cobrado' }}</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ money(tenant.subscription.commission) }}</p>
-                            <p class="text-[11px] text-zinc-600">comissão</p>
+                            <p class="text-xs text-zinc-600">comissão</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-green-600">{{ money(tenant.subscription.net) }}</p>
-                            <p class="text-[11px] text-zinc-600">líquido</p>
+                            <p class="text-xs text-zinc-600">líquido</p>
                         </div>
                     </div>
 
@@ -571,25 +571,25 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div class="mt-4 pt-4 border-t border-zinc-100 grid grid-cols-2 gap-3">
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ commissionRange }}</p>
-                            <p class="text-[11px] text-zinc-600">comissão, pela faixa do vendedor</p>
+                            <p class="text-xs text-zinc-600">comissão, pela faixa do vendedor</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-zinc-700">até {{ plan.referral_max_percent }}%</p>
-                            <p class="text-[11px] text-zinc-600">desconto por indicação</p>
+                            <p class="text-xs text-zinc-600">desconto por indicação</p>
                         </div>
                     </div>
 
                     <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap gap-x-4 gap-y-1">
-                        <p class="text-[11px] text-zinc-500">
+                        <p class="text-xs text-zinc-500">
                             Profissionais: <span class="font-semibold text-zinc-700">{{ limitLabel(plan.max_professionals) }}</span>
                         </p>
-                        <p class="text-[11px] text-zinc-500">
+                        <p class="text-xs text-zinc-500">
                             Unidades: <span class="font-semibold text-zinc-700">{{ limitLabel(plan.max_locations) }}</span>
                         </p>
                     </div>
 
                     <div class="mt-3 pt-3 border-t border-zinc-100 flex flex-wrap items-center gap-2">
-                        <p class="text-[11px] text-zinc-500 flex-1 min-w-0">
+                        <p class="text-xs text-zinc-500 flex-1 min-w-0">
                             Anual: <span class="font-semibold text-zinc-700">{{ money(plan.annual_total) }}</span> ·
                             Pix: <span class="font-semibold" :class="pixState(plan.pix?.monthly).tone">mensal {{ pixState(plan.pix?.monthly).label }}</span>,
                             <span class="font-semibold" :class="pixState(plan.pix?.annual).tone">anual {{ pixState(plan.pix?.annual).label }}</span>
@@ -706,11 +706,11 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div class="flex gap-5 text-left sm:text-right shrink-0 max-sm:order-last max-sm:w-full max-sm:pt-2 max-sm:border-t max-sm:border-zinc-100">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ partner.clients }}</p>
-                            <p class="text-[11px] text-zinc-600">clientes</p>
+                            <p class="text-xs text-zinc-600">clientes</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-amber-600">{{ money(partner.commission) }}</p>
-                            <p class="text-[11px] text-zinc-600">comissão/mês</p>
+                            <p class="text-xs text-zinc-600">comissão/mês</p>
                         </div>
                     </div>
                     <button
@@ -785,11 +785,11 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <div class="flex gap-5 text-left sm:text-right shrink-0 max-sm:order-last max-sm:w-full max-sm:pt-2 max-sm:border-t max-sm:border-zinc-100">
                         <div>
                             <p class="text-sm font-bold text-zinc-700">{{ money(cost.amount) }}</p>
-                            <p class="text-[11px] text-zinc-600">valor</p>
+                            <p class="text-xs text-zinc-600">valor</p>
                         </div>
                         <div>
                             <p class="text-sm font-bold text-red-500">{{ money(cost.monthly) }}</p>
-                            <p class="text-[11px] text-zinc-600">por mês</p>
+                            <p class="text-xs text-zinc-600">por mês</p>
                         </div>
                     </div>
                     <button

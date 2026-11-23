@@ -305,7 +305,7 @@ const intervalOptions = [10, 15, 20, 30, 45, 60, 90, 120]
                             {{ plan.name }}
                         </span>
                         <span class="block text-lg font-bold text-zinc-900 mt-0.5">{{ money(plan.price) }}</span>
-                        <span class="block text-[11px] text-zinc-500 mt-1">
+                        <span class="block text-xs text-zinc-500 mt-1">
                             {{ countLabel(plan.max_professionals, 'pessoa', 'pessoas', 'Pessoas ilimitadas') }} · {{ countLabel(plan.max_locations, 'unidade', 'unidades', 'unidades ilimitadas') }}
                         </span>
                     </button>

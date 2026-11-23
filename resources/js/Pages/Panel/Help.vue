@@ -12,7 +12,7 @@ const mode = computed(() => (page.props.tenant?.sells_products ? 'p' : 's'))
 <template>
     <Head title="Ajuda" />
 
-    <PanelLayout title="Ajuda" subtitle="Como usar o Marcaí, parte por parte">
+    <PanelLayout title="Ajuda">
         <GuideArticle :guide="ownerGuide" :mode="mode" embedded />
     </PanelLayout>
 </template>

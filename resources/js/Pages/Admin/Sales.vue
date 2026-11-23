@@ -49,7 +49,7 @@ defineProps({
                         : 'bg-white border-zinc-200 text-zinc-500'"
                 >
                     <p class="text-sm font-bold">{{ tier.percent }}%</p>
-                    <p class="text-[11px] opacity-80">{{ tier.name }} · {{ tier.min_clients }}+ clientes</p>
+                    <p class="text-xs opacity-80">{{ tier.name }} · {{ tier.min_clients }}+ clientes</p>
                 </div>
             </div>
 
@@ -79,7 +79,7 @@ defineProps({
                 </div>
                 <div class="text-right shrink-0">
                     <p class="text-sm font-bold text-green-600">{{ money(client.commission) }}</p>
-                    <p class="text-[11px] text-zinc-600">de {{ money(client.price) }}</p>
+                    <p class="text-xs text-zinc-600">de {{ money(client.price) }}</p>
                 </div>
             </div>
         </div>

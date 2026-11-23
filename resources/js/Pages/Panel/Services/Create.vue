@@ -32,7 +32,7 @@ function submit() {
 <template>
     <Head title="Novo serviço" />
 
-    <PanelLayout title="Novo serviço" subtitle="Cadastre um serviço que pode ser agendado">
+    <PanelLayout title="Novo serviço">
         <form @submit.prevent="submit">
             <ServiceForm :form="form" :slot-interval="slotInterval" :quote-forms="quoteForms" :places="places" />
 

@@ -83,11 +83,11 @@ function destroy(block) {
                             <p class="font-semibold text-zinc-800">{{ block.reason || 'Fechado' }}</p>
                             <span
                                 v-if="block.conflicts_count"
-                                class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700"
+                                class="px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700"
                             >
                                 {{ block.conflicts_count }} para remarcar
                             </span>
-                            <span v-else class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-green-50 text-green-700">
+                            <span v-else class="px-2 py-0.5 rounded-full text-xs font-semibold bg-green-50 text-green-700">
                                 Sem conflito
                             </span>
                         </div>

@@ -44,7 +44,7 @@ const revenueChange = computed(() => change(props.summary.revenue, props.summary
             <div class="surface-quiet px-3 sm:px-4 py-3">
                 <p class="text-base min-[360px]:text-xl font-bold text-zinc-800">{{ summary.received }}</p>
                 <p class="text-xs text-zinc-500">{{ isOrders ? 'pedidos recebidos' : 'agendamentos recebidos' }}</p>
-                <p v-if="receivedChange" class="text-[11px] mt-1" :class="receivedChange.up === true ? 'text-green-600' : receivedChange.up === false ? 'text-red-500' : 'text-zinc-600'">{{ receivedChange.text }}</p>
+                <p v-if="receivedChange" class="text-xs mt-1" :class="receivedChange.up === true ? 'text-green-600' : receivedChange.up === false ? 'text-red-500' : 'text-zinc-600'">{{ receivedChange.text }}</p>
             </div>
             <div class="surface-quiet px-3 sm:px-4 py-3">
                 <p class="text-base min-[360px]:text-xl font-bold text-zinc-800">{{ summary.via_site }}</p>
@@ -53,7 +53,7 @@ const revenueChange = computed(() => change(props.summary.revenue, props.summary
             <div class="surface-quiet px-3 sm:px-4 py-3">
                 <p class="text-base min-[360px]:text-xl font-bold text-zinc-800">{{ formatMoney(summary.revenue) }}</p>
                 <p class="text-xs text-zinc-500">entrou (concluídos e assinaturas)</p>
-                <p v-if="revenueChange" class="text-[11px] mt-1" :class="revenueChange.up === true ? 'text-green-600' : revenueChange.up === false ? 'text-red-500' : 'text-zinc-600'">{{ revenueChange.text }}</p>
+                <p v-if="revenueChange" class="text-xs mt-1" :class="revenueChange.up === true ? 'text-green-600' : revenueChange.up === false ? 'text-red-500' : 'text-zinc-600'">{{ revenueChange.text }}</p>
             </div>
             <div class="surface-quiet px-3 sm:px-4 py-3">
                 <p class="text-base min-[360px]:text-xl font-bold text-zinc-800">{{ summary.new_customers }}</p>

@@ -32,7 +32,7 @@ function submit() {
 <template>
     <Head title="Novo plano" />
 
-    <PanelLayout title="Novo plano" subtitle="Um plano mensal para o cliente fiel">
+    <PanelLayout title="Novo plano">
         <form @submit.prevent="submit">
             <PlanForm :form="form" :services="services" />
 

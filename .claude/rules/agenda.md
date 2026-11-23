@@ -336,6 +336,12 @@ A resposta é JSON (`axios`, exceção à regra do `useForm`) porque o diálogo 
   nos dois lados); id de outro negócio dá 404 pelo escopo do tenant. Recorrência e horário fixo do clube: vale só para aquela ocorrência.
 - Não há evento de tempo real em `reschedule()` nem em `swap()`: quem tem a agenda aberta em outro aparelho vê a mudança na próxima atualização.
 
+### Cancelar atendimento sempre pede confirmação
+
+Todo caminho do painel que muda um atendimento para Cancelado passa por `confirmCancel()` (`resources/js/cancel.js`): o seletor "Alterar situação"
+de Agendamentos, o botão Cancelar da Agenda do dia e o cancelar da tela de conflitos de um bloqueio. Recusar a pergunta não muda nada. Caminho novo
+que cancele atendimento usa a mesma função, no lugar de um `confirm()` solto, para a mensagem e o "sempre" ficarem num lugar só.
+
 ### `reschedule()` e a exceção do próprio horário
 
 `AppointmentService::reschedule()` roda dentro do mesmo lock de `book()` e revalida a

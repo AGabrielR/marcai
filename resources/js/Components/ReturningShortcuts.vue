@@ -81,7 +81,7 @@ function forget() {
                     <span
                         v-for="warning in shortcut.warnings"
                         :key="warning"
-                        class="block text-[11px] text-zinc-600 mt-0.5"
+                        class="block text-xs text-zinc-600 mt-0.5"
                     >
                         {{ warning }}
                     </span>

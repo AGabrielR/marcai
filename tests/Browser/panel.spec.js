@@ -206,6 +206,28 @@ test.describe('painel do cliente', () => {
         expect(await row.innerText(), 'a situacao mudou mesmo recusando').toBe(before)
     })
 
+    test('cancelar pela agenda do dia pede confirmacao e recusar nao muda nada', async ({ page }) => {
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/dashboard?date=2026-10-21'), { waitUntil: 'networkidle' })
+
+        const cancel = page.getByRole('button', { name: 'Cancelar', exact: true }).first()
+        const card = page.locator('.surface-row').filter({ has: cancel }).first()
+        const before = await card.innerText()
+        const messages = []
+
+        page.on('dialog', async (dialog) => {
+            messages.push(dialog.message())
+            await dialog.dismiss()
+        })
+
+        await cancel.click()
+        await page.waitForTimeout(800)
+
+        expect(messages.length, 'o cancelamento da agenda nao pediu confirmacao').toBe(1)
+        expect(messages[0]).toContain('Cancelar o')
+        expect(await card.innerText(), 'a situacao mudou mesmo recusando').toBe(before)
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 
