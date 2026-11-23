@@ -314,7 +314,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
 
         <section v-show="tab === 'overview'" class="space-y-6">
             <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                <MetricCard label="Receita recorrente (MRR)" :value="money(summary.mrr)" tone="green" :hint="`${summary.active} assinatura(s) ativa(s)`" />
+                <MetricCard label="Receita recorrente (MRR)" :value="money(summary.mrr)" tone="green" :hint="`${summary.active} assinatura(s) ativa(s)${summary.founder_free_count ? `, ${summary.founder_free_count} com mês grátis` : ''}`" />
                 <MetricCard label="Projeção anual" :value="money(summary.arr)" />
                 <MetricCard label="Ticket médio" :value="money(summary.average_ticket)" />
                 <MetricCard label="Mês grátis" :value="summary.trial" hint="Ainda sem cobrança" />

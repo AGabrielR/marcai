@@ -6,6 +6,7 @@ use App\Enums\SubscriptionStatus;
 use App\Models\Partner;
 use App\Models\Plan;
 use App\Models\Subscription;
+use App\Models\SubscriptionCharge;
 use App\Models\Tenant;
 use App\Services\BillingService;
 use App\Services\CommissionService;
@@ -168,11 +169,32 @@ class ReferralDiscountTest extends TenantTestCase
         $this->assertSame('89.00', $december['fundadora']->amount);
         $this->assertNull($december['fundadora']->referral_tenant_id);
 
+        CarbonImmutable::setTestNow('2026-12-15 10:00:00');
+        $this->assertSame(['count' => 0, 'amount' => 0.0], $this->referrals->founderFree());
+
+        $referred2 = $this->makeTenant(['slug' => 'indicada-2', 'referred_by_id' => $host->id]);
+        $this->subscribe($referred2)->update(['started_on' => '2026-09-01']);
+        $october['indicada']->refresh();
+        SubscriptionCharge::query()->create([
+            'subscription_id' => $referred2->subscription->id, 'tenant_id' => $referred2->id, 'period' => '2026-10',
+            'cycle' => 1, 'amount' => 89, 'due_on' => '2026-10-10', 'paid_at' => now(),
+        ]);
+
+        $free = $this->referrals->founderFree();
+        $this->assertSame(1, $free['count']);
+        $this->assertSame(89.0, $free['amount']);
+
+        $summary = app(BillingService::class)->summary();
+        $this->assertSame(89.0, $summary['founder_free_amount']);
+        $this->assertSame(round(($summary['mrr'] + 89) * 12, 2), $summary['arr']);
+
+        CarbonImmutable::setTestNow();
+
         $summary = $this->referrals->summaryFor($host->refresh());
         $this->assertTrue($summary['founder']);
-        $this->assertSame(1, $summary['free_earned']);
+        $this->assertSame(2, $summary['free_earned']);
         $this->assertSame(1, $summary['free_used']);
-        $this->assertSame(0, $summary['free_left']);
+        $this->assertSame(1, $summary['free_left']);
     }
 
     public function test_without_referrals_nothing_changes(): void

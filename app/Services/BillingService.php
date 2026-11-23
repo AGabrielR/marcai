@@ -96,7 +96,8 @@ class BillingService
 
         $gross = round((float) $billable->sum('price'), 2);
         $referralDiscounts = $this->referrals->discountedMrr();
-        $mrr = round($gross - $referralDiscounts, 2);
+        $founderFree = $this->referrals->founderFree();
+        $mrr = round($gross - $referralDiscounts - $founderFree['amount'], 2);
         $commissions = round($billable->sum(fn (Subscription $item) => $this->commissions->commissionFor($item)), 2);
         $costs = $this->monthlyCosts();
 
@@ -111,7 +112,9 @@ class BillingService
             'mrr' => $mrr,
             'mrr_gross' => $gross,
             'referral_discounts' => $referralDiscounts,
-            'arr' => round($mrr * 12, 2),
+            'founder_free_count' => $founderFree['count'],
+            'founder_free_amount' => $founderFree['amount'],
+            'arr' => round(($mrr + $founderFree['amount']) * 12, 2),
             'active' => $billable->count(),
             'trial' => $trial->count(),
             'cancelled' => $cancelled->count(),

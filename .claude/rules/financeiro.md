@@ -175,7 +175,7 @@ indicado por ele) vale **uma mensalidade grátis** na próxima cobrança gerada.
 (indicações ganhas menos as já usadas, `subscription_charges.referral_tenant_id`), e o `SubscriptionChargeService::generate()` tira
 um mês (`price`) do valor: no mensal a cobrança fica R$ 0,00 e já nasce paga (`paid_via` = `indicacao`, passa Mês grátis para
 Ativa); no anual, um mês sai da anuidade. Cada indicação vale uma vez, mesmo que depois cancele. O Financeiro mostra "grátis por
-indicação", e o quadro "Indicações deste cliente" mostra ganhas e usadas. O MRR não desconta o mês grátis.
+indicação", e o quadro "Indicações deste cliente" mostra ganhas e usadas. O MRR do mês desconta o mês grátis de quem tem um pendente ou em uso (`ReferralService::founderFree()`, dica "N com mês grátis" no cartão), e a Projeção anual soma esse valor de volta, porque o mês grátis não se repete.
 
 O cadastro de plano **não tem mais comissão**: `plans.commission` fica na tabela com zero, como histórico, e o cartão do
 plano mostra a faixa de comissão dos vendedores (20% a 35%) e o teto de indicação.

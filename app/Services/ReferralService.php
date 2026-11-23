@@ -125,6 +125,25 @@ class ReferralService
         ];
     }
 
+    public function founderFree(): array
+    {
+        $period = now(config('app.timezone'))->format('Y-m');
+
+        $subscriptions = Subscription::query()
+            ->with('tenant')
+            ->where('founder', true)
+            ->billable()
+            ->whereHas('tenant', fn ($query) => $query->counted())
+            ->get()
+            ->filter(fn (Subscription $subscription) => $this->nextFreeMonth($subscription) !== null
+                || SubscriptionCharge::query()->where('subscription_id', $subscription->id)->where('period', $period)->whereNotNull('referral_tenant_id')->exists());
+
+        return [
+            'count' => $subscriptions->count(),
+            'amount' => round((float) $subscriptions->sum('price'), 2),
+        ];
+    }
+
     public function discountedMrr(): float
     {
         return round(
