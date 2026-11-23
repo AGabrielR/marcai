@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
+import RowAction from '@/Components/RowAction.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import Avatar from '@/Components/Avatar.vue'
@@ -79,25 +80,8 @@ function avatarColor(member) {
                 </div>
 
                 <div class="w-full sm:w-auto flex items-center justify-end gap-1 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-100">
-                    <button
-                        type="button"
-                        @click="toggle(member)"
-                        :title="member.active ? 'Desativar acesso' : 'Reativar acesso'"
-                        class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M18.36 6.64A9 9 0 1 1 5.64 6.64M12 2v10" />
-                        </svg>
-                    </button>
-                    <Link
-                        :href="`/painel/equipe/${member.id}/editar`"
-                        title="Editar acesso"
-                        class="p-2 rounded-lg text-zinc-500 brand-hover transition-colors"
-                    >
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m16.9 3.9 3.2 3.2L8 19.2l-4.2 1 1-4.2L16.9 3.9Z" />
-                        </svg>
-                    </Link>
+                    <RowAction kind="power" @click="toggle(member)" :label="member.active ? 'Desativar acesso' : 'Reativar acesso'" />
+                    <RowAction kind="edit" :href="`/painel/equipe/${member.id}/editar`" label="Editar acesso" />
                 </div>
             </div>
         </div>

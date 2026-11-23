@@ -251,6 +251,52 @@ test.describe('painel do cliente', () => {
         await expectNoSideScroll(page)
     })
 
+    test('no celular, A receber tem a faixa de numeros e um so botao de atualizar', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/cobrancas'), { waitUntil: 'networkidle' })
+
+        await expect(page.locator('[data-kpi-strip]')).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Atualizar', exact: true }).filter({ visible: true }), 'o botao de atualizar apareceu duas vezes').toHaveCount(1)
+        await expectNoSideScroll(page)
+    })
+
+    test('no celular, os botoes de icone das listas mostram o texto e nenhum ficou sem nome', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+
+        for (const path of ['/painel/servicos', '/painel/profissionais', '/painel/locais', '/painel/equipe', '/painel/promocoes']) {
+            await page.goto(tenant('barbearia', path), { waitUntil: 'networkidle' })
+
+            const actions = page.locator('[data-row-action]')
+
+            if ((await actions.count()) === 0) {
+                continue
+            }
+
+            for (const node of await actions.all()) {
+                await expect(node, `acao sem nome em ${path}`).toHaveAttribute('aria-label', /\S/)
+                expect((await node.innerText()).trim(), `acao sem texto visivel no celular em ${path}`).not.toBe('')
+            }
+
+            await expectNoSideScroll(page)
+        }
+    })
+
+    test('no celular, cada produto do novo pedido cabe numa linha so', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('cookies'), 'cookies@agenda.local')
+        await page.goto(tenant('cookies', '/painel/pedidos/novo'), { waitUntil: 'networkidle' })
+
+        const row = page.locator('[data-product]').first()
+        const box = await row.boundingBox()
+        const buttons = await row.locator('button').evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)))
+
+        expect(box.height, 'o produto voltou a ocupar duas linhas').toBeLessThan(100)
+        expect(new Set(buttons).size).toBe(1)
+        await expectNoSideScroll(page)
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 

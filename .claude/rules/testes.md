@@ -93,3 +93,7 @@ fixar a ordem quebraria o teste a cada cliente com configuração diferente.
 limite contra abuso (`public-booking`, 5 agendamentos por telefone na hora), porque o teste usa sempre o mesmo telefone e cada rodada agenda de
 verdade. Várias rodadas seguidas na mesma hora estouram o limite. Apague os agendamentos "Fumaca …" do banco local e limpe o cache
 (`php artisan cache:clear`), ou espere uma hora, antes de procurar defeito no código.
+
+**Falha em "a confeitaria anota um pedido pelo painel, com carrinho" no passo da janela ("elemento desabilitado")**: também é acúmulo. O teste cria um
+pedido de verdade ("Pedido do teste de fumaça") a cada rodada, e os dias e janelas da confeitaria local vão lotando. Apague esses pedidos do banco
+local (`Appointment::withoutGlobalScope('tenant')->where('customer_name', 'like', 'Pedido do teste%')->forceDelete()`) e limpe o cache.

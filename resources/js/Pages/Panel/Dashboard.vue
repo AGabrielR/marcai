@@ -1,5 +1,6 @@
 <script setup>
 import RefreshButton from '@/Components/RefreshButton.vue'
+import KpiStrip from '@/Components/KpiStrip.vue'
 import { computed, ref } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
@@ -202,13 +203,9 @@ function newAppointmentUrl(row) {
 
         <OnboardingSteps v-if="onboarding" :onboarding="onboarding" />
 
-        <div class="sm:hidden flex items-stretch gap-2 mb-4" data-kpi-strip>
-            <div v-for="card in shortCards" :key="card.label" class="surface-row flex-1 min-w-0 px-3 py-2.5">
-                <p class="text-lg font-bold text-zinc-800 leading-tight">{{ card.value }}</p>
-                <p class="text-xs text-zinc-600 break-words">{{ card.label }}</p>
-            </div>
-            <RefreshButton :only="['agenda', 'metrics']" class="self-center" />
-        </div>
+        <KpiStrip :items="shortCards">
+            <RefreshButton :only="['agenda', 'metrics']" />
+        </KpiStrip>
 
         <div class="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6">
             <div v-for="card in cards" :key="card.label" class="surface-row px-4 sm:px-5 py-4">

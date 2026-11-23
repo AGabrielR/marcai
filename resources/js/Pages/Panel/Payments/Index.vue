@@ -4,6 +4,7 @@ import { Head, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import RefreshButton from '@/Components/RefreshButton.vue'
+import KpiStrip from '@/Components/KpiStrip.vue'
 import { formatDate, formatMoney as money } from '@/format'
 
 const props = defineProps({
@@ -52,10 +53,16 @@ function markCharged(appointment) {
         :subtitle="`${labels.booking === 'Pedidos' ? 'Pedidos entregues' : 'Atendimentos concluídos'} que ainda não foram pagos`"
     >
         <template #actions>
-            <RefreshButton :only="['pending', 'summary']" />
+            <div class="hidden sm:block">
+                <RefreshButton :only="['pending', 'summary']" />
+            </div>
         </template>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <KpiStrip :items="[{ label: 'Total a receber', value: money(summary.total), tone: 'amber' }, { label: 'Em aberto', value: summary.count || 0 }]">
+            <RefreshButton :only="['pending', 'summary']" />
+        </KpiStrip>
+
+        <div class="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <div class="surface px-4 sm:px-5 py-4">
                 <p class="text-xl sm:text-2xl font-bold text-zinc-900">{{ summary.count || 0 }}</p>
                 <p class="text-xs text-zinc-500 mt-0.5">Em aberto</p>

@@ -6,6 +6,7 @@ import AdminLayout from '@/Layouts/AdminLayout.vue'
 import EmptyState from '@/Components/EmptyState.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
 import MetricCard from '@/Components/MetricCard.vue'
+import KpiStrip from '@/Components/KpiStrip.vue'
 import HorizontalScroll from '@/Components/HorizontalScroll.vue'
 import SendQueue from './Partials/SendQueue.vue'
 import ImportDialog from './Partials/ImportDialog.vue'
@@ -198,7 +199,16 @@ function contactUrl(prospect) {
             </button>
         </template>
 
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+        <KpiStrip
+            :items="[
+                { label: 'Para enviar', value: queue.length },
+                { label: 'Aguardando', value: metrics.waiting },
+                { label: 'Em conversa', value: metrics.talking },
+                { label: 'Viraram cliente', value: metrics.closed, tone: 'green' },
+            ]"
+        />
+
+        <div class="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
             <MetricCard label="Para enviar agora" :value="queue.length" />
             <MetricCard label="Aguardando resposta" :value="metrics.waiting" />
             <MetricCard label="Em conversa" :value="metrics.talking" />

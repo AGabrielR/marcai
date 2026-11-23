@@ -266,6 +266,17 @@ O painel é usado no celular, no balcão. Regras:
   continuam valendo. Não resolva com `maximum-scale=1` no viewport: isso tira o zoom de quem precisa dele para ler.
 - Padding: `p-4 sm:p-5 lg:p-8` no main, `px-4 sm:px-5` nos cards.
 
+#### Faixa de números, ação de lista e lista de produtos no celular
+
+- **`KpiStrip.vue`** é a faixa de números do celular (`sm:hidden`, `data-kpi-strip`): os números que importam numa linha só, com o botão de
+  atualizar (slot) ao lado, e os cartões grandes ficam `hidden sm:grid`. Está na Agenda do dia, em A receber e em Prospecção. Tela nova com
+  quatro cartões de número usa a faixa, no lugar de empilhar 2×2 e empurrar a lista para baixo. O `RefreshButton` que vai na faixa sai do slot
+  `actions` do cabeçalho no celular (`<div class="hidden sm:block">`; `hidden` direto no botão não vence o `inline-flex` dele).
+- **`RowAction.vue`** é o botão de ícone das listas (ligar/desligar, editar, remover): `kind` (`power`, `edit`, `trash`), `label` (vira `title` e
+  `aria-label`) e, no celular, a primeira palavra do rótulo aparece ao lado do ícone, com borda; abaixo de 340 px some o texto, e a partir de
+  `sm` fica só o ícone. Ícone sem texto no celular não tem tooltip, então ninguém adivinha o que faz.
+- **Linha de produto do novo pedido** cabe numa linha em 375 px (foto de 40 px, botões de 40 px); abaixo de ~360 px o seletor desce de linha, e isso é esperado.
+
 #### Cabeçalho em duas faixas abaixo de `sm`
 
 O `<header>` de `PanelLayout` e `AdminLayout` é `flex flex-wrap`. Na faixa 1 ficam o hambúrguer, o

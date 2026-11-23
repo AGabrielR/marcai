@@ -125,36 +125,36 @@ function submit() {
     <PanelLayout title="Novo pedido" subtitle="Anote a encomenda que chegou por mensagem ou no balcão">
         <form @submit.prevent="submit" class="grid gap-6 lg:grid-cols-3">
             <div class="lg:col-span-2 space-y-6">
-                <section class="surface p-5 sm:p-6">
+                <section class="surface p-4 sm:p-6">
                     <h2 class="text-sm font-bold text-zinc-800 mb-5">Itens</h2>
 
                     <div v-if="products.length" class="space-y-2.5">
                         <div
                             v-for="product in products"
                             :key="product.id"
-                            class="flex flex-wrap items-center gap-3 surface-quiet px-3 sm:px-4 py-3"
+                            class="flex flex-wrap items-center gap-x-3 gap-y-2 surface-quiet px-3 sm:px-4 py-3"
                             :data-product="product.id"
                         >
                             <img
                                 v-if="product.image_url"
                                 :src="product.image_url"
                                 :alt="product.name"
-                                class="w-11 h-11 rounded-xl object-cover shrink-0"
+                                class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl object-cover shrink-0"
                             >
                             <div
                                 v-else
-                                class="w-11 h-11 rounded-xl flex items-center justify-center font-bold shrink-0"
+                                class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center font-bold shrink-0"
                                 :style="{ backgroundColor: product.color || '#a1a1aa', color: readableOn(product.color || '#a1a1aa') }"
                             >
                                 {{ product.name.charAt(0).toUpperCase() }}
                             </div>
 
-                            <div class="min-w-0 flex-1 basis-28">
+                            <div class="min-w-0 flex-1 basis-24">
                                 <p class="text-sm font-semibold text-zinc-800 break-words">{{ product.name }}</p>
                                 <p class="text-xs text-zinc-500">{{ formatPrice(product.price) }}</p>
                             </div>
 
-                            <div class="flex items-center gap-1.5 shrink-0 ml-auto">
+                            <div class="flex items-center gap-1 sm:gap-1.5 shrink-0 ml-auto">
                                 <button
                                     type="button"
                                     @click="change(product, -1)"
@@ -164,7 +164,7 @@ function submit() {
                                 >
                                     −
                                 </button>
-                                <span class="w-8 text-center text-sm font-bold text-zinc-800">{{ quantityOf(product) }}</span>
+                                <span class="w-7 sm:w-8 text-center text-sm font-bold text-zinc-800">{{ quantityOf(product) }}</span>
                                 <button
                                     type="button"
                                     @click="change(product, 1)"
