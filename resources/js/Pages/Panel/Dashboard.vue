@@ -31,6 +31,17 @@ const isOrders = computed(() => page.props.tenant?.sells_products === true)
 
 const weekdayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
+const openMenu = ref(null)
+
+function toggleMenu(id) {
+    openMenu.value = openMenu.value === id ? null : id
+}
+
+function runFromMenu(appointment, status) {
+    openMenu.value = null
+    updateStatus(appointment, status)
+}
+
 const openClasses = ref(new Set())
 
 function toggleClass(time) {
@@ -482,16 +493,6 @@ function newAppointmentUrl(row) {
                             </svg>
                             WhatsApp
                         </a>
-                        <a
-                            v-if="appointment.map_url"
-                            :href="appointment.map_url"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
-                            data-map-link
-                        >
-                            Mapa
-                        </a>
                         <button
                             v-if="appointment.status.value === 1"
                             type="button"
@@ -501,21 +502,63 @@ function newAppointmentUrl(row) {
                             Confirmar
                         </button>
                         <button
-                            v-if="[1, 2].includes(appointment.status.value)"
+                            v-else-if="appointment.status.value === 2"
                             type="button"
                             @click="updateStatus(appointment, 3)"
                             class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-600 hover:bg-green-100 transition-colors"
                         >
                             Concluir
                         </button>
-                        <button
-                            v-if="appointment.status.value !== 4"
-                            type="button"
-                            @click="updateStatus(appointment, 4)"
-                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
-                        >
-                            Cancelar
-                        </button>
+                        <div v-if="appointment.status.value !== 4 || appointment.map_url" class="relative" @keydown.esc="openMenu = null">
+                            <button
+                                type="button"
+                                @click="toggleMenu(appointment.id)"
+                                :aria-expanded="openMenu === appointment.id"
+                                aria-haspopup="menu"
+                                :aria-label="`Mais ações de ${appointment.customer_name}`"
+                                class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
+                                data-more-actions
+                            >
+                                Mais
+                                <svg class="inline w-3.5 h-3.5 -mr-0.5 transition-transform" :class="openMenu === appointment.id ? 'rotate-180' : ''" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                </svg>
+                            </button>
+                            <template v-if="openMenu === appointment.id">
+                                <div class="fixed inset-0 z-10" @click="openMenu = null" />
+                                <div role="menu" class="absolute right-0 bottom-full mb-1.5 z-20 w-48 rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-200" data-more-menu>
+                                    <button
+                                        v-if="appointment.status.value === 1"
+                                        type="button"
+                                        role="menuitem"
+                                        @click="runFromMenu(appointment, 3)"
+                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-zinc-700 hover:bg-zinc-50"
+                                    >
+                                        Concluir
+                                    </button>
+                                    <a
+                                        v-if="appointment.map_url"
+                                        :href="appointment.map_url"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        role="menuitem"
+                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-zinc-700 hover:bg-zinc-50"
+                                        data-map-link
+                                    >
+                                        Abrir no mapa
+                                    </a>
+                                    <button
+                                        v-if="appointment.status.value !== 4"
+                                        type="button"
+                                        role="menuitem"
+                                        @click="runFromMenu(appointment, 4)"
+                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-red-600 hover:bg-red-50"
+                                    >
+                                        Cancelar
+                                    </button>
+                                </div>
+                            </template>
+                        </div>
                     </div>
                 </div>
             </div>
