@@ -182,7 +182,7 @@ const field = 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-9
                     :placeholder="service.placeholder || 'Conte o que você quer, com o máximo de detalhes'"
                     :class="field"
                 />
-                <p v-if="form.errors.description" class="text-sm text-red-600">{{ form.errors.description }}</p>
+                <p v-if="form.errors.description" role="alert" class="text-sm text-red-600">{{ form.errors.description }}</p>
             </section>
 
             <section v-for="question in service.questions" :key="question.key" class="space-y-2.5">
@@ -261,17 +261,17 @@ const field = 'w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-9
                 <div class="space-y-2">
                     <label for="quote-name" class="block text-sm font-bold text-zinc-900">Seu nome</label>
                     <input id="quote-name" v-model="form.customer_name" type="text" maxlength="120" autocomplete="name" placeholder="Como podemos te chamar" :class="field" />
-                    <p v-if="form.errors.customer_name" class="text-sm text-red-600">{{ form.errors.customer_name }}</p>
+                    <p v-if="form.errors.customer_name" role="alert" class="text-sm text-red-600">{{ form.errors.customer_name }}</p>
                 </div>
                 <div class="space-y-2">
                     <label for="quote-phone" class="block text-sm font-bold text-zinc-900">Seu WhatsApp</label>
                     <PhoneInput id="quote-phone" v-model="form.customer_phone" variant="public" />
-                    <p v-if="form.errors.customer_phone" class="text-sm text-red-600">{{ form.errors.customer_phone }}</p>
+                    <p v-if="form.errors.customer_phone" role="alert" class="text-sm text-red-600">{{ form.errors.customer_phone }}</p>
                 </div>
             </section>
 
-            <p v-if="form.errors.service_id" class="text-sm text-red-600">{{ form.errors.service_id }}</p>
-            <p v-if="form.errors.professional_id" class="text-sm text-red-600">{{ form.errors.professional_id }}</p>
+            <p v-if="form.errors.service_id" role="alert" class="text-sm text-red-600">{{ form.errors.service_id }}</p>
+            <p v-if="form.errors.professional_id" role="alert" class="text-sm text-red-600">{{ form.errors.professional_id }}</p>
 
             <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
                 <label>Site<input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" /></label>

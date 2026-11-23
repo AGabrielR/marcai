@@ -1,7 +1,7 @@
 <script setup>
 import RefreshButton from '@/Components/RefreshButton.vue'
 import KpiStrip from '@/Components/KpiStrip.vue'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import PanelLayout from '@/Layouts/PanelLayout.vue'
 import StatusBadge from '@/Components/StatusBadge.vue'
@@ -35,13 +35,54 @@ const weekdayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 const openMenu = ref(null)
 const menuUp = ref(true)
 
-function toggleMenu(id, event) {
-    menuUp.value = event.currentTarget.getBoundingClientRect().top > 220
-    openMenu.value = openMenu.value === id ? null : id
+function menuItems(root) {
+    return [...root.querySelectorAll('[role=menuitem]')]
 }
 
-function runFromMenu(appointment, status) {
+async function toggleMenu(id, event) {
+    const trigger = event.currentTarget
+
+    menuUp.value = trigger.getBoundingClientRect().top > 220
+
+    const opening = openMenu.value !== id
+
+    openMenu.value = opening ? id : null
+
+    if (opening) {
+        await nextTick()
+        menuItems(trigger.parentElement)[0]?.focus()
+    }
+}
+
+function closeMenu(event) {
+    const trigger = event.currentTarget.querySelector('[data-more-actions]')
+
     openMenu.value = null
+    trigger?.focus()
+}
+
+function menuKey(event) {
+    const items = menuItems(event.currentTarget)
+    const index = items.indexOf(document.activeElement)
+    const target = { ArrowDown: items[(index + 1) % items.length], ArrowUp: items[(index - 1 + items.length) % items.length], Home: items[0], End: items[items.length - 1] }[event.key]
+
+    if (target) {
+        event.preventDefault()
+        target.focus()
+    }
+}
+
+function menuFocusOut(event) {
+    if (openMenu.value !== null && !event.currentTarget.contains(event.relatedTarget)) {
+        openMenu.value = null
+    }
+}
+
+function runFromMenu(appointment, status, event) {
+    const trigger = event.currentTarget.closest('[data-more-wrapper]')?.querySelector('[data-more-actions]')
+
+    openMenu.value = null
+    trigger?.focus()
     updateStatus(appointment, status)
 }
 
@@ -220,6 +261,7 @@ function newAppointmentUrl(row) {
                 :key="person.id"
                 type="button"
                 :data-active="selectedProfessional === person.id"
+                :aria-pressed="selectedProfessional === person.id"
                 @click="goToProfessional(person.id)"
                 class="flex items-center gap-2 px-3 py-2 rounded-xl border text-sm font-semibold transition-all whitespace-nowrap shrink-0"
                 :class="selectedProfessional === person.id
@@ -254,6 +296,7 @@ function newAppointmentUrl(row) {
                 :key="item.id"
                 type="button"
                 :data-active="selectedLocation === item.id"
+                :aria-pressed="selectedLocation === item.id"
                 @click="goToLocation(item.id)"
                 class="px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                 :class="selectedLocation === item.id ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
@@ -280,6 +323,7 @@ function newAppointmentUrl(row) {
                 :key="day.date"
                 type="button"
                 :data-active="day.date === agenda.date"
+                :aria-pressed="day.date === agenda.date"
                 @click="goToDate(day.date)"
                 class="flex flex-col items-center gap-0.5 shrink-0 min-w-12 px-2.5 sm:min-w-16 sm:px-4 py-2.5 sm:py-3 rounded-2xl border transition-all"
                 :class="day.date === agenda.date
@@ -508,7 +552,7 @@ function newAppointmentUrl(row) {
                         >
                             Concluir
                         </button>
-                        <div v-if="appointment.status.value !== 4 || appointment.map_url" class="relative" @keydown.esc="openMenu = null">
+                        <div v-if="appointment.status.value !== 4 || appointment.map_url" class="relative" data-more-wrapper @keydown.esc="closeMenu($event)" @keydown="menuKey" @focusout="menuFocusOut">
                             <button
                                 type="button"
                                 @click="toggleMenu(appointment.id, $event)"
@@ -530,8 +574,8 @@ function newAppointmentUrl(row) {
                                         v-if="appointment.status.value === 1"
                                         type="button"
                                         role="menuitem"
-                                        @click="runFromMenu(appointment, 3)"
-                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-zinc-700 hover:bg-zinc-50"
+                                        @click="runFromMenu(appointment, 3, $event)"
+                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-zinc-700 hover:bg-zinc-50 focus-visible:bg-zinc-100 focus:outline-none"
                                     >
                                         Concluir
                                     </button>
@@ -541,7 +585,7 @@ function newAppointmentUrl(row) {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                         role="menuitem"
-                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-zinc-700 hover:bg-zinc-50"
+                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-zinc-700 hover:bg-zinc-50 focus-visible:bg-zinc-100 focus:outline-none"
                                         data-map-link
                                     >
                                         Abrir no mapa
@@ -550,8 +594,8 @@ function newAppointmentUrl(row) {
                                         v-if="appointment.status.value !== 4"
                                         type="button"
                                         role="menuitem"
-                                        @click="runFromMenu(appointment, 4)"
-                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-red-600 hover:bg-red-50"
+                                        @click="runFromMenu(appointment, 4, $event)"
+                                        class="block w-full text-left px-3 py-2.5 min-h-10 rounded-lg text-sm text-red-600 hover:bg-red-50 focus-visible:bg-red-50 focus:outline-none"
                                     >
                                         Cancelar
                                     </button>

@@ -297,6 +297,66 @@ test.describe('painel do cliente', () => {
         await expectNoSideScroll(page)
     })
 
+    test('teclado e leitor de tela: link para pular ao conteudo e menu lateral fechado fora da ordem de Tab', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/dashboard'), { waitUntil: 'networkidle' })
+
+        await page.keyboard.press('Tab')
+        expect(await page.evaluate(() => document.activeElement.innerText.trim()), 'o primeiro Tab nao e o link de pular').toBe('Pular para o conteúdo')
+
+        const reachable = await page.evaluate(() => [...document.querySelectorAll('aside a, aside button')].filter((node) => getComputedStyle(node).visibility !== 'hidden').length)
+
+        expect(reachable, 'o menu lateral fechado ainda aparece na ordem de Tab e para o leitor de tela').toBe(0)
+
+        await page.keyboard.press('Enter')
+        expect(await page.evaluate(() => document.activeElement.id), 'o link de pular nao levou ao conteudo').toBe('conteudo')
+
+        await page.getByRole('button', { name: 'Abrir menu' }).click()
+        await page.waitForTimeout(400)
+        expect(await page.locator('aside a').first().isVisible(), 'o menu aberto nao ficou acessivel').toBe(true)
+    })
+
+    test('teclado: o menu Mais abre no primeiro item, anda com as setas e o Esc devolve o foco ao botao', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/dashboard?date=2026-10-21'), { waitUntil: 'networkidle' })
+
+        const more = page.locator('[data-more-actions]').first()
+        const focused = () => page.evaluate(() => document.activeElement.innerText.trim() || document.activeElement.getAttribute('aria-label'))
+
+        await more.focus()
+        await page.keyboard.press('Enter')
+        await expect(page.locator('[data-more-menu]')).toBeVisible()
+        expect(await focused(), 'o foco nao foi para o primeiro item').toBe('Concluir')
+
+        await page.keyboard.press('ArrowDown')
+        expect(await focused()).toBe('Cancelar')
+        await page.keyboard.press('ArrowDown')
+        expect(await focused(), 'as setas nao voltam ao primeiro item').toBe('Concluir')
+
+        await page.keyboard.press('Escape')
+        await expect(page.locator('[data-more-menu]')).toBeHidden()
+        expect(await page.evaluate(() => document.activeElement.hasAttribute('data-more-actions')), 'o Esc perdeu o foco').toBe(true)
+
+        await page.keyboard.press('Enter')
+        await page.keyboard.press('Tab')
+        await page.keyboard.press('Tab')
+        await expect(page.locator('[data-more-menu]'), 'o menu ficou aberto depois de sair dele com Tab').toBeHidden()
+    })
+
+    test('leitor de tela: a faixa de numeros le o rotulo e o valor juntos e o dia escolhido e anunciado', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/dashboard?date=2026-10-21'), { waitUntil: 'networkidle' })
+
+        const strip = page.locator('[data-kpi-strip]')
+
+        expect(await strip.locator('dt').count(), 'a faixa perdeu os rotulos (dt)').toBeGreaterThan(1)
+        expect(await strip.locator('dt').first().evaluate((node) => node.nextElementSibling.tagName), 'o valor nao vem depois do rotulo').toBe('DD')
+        await expect(page.locator('button[aria-pressed="true"]').filter({ hasText: '21' }), 'o dia escolhido nao e anunciado').toHaveCount(1)
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 

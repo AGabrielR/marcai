@@ -69,6 +69,7 @@ function applyCustom() {
                 <button
                     type="button"
                     :data-active="!inactive"
+                    :aria-pressed="!inactive"
                     @click="chooseInactive(null)"
                     class="shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold rounded-full transition-all"
                     :class="!inactive ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
@@ -80,6 +81,7 @@ function applyCustom() {
                     :key="days"
                     type="button"
                     :data-active="inactive === days"
+                    :aria-pressed="inactive === days"
                     @click="chooseInactive(days)"
                     class="shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold rounded-full transition-all"
                     :class="inactive === days ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
@@ -89,6 +91,7 @@ function applyCustom() {
                 <button
                     type="button"
                     :data-active="editingCustom"
+                    :aria-pressed="editingCustom"
                     @click="editingCustom = true"
                     class="shrink-0 whitespace-nowrap px-4 py-1.5 text-sm font-semibold rounded-full transition-all"
                     :class="editingCustom ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"

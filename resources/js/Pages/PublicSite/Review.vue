@@ -48,7 +48,7 @@ function submit() {
                 v-model="form.score"
                 label="O quanto você recomendaria agendar por aqui?"
             />
-            <p v-if="form.errors.score" class="text-sm text-red-600">{{ form.errors.score }}</p>
+            <p v-if="form.errors.score" role="alert" class="text-sm text-red-600">{{ form.errors.score }}</p>
 
             <div class="space-y-6">
                 <ScoreSelector v-model="form.ease_score" label="Praticidade" hint="Foi fácil encontrar e reservar seu horário?" />
@@ -64,7 +64,7 @@ function submit() {
                     placeholder="Opcional"
                     class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition resize-none"
                 />
-                <p v-if="form.errors.comment" class="text-sm text-red-600 mt-1.5">{{ form.errors.comment }}</p>
+                <p v-if="form.errors.comment" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.comment }}</p>
             </div>
 
             <div class="space-y-3">

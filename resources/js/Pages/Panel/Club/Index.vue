@@ -182,6 +182,7 @@ function charged(charge) {
                 :key="item.key"
                 type="button"
                 :data-active="activeTab === item.key"
+                :aria-pressed="activeTab === item.key"
                 @click="chooseTab(item.key)"
                 class="shrink-0 whitespace-nowrap flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-all"
                 :class="activeTab === item.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"

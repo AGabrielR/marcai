@@ -124,6 +124,7 @@ onBeforeUnmount(() => {
                 :key="item.key"
                 type="button"
                 :data-active="tab === item.key"
+                :aria-pressed="tab === item.key"
                 @click="openTab(item.key)"
                 class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                 :class="tab === item.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"

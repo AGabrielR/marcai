@@ -201,6 +201,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     :key="item.value"
                     type="button"
                     :data-active="status === item.value"
+                    :aria-pressed="status === item.value"
                     @click="openTab(item.value)"
                     class="flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                     :class="status === item.value ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"

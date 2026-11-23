@@ -1,6 +1,6 @@
 <script setup>
 import PhoneInput from '@/Components/PhoneInput.vue'
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import ReturningShortcuts from '@/Components/ReturningShortcuts.vue'
 import { clearContact, loadContact, saveContact } from '@/remembered'
@@ -105,6 +105,11 @@ const flow = computed(() => {
 
 const stepKey = computed(() => flow.value[step.value - 1])
 const stepLabel = computed(() => stepLabels[stepKey.value])
+
+watch(step, async () => {
+    await nextTick()
+    document.querySelector('[data-step-title]')?.focus()
+})
 
 const lines = computed(() =>
     props.products
@@ -345,7 +350,7 @@ function submit() {
         <template #progress>
             <div class="mt-4">
                 <div class="flex items-center justify-between mb-2">
-                    <h1 class="text-lg font-bold text-zinc-900">{{ stepLabel }}</h1>
+                    <h1 class="text-lg font-bold text-zinc-900 focus:outline-none" tabindex="-1" data-step-title>{{ stepLabel }}</h1>
                     <p class="text-xs font-semibold text-zinc-600">{{ step }} de {{ flow.length }}</p>
                 </div>
                 <div class="h-1 rounded-full bg-zinc-100 overflow-hidden">
@@ -387,7 +392,7 @@ function submit() {
                         >
                             <img
                                 :src="product.image_url"
-                                :alt="product.name"
+                                alt=""
                                 loading="lazy"
                                 class="w-full h-full object-cover"
                             />
@@ -458,7 +463,7 @@ function submit() {
                     </div>
                 </div>
 
-                <p v-if="form.errors.items" class="text-sm text-red-600 pt-1">{{ form.errors.items }}</p>
+                <p v-if="form.errors.items" role="alert" class="text-sm text-red-600 pt-1">{{ form.errors.items }}</p>
             </section>
 
             <section v-if="stepKey === 'fulfillment'" class="pt-5 space-y-2.5">
@@ -490,7 +495,7 @@ function submit() {
                         placeholder="Rua, número, complemento e bairro"
                         class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition resize-none"
                     />
-                    <p v-if="form.errors.delivery_address" class="text-sm text-red-600 mt-1.5">{{ form.errors.delivery_address }}</p>
+                    <p v-if="form.errors.delivery_address" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.delivery_address }}</p>
                 </div>
 
                 <div v-if="locationsEnabled && !isDelivery && locations.length > 1" class="pt-3">
@@ -578,7 +583,7 @@ function submit() {
                     <p class="text-sm text-zinc-500 mt-1">Toque em voltar e escolha outro dia.</p>
                 </div>
 
-                <p v-if="form.errors.start_time" class="text-sm text-red-600 mt-4">{{ form.errors.start_time }}</p>
+                <p v-if="form.errors.start_time" role="alert" class="text-sm text-red-600 mt-4">{{ form.errors.start_time }}</p>
             </section>
 
             <section v-if="stepKey === 'details'" class="pt-5">
@@ -616,13 +621,13 @@ function submit() {
                             class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition"
                             placeholder="Como podemos te chamar?"
                         />
-                        <p v-if="form.errors.customer_name" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_name }}</p>
+                        <p v-if="form.errors.customer_name" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_name }}</p>
                     </div>
 
                     <div>
                         <label for="order-phone" class="block text-xs font-semibold text-zinc-500 mb-1.5">Telefone / WhatsApp</label>
                         <PhoneInput id="order-phone" v-model="form.customer_phone" variant="public" />
-                        <p v-if="form.errors.customer_phone" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_phone }}</p>
+                        <p v-if="form.errors.customer_phone" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_phone }}</p>
                     </div>
 
                     <div>
@@ -635,7 +640,7 @@ function submit() {
                             class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition"
                             placeholder="voce@email.com"
                         />
-                        <p v-if="form.errors.customer_email" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_email }}</p>
+                        <p v-if="form.errors.customer_email" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.customer_email }}</p>
                     </div>
 
                     <div>
@@ -647,7 +652,7 @@ function submit() {
                             placeholder="Alguma preferência ou recado?"
                             class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-300 brand-ring transition resize-none"
                         />
-                        <p v-if="form.errors.notes" class="text-sm text-red-600 mt-1.5">{{ form.errors.notes }}</p>
+                        <p v-if="form.errors.notes" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.notes }}</p>
                     </div>
 
                     <div v-if="hasCoupons" data-coupon>
@@ -668,12 +673,12 @@ function submit() {
                             </div>
                             <p v-if="quote?.code_valid === true" class="text-sm font-semibold text-green-700 mt-1.5">Cupom aplicado.</p>
                             <p v-else-if="quote?.code_valid === false" class="text-sm text-red-600 mt-1.5">{{ quote.message }}</p>
-                            <p v-if="form.errors.coupon" class="text-sm text-red-600 mt-1.5">{{ form.errors.coupon }}</p>
+                            <p v-if="form.errors.coupon" role="alert" class="text-sm text-red-600 mt-1.5">{{ form.errors.coupon }}</p>
                         </template>
                     </div>
 
-                    <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
-                    <p v-if="form.errors.fulfillment" class="text-sm text-red-600">{{ form.errors.fulfillment }}</p>
+                    <p v-if="form.errors.start_time" role="alert" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
+                    <p v-if="form.errors.fulfillment" role="alert" class="text-sm text-red-600">{{ form.errors.fulfillment }}</p>
                     <div class="absolute -left-[9999px] h-px w-px overflow-hidden" aria-hidden="true">
                         <label>Site<input v-model="form.website" type="text" name="website" tabindex="-1" autocomplete="off" /></label>
                     </div>

@@ -430,12 +430,12 @@ async function copyLink() {
                         placeholder="Rua, número, bairro e um ponto de referência"
                         class="w-full rounded-2xl bg-zinc-50 px-4 py-3.5 text-[15px] text-zinc-900 placeholder-zinc-400 focus:outline-none brand-ring"
                     />
-                    <p v-if="form.errors.fulfillment" class="text-sm text-red-600">{{ form.errors.fulfillment }}</p>
-                    <p v-if="form.errors.delivery_address" class="text-sm text-red-600">{{ form.errors.delivery_address }}</p>
+                    <p v-if="form.errors.fulfillment" role="alert" class="text-sm text-red-600">{{ form.errors.fulfillment }}</p>
+                    <p v-if="form.errors.delivery_address" role="alert" class="text-sm text-red-600">{{ form.errors.delivery_address }}</p>
                 </div>
 
-                <p v-if="form.errors.start_time" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
-                <p v-if="form.errors.scheduled_date" class="text-sm text-red-600">{{ form.errors.scheduled_date }}</p>
+                <p v-if="form.errors.start_time" role="alert" class="text-sm text-red-600">{{ form.errors.start_time }}</p>
+                <p v-if="form.errors.scheduled_date" role="alert" class="text-sm text-red-600">{{ form.errors.scheduled_date }}</p>
             </section>
 
             <div class="space-y-2">

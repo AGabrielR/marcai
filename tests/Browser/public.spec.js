@@ -74,6 +74,38 @@ test.describe('telas publicas', () => {
         expect(errors).toEqual([])
     })
 
+    test('leitor de tela: o foco vai para o titulo de cada passo, o dia diz o dia da semana e a foto nao repete o nome', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await page.goto(tenant('barbearia', '/'), { waitUntil: 'networkidle' })
+
+        const focusedTitle = () => page.evaluate(() => document.activeElement?.hasAttribute('data-step-title') && document.activeElement.tagName === 'H1')
+        let checkedDay = false
+        let checkedImage = false
+
+        for (let step = 0; step < 6; step++) {
+            const images = page.locator('main button img')
+
+            if (!checkedImage && (await images.count()) > 0) {
+                expect(await images.first().getAttribute('alt'), 'a foto repete o nome do servico para o leitor de tela').toBe('')
+                checkedImage = true
+            }
+
+            const days = page.locator('main button[aria-label*=" de "]:not([disabled])')
+
+            if (await days.count()) {
+                expect(await days.first().getAttribute('aria-label')).toMatch(/^(domingo|segunda|terça|quarta|quinta|sexta|sábado), \d+ de [a-zç]+/)
+                checkedDay = true
+                break
+            }
+
+            await page.locator('main button:not([disabled])').first().click()
+            await page.waitForTimeout(700)
+            expect(await focusedTitle(), 'o foco nao foi para o titulo do passo').toBe(true)
+        }
+
+        expect(checkedDay, 'nao chegou ao calendario').toBe(true)
+    })
+
     test('quem volta no mesmo aparelho repete o da ultima vez', async ({ page, browser }) => {
         const errors = watchForErrors(page)
         const name = `Fumaca ${Math.random().toString(36).slice(2, 7)}`

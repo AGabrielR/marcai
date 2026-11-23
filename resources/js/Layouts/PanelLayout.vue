@@ -216,6 +216,13 @@ watch(currentPath, () => {
 
 <template>
     <div class="min-h-screen" :style="brandStyle">
+        <a
+            href="#conteudo"
+            class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-full focus:bg-white focus:text-zinc-900 focus:text-sm focus:font-semibold focus:shadow-lg"
+        >
+            Pular para o conteúdo
+        </a>
+
         <div
             v-if="sidebarOpen"
             class="fixed inset-0 z-30 bg-black/50 lg:hidden"
@@ -223,8 +230,8 @@ watch(currentPath, () => {
         />
 
         <aside
-            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
-            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'"
+            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] transition-[transform,visibility] lg:translate-x-0 dock flex flex-col overflow-hidden"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)] max-lg:invisible'"
             :style="{ backgroundColor: 'var(--brand-dark)', color: 'var(--brand-dark-muted)' }"
         >
             <div class="flex items-center gap-3 px-5 pt-5 pb-4">
@@ -257,6 +264,7 @@ watch(currentPath, () => {
                     class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
                     :class="isActive(item.href) ? '' : 'dock-item'"
                     :data-active="isActive(item.href)"
+                    :aria-current="isActive(item.href) ? 'page' : undefined"
                     :style="isActive(item.href)
                         ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' }
                         : item.highlight
@@ -292,6 +300,7 @@ watch(currentPath, () => {
                     class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
                     :class="isActive('/painel/ajuda') ? '' : 'dock-item'"
                     :data-active="isActive('/painel/ajuda')"
+                    :aria-current="isActive('/painel/ajuda') ? 'page' : undefined"
                     :style="isActive('/painel/ajuda') ? { backgroundColor: 'var(--brand)', color: 'var(--brand-contrast)' } : {}"
                     data-help-link
                 >
@@ -372,7 +381,7 @@ watch(currentPath, () => {
                 </div>
             </header>
 
-            <main class="px-4 sm:px-6 lg:px-9 pb-10 pt-1">
+            <main id="conteudo" tabindex="-1" class="px-4 sm:px-6 lg:px-9 pb-10 pt-1 focus:outline-none">
                 <FlashMessage />
                 <slot />
             </main>

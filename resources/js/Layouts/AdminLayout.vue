@@ -119,6 +119,13 @@ watch(currentPath, () => {
 
 <template>
     <div>
+        <a
+            href="#conteudo"
+            class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:px-4 focus:py-2.5 focus:rounded-full focus:bg-white focus:text-zinc-900 focus:text-sm focus:font-semibold focus:shadow-lg"
+        >
+            Pular para o conteúdo
+        </a>
+
         <div
             v-if="sidebarOpen"
             class="fixed inset-0 z-30 bg-black/50 lg:hidden"
@@ -126,9 +133,9 @@ watch(currentPath, () => {
         />
 
         <aside
-            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] text-zinc-300 transition-transform lg:translate-x-0 dock flex flex-col overflow-hidden"
+            class="theme-static fixed inset-y-3 left-3 z-40 w-[248px] text-zinc-300 transition-[transform,visibility] lg:translate-x-0 dock flex flex-col overflow-hidden"
             :style="{ '--brand-dark': '#18181B' }"
-            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)]'"
+            :class="sidebarOpen ? 'translate-x-0' : '-translate-x-[calc(100%+1rem)] max-lg:invisible'"
         >
             <div class="flex items-center gap-3 px-5 pt-5 pb-4">
                 <img src="/brand/marcai-mark.svg" alt="Marcaí" class="w-9 h-9 rounded-xl shrink-0" />
@@ -147,6 +154,7 @@ watch(currentPath, () => {
                     class="flex items-center gap-3 px-3 py-2.5 rounded-2xl text-[13.5px] font-medium transition-all"
                     :class="isActive(item.href) ? 'bg-white/10 text-white shadow-inner' : 'hover:bg-white/5 hover:text-white'"
                     :data-active="isActive(item.href)"
+                    :aria-current="isActive(item.href) ? 'page' : undefined"
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" :d="item.icon" />
@@ -203,7 +211,7 @@ watch(currentPath, () => {
                 </div>
             </header>
 
-            <main class="px-4 sm:px-6 lg:px-9 pb-10 pt-1">
+            <main id="conteudo" tabindex="-1" class="px-4 sm:px-6 lg:px-9 pb-10 pt-1 focus:outline-none">
                 <FlashMessage />
                 <slot />
             </main>

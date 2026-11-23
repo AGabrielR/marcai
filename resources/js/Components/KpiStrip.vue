@@ -12,13 +12,13 @@ const tones = {
 </script>
 
 <template>
-    <div class="sm:hidden flex items-stretch gap-2 mb-4" data-kpi-strip>
-        <div v-for="item in items" :key="item.label" class="surface-row flex-1 min-w-0 px-3 py-2.5">
-            <p class="text-base min-[360px]:text-lg font-bold leading-tight break-words" :class="tones[item.tone || 'zinc']">{{ item.value }}</p>
-            <p class="text-xs text-zinc-600 break-words">{{ item.label }}</p>
+    <dl class="sm:hidden flex items-stretch gap-2 mb-4" data-kpi-strip>
+        <div v-for="item in items" :key="item.label" class="surface-row flex-1 min-w-0 px-3 py-2.5 flex flex-col">
+            <dt class="order-2 text-xs text-zinc-600 break-words">{{ item.label }}</dt>
+            <dd class="order-1 text-base min-[360px]:text-lg font-bold leading-tight break-words" :class="tones[item.tone || 'zinc']">{{ item.value }}</dd>
         </div>
         <div v-if="$slots.default" class="self-center shrink-0">
             <slot />
         </div>
-    </div>
+    </dl>
 </template>
