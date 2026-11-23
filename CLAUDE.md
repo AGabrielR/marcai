@@ -184,6 +184,7 @@ Vale para toda mudança que alguém vê (painel, admin, página pública, landin
    precisar ser refatorada para a mudança caber bem, **proponha a refatoração e espere o ok do dono do projeto** antes de fazer.
 2. **Antes de publicar e antes de dizer que está pronto**, passe a tela pela `unslop-ui` (texto e enfeites com cara de IA) e de
    novo pela `ux-ui-expert` (revisão do resultado), corrija o que elas apontarem e só então teste, faça o deploy e avise.
+3. **Mande os prints** da tela real (celular e computador) ao dono do projeto, com `SendUserFile`, junto do aviso de que está pronto.
 
 ## Feature nova: o que acompanha o código
 
