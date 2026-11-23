@@ -105,7 +105,7 @@ const longDate = computed(() => {
                 Pague o Pix até as {{ payment.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o pagamento, ele é liberado.
             </p>
             <p v-else-if="awaitingDeposit" class="text-sm text-zinc-400 mt-1.5 px-6" data-awaiting-deposit>
-                Faça o Pix do sinal e mande o comprovante até {{ deposit.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o comprovante, ele é liberado.
+                Faça o Pix do sinal e mande o comprovante até {{ deposit.due_label }} para garantir {{ isOrder ? 'o pedido' : 'o horário' }}. Sem o comprovante, ele não será confirmado.
             </p>
             <p v-else class="text-sm text-zinc-400 mt-1.5 px-6">
                 {{ isOrder ? 'Seu pedido foi registrado.' : 'Seu horário está reservado.' }}
