@@ -119,7 +119,7 @@ onMounted(() => {
             <div class="flex flex-wrap items-center justify-between gap-2" data-assistant-guide>
                 <button
                     type="button"
-                    class="px-3 py-1.5 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
+                    class="px-3 py-2.5 sm:py-1.5 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50"
                     :aria-expanded="showSteps"
                     @click="showSteps = !showSteps"
                 >
@@ -128,7 +128,7 @@ onMounted(() => {
                 <button
                     v-if="messages.length"
                     type="button"
-                    class="px-3 py-1.5 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
+                    class="px-3 py-2.5 sm:py-1.5 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-500 hover:text-red-600 hover:border-red-200 hover:bg-red-50"
                     @click="clearConversation"
                 >
                     Apagar conversa
@@ -198,7 +198,7 @@ onMounted(() => {
                         v-for="chip in chips"
                         :key="chip"
                         type="button"
-                        class="px-3 py-1.5 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 text-left break-words"
+                        class="px-3 py-2.5 sm:py-1.5 rounded-full bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 text-left break-words"
                         @click="fill(chip)"
                     >
                         {{ chip }}

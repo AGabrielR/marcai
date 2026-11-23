@@ -542,7 +542,7 @@ function submit() {
         <template #progress>
             <div class="mt-4">
                 <div class="flex items-center justify-between mb-2">
-                    <p class="text-lg font-bold text-zinc-900">{{ stepLabel }}</p>
+                    <h1 class="text-lg font-bold text-zinc-900">{{ stepLabel }}</h1>
                     <p class="text-xs font-semibold text-zinc-600">{{ step }} de {{ flow.length }}</p>
                 </div>
                 <div class="h-1 rounded-full bg-zinc-100 overflow-hidden">

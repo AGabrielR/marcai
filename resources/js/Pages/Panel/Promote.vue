@@ -92,7 +92,7 @@ function downloadQr() {
                         <li>
                             <p class="font-semibold text-zinc-800">Bio do Instagram</p>
                             <p class="text-xs text-zinc-500 break-words">"{{ instagramText }}"</p>
-                            <button type="button" @click="copy(instagramText)" class="mt-1 px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">
+                            <button type="button" @click="copy(instagramText)" class="mt-1 px-3 py-2.5 sm:py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold brand-text hover:bg-zinc-50">
                                 {{ copied === instagramText ? 'Copiado!' : 'Copiar texto' }}
                             </button>
                         </li>
@@ -126,7 +126,7 @@ function downloadQr() {
                     </header>
 
                     <div class="poster-body">
-                        <h1 class="poster-headline">{{ headline }}</h1>
+                        <p class="poster-headline">{{ headline }}</p>
                         <p class="poster-sub">{{ subline }}</p>
 
                         <div class="poster-qr" v-html="qr" />

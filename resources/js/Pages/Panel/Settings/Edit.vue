@@ -345,7 +345,7 @@ function submitAppearance() {
                         <button
                             type="button"
                             @click="toggleDay(day)"
-                            class="flex items-center gap-3 shrink-0"
+                            class="flex items-center gap-3 shrink-0 py-2"
                         >
                             <div class="w-10 h-6 rounded-full transition-colors relative" :class="day.active ? 'bg-green-500' : 'bg-zinc-300'">
                                 <div class="absolute top-1 w-4 h-4 bg-white rounded-full shadow transition-all" :class="day.active ? 'left-5' : 'left-1'" />
@@ -364,18 +364,21 @@ function submitAppearance() {
                                 <input
                                     v-model="range.opens_at"
                                     type="time"
+                                    aria-label="Abre às"
                                     class="min-w-0 flex-1 sm:flex-none rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                                 />
                                 <span class="text-xs text-zinc-600">até</span>
                                 <input
                                     v-model="range.closes_at"
                                     type="time"
+                                    aria-label="Fecha às"
                                     class="min-w-0 flex-1 sm:flex-none rounded-lg border border-zinc-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 transition"
                                 />
                                 <button
                                     type="button"
                                     @click="removeRange(day, rangeIndex)"
-                                    class="p-1 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
+                                    aria-label="Remover período"
+                                    class="p-2 -m-1 rounded-lg text-zinc-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" d="M6 6l12 12M18 6 6 18" />
@@ -386,7 +389,7 @@ function submitAppearance() {
                             <button
                                 type="button"
                                 @click="addRange(day)"
-                                class="px-3 py-1.5 rounded-lg text-xs font-semibold text-zinc-500 border border-dashed border-zinc-300 hover:brand-text hover:brand-border transition-colors"
+                                class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold text-zinc-500 border border-dashed border-zinc-300 hover:brand-text hover:brand-border transition-colors"
                             >
                                 + Período
                             </button>
@@ -395,7 +398,7 @@ function submitAppearance() {
                         <button
                             type="button"
                             @click="replicateFor = replicateFor === day.weekday ? null : day.weekday"
-                            class="ml-auto px-3 py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 transition-colors shrink-0"
+                            class="ml-auto px-3 py-2.5 sm:py-1.5 rounded-lg bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 transition-colors shrink-0"
                         >
                             Replicar
                         </button>

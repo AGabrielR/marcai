@@ -113,6 +113,7 @@ function destroy(tenant) {
             <input
                 v-model="search"
                 type="search"
+                aria-label="Buscar por nome, subdomínio ou e-mail"
                 placeholder="Buscar por nome, subdomínio ou e-mail"
                 class="sm:ml-auto sm:w-80 rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
             />

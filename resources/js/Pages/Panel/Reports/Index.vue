@@ -162,7 +162,7 @@ const selectedExport = computed(() => props.exportPeriods.find((option) => optio
                             type="button"
                             :data-active="metric === option.key"
                             @click="metric = option.key"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
+                            class="px-3 py-2.5 sm:py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                             :class="metric === option.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                         >
                             {{ option.label }}

@@ -82,7 +82,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <button
                         type="button"
                         @click="open = open === entry.id ? null : entry.id"
-                        class="mt-2 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
+                        class="mt-2 px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50"
                         :aria-label="`Ver o que mudou: ${summary(entry)}`"
                     >
                         {{ open === entry.id ? 'Fechar' : entry.event === 'criou' ? 'Ver os dados' : `Ver o que mudou (${entry.changes.length})` }}

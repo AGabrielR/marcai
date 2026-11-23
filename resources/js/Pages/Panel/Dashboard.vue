@@ -283,7 +283,7 @@ function newAppointmentUrl(row) {
                         <p class="text-sm text-zinc-500">Livre</p>
                         <Link
                             :href="newAppointmentUrl(row)"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
                             data-book-slot
                         >
                             Agendar
@@ -311,7 +311,7 @@ function newAppointmentUrl(row) {
                         <button
                             type="button"
                             @click="toggleClass(row.time)"
-                            class="ml-auto px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 shrink-0"
+                            class="ml-auto px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 shrink-0"
                             data-class-toggle
                         >
                             {{ openClasses.has(row.time) ? 'Esconder' : `Ver ${classCount(row) === 1 ? '1 pessoa' : `${classCount(row)} pessoas`}` }}
@@ -395,7 +395,7 @@ function newAppointmentUrl(row) {
                             target="_blank"
                             rel="noopener"
                             title="Avisar no WhatsApp"
-                            class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
+                            class="flex items-center gap-1.5 px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-700 hover:bg-green-100 transition-colors"
                         >
                             <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                                 <path d="M17.5 14.4c-.3-.2-1.8-.9-2-1-.3-.1-.5-.2-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6c.1-.2.2-.3.3-.5 0-.2 0-.4-.1-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1.1 2.8 1.2 3c.2.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.5.3-.7.3-1.3.2-1.4-.1-.1-.3-.2-.6-.3ZM12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3a8.2 8.2 0 1 1 7.2 3.9Z" />
@@ -407,7 +407,7 @@ function newAppointmentUrl(row) {
                             :href="appointment.map_url"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors"
                             data-map-link
                         >
                             Mapa
@@ -416,7 +416,7 @@ function newAppointmentUrl(row) {
                             v-if="appointment.status.value === 1"
                             type="button"
                             @click="updateStatus(appointment, 2)"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
                         >
                             Confirmar
                         </button>
@@ -424,7 +424,7 @@ function newAppointmentUrl(row) {
                             v-if="[1, 2].includes(appointment.status.value)"
                             type="button"
                             @click="updateStatus(appointment, 3)"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-600 hover:bg-green-100 transition-colors"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-green-50 text-green-600 hover:bg-green-100 transition-colors"
                         >
                             Concluir
                         </button>
@@ -432,7 +432,7 @@ function newAppointmentUrl(row) {
                             v-if="appointment.status.value !== 4"
                             type="button"
                             @click="updateStatus(appointment, 4)"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-zinc-100 text-zinc-600 hover:bg-zinc-200 transition-colors"
                         >
                             Cancelar
                         </button>

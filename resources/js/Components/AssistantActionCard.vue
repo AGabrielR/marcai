@@ -112,7 +112,7 @@ function remove(list, position) {
             <template v-if="action.type === 'examples'">
                 <div v-for="(item, position) in form.fields.items" :key="item.id" class="flex items-center justify-between gap-2">
                     <p class="text-sm text-zinc-700 min-w-0 break-words">{{ item.name }}</p>
-                    <button type="button" class="px-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 shrink-0" @click="remove('items', position)">Manter</button>
+                    <button type="button" class="px-3 py-2.5 sm:py-1.5 rounded-xl bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:bg-zinc-50 shrink-0" @click="remove('items', position)">Manter</button>
                 </div>
             </template>
 
@@ -164,7 +164,7 @@ function remove(list, position) {
                 <div v-for="(item, position) in form.fields.items" :key="position" class="space-y-2" data-assistant-appointment>
                     <div class="flex items-center justify-between gap-2">
                         <p class="text-sm font-semibold text-zinc-800 break-words">{{ formatDate(item.date) }} às {{ item.time }}</p>
-                        <button type="button" class="px-3 py-1.5 rounded-xl bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 shrink-0" @click="remove('items', position)">Tirar</button>
+                        <button type="button" class="px-3 py-2.5 sm:py-1.5 rounded-xl bg-white border border-zinc-300 text-xs font-semibold text-zinc-600 hover:text-red-600 hover:border-red-200 hover:bg-red-50 shrink-0" @click="remove('items', position)">Tirar</button>
                     </div>
                     <TextInput v-model="item.customer_name" placeholder="Nome do cliente" maxlength="255" />
                     <PhoneInput v-model="item.customer_phone" />

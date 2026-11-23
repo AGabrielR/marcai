@@ -197,7 +197,7 @@ onBeforeUnmount(() => observer?.disconnect())
                             <button
                                 type="button"
                                 @click="copyLink(section.id)"
-                                class="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors print:hidden"
+                                class="shrink-0 px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors print:hidden"
                                 :aria-label="`Copiar o link de ${text(section.title)}`"
                                 data-guide-copy
                             >

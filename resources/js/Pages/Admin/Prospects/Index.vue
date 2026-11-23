@@ -250,6 +250,7 @@ function contactUrl(prospect) {
             <input
                 v-model="search"
                 type="search"
+                aria-label="Buscar por nome, cidade, telefone ou @"
                 placeholder="Buscar por nome, cidade, telefone ou @"
                 class="w-full sm:max-w-xs rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
             />

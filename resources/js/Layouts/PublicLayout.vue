@@ -89,21 +89,21 @@ const brandStyle = computed(() => ({
                     <Link
                         v-if="!user"
                         href="/login"
-                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 hover:text-zinc-800 hover:bg-zinc-200 transition-colors"
+                        class="shrink-0 px-3 py-2.5 sm:py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 hover:text-zinc-800 hover:bg-zinc-200 transition-colors"
                     >
                         Entrar
                     </Link>
                     <Link
                         v-else-if="belongsHere"
                         href="/painel/dashboard"
-                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold brand-text hover:bg-zinc-200 transition-colors"
+                        class="shrink-0 px-3 py-2.5 sm:py-1.5 rounded-full bg-zinc-100 text-xs font-semibold brand-text hover:bg-zinc-200 transition-colors"
                     >
                         Meu painel
                     </Link>
                     <a
                         v-else-if="isStaff"
                         :href="centralUrl"
-                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold brand-text hover:bg-zinc-200 transition-colors"
+                        class="shrink-0 px-3 py-2.5 sm:py-1.5 rounded-full bg-zinc-100 text-xs font-semibold brand-text hover:bg-zinc-200 transition-colors"
                     >
                         Voltar ao admin
                     </a>
@@ -111,7 +111,7 @@ const brandStyle = computed(() => ({
                         v-else
                         type="button"
                         @click="logout"
-                        class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 hover:text-zinc-800 hover:bg-zinc-200 transition-colors"
+                        class="shrink-0 px-3 py-2.5 sm:py-1.5 rounded-full bg-zinc-100 text-xs font-semibold text-zinc-600 hover:text-zinc-800 hover:bg-zinc-200 transition-colors"
                     >
                         Sair
                     </button>

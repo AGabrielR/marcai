@@ -43,8 +43,8 @@ defineProps({
             <div class="max-w-3xl mx-auto px-5 py-7 flex flex-col sm:flex-row items-center gap-4">
                 <p class="text-sm text-zinc-500">Marcaí</p>
                 <div class="sm:ml-auto flex items-center gap-5">
-                    <Link href="/termos" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Termos de Uso</Link>
-                    <Link href="/privacidade" class="text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Privacidade</Link>
+                    <Link href="/termos" class="py-2 text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Termos de Uso</Link>
+                    <Link href="/privacidade" class="py-2 text-sm text-zinc-500 hover:text-zinc-300 transition-colors">Privacidade</Link>
                 </div>
             </div>
         </footer>

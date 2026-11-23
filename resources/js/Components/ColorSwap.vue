@@ -24,7 +24,7 @@ function swap() {
             title="Trocar a cor principal pela secundária"
             aria-label="Trocar a cor principal pela secundária"
             @click="swap"
-            class="relative flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-white ring-1 ring-zinc-200 text-xs font-semibold text-zinc-500 hover:brand-text hover:brand-border transition-colors"
+            class="relative flex items-center gap-2 pl-2 pr-3 py-2.5 sm:py-1.5 rounded-full bg-white ring-1 ring-zinc-200 text-xs font-semibold text-zinc-500 hover:brand-text hover:brand-border transition-colors"
         >
             <span class="flex items-center gap-1 shrink-0">
                 <span class="w-4 h-4 rounded-full ring-1 ring-black/5" :style="{ backgroundColor: primary || '#a1a1aa' }" />

@@ -72,7 +72,7 @@ function toggleService(id) {
                         :key="occasion.name"
                         type="button"
                         @click="useOccasion(occasion)"
-                        class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white ring-1 ring-zinc-200 text-zinc-600 brand-hover transition"
+                        class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold bg-white ring-1 ring-zinc-200 text-zinc-600 brand-hover transition"
                     >
                         {{ occasion.name }} · {{ formatDate(occasion.starts_on).slice(0, 5) }} a {{ formatDate(occasion.ends_on).slice(0, 5) }}
                     </button>

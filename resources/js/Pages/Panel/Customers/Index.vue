@@ -60,6 +60,7 @@ function applyCustom() {
             <input
                 v-model="search"
                 type="search"
+                aria-label="Buscar por nome ou telefone"
                 placeholder="Nome ou telefone"
                 class="w-full lg:max-w-sm rounded-xl border border-zinc-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition"
             />

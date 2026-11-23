@@ -19,7 +19,9 @@ const presetColors = [
                 :key="color"
                 type="button"
                 @click="$emit('update:modelValue', color)"
-                class="w-7 h-7 rounded-lg border-2 transition-transform hover:scale-110"
+                :aria-label="`Cor ${color}`"
+                :aria-pressed="modelValue === color"
+                class="w-9 h-9 sm:w-7 sm:h-7 rounded-lg border-2 transition-transform hover:scale-110"
                 :style="{ backgroundColor: color }"
                 :class="modelValue === color ? 'border-zinc-700 scale-110' : 'border-transparent'"
             />
@@ -29,7 +31,8 @@ const presetColors = [
                 :value="modelValue"
                 @input="$emit('update:modelValue', $event.target.value)"
                 type="color"
-                class="w-8 h-8 rounded-lg border border-zinc-300 cursor-pointer"
+                aria-label="Escolher outra cor"
+                class="w-10 h-10 sm:w-8 sm:h-8 rounded-lg border border-zinc-300 cursor-pointer"
             />
             <span class="text-sm text-zinc-500">{{ modelValue }}</span>
         </div>

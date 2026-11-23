@@ -418,7 +418,7 @@ function submit() {
                             type="button"
                             @click="form.frequency = option.value"
                             :title="option.description"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold border transition-all"
                             :class="form.frequency === option.value
                                 ? 'brand-solid'
                                 : 'bg-white text-zinc-500 border-zinc-300 hover:border-zinc-400'"
@@ -434,7 +434,7 @@ function submit() {
                             :key="option"
                             type="button"
                             @click="form.occurrences = option"
-                            class="px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all"
+                            class="px-3 py-2.5 sm:py-1.5 rounded-lg text-xs font-semibold border transition-all"
                             :class="form.occurrences === option
                                 ? 'brand-solid'
                                 : 'bg-white text-zinc-500 border-zinc-300 hover:border-zinc-400'"

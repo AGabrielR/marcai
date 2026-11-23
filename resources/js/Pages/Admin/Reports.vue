@@ -60,7 +60,7 @@ const periods = [
                             :key="option.key"
                             type="button"
                             @click="metric = option.key"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
+                            class="px-3 py-2.5 sm:py-1.5 text-xs font-semibold rounded-full transition-all whitespace-nowrap shrink-0"
                             :class="metric === option.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                         >
                             {{ option.label }}
@@ -81,7 +81,7 @@ const periods = [
                             :key="option.key"
                             type="button"
                             @click="period = option.key"
-                            class="px-3 py-1.5 text-xs font-semibold rounded-full transition-all"
+                            class="px-3 py-2.5 sm:py-1.5 text-xs font-semibold rounded-full transition-all"
                             :class="period === option.key ? 'bg-white text-zinc-800 shadow-sm' : 'text-zinc-500 hover:text-zinc-700'"
                         >
                             {{ option.label }}
