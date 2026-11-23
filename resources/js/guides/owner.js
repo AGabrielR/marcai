@@ -207,7 +207,7 @@ export const ownerGuide = {
                         {
                             list: {
                                 s: [
-                                    'Horário livre tem o botão **Agendar**: abre o novo agendamento já com o dia, a hora, o profissional e a unidade.',
+                                    'Horário livre tem o botão **Agendar**: abre o novo agendamento já com o dia, a hora, o profissional e a unidade. No celular, horários livres seguidos viram uma linha só ("6 livres até 11:30"); toque nela para ver um por um.',
                                     'Aviso na hora: agendamento novo aparece com som no painel e como notificação no celular.',
                                     'Lembrete antes do atendimento, com o nome do cliente e o serviço.',
                                     'WhatsApp com a mensagem pronta para confirmar, lembrar ou cobrar.',

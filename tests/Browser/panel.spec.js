@@ -139,6 +139,35 @@ test.describe('painel do cliente', () => {
         await expectNothingTruncated(page, 'na agenda do dia a 390px')
     })
 
+    test('a agenda do dia agrupa horarios livres seguidos no celular e abre um a um', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+
+        const day = new Date()
+        day.setDate(day.getDate() + 60)
+
+        while (day.getDay() !== 3) {
+            day.setDate(day.getDate() + 1)
+        }
+
+        const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`
+
+        await page.goto(tenant('barbearia', `/painel/dashboard?date=${date}`), { waitUntil: 'networkidle' })
+
+        await expect(page.locator('[data-kpi-strip]'), 'a faixa de numeros do celular sumiu').toBeVisible()
+        await expect(page.locator('[data-free-run]').first(), 'os horarios livres seguidos nao foram agrupados').toBeVisible()
+        await expect(page.locator('[data-book-slot]')).toHaveCount(0)
+
+        await page.locator('[data-free-run] button').first().click()
+
+        expect(await page.locator('[data-book-slot]').count(), 'a faixa nao abriu os horarios').toBeGreaterThan(2)
+        await expectNoSideScroll(page)
+        await expectNothingTruncated(page, 'na agenda agrupada a 390px')
+
+        await page.setViewportSize({ width: 1440, height: 900 })
+        await expect(page.locator('[data-kpi-strip]'), 'a faixa do celular apareceu no computador').toBeHidden()
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 
