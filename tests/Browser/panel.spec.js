@@ -363,6 +363,17 @@ test.describe('painel do cliente', () => {
         await expect(page.locator('button[aria-pressed="true"]').filter({ hasText: '21' }), 'o dia escolhido nao e anunciado').toHaveCount(1)
     })
 
+    test('Sua semana separa as frases: depois do ponto vem um espaco antes dos cancelamentos', async ({ page }) => {
+        await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
+        await page.goto(tenant('barbearia', '/painel/dashboard'), { waitUntil: 'networkidle' })
+
+        const text = await page.locator('[data-week-summary] p').last().evaluate((node) => node.textContent.replace(/\s+/g, ' '))
+
+        expect(text, 'a frase dos cancelamentos colou no ponto anterior').not.toMatch(/\)\.\d/)
+        expect(text, 'o link Ver relatorios colou na frase anterior').not.toMatch(/\.Ver relat/)
+        expect(text).toMatch(/\)\. \d+ cancelamentos? no período\. Ver relatórios/)
+    })
+
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {
         const errors = watchForErrors(page)
 

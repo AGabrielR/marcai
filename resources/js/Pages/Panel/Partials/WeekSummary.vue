@@ -63,8 +63,8 @@ const revenueChange = computed(() => change(props.summary.revenue, props.summary
 
         <p class="text-xs text-zinc-500 mt-3 break-words">
             <template v-if="summary.top">{{ isOrders ? 'Mais pedido' : 'Mais agendado' }}: <span class="font-semibold text-zinc-700">{{ summary.top.name }}</span> ({{ summary.top.count }}).</template>
-            <template v-if="summary.cancellations"> {{ plural(summary.cancellations, ['cancelamento', 'cancelamentos']) }} no período.</template>
-            <Link href="/painel/relatorios" class="font-semibold brand-text ml-1">Ver relatórios</Link>
+            <template v-if="summary.cancellations">{{ ' ' }}{{ plural(summary.cancellations, ['cancelamento', 'cancelamentos']) }} no período.</template>
+            {{ ' ' }}<Link href="/painel/relatorios" class="font-semibold brand-text">Ver relatórios</Link>
         </p>
     </section>
 </template>
