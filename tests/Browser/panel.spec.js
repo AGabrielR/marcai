@@ -320,9 +320,15 @@ test.describe('painel do cliente', () => {
     test('teclado: o menu Mais abre no primeiro item, anda com as setas e o Esc devolve o foco ao botao', async ({ page }) => {
         await page.setViewportSize({ width: 390, height: 844 })
         await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
-        await page.goto(tenant('barbearia', '/painel/dashboard?date=2026-10-21'), { waitUntil: 'networkidle' })
 
-        const more = page.locator('[data-more-actions]').first()
+        const tomorrow = new Date()
+        tomorrow.setDate(tomorrow.getDate() + 1)
+
+        const date = `${tomorrow.getFullYear()}-${String(tomorrow.getMonth() + 1).padStart(2, '0')}-${String(tomorrow.getDate()).padStart(2, '0')}`
+
+        await page.goto(tenant('barbearia', `/painel/dashboard?date=${date}`), { waitUntil: 'networkidle' })
+
+        const more = page.locator('.surface-row').filter({ hasText: 'Pendente' }).locator('[data-more-actions]').first()
         const focused = () => page.evaluate(() => document.activeElement.innerText.trim() || document.activeElement.getAttribute('aria-label'))
 
         await more.focus()
