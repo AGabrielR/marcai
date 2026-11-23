@@ -104,7 +104,7 @@ function pickPeriod(days) {
                 type="button"
                 @click="pickPeriod(option)"
                 class="px-4 py-2 text-sm font-semibold rounded-xl border transition-colors"
-                :class="funnel.days === option ? 'bg-teal-600 text-white border-teal-600' : 'bg-white border-zinc-300 text-zinc-600 hover:bg-zinc-50'"
+                :class="funnel.days === option ? 'teal-solid border-teal-600' : 'bg-white border-zinc-300 text-zinc-600 hover:bg-zinc-50'"
             >
                 {{ option }} dias
             </button>

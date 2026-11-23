@@ -100,7 +100,7 @@ function payWithCard(path = 'cartao') {
                             type="button"
                             :disabled="opening"
                             @click="payWithCard('automatica')"
-                            class="mt-3 w-full py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-sm font-semibold text-white disabled:opacity-60"
+                            class="mt-3 w-full py-3 rounded-2xl teal-solid text-sm font-semibold  disabled:opacity-60"
                             data-auto-renew
                         >
                             {{ opening ? 'Abrindo...' : 'Ativar renovação automática no cartão' }}

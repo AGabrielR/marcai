@@ -45,7 +45,7 @@ defineProps({
                     :key="tier.min_clients"
                     class="px-4 py-3 rounded-2xl border transition-all"
                     :class="progress.tier && progress.tier.min_clients === tier.min_clients
-                        ? 'bg-teal-600 text-white border-teal-600'
+                        ? 'teal-solid border-teal-600'
                         : 'bg-white border-zinc-200 text-zinc-500'"
                 >
                     <p class="text-sm font-bold">{{ tier.percent }}%</p>
@@ -92,7 +92,7 @@ defineProps({
             <template #action>
                 <Link
                     href="/admin/tenants/create"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors"
                 >
                     Cadastrar cliente
                 </Link>

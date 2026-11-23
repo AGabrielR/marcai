@@ -46,7 +46,7 @@ const modes = [
                         :href="`/guia/${item.value}`"
                         :aria-current="mode === item.value ? 'page' : undefined"
                         class="rounded-xl border px-4 py-3 transition-colors"
-                        :class="mode === item.value ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white border-zinc-300 text-zinc-700 hover:border-zinc-400'"
+                        :class="mode === item.value ? 'teal-solid border-teal-600 ' : 'bg-white border-zinc-300 text-zinc-700 hover:border-zinc-400'"
                         data-guide-mode
                     >
                         <span class="block text-sm font-semibold">{{ item.label }}</span>
@@ -61,7 +61,7 @@ const modes = [
                 <h2 class="text-xl sm:text-2xl font-bold text-zinc-900">Quer ver com o nome do seu negócio?</h2>
                 <p class="text-zinc-600 mt-2 max-w-xl mx-auto">Monte a sua página de exemplo em um minuto, sem cartão e sem compromisso. O primeiro mês é grátis.</p>
                 <div class="mt-5 flex flex-col sm:flex-row gap-2 justify-center">
-                    <Link href="/pagina-gratis" class="px-5 py-3 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors">Montar minha página grátis</Link>
+                    <Link href="/pagina-gratis" class="px-5 py-3 rounded-xl text-sm font-semibold teal-solid transition-colors">Montar minha página grátis</Link>
                     <Link href="/#planos" class="px-5 py-3 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors">Ver os planos</Link>
                 </div>
             </section>

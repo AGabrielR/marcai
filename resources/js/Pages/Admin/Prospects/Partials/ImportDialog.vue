@@ -78,7 +78,7 @@ function submit() {
 
             <div class="flex justify-end gap-2">
                 <button type="button" @click="$emit('close')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">Cancelar</button>
-                <button type="submit" :disabled="form.processing" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60">
+                <button type="submit" :disabled="form.processing" class="px-5 py-2.5 rounded-xl text-sm font-semibold teal-solid disabled:opacity-60">
                     {{ form.processing ? 'Importando…' : 'Importar' }}
                 </button>
             </div>

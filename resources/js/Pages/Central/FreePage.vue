@@ -74,7 +74,7 @@ const inputClass = 'w-full rounded-2xl bg-white/5 border border-white/10 px-4 py
                         :href="result.url"
                         target="_blank"
                         rel="noopener"
-                        class="mt-6 inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors"
+                        class="mt-6 inline-flex items-center justify-center gap-2 w-full sm:w-auto px-6 py-4 teal-solid text-base font-bold rounded-2xl transition-colors"
                         data-free-page-open
                     >
                         Abrir minha página
@@ -127,7 +127,7 @@ const inputClass = 'w-full rounded-2xl bg-white/5 border border-white/10 px-4 py
                                 type="button"
                                 @click="form.niche = niche.value"
                                 class="rounded-2xl border px-4 py-3.5 text-left text-sm font-semibold transition-colors"
-                                :class="form.niche === niche.value ? 'bg-teal-600 border-teal-600 text-white' : 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10'"
+                                :class="form.niche === niche.value ? 'teal-solid border-teal-600 ' : 'bg-white/5 border-white/10 text-zinc-200 hover:bg-white/10'"
                                 :data-niche="niche.value"
                             >
                                 {{ niche.label }}
@@ -170,7 +170,7 @@ const inputClass = 'w-full rounded-2xl bg-white/5 border border-white/10 px-4 py
                         <button
                             type="submit"
                             :disabled="form.processing"
-                            class="w-full sm:w-auto px-8 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors disabled:opacity-60"
+                            class="w-full sm:w-auto px-8 py-4 teal-solid text-base font-bold rounded-2xl transition-colors disabled:opacity-60"
                             data-free-page-submit
                         >
                             {{ form.processing ? 'Montando a página…' : selectedNiche?.products ? 'Montar minha página de pedidos' : 'Montar minha página' }}

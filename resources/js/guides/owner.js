@@ -207,6 +207,7 @@ export const ownerGuide = {
                         {
                             list: {
                                 s: [
+                                    'Em cada atendimento ficam à vista o WhatsApp e o próximo passo (**Confirmar** ou **Concluir**); o botão **Mais** guarda o resto, como o mapa e **Cancelar**, que sempre pede confirmação.',
                                     'Horário livre tem o botão **Agendar**: abre o novo agendamento já com o dia, a hora, o profissional e a unidade. No celular, horários livres seguidos viram uma linha só ("6 livres até 11:30"); toque nela para ver um por um.',
                                     'Aviso na hora: agendamento novo aparece com som no painel e como notificação no celular.',
                                     'Lembrete antes do atendimento, com o nome do cliente e o serviço.',

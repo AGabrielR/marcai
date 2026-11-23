@@ -84,7 +84,7 @@ function submit() {
                             @click="form.audience = audience.value"
                             class="w-full px-4 py-2.5 rounded-xl border text-sm font-semibold text-left transition-colors"
                             :class="form.audience === audience.value
-                                ? 'bg-teal-600 text-white border-teal-600'
+                                ? 'teal-solid border-teal-600'
                                 : 'border-zinc-300 text-zinc-600 hover:bg-zinc-50'"
                         >
                             {{ audience.label }}
@@ -118,7 +118,7 @@ function submit() {
                     <button
                         type="submit"
                         :disabled="form.processing"
-                        class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
+                        class="px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60"
                     >
                         {{ form.processing ? 'Enviando...' : 'Enviar' }}
                     </button>

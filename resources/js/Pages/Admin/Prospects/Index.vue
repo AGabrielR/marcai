@@ -193,7 +193,7 @@ function contactUrl(prospect) {
             <button type="button" @click="open('prospect')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
                 Adicionar
             </button>
-            <button type="button" @click="open('import')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white" data-open-import>
+            <button type="button" @click="open('import')" class="px-4 py-2.5 rounded-xl text-sm font-semibold teal-solid " data-open-import>
                 Importar lista
             </button>
         </template>
@@ -360,7 +360,7 @@ function contactUrl(prospect) {
                         type="button"
                         @click="createDemo(prospect)"
                         :disabled="busy === prospect.id"
-                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold teal-solid disabled:opacity-60"
                     >
                         Criar página
                     </button>
@@ -381,7 +381,7 @@ function contactUrl(prospect) {
                         v-if="prospect.status !== 5"
                         type="button"
                         @click="open('convert', prospect)"
-                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white"
+                        class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold teal-solid "
                         data-convert
                     >
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -420,7 +420,7 @@ function contactUrl(prospect) {
             description="Importe uma lista de barbearias, salões ou confeitarias da sua cidade. Cada um ganha uma página de demonstração com o próprio nome e uma mensagem pronta para enviar."
         >
             <template #action>
-                <button type="button" @click="open('import')" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white">Importar lista</button>
+                <button type="button" @click="open('import')" class="px-5 py-2.5 rounded-xl text-sm font-semibold teal-solid ">Importar lista</button>
             </template>
         </EmptyState>
 

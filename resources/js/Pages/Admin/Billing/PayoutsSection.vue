@@ -81,7 +81,7 @@ function markPaid(payout) {
                         <button type="button" @click="open = open === payout.id ? null : payout.id" class="px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">
                             {{ open === payout.id ? 'Esconder clientes' : `Ver clientes (${payout.details.length})` }}
                         </button>
-                        <button type="button" @click="markPaid(payout)" class="ml-auto px-4 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white" data-mark-paid>
+                        <button type="button" @click="markPaid(payout)" class="ml-auto px-4 py-2 rounded-xl text-xs font-semibold teal-solid " data-mark-paid>
                             Marcar como pago
                         </button>
                     </div>

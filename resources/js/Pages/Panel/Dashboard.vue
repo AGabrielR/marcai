@@ -32,8 +32,10 @@ const isOrders = computed(() => page.props.tenant?.sells_products === true)
 const weekdayNames = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
 
 const openMenu = ref(null)
+const menuUp = ref(true)
 
-function toggleMenu(id) {
+function toggleMenu(id, event) {
+    menuUp.value = event.currentTarget.getBoundingClientRect().top > 220
     openMenu.value = openMenu.value === id ? null : id
 }
 
@@ -512,7 +514,7 @@ function newAppointmentUrl(row) {
                         <div v-if="appointment.status.value !== 4 || appointment.map_url" class="relative" @keydown.esc="openMenu = null">
                             <button
                                 type="button"
-                                @click="toggleMenu(appointment.id)"
+                                @click="toggleMenu(appointment.id, $event)"
                                 :aria-expanded="openMenu === appointment.id"
                                 aria-haspopup="menu"
                                 :aria-label="`Mais ações de ${appointment.customer_name}`"
@@ -526,7 +528,7 @@ function newAppointmentUrl(row) {
                             </button>
                             <template v-if="openMenu === appointment.id">
                                 <div class="fixed inset-0 z-10" @click="openMenu = null" />
-                                <div role="menu" class="absolute right-0 bottom-full mb-1.5 z-20 w-48 rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-200" data-more-menu>
+                                <div role="menu" :class="menuUp ? 'bottom-full mb-1.5' : 'top-full mt-1.5'" class="absolute right-0 z-20 w-48 rounded-xl bg-white p-1 shadow-lg ring-1 ring-zinc-200" data-more-menu>
                                     <button
                                         v-if="appointment.status.value === 1"
                                         type="button"

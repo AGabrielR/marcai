@@ -198,7 +198,7 @@ function skip() {
                     v-if="current.whatsapp"
                     type="button"
                     @click="channel = 'whatsapp'; sendWhatsApp()"
-                    class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white"
+                    class="px-5 py-2.5 rounded-xl text-sm font-semibold teal-solid "
                     data-send-whatsapp
                 >
                     Abrir no WhatsApp
@@ -208,7 +208,7 @@ function skip() {
                     type="button"
                     @click="channel = 'instagram'; sendInstagram()"
                     class="px-5 py-2.5 rounded-xl text-sm font-semibold"
-                    :class="current.whatsapp ? 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50' : 'bg-teal-600 hover:bg-teal-700 text-white'"
+                    :class="current.whatsapp ? 'bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50' : 'teal-solid '"
                 >
                     Copiar e abrir o Instagram
                 </button>

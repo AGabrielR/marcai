@@ -160,6 +160,15 @@ html {
     border-color: var(--brand);
 }
 
+@utility teal-solid {
+    background-color: #0f766e;
+    color: #fff;
+
+    &:hover:not(:disabled) {
+        background-color: #115e59;
+    }
+}
+
 .dock-item:hover {
     background-color: color-mix(in srgb, var(--brand-dark-contrast) 10%, transparent);
     color: var(--brand-dark-contrast);

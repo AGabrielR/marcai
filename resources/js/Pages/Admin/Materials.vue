@@ -46,7 +46,7 @@ async function copy(material) {
                         :href="material.link"
                         target="_blank"
                         rel="noopener"
-                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold teal-solid transition-colors"
                         data-material-open
                     >
                         Abrir
@@ -55,7 +55,7 @@ async function copy(material) {
                         v-for="file in material.files"
                         :key="file.type"
                         :href="file.url"
-                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold teal-solid transition-colors"
                     >
                         Baixar {{ file.label }} · {{ file.size }}
                     </a>

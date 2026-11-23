@@ -21,7 +21,7 @@ defineProps({
             <p class="text-zinc-500 mt-2">Esta agenda foi inativada e não está aceitando novos agendamentos.</p>
             <a
                 :href="centralUrl"
-                class="inline-flex items-center gap-2 mt-6 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-xl transition-colors"
+                class="inline-flex items-center gap-2 mt-6 px-5 py-2.5 teal-solid text-sm font-semibold rounded-xl transition-colors"
             >
                 Ir para a página inicial
             </a>

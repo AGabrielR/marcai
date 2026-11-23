@@ -438,7 +438,7 @@ const features = [
                 @click="trackClick('clique_whatsapp')"
                 target="_blank"
                 rel="noopener"
-                class="px-4 sm:px-5 py-2.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
+                class="px-4 sm:px-5 py-2.5 teal-solid text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
             >
                 <span class="sm:hidden">WhatsApp</span>
                 <span class="hidden sm:inline">Falar com a gente</span>
@@ -461,7 +461,7 @@ const features = [
             <div class="flex flex-col sm:flex-row gap-3 mt-8">
                 <Link
                     :href="freePageHref"
-                    class="inline-flex items-center justify-center gap-2 px-6 py-4 bg-teal-600 hover:bg-teal-500 text-white text-base font-bold rounded-2xl transition-colors"
+                    class="inline-flex items-center justify-center gap-2 px-6 py-4 teal-solid text-base font-bold rounded-2xl transition-colors"
                     data-free-page-cta
                 >
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -547,7 +547,7 @@ const features = [
                             type="button"
                             @click="pickMode('servicos')"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                            :class="mode === 'servicos' ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
+                            :class="mode === 'servicos' ? 'teal-solid ' : 'text-zinc-500 hover:text-white'"
                         >
                             Por horário
                         </button>
@@ -555,7 +555,7 @@ const features = [
                             type="button"
                             @click="pickMode('produtos')"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                            :class="mode === 'produtos' ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
+                            :class="mode === 'produtos' ? 'teal-solid ' : 'text-zinc-500 hover:text-white'"
                         >
                             Sob encomenda
                         </button>
@@ -616,7 +616,7 @@ const features = [
                         >
                             <span
                                 class="w-8 h-8 rounded-xl flex items-center justify-center text-sm font-bold shrink-0 transition-colors"
-                                :class="currentStep.label === item.label ? 'bg-teal-600 text-white' : 'bg-white/10 text-zinc-500'"
+                                :class="currentStep.label === item.label ? 'teal-solid ' : 'bg-white/10 text-zinc-500'"
                             >
                                 {{ index + 1 }}
                             </span>
@@ -654,7 +654,7 @@ const features = [
                             :data-active="panelKey === item.key"
                             @click="panelKey = item.key"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
-                            :class="panelKey === item.key ? 'bg-teal-600 text-white' : 'bg-white/5 text-zinc-500 hover:text-white'"
+                            :class="panelKey === item.key ? 'teal-solid ' : 'bg-white/5 text-zinc-500 hover:text-white'"
                         >
                             {{ item.label }}
                         </button>
@@ -724,7 +724,7 @@ const features = [
                             :data-way="item.key"
                             @click="wayKey = item.key"
                             class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap shrink-0"
-                            :class="wayKey === item.key ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
+                            :class="wayKey === item.key ? 'teal-solid ' : 'text-zinc-500 hover:text-white'"
                         >
                             {{ item.label }}
                         </button>
@@ -846,7 +846,7 @@ const features = [
                         type="button"
                         @click="annual = false"
                         class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                        :class="!annual ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
+                        :class="!annual ? 'teal-solid ' : 'text-zinc-500 hover:text-white'"
                     >
                         Mensal
                     </button>
@@ -854,7 +854,7 @@ const features = [
                         type="button"
                         @click="annual = true"
                         class="px-4 py-2 text-sm font-semibold rounded-xl transition-colors whitespace-nowrap"
-                        :class="annual ? 'bg-teal-600 text-white' : 'text-zinc-500 hover:text-white'"
+                        :class="annual ? 'teal-solid ' : 'text-zinc-500 hover:text-white'"
                         data-plans-annual
                     >
                         Anual · 2 meses grátis
@@ -906,7 +906,7 @@ const features = [
                         @click="trackClick('clique_whatsapp')"
                         target="_blank"
                         rel="noopener"
-                        class="mt-7 inline-flex items-center justify-center px-5 py-3.5 bg-teal-600 hover:bg-teal-500 text-white text-sm font-bold rounded-2xl transition-colors"
+                        class="mt-7 inline-flex items-center justify-center px-5 py-3.5 teal-solid text-sm font-bold rounded-2xl transition-colors"
                     >
                         Quero o {{ plan.name }}
                     </a>
@@ -927,7 +927,7 @@ const features = [
         </section>
 
         <section class="max-w-6xl mx-auto px-5 pb-20" data-reveal>
-            <div v-if="demoUrl" class="rounded-3xl bg-teal-600 px-7 sm:px-12 py-12 text-center">
+            <div v-if="demoUrl" class="rounded-3xl teal-solid px-7 sm:px-12 py-12 text-center">
                 <p class="text-xs font-semibold uppercase tracking-wider text-white/70">Demonstração</p>
 
                 <h2 class="text-2xl sm:text-3xl font-bold text-white max-w-2xl mx-auto leading-tight mt-2">
@@ -974,7 +974,7 @@ const features = [
                 </p>
             </div>
 
-            <div v-else class="rounded-3xl bg-teal-600 px-7 sm:px-12 py-12 text-center">
+            <div v-else class="rounded-3xl teal-solid px-7 sm:px-12 py-12 text-center">
                 <h2 class="text-2xl sm:text-3xl font-bold text-white max-w-2xl mx-auto leading-tight">
                     Quer ver funcionando com a cara do seu negócio?
                 </h2>

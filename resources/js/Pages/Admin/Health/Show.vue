@@ -42,7 +42,7 @@ const details = [
                 type="button"
                 @click="resolve"
                 :disabled="form.processing"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 teal-solid disabled:opacity-60  text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Marcar como resolvido</span>
                 <span class="sm:hidden">Resolver</span>

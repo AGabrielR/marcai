@@ -43,7 +43,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     <InputError :message="pixForm.errors.pix_name" />
                 </div>
                 <div class="sm:col-span-2">
-                    <button type="submit" :disabled="pixForm.processing" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60">
+                    <button type="submit" :disabled="pixForm.processing" class="px-5 py-2.5 rounded-xl text-sm font-semibold teal-solid disabled:opacity-60">
                         Salvar chave Pix
                     </button>
                 </div>

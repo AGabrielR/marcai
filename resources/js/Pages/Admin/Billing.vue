@@ -295,7 +295,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                             <button
                                 type="button"
                                 @click="approveChange(change.id)"
-                                class="px-4 py-2 rounded-full bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition-colors"
+                                class="px-4 py-2 rounded-full teal-solid text-xs font-semibold transition-colors"
                             >
                                 Aprovar
                             </button>
@@ -525,7 +525,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                 </div>
 
                 <div class="flex flex-col sm:flex-row gap-3 mt-6">
-                    <button type="submit" :disabled="planForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
+                    <button type="submit" :disabled="planForm.processing" class="px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
                         {{ planForm.processing ? 'Salvando...' : (editingPlan ? 'Salvar alterações' : 'Criar plano') }}
                     </button>
                     <button v-if="editingPlan" type="button" @click="cancelPlan" class="px-5 py-2.5 bg-white text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 hover:bg-zinc-50 transition-colors">
@@ -684,7 +684,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </p>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 mt-6">
-                    <button type="submit" :disabled="partnerForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
+                    <button type="submit" :disabled="partnerForm.processing" class="px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
                         {{ partnerForm.processing ? 'Salvando...' : (editingPartner ? 'Salvar alterações' : 'Cadastrar') }}
                     </button>
                     <button v-if="editingPartner" type="button" @click="cancelPartner" class="px-5 py-2.5 bg-white text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 hover:bg-zinc-50 transition-colors">
@@ -767,7 +767,7 @@ const inputClass = 'w-full rounded-xl border border-zinc-300 px-4 py-2.5 text-sm
                     </div>
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 mt-6">
-                    <button type="submit" :disabled="costForm.processing" class="px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
+                    <button type="submit" :disabled="costForm.processing" class="px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors disabled:opacity-60">
                         {{ costForm.processing ? 'Salvando...' : (editingCost ? 'Salvar alterações' : 'Registrar custo') }}
                     </button>
                     <button v-if="editingCost" type="button" @click="cancelCost" class="px-5 py-2.5 bg-white text-zinc-600 text-sm font-semibold rounded-full ring-1 ring-zinc-200 hover:bg-zinc-50 transition-colors">

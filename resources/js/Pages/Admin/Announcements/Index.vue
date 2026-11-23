@@ -24,7 +24,7 @@ function destroy(announcement) {
         <template #actions>
             <Link
                 href="/admin/comunicados/novo"
-                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors"
+                class="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors"
             >
                 <span class="hidden sm:inline">Novo comunicado</span>
                 <span class="sm:hidden">Novo</span>
@@ -79,7 +79,7 @@ function destroy(announcement) {
             <template #action>
                 <Link
                     href="/admin/comunicados/novo"
-                    class="inline-flex items-center gap-2 px-5 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-full transition-colors"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 teal-solid text-sm font-semibold rounded-full transition-colors"
                 >
                     Escrever o Primeiro
                 </Link>

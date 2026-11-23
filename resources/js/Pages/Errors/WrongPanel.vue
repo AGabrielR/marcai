@@ -34,7 +34,7 @@ function logout() {
             <div class="mt-8 space-y-3">
                 <a
                     :href="centralUrl"
-                    class="block w-full px-5 py-3 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition-colors"
+                    class="block w-full px-5 py-3 rounded-2xl teal-solid text-sm font-semibold transition-colors"
                 >
                     Voltar para a minha área
                 </a>

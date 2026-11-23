@@ -418,7 +418,7 @@ function submitAppearance() {
                         <button
                             type="button"
                             @click="replicateAll(day, true)"
-                            class="px-3 py-1 rounded-lg text-xs font-semibold bg-teal-600 text-white border border-teal-600 transition-all"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold brand-solid border transition-all"
                         >
                             Seg a Sex
                         </button>

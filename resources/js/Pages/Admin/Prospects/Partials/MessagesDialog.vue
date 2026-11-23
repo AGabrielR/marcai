@@ -216,7 +216,7 @@ const selectClass = 'rounded-xl border border-zinc-300 px-3 py-2 text-xs focus:o
             <div class="flex flex-wrap justify-end gap-2">
                 <button type="button" @click="restoreAll" class="mr-auto px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">Voltar tudo ao padrão</button>
                 <button type="button" @click="$emit('close')" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-white border border-zinc-300 text-zinc-600 hover:bg-zinc-50">Cancelar</button>
-                <button type="submit" :disabled="form.processing" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60">Salvar</button>
+                <button type="submit" :disabled="form.processing" class="px-5 py-2.5 rounded-xl text-sm font-semibold teal-solid disabled:opacity-60">Salvar</button>
             </div>
         </form>
     </Dialog>

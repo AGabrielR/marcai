@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 import {
     MIN_RATIO,
@@ -87,6 +88,19 @@ test('secundaria clara e escura produzem textos opostos', () => {
     assert.equal(readableOn('#f2d8b5'), '#18181b')
     assert.equal(readableOn('#0e192c'), '#ffffff')
     assert.notEqual(readableOn('#f2d8b5'), readableOn('#0e192c'))
+})
+
+test('o botao teal fixo do admin, da landing e do login passa de 4.5:1 com texto branco, parado e no hover', () => {
+    const css = readFileSync(new URL('../resources/css/app.css', import.meta.url), 'utf8')
+    const block = css.match(/@utility teal-solid \{([\s\S]*?)\n\}/)?.[1] ?? ''
+    const colors = [...block.matchAll(/background-color:\s*(#[0-9a-f]{6})/gi)].map((match) => match[1])
+
+    assert.equal(colors.length, 2, 'teal-solid precisa de uma cor parada e uma de hover')
+
+    for (const color of colors) {
+        const ratio = contrastRatio(color, '#ffffff')
+        assert.ok(ratio >= TEXT_RATIO, `${color} ficou em ${ratio.toFixed(2)}`)
+    }
 })
 
 const failed = cases.filter(([status]) => status === 'falhou')

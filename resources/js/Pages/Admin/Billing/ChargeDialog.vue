@@ -125,7 +125,7 @@ async function copyCode() {
                     type="button"
                     @click="sendAsAnnouncement"
                     :disabled="sendForm.processing"
-                    class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white disabled:opacity-60"
+                    class="px-5 py-2.5 rounded-xl text-sm font-semibold teal-solid disabled:opacity-60"
                     data-charge-send
                 >
                     {{ sendForm.processing ? 'Enviando…' : 'Enviar no painel do cliente' }}

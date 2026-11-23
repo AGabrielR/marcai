@@ -206,13 +206,25 @@ test.describe('painel do cliente', () => {
         expect(await row.innerText(), 'a situacao mudou mesmo recusando').toBe(before)
     })
 
-    test('cancelar pela agenda do dia pede confirmacao e recusar nao muda nada', async ({ page }) => {
+    test('na agenda do dia o proximo passo fica a vista e o resto vai para Mais, e cancelar pede confirmacao', async ({ page }) => {
+        await page.setViewportSize({ width: 390, height: 844 })
         await signIn(page, tenant('barbearia'), 'barbearia@agenda.local')
         await page.goto(tenant('barbearia', '/painel/dashboard?date=2026-10-21'), { waitUntil: 'networkidle' })
 
-        const cancel = page.getByRole('button', { name: 'Cancelar', exact: true }).first()
-        const card = page.locator('.surface-row').filter({ has: cancel }).first()
+        const more = page.locator('[data-more-actions]').first()
+        const card = page.locator('.surface-row').filter({ has: more }).first()
         const before = await card.innerText()
+
+        const tops = await more.evaluate((node) => [...node.parentElement.parentElement.children].map((child) => Math.round(child.getBoundingClientRect().top)))
+
+        expect(new Set(tops).size, 'os botoes do atendimento nao cabem numa linha so').toBe(1)
+        await expect(card.getByRole('button', { name: 'Cancelar', exact: true }), 'o Cancelar voltou para a linha de botoes').toHaveCount(0)
+
+        await more.click()
+        await expect(page.locator('[data-more-menu]')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await expect(page.locator('[data-more-menu]'), 'Esc nao fechou o menu').toBeHidden()
+
         const messages = []
 
         page.on('dialog', async (dialog) => {
@@ -220,12 +232,23 @@ test.describe('painel do cliente', () => {
             await dialog.dismiss()
         })
 
-        await cancel.click()
+        await more.evaluate((node) => window.scrollBy(0, node.getBoundingClientRect().top - 130))
+        await more.click()
+
+        const menu = await page.locator('[data-more-menu]').boundingBox()
+
+        expect(menu.y, 'o menu abriu escondido atras do cabecalho').toBeGreaterThan(72)
+        expect(menu.y + menu.height, 'o menu passou da borda da tela').toBeLessThan(844)
+        await page.keyboard.press('Escape')
+
+        await more.click()
+        await page.getByRole('menuitem', { name: 'Cancelar' }).click()
         await page.waitForTimeout(800)
 
         expect(messages.length, 'o cancelamento da agenda nao pediu confirmacao').toBe(1)
         expect(messages[0]).toContain('Cancelar o')
         expect(await card.innerText(), 'a situacao mudou mesmo recusando').toBe(before)
+        await expectNoSideScroll(page)
     })
 
     test('o funcionario ve so a agenda, os agendamentos e a propria conta', async ({ page }) => {

@@ -57,7 +57,7 @@ function shortClass(name) {
                     type="button"
                     @click="requestDeploy"
                     :disabled="requesting || Boolean(deploy.request)"
-                    class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold disabled:opacity-60"
+                    class="px-4 py-2.5 rounded-xl teal-solid text-sm font-semibold disabled:opacity-60"
                     data-deploy-now
                 >
                     {{ deploy.request ? 'Pedido enviado' : 'Publicar agora' }}
