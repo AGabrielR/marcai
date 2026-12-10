@@ -709,7 +709,7 @@ TXT;
         $this->get($this->tenantUrl($demo, '/'))
             ->assertInertia(fn (AssertableInertia $page) => $page
                 ->where('tenant.demo.pitch.0', 'o cliente faz o pedido sem criar conta, sem senha e sem baixar aplicativo')
-                ->where('tenant.demo.contact_url', fn ($url) => str_starts_with($url, 'https://wa.me/5567996600000?text=')));
+                ->where('tenant.demo.contact_url', fn ($url) => str_starts_with($url, 'https://wa.me/5567999990000?text=')));
         app(TenantContext::class)->set(null);
 
         $tenant = $this->makeTenant(['slug' => 'real']);
