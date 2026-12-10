@@ -1,31 +1,27 @@
 Copyright (c) 2026 Antonio Gabriel. Todos os direitos reservados.
 
-Marcaí — sistema de agendamentos e pedidos multi-cliente.
+Marcaí — sistema de agendamentos e pedidos multi-cliente (projeto descontinuado).
 
-Este software é proprietário e confidencial. Não é software livre nem de
-código aberto.
+O código-fonte é publicado apenas para leitura, demonstração e estudo. Você pode
+consultá-lo, rodá-lo localmente para aprender e citá-lo com os devidos créditos.
 
-Nenhuma permissão é concedida para usar, copiar, modificar, mesclar,
-publicar, distribuir, sublicenciar, vender ou hospedar este software, no
-todo ou em parte, sem autorização prévia e por escrito do titular dos
-direitos autorais.
-
-O acesso a este repositório, quando concedido, é limitado à finalidade
-acordada por escrito com o titular e não transfere qualquer direito sobre
-o código. Assinar um plano do Marcaí concede acesso ao serviço hospedado,
-não ao código-fonte.
+Não é concedida permissão para usar este software, no todo ou em parte, em
+produção, nem para copiar, modificar, distribuir, sublicenciar, vender ou
+hospedar como serviço, sem autorização prévia e por escrito do titular.
 
 O software é fornecido "no estado em que se encontra", sem garantia de
 qualquer natureza, expressa ou implícita.
 
-As dependências de terceiros incluídas neste projeto permanecem sob suas
-próprias licenças. Ver docs/LICENCAS-DE-TERCEIROS.md.
+As dependências de terceiros permanecem sob suas próprias licenças.
+Ver docs/LICENCAS-DE-TERCEIROS.md.
 
 ---
 
 Copyright (c) 2026 Antonio Gabriel. All rights reserved.
 
-This software is proprietary and confidential. No permission is granted to
-use, copy, modify, distribute, sublicense, sell or host this software, in
-whole or in part, without prior written permission from the copyright
-holder. Third-party dependencies remain under their own licenses.
+This source code is published for reading, demonstration and study only. You
+may read it, run it locally to learn from it, and cite it with credit. No
+permission is granted to use it in production, or to copy, modify, distribute,
+sublicense, sell or host it as a service, without prior written permission
+from the copyright holder. Provided "as is", without warranty of any kind.
+Third-party dependencies remain under their own licenses.

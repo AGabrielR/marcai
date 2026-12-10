@@ -1,5 +1,10 @@
 # Marcaí — Agendamentos e pedidos para pequenos negócios
 
+> **Projeto descontinuado.** O Marcaí deixou de operar como serviço e este repositório é mantido só como
+> demonstração e material de estudo. Não há suporte, e a pasta de apresentações, cartilhas e materiais de venda foi
+> removida. Os dados de exemplo (telefones, e-mails, IPs e nomes) são fictícios.
+> Licença: ver [LICENSE](LICENSE) (código aberto para leitura, uso educacional).
+
 Plataforma de agendamentos para múltiplos negócios (barbearias, manicures, personal trainers, etc).
 Cada cliente tem seu próprio **subdomínio**, suas cores, seu logotipo, seus serviços e sua agenda.
 

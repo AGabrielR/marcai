@@ -31,7 +31,6 @@ arquivos é aberto ou editado. Antes de mexer num assunto pelo terminal (`grep`,
 | [`erros-auditoria.md`](.claude/rules/erros-auditoria.md) | Monitoramento de erros interno e histórico de alterações |
 | [`landing.md`](.claude/rules/landing.md) | Landing comercial e agenda de apresentação |
 | [`lgpd.md`](.claude/rules/lgpd.md) | Páginas legais, LGPD e exclusão definitiva |
-| [`material-comercial.md`](.claude/rules/material-comercial.md) | Prints, apresentações e vitrine local |
 | [`guias.md`](.claude/rules/guias.md) | Guias na web (Guia do Marcaí e do vendedor), Ajuda do painel |
 | [`testes.md`](.claude/rules/testes.md) | Suíte PHP e teste de fumaça no navegador |
 | [`producao.md`](.claude/rules/producao.md) | Produção, deploy, Telegram, backup e Docker |
@@ -60,8 +59,7 @@ Só entra aqui o que vale para o projeto inteiro. Assunto novo ganha arquivo nov
 - **Produção:** o `main` só entra no ar às 23h do Amazonas; de dia, só com "Publicar agora" ou `scripts/deploy.sh --now`.
   Migration precisa ser compatível com o código anterior (acrescentar, nunca renomear ou apagar no mesmo deploy). Ver
   `producao.md`.
-- **Material comercial** (`docs/`, prints, apresentações) não é versionado: o git guarda os geradores em `scripts/`. Ver
-  `material-comercial.md`. Os **guias** (Guia do Marcaí e do vendedor) são páginas do sistema, versionadas: ver `guias.md`.
+- **Guias** (Guia do Marcaí e do vendedor) são páginas do sistema, versionadas: ver `guias.md`.
 
 > **Nunca edite um `.vue` substituindo um intervalo entre dois trechos de texto.** Uma troca
 > "de `function x(` até `watch(`" apagou `navigation`, `brandStyle`, `isActive` e `logout` do
@@ -192,9 +190,7 @@ Feature pronta não é só código no ar. Toda feature nova que muda o que o don
 vendedor veem leva junto:
 
 1. **Guias.** Atualizar o Guia do Marcaí (`resources/js/guides/owner.js`, com a versão de agendamentos e de pedidos
-   quando couber) e, se muda a venda, o Guia do vendedor (`seller.js`), no mesmo commit; print novo ou refeito passa por
-   `scripts/guia/imagens.py`. Eles vão ao ar no deploy (ver `guias.md`). As apresentações (`scripts/apresentacoes/`) entram
-   quando a feature muda o argumento de venda.
+   quando couber) e, se muda a venda, o Guia do vendedor (`seller.js`), no mesmo commit;. Eles vão ao ar no deploy (ver `guias.md`).
 2. **Landing page**, quando for um argumento de venda útil (não toda melhoria interna). Preço só pela seção de planos,
    que lê o Financeiro.
 3. **Comunicado no sistema**, sempre, para os **vendedores** (público Vendedores) e para os **gestores** (Donos,
